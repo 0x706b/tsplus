@@ -1,0 +1,187 @@
+package checker
+
+import (
+	"context"
+	"slices"
+
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+)
+
+// TsPlusSelection retains inference and editor signatures independently of the
+// implementation's original signature. These pointers have checker lifetime.
+type TsPlusSelection struct {
+	Operation    tsplus.Operation
+	Original     *Signature
+	Instantiated *Signature
+	Editor       *Signature
+	Symbol       *ast.Symbol
+}
+
+type TsPlusResult struct {
+	Selections []TsPlusSelection
+	Plan       tsplus.NodePlan
+}
+
+func (r TsPlusResult) clone() TsPlusResult {
+	r.Selections = slices.Clone(r.Selections)
+	r.Plan = r.Plan.Clone()
+	return r
+}
+
+type tsPlusDeclaration struct {
+	annotation tsplus.Annotation
+	// Symbol resolution is lazy; registration order does not depend on when a
+	// declaration's type or adapted signature is first requested.
+	symbol *ast.Symbol
+}
+
+type tsPlusState struct {
+	index        *tsplus.Index
+	declarations []tsPlusDeclaration
+	results      map[*ast.Node]TsPlusResult
+	candidate    *tsPlusCandidate
+}
+
+// tsPlusProgram is separate from the ordinary checker host contract so hosts
+// without ts-plus metadata need not implement an annotation loader.
+type tsPlusProgram interface {
+	TsPlusAnnotations() *tsplus.Index
+}
+
+func (c *Checker) initializeTsPlus() {
+	index := tsplus.NewIndex(nil)
+	if program, ok := c.program.(tsPlusProgram); ok {
+		index = program.TsPlusAnnotations()
+	}
+	c.tsPlus.index = index
+	for annotation := range index.Declarations() {
+		c.tsPlus.declarations = append(c.tsPlus.declarations, tsPlusDeclaration{annotation: annotation})
+	}
+}
+
+// TsPlusResult returns a detached record for services already holding this
+// checker. Type/signature pointers must not outlive the checker acquisition.
+func (c *Checker) TsPlusResult(node *ast.Node) (TsPlusResult, bool) {
+	c.checkNotCanceled()
+	result, ok := c.tsPlus.results[node]
+	return result.clone(), ok
+}
+
+// GetTsPlusResultAtLocation is the on-demand service entry point. The caller
+// must already hold the checker; it does not acquire a pool reentrantly.
+func (c *Checker) GetTsPlusResultAtLocation(ctx context.Context, node *ast.Node) (TsPlusResult, bool, error) {
+	if err := ctx.Err(); err != nil {
+		return TsPlusResult{}, false, err
+	}
+	c.checkNotCanceled()
+	if !c.tsPlus.index.Empty() {
+		c.checkSourceFile(ctx, ast.GetSourceFileOfNode(node), false)
+		if err := ctx.Err(); err != nil {
+			return TsPlusResult{}, false, err
+		}
+	}
+	result, ok := c.TsPlusResult(node)
+	return result, ok, nil
+}
+
+// tsPlusCandidate stages all decisions made by one applicability attempt.
+// Nested successful work merges into its parent, never directly into node links.
+// A request or containing expression can therefore discard the entire subtree.
+type tsPlusCandidate struct {
+	checker *Checker
+	parent  *tsPlusCandidate
+	ctx     context.Context
+	mode    CheckMode
+	pending map[*ast.Node]TsPlusResult
+	closed  bool
+}
+
+func (c *Checker) beginTsPlusCandidate(ctx context.Context, mode CheckMode) *tsPlusCandidate {
+	parent := c.tsPlus.candidate
+	if parent != nil {
+		mode |= parent.mode
+	}
+	candidate := &tsPlusCandidate{checker: c, parent: parent, ctx: ctx, mode: mode}
+	c.tsPlus.candidate = candidate
+	return candidate
+}
+
+// beginTsPlusRequest makes publication atomic across a containing check. A
+// cancellation after a winning overload, but before the check ends, discards
+// that overload's staged decisions as well.
+func (c *Checker) beginTsPlusRequest(ctx context.Context, mode CheckMode) func() {
+	if c.tsPlus.index == nil || c.tsPlus.index.Empty() {
+		return func() {}
+	}
+	request := c.beginTsPlusCandidate(ctx, mode)
+	return func() { request.finish(!c.wasCanceled && ctx.Err() == nil) }
+}
+
+func (t *tsPlusCandidate) set(node *ast.Node, result TsPlusResult) {
+	if t.closed {
+		panic("cannot modify a closed ts-plus candidate")
+	}
+	if t.pending == nil {
+		t.pending = make(map[*ast.Node]TsPlusResult)
+	}
+	t.pending[node] = result.clone()
+}
+
+// finish must receive applicability success, not merely a non-nil signature:
+// ordinary overload recovery also returns signatures for unsuccessful calls.
+func (t *tsPlusCandidate) finish(success bool) bool {
+	if t.closed {
+		return false
+	}
+	if t.checker.tsPlus.candidate != t {
+		panic("ts-plus candidates must finish in stack order")
+	}
+	t.checker.tsPlus.candidate = t.parent
+	t.closed = true
+	defer func() { t.pending = nil }()
+	if !success || t.checker.wasCanceled || t.ctx.Err() != nil || t.mode != CheckModeNormal || t.parent != nil && t.parent.closed {
+		return false
+	}
+	if t.parent != nil {
+		for node, result := range t.pending {
+			t.parent.set(node, result)
+		}
+	} else if len(t.pending) != 0 {
+		if t.checker.tsPlus.results == nil {
+			t.checker.tsPlus.results = make(map[*ast.Node]TsPlusResult)
+		}
+		for node, result := range t.pending {
+			t.checker.tsPlus.results[node] = result
+		}
+	}
+	return true
+}
+
+// PrepareTsPlusEmit performs semantic preparation even for direct/noCheck emit.
+// JavaScript and declaration preparation are independent entry points; neither
+// depends on the other having run. Returned plans contain no checker pointers.
+func (c *Checker) PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFile, kind tsplus.EmitKind) (*tsplus.PreparedFile, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if c.tsPlus.index.Empty() {
+		return tsplus.NewPreparedFile(file, kind, nil), nil
+	}
+	c.checkNotCanceled()
+	c.checkSourceFile(ctx, file, false)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	var nodes []tsplus.PreparedNode
+	var visit func(*ast.Node) bool
+	visit = func(node *ast.Node) bool {
+		if result, ok := c.tsPlus.results[node]; ok {
+			nodes = append(nodes, tsplus.PreparedNode{Node: node, Plan: result.Plan})
+		}
+		node.ForEachChild(visit)
+		return false
+	}
+	visit(file.AsNode())
+	return tsplus.NewPreparedFile(file, kind, nodes), nil
+}

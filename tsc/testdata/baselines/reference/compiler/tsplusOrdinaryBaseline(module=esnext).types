@@ -1,0 +1,52 @@
+//// [tests/cases/compiler/tsplusOrdinaryBaseline.ts] ////
+
+=== lib.ts ===
+export interface Box<T> { value: T }
+>value : T
+
+export function map<T, U>(self: Box<T>, f: (value: T) => U): Box<U> {
+>map : <T, U>(self: Box<T>, f: (value: T) => U) => Box<U>
+>self : Box<T>
+>f : (value: T) => U
+>value : T
+
+    return { value: f(self.value) };
+>{ value: f(self.value) } : { value: U; }
+>value : U
+>f(self.value) : U
+>f : (value: T) => U
+>self.value : T
+>self : Box<T>
+>value : T
+}
+
+=== main.ts ===
+import { map } from "./lib.js";
+>map : <T, U>(self: import("./lib.js").Box<T>, f: (value: T) => U) => import("./lib.js").Box<U>
+
+export const result = map({ value: 2 }, n => n + 1);
+>result : import("./lib.js").Box<number>
+>map({ value: 2 }, n => n + 1) : import("./lib.js").Box<number>
+>map : <T, U>(self: import("./lib.js").Box<T>, f: (value: T) => U) => import("./lib.js").Box<U>
+>{ value: 2 } : { value: number; }
+>value : number
+>2 : 2
+>n => n + 1 : (n: number) => number
+>n : number
+>n + 1 : number
+>n : number
+>1 : 1
+
+const n: number = result.value;
+>n : number
+>result.value : number
+>result : import("./lib.js").Box<number>
+>value : number
+
+// @ts-expect-error result.value is number, not string
+const s: string = result.value;
+>s : string
+>result.value : number
+>result : import("./lib.js").Box<number>
+>value : number
+

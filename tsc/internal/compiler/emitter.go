@@ -1,6 +1,8 @@
 package compiler
 
 import (
+	"context"
+
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/binder"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
@@ -19,6 +21,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/transformers/tstransforms"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 type EmitOnly byte
@@ -31,6 +34,7 @@ const (
 )
 
 type emitter struct {
+	ctx                context.Context
 	host               EmitHost
 	emitOnly           EmitOnly
 	emitterDiagnostics ast.DiagnosticsCollection
@@ -217,6 +221,10 @@ func (e *emitter) emitJSFile(emitResolver printer.EmitResolver, sourceFile *ast.
 		defer e.tr.Push(tracing.PhaseEmit, "emitJsFileOrBundle", map[string]any{"jsFilePath": jsFilePath}, true)()
 	}
 
+	if err := emitResolver.PrepareTsPlusEmit(e.ctx, sourceFile, tsplus.EmitJavaScript); err != nil {
+		e.emitResult.EmitSkipped = true
+		return
+	}
 	sourceFile = e.runScriptTransformers(emitResolver, sourceFile)
 
 	printerOptions := printer.PrinterOptions{
@@ -254,6 +262,10 @@ func (e *emitter) emitDeclarationFile(emitResolver printer.EmitResolver, sourceF
 		defer e.tr.Push(tracing.PhaseEmit, "emitDeclarationFileOrBundle", map[string]any{"declarationFilePath": declarationFilePath}, true)()
 	}
 
+	if err := emitResolver.PrepareTsPlusEmit(e.ctx, sourceFile, tsplus.EmitDeclaration); err != nil {
+		e.emitResult.EmitSkipped = true
+		return
+	}
 	sourceFile, diags := e.runDeclarationTransformers(emitResolver, sourceFile, declarationFilePath, declarationMapPath)
 
 	for _, elem := range diags {

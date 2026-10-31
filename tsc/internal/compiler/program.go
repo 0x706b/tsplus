@@ -33,6 +33,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tracing"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 type ProgramOptions struct {
@@ -99,6 +100,9 @@ type packageNamesInfo struct {
 }
 
 type Program struct {
+	tsPlusAnnotationsOnce sync.Once
+	tsPlusAnnotations     *tsplus.Index
+
 	opts                  ProgramConfig
 	hosts                 ProgramHosts
 	resolutionData        *module.ResolutionData
@@ -2104,6 +2108,7 @@ func (p *Program) Emit(ctx context.Context, options EmitOptions) *EmitResult {
 		}
 		emitters = append(emitters, &emitter{
 			writer:     nil,
+			ctx:        ctx,
 			sourceFile: sourceFile,
 			emitOnly:   options.EmitOnly,
 			forceEmit:  options.ForceEmit,

@@ -594,6 +594,7 @@ type Host interface {
 var nextCheckerID atomic.Uint32
 
 type Checker struct {
+	tsPlus                                      tsPlusState
 	id                                          uint32
 	program                                     Program
 	compilerOptions                             *core.CompilerOptions
@@ -1155,6 +1156,7 @@ func NewChecker(program Program, tracer *Tracer) (*Checker, *sync.Mutex) {
 	c.initializeClosures()
 	c.initializeIterationResolvers()
 	c.initializeChecker()
+	c.initializeTsPlus()
 	return c, &c.mu
 }
 
@@ -2269,6 +2271,8 @@ func (c *Checker) getSymbol(symbols ast.SymbolTable, name string, meaning ast.Sy
 }
 
 func (c *Checker) checkSourceFile(ctx context.Context, sourceFile *ast.SourceFile, checkUnused bool) {
+	finishTsPlus := c.beginTsPlusRequest(ctx, CheckModeNormal)
+	defer finishTsPlus()
 	c.ctx = ctx
 	links := c.sourceFileLinks.Get(sourceFile)
 	if !links.typeChecked {

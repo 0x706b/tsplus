@@ -37,6 +37,7 @@ type EmitResolverLinks struct {
 }
 
 type EmitResolver struct {
+	tsPlusPrepared          tsPlusEmitPlans
 	checker                 *Checker
 	checkerMu               *sync.Mutex
 	emitContext             *printer.EmitContext
