@@ -77,7 +77,7 @@ func (r *TranspileBaselineRunner) runTest(t *testing.T, fileName string) {
 			configuredName += "(" + formatTranspileConfigurationName(configuration.Name) + ")"
 		}
 		t.Run(configuredName, func(t *testing.T) {
-			options := &core.CompilerOptions{}
+			options := &core.CompilerOptions{TsPlusEnabled: core.TSFalse}
 			harnessOptions := &harnessutil.HarnessOptions{}
 			harnessutil.SetOptionsFromTestConfig(t, configuration.Config, options, harnessOptions, srcFolder, false)
 

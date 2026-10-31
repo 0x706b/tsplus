@@ -224,6 +224,13 @@ test("option comparisons use value equality for every stored option type", () =>
     assert.doesNotMatch(source, / \|\|\noldOptions/);
 });
 
+test("string list options use value equality for invalidation", () => {
+    const generated = generateOptionComparisons();
+    assert.match(generated, /!slices.Equal\(oldOptions.TsPlusTypes, newOptions.TsPlusTypes\)/);
+    assert.match(generated, /oldOptions.TsPlusConfig != newOptions.TsPlusConfig/);
+    assert.match(generated, /oldOptions.TsPlusEnabled != newOptions.TsPlusEnabled/);
+});
+
 test("option section headings are detached line comments", () => {
     const generated = generateOptions();
     const go = generated.get("tsc/internal/core/options_generated.go")!;
@@ -551,7 +558,7 @@ test("invalid metadata is rejected before generating files", () => {
     invalidAlias.enums[0].members[0].value = "Missing";
     assert.throws(() => validateOptions(invalidAlias), /Unknown enum alias/);
     const invalidTranspile = structuredClone(options);
-    invalidTranspile.compilerOptions[0].transpile = { value: true, unless: "missing" };
+    invalidTranspile.compilerOptions.find(option => option.name === "allowJs")!.transpile = { value: true, unless: "missing" };
     assert.throws(() => validateOptions(invalidTranspile), /Unknown transpile condition/);
 });
 

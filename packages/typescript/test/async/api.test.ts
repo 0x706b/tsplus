@@ -817,29 +817,39 @@ describe("API", { concurrency }, () => {
         });
 
         const moduleOutput = await api.transpileModule("export const x: number = 1;", {
-            compilerOptions: { module: ModuleKind.CommonJS },
+            compilerOptions: { module: ModuleKind.CommonJS, tsPlusEnabled: false },
         });
         assert.match(moduleOutput.outputText, /exports\.x = 1/);
 
         const isolatedDeclarationModuleOutput = await api.transpileModule("export const x: number = 1;", {
-            compilerOptions: { declaration: true, isolatedDeclarations: true },
+            compilerOptions: { declaration: true, isolatedDeclarations: true, tsPlusEnabled: false },
             reportDiagnostics: true,
         });
         assert.equal(isolatedDeclarationModuleOutput.diagnostics?.length ?? 0, 0);
 
-        const moduleFileOutput = await api.transpileModuleFromFile({ uri: "file:///input.ts" }, { compilerOptions: { module: ModuleKind.CommonJS } });
+        const moduleFileOutput = await api.transpileModuleFromFile({ uri: "file:///input.ts" }, { compilerOptions: { module: ModuleKind.CommonJS, tsPlusEnabled: false } });
         assert.match(moduleFileOutput.outputText, /exports\.x = 1/);
 
-        const declarationOutput = await api.transpileDeclaration("export const x: number = 1;");
+        const declarationOutput = await api.transpileDeclaration("export const x: number = 1;", {
+            compilerOptions: { tsPlusEnabled: false },
+        });
         assert.equal(declarationOutput.outputText, "export declare const x: number;\n");
 
         const windowsDeclarationOutput = await api.transpileDeclaration("export const x: number = 1;", {
+            compilerOptions: { tsPlusEnabled: false },
             fileName: "C:/Users/me/project/input.ts",
         });
         assert.equal(windowsDeclarationOutput.outputText, "export declare const x: number;\n");
 
-        const declarationFileOutput = await api.transpileDeclarationFromFile({ uri: "file:///input.ts" });
+        const declarationFileOutput = await api.transpileDeclarationFromFile({ uri: "file:///input.ts" }, { compilerOptions: { tsPlusEnabled: false } });
         assert.equal(declarationFileOutput.outputText, "export declare const x: number;\n");
+
+        const rejectedModule = await api.transpileModule("export const x = 1;");
+        const rejectedDeclaration = await api.transpileDeclaration("export const x = 1;");
+        for (const result of [rejectedModule, rejectedDeclaration]) {
+            assert.equal(result.outputText, "");
+            assert.equal(result.diagnostics?.[0].code, 50100);
+        }
     });
 
     test("createSourceFile", async () => {

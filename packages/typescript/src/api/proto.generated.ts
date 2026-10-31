@@ -2105,6 +2105,9 @@ export interface StaticModuleResolution {
  * directory and constructs a CompilerOptions with typed path guarantees.
  */
 export interface RawCompilerOptions {
+    tsPlusConfig?: string | undefined;
+    tsPlusTypes?: string[] | undefined;
+    tsPlusEnabled?: boolean | undefined;
     allowJs?: boolean | undefined;
     allowArbitraryExtensions?: boolean | undefined;
     allowImportingTsExtensions?: boolean | undefined;

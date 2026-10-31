@@ -59,6 +59,43 @@ export const options: OptionsModel = {
     ],
     compilerOptions: [
         {
+            name: "tsPlusConfig",
+            type: "string",
+            declaration: {
+                group: "commonOptionsWithBuild",
+                affectsSemanticDiagnostics: true,
+                affectsEmit: true,
+                affectsBuildInfo: true,
+                category: diagnostic("Language and Environment"),
+                description: diagnostic("Specify the ts-plus import and trace mapping file."),
+            },
+        },
+        {
+            name: "tsPlusTypes",
+            type: "[]string",
+            declaration: {
+                group: "commonOptionsWithBuild",
+                affectsSemanticDiagnostics: true,
+                affectsEmit: true,
+                affectsBuildInfo: true,
+                category: diagnostic("Language and Environment"),
+                description: diagnostic("Specify ts-plus external annotation files or modules."),
+            },
+        },
+        {
+            name: "tsPlusEnabled",
+            type: "Tristate",
+            declaration: {
+                group: "commonOptionsWithBuild",
+                affectsSemanticDiagnostics: true,
+                affectsEmit: true,
+                affectsBuildInfo: true,
+                category: diagnostic("Language and Environment"),
+                description: diagnostic("Enable ts-plus annotations and language features."),
+                defaultValueDescription: true,
+            },
+        },
+        {
             name: "allowJs",
             type: "Tristate",
             jsconfigDefault: true,
@@ -1724,6 +1761,9 @@ export const options: OptionsModel = {
             "sourceMap",
             "inlineSourceMap",
             "noCheck",
+            "tsPlusEnabled",
+            "tsPlusConfig",
+            "tsPlusTypes",
             "deduplicatePackages",
             "noEmit",
             "assumeChangesOnlyAffectDirectDependencies",
@@ -1973,6 +2013,10 @@ export const options: OptionsModel = {
             name: "types",
             kind: "String",
         },
+        tsPlusTypes: {
+            name: "tsPlusTypes",
+            kind: "String",
+        },
         moduleSuffixes: {
             name: "moduleSuffixes",
             kind: "String",
@@ -2139,6 +2183,7 @@ export const options: OptionsModel = {
                 { name: "esnext.temporal", value: "lib.esnext.temporal.d.ts" },
                 { name: "decorators", value: "lib.decorators.d.ts" },
                 { name: "decorators.legacy", value: "lib.decorators.legacy.d.ts" },
+                { name: "tsplus", value: "lib.tsplus.d.ts" },
             ],
         },
         moduleResolution: {

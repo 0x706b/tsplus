@@ -3956,6 +3956,88 @@ var File_0_has_a_registered_content_mapper_extension_but_does_not_match_any_cont
 
 var Content_mapper_0_must_specify_extensions_in_tsconfig_or_its_package_manifest = &Message{code: 18141, category: CategoryError, key: "Content_mapper_0_must_specify_extensions_in_tsconfig_or_its_package_manifest_18141", text: "Content mapper '{0}' must specify 'extensions' in tsconfig or its package manifest."}
 
+var A_recursive_call_must_be_in_a_tail_position_of_a_tailRec_annotated_function = &Message{code: 50000, category: CategoryError, key: "A_recursive_call_must_be_in_a_tail_position_of_a_tailRec_annotated_function_50000", text: "A recursive call must be in a tail position of a 'tailRec' annotated function."}
+
+var A_recursive_call_cannot_cross_a_function_boundary_in_a_tailRec_annotated_function = &Message{code: 50001, category: CategoryError, key: "A_recursive_call_cannot_cross_a_function_boundary_in_a_tailRec_annotated_function_50001", text: "A recursive call cannot cross a function boundary in a 'tailRec' annotated function."}
+
+var Parameter_destructuring_is_not_allowed_in_a_tailRec_annotated_function = &Message{code: 50002, category: CategoryError, key: "Parameter_destructuring_is_not_allowed_in_a_tailRec_annotated_function_50002", text: "Parameter destructuring is not allowed in a 'tailRec' annotated function."}
+
+var Invalid_declaration_annotated_as_tailRec = &Message{code: 50003, category: CategoryError, key: "Invalid_declaration_annotated_as_tailRec_50003", text: "Invalid declaration annotated as 'tailRec'"}
+
+var Values_of_type_any_or_never_are_not_allowed_in_lazy_function_arguments_if_the_behaviour_is_intended_use_an_arrow_function = &Message{code: 50004, category: CategoryError, key: "Values_of_type_any_or_never_are_not_allowed_in_lazy_function_arguments_if_the_behaviour_is_intended__50004", text: "Values of type 'any' or 'never' are not allowed in lazy function arguments, if the behaviour is intended use an arrow function."}
+
+var Pipeable_macro_is_only_allowed_in_variable_declarations = &Message{code: 50005, category: CategoryError, key: "Pipeable_macro_is_only_allowed_in_variable_declarations_50005", text: "'Pipeable' macro is only allowed in variable declarations."}
+
+var Annotation_of_a_static_extension_must_have_the_form_tsplus_static_typename_name = &Message{code: 50006, category: CategoryError, key: "Annotation_of_a_static_extension_must_have_the_form_tsplus_static_typename_name_50006", text: "Annotation of a static extension must have the form '@tsplus static [typename] [name]'."}
+
+var Annotation_of_a_fluent_extension_must_have_the_form_tsplus_fluent_typename_name_priority = &Message{code: 50007, category: CategoryError, key: "Annotation_of_a_fluent_extension_must_have_the_form_tsplus_fluent_typename_name_priority_50007", text: "Annotation of a fluent extension must have the form '@tsplus fluent [typename] [name] [priority?]'."}
+
+var Annotation_of_a_getter_extension_must_have_the_form_tsplus_getter_typename_name = &Message{code: 50008, category: CategoryError, key: "Annotation_of_a_getter_extension_must_have_the_form_tsplus_getter_typename_name_50008", text: "Annotation of a getter extension must have the form '@tsplus getter [typename] [name]'."}
+
+var Annotation_of_an_operator_extension_must_have_the_form_tsplus_operator_typename_symbol_priority = &Message{code: 50009, category: CategoryError, key: "Annotation_of_an_operator_extension_must_have_the_form_tsplus_operator_typename_symbol_priority_50009", text: "Annotation of an operator extension must have the form '@tsplus operator [typename] [symbol] [priority?]'."}
+
+var Annotation_of_a_type_extension_must_have_the_form_tsplus_type_typename = &Message{code: 50010, category: CategoryError, key: "Annotation_of_a_type_extension_must_have_the_form_tsplus_type_typename_50010", text: "Annotation of a type extension must have the form '@tsplus type [typename]'."}
+
+var Annotation_of_a_unify_extension_must_have_the_form_tsplus_unify_typename = &Message{code: 50011, category: CategoryError, key: "Annotation_of_a_unify_extension_must_have_the_form_tsplus_unify_typename_50011", text: "Annotation of a unify extension must have the form '@tsplus unify [typename]'."}
+
+var Annotation_of_an_index_extension_must_have_the_form_tsplus_index_typename = &Message{code: 50012, category: CategoryError, key: "Annotation_of_an_index_extension_must_have_the_form_tsplus_index_typename_50012", text: "Annotation of an index extension must have the form '@tsplus index [typename]'."}
+
+var Annotation_of_a_companion_extension_must_have_the_form_tsplus_companion_typename = &Message{code: 50013, category: CategoryError, key: "Annotation_of_a_companion_extension_must_have_the_form_tsplus_companion_typename_50013", text: "Annotation of a companion extension must have the form '@tsplus companion [typename]'."}
+
+var Annotation_of_a_macro_must_have_the_form_tsplus_macro_name = &Message{code: 50014, category: CategoryError, key: "Annotation_of_a_macro_must_have_the_form_tsplus_macro_name_50014", text: "Annotation of a macro must have the form '@tsplus macro [name]'."}
+
+var The_argument_of_an_identity_macro_must_not_be_a_spread_element = &Message{code: 50015, category: CategoryError, key: "The_argument_of_an_identity_macro_must_not_be_a_spread_element_50015", text: "The argument of an 'identity' macro must not be a spread element."}
+
+var Invalid_declaration_annotated_as_pipeable = &Message{code: 50016, category: CategoryError, key: "Invalid_declaration_annotated_as_pipeable_50016", text: "Invalid declaration annotated as 'pipeable'."}
+
+var Annotation_of_a_pipeable_extension_must_have_the_form_tsplus_pipeable_typename_name = &Message{code: 50017, category: CategoryError, key: "Annotation_of_a_pipeable_extension_must_have_the_form_tsplus_pipeable_typename_name_50017", text: "Annotation of a pipeable extension must have the form '@tsplus pipeable [typename] [name]'."}
+
+var Declaration_annotated_as_pipeable_is_not_assignable_to_its_corresponding_fluent_declaration = &Message{code: 50018, category: CategoryError, key: "Declaration_annotated_as_pipeable_is_not_assignable_to_its_corresponding_fluent_declaration_50018", text: "Declaration annotated as 'pipeable' is not assignable to its corresponding fluent declaration."}
+
+var The_first_parameter_of_a_fluent_function_cannot_be_a_rest_parameter = &Message{code: 50019, category: CategoryError, key: "The_first_parameter_of_a_fluent_function_cannot_be_a_rest_parameter_50019", text: "The first parameter of a fluent function cannot be a rest parameter."}
+
+var The_first_parameter_of_a_pipeable_annotated_function_cannot_be_a_rest_parameter = &Message{code: 50020, category: CategoryError, key: "The_first_parameter_of_a_pipeable_annotated_function_cannot_be_a_rest_parameter_50020", text: "The first parameter of a 'pipeable' annotated function cannot be a rest parameter."}
+
+var Declaration_of_an_extension_must_be_exported = &Message{code: 50021, category: CategoryError, key: "Declaration_of_an_extension_must_be_exported_50021", text: "Declaration of an extension must be exported."}
+
+var Global_import_path_cannot_be_relative = &Message{code: 50022, category: CategoryError, key: "Global_import_path_cannot_be_relative_50022", text: "Global import path cannot be relative."}
+
+var Annotation_of_a_derive_extension_on_a_type_must_have_the_form_tsplus_derive_nominal = &Message{code: 50023, category: CategoryError, key: "Annotation_of_a_derive_extension_on_a_type_must_have_the_form_tsplus_derive_nominal_50023", text: "Annotation of a derive extension on a type must have the form '@tsplus derive nominal'."}
+
+var Annotation_of_a_no_inherit_extension_must_have_the_form_tsplus_no_inherit_typename = &Message{code: 50024, category: CategoryError, key: "Annotation_of_a_no_inherit_extension_must_have_the_form_tsplus_no_inherit_typename_50024", text: "Annotation of a no-inherit extension must have the form '@tsplus no-inherit [typename]"}
+
+var Enable_ts_plus_annotations_and_language_features = &Message{code: 50025, category: CategoryMessage, key: "Enable_ts_plus_annotations_and_language_features_50025", text: "Enable ts-plus annotations and language features."}
+
+var Invalid_ts_plus_input_Colon_0 = &Message{code: 50100, category: CategoryError, key: "Invalid_ts_plus_input_Colon_0_50100", text: "Invalid ts-plus input: {0}"}
+
+var Specify_the_ts_plus_import_and_trace_mapping_file = &Message{code: 50101, category: CategoryMessage, key: "Specify_the_ts_plus_import_and_trace_mapping_file_50101", text: "Specify the ts-plus import and trace mapping file."}
+
+var Specify_ts_plus_external_annotation_files_or_modules = &Message{code: 50102, category: CategoryMessage, key: "Specify_ts_plus_external_annotation_files_or_modules_50102", text: "Specify ts-plus external annotation files or modules."}
+
+var A_call_to_bind_is_only_allowed_in_the_context_of_a_Do = &Message{code: 51000, category: CategoryError, key: "A_call_to_bind_is_only_allowed_in_the_context_of_a_Do_51000", text: "A call to bind is only allowed in the context of a Do."}
+
+var Cannot_find_a_valid_flatMap_extension_for_type_0 = &Message{code: 51001, category: CategoryError, key: "Cannot_find_a_valid_flatMap_extension_for_type_0_51001", text: "Cannot find a valid flatMap extension for type '{0}'."}
+
+var Cannot_find_a_valid_map_extension_for_type_0 = &Message{code: 51002, category: CategoryError, key: "Cannot_find_a_valid_map_extension_for_type_0_51002", text: "Cannot find a valid map extension for type '{0}'."}
+
+var A_Do_block_must_contain_at_least_1_bound_value = &Message{code: 51003, category: CategoryError, key: "A_Do_block_must_contain_at_least_1_bound_value_51003", text: "A Do block must contain at least 1 bound value"}
+
+var Cannot_find_a_valid_0_that_can_handle_all_the_types_of_1 = &Message{code: 51004, category: CategoryError, key: "Cannot_find_a_valid_0_that_can_handle_all_the_types_of_1_51004", text: "Cannot find a valid '{0}' that can handle all the types of '{1}'"}
+
+var The_first_argument_of_a_Do_must_be_an_arrow_function = &Message{code: 51005, category: CategoryError, key: "The_first_argument_of_a_Do_must_be_an_arrow_function_51005", text: "The first argument of a Do must be an arrow function"}
+
+var Cannot_derive_type_0_and_no_derivation_rules_are_found = &Message{code: 60000, category: CategoryError, key: "Cannot_derive_type_0_and_no_derivation_rules_are_found_60000", text: "Cannot derive type '{0}' and no derivation rules are found."}
+
+var Cannot_derive_type_0_you_may_want_to_try_add_an_implicit_for_1_in_scope = &Message{code: 60001, category: CategoryError, key: "Cannot_derive_type_0_you_may_want_to_try_add_an_implicit_for_1_in_scope_60001", text: "Cannot derive type '{0}', you may want to try add an implicit for '{1}' in scope."}
+
+var Cannot_derive_type_0_the_derivation_requires_a_lazy_rule_to_be_in_scope_as_it_is_cyclic_for_the_type_1 = &Message{code: 60002, category: CategoryError, key: "Cannot_derive_type_0_the_derivation_requires_a_lazy_rule_to_be_in_scope_as_it_is_cyclic_for_the_type_60002", text: "Cannot derive type '{0}', the derivation requires a lazy rule to be in scope as it is cyclic for the type '{1}'."}
+
+var Failed_derivation_of_type_0 = &Message{code: 60003, category: CategoryError, key: "Failed_derivation_of_type_0_60003", text: "Failed derivation of type '{0}'."}
+
+var Deriving_type_0_1 = &Message{code: 60004, category: CategoryError, key: "Deriving_type_0_1_60004", text: "Deriving type '{0}' {1}."}
+
+var A_non_derived_parameter_cannot_follow_a_derived_parameter = &Message{code: 60005, category: CategoryError, key: "A_non_derived_parameter_cannot_follow_a_derived_parameter_60005", text: "A non-derived parameter cannot follow a derived parameter."}
+
 var X_nodenext_if_module_is_nodenext_node16_if_module_is_node16_or_node18_otherwise_bundler = &Message{code: 69010, category: CategoryMessage, key: "nodenext_if_module_is_nodenext_node16_if_module_is_node16_or_node18_otherwise_bundler_69010", text: "`nodenext` if `module` is `nodenext`; `node16` if `module` is `node16` or `node18`; otherwise, `bundler`."}
 
 var File_is_a_CommonJS_module_it_may_be_converted_to_an_ES_module = &Message{code: 80001, category: CategorySuggestion, key: "File_is_a_CommonJS_module_it_may_be_converted_to_an_ES_module_80001", text: "File is a CommonJS module; it may be converted to an ES module."}
@@ -6474,6 +6556,47 @@ var allMessages = [...]**Message{
 	&This_relative_import_path_is_unsafe_to_rewrite_because_it_appears_not_to_match_the_content_mapper_s_include_but_does_after_resolution_with_rootDirs_and_moduleSuffixes,
 	&File_0_has_a_registered_content_mapper_extension_but_does_not_match_any_content_mapper_s_include,
 	&Content_mapper_0_must_specify_extensions_in_tsconfig_or_its_package_manifest,
+	&A_recursive_call_must_be_in_a_tail_position_of_a_tailRec_annotated_function,
+	&A_recursive_call_cannot_cross_a_function_boundary_in_a_tailRec_annotated_function,
+	&Parameter_destructuring_is_not_allowed_in_a_tailRec_annotated_function,
+	&Invalid_declaration_annotated_as_tailRec,
+	&Values_of_type_any_or_never_are_not_allowed_in_lazy_function_arguments_if_the_behaviour_is_intended_use_an_arrow_function,
+	&Pipeable_macro_is_only_allowed_in_variable_declarations,
+	&Annotation_of_a_static_extension_must_have_the_form_tsplus_static_typename_name,
+	&Annotation_of_a_fluent_extension_must_have_the_form_tsplus_fluent_typename_name_priority,
+	&Annotation_of_a_getter_extension_must_have_the_form_tsplus_getter_typename_name,
+	&Annotation_of_an_operator_extension_must_have_the_form_tsplus_operator_typename_symbol_priority,
+	&Annotation_of_a_type_extension_must_have_the_form_tsplus_type_typename,
+	&Annotation_of_a_unify_extension_must_have_the_form_tsplus_unify_typename,
+	&Annotation_of_an_index_extension_must_have_the_form_tsplus_index_typename,
+	&Annotation_of_a_companion_extension_must_have_the_form_tsplus_companion_typename,
+	&Annotation_of_a_macro_must_have_the_form_tsplus_macro_name,
+	&The_argument_of_an_identity_macro_must_not_be_a_spread_element,
+	&Invalid_declaration_annotated_as_pipeable,
+	&Annotation_of_a_pipeable_extension_must_have_the_form_tsplus_pipeable_typename_name,
+	&Declaration_annotated_as_pipeable_is_not_assignable_to_its_corresponding_fluent_declaration,
+	&The_first_parameter_of_a_fluent_function_cannot_be_a_rest_parameter,
+	&The_first_parameter_of_a_pipeable_annotated_function_cannot_be_a_rest_parameter,
+	&Declaration_of_an_extension_must_be_exported,
+	&Global_import_path_cannot_be_relative,
+	&Annotation_of_a_derive_extension_on_a_type_must_have_the_form_tsplus_derive_nominal,
+	&Annotation_of_a_no_inherit_extension_must_have_the_form_tsplus_no_inherit_typename,
+	&Enable_ts_plus_annotations_and_language_features,
+	&Invalid_ts_plus_input_Colon_0,
+	&Specify_the_ts_plus_import_and_trace_mapping_file,
+	&Specify_ts_plus_external_annotation_files_or_modules,
+	&A_call_to_bind_is_only_allowed_in_the_context_of_a_Do,
+	&Cannot_find_a_valid_flatMap_extension_for_type_0,
+	&Cannot_find_a_valid_map_extension_for_type_0,
+	&A_Do_block_must_contain_at_least_1_bound_value,
+	&Cannot_find_a_valid_0_that_can_handle_all_the_types_of_1,
+	&The_first_argument_of_a_Do_must_be_an_arrow_function,
+	&Cannot_derive_type_0_and_no_derivation_rules_are_found,
+	&Cannot_derive_type_0_you_may_want_to_try_add_an_implicit_for_1_in_scope,
+	&Cannot_derive_type_0_the_derivation_requires_a_lazy_rule_to_be_in_scope_as_it_is_cyclic_for_the_type_1,
+	&Failed_derivation_of_type_0,
+	&Deriving_type_0_1,
+	&A_non_derived_parameter_cannot_follow_a_derived_parameter,
 	&X_nodenext_if_module_is_nodenext_node16_if_module_is_node16_or_node18_otherwise_bundler,
 	&File_is_a_CommonJS_module_it_may_be_converted_to_an_ES_module,
 	&This_constructor_function_may_be_converted_to_a_class_declaration,

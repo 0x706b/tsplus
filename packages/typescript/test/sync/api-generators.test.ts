@@ -1006,7 +1006,7 @@ describe("API - generator batching", { concurrency: areTestsFiltered() }, () => 
         function* getTranspiledText() {
             const config = yield* api.readConfigFile.gen("/tsconfig.json");
             const parsed = yield* api.parseJsonConfigFileContent.gen(config.config, { configFileName: "/tsconfig.json" });
-            const output = yield* api.transpileModule.gen("const value: string = 'ok';", { compilerOptions: parsed.options });
+            const output = yield* api.transpileModule.gen("const value: string = 'ok';", { compilerOptions: { ...parsed.options, tsPlusEnabled: false } });
             return output.outputText;
         }
 

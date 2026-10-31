@@ -2,7 +2,7 @@
 
 Inventory of `tsplus` git diff `87aa917bef..bfd90645cf`: 174 files, including 34 `src/`, 94 `effect/`, 20 `testing/`, and 26 other files. No upstream `tests/` changes. All paths in the tables are relative to the source `tsplus/` checkout. Step numbers refer to the [port plan](../../../tsplus/docs/tsplus/06-typescript-go-port-plan.md).
 
-This is the implementation/test obligation ledger, **not a claim that all assigned features are implemented**. [P0 results and commands](implementation/step-0/implementation.md) and [P1 metadata/result ownership contracts](implementation/step-1/implementation.md) distinguish executed checks from future language-feature work. Source behavior is specified in the [overview](../../../tsplus/docs/tsplus/README.md) and chapters 01–05.
+This is the implementation/test obligation ledger, **not a claim that all assigned features are implemented**. [P0 results and commands](implementation/step-0/implementation.md), [P1 metadata/result ownership contracts](implementation/step-1/implementation.md), and [P2 annotation extraction/validation](implementation/step-2/implementation.md) distinguish executed checks from future language-feature work. Source behavior is specified in the [overview](../../../tsplus/docs/tsplus/README.md) and chapters 01–05.
 
 ## Every production source file assigned
 
@@ -35,7 +35,7 @@ Other changes: `effect/` and `testing/` are unverified example inputs (not produ
 
 ## 37 source diagnostics: target mapping and minimum negative test
 
-Register through P2's normal generator; exact codes are source IDs, collision-check target when it changes. Preserve semantics, not necessarily source wording (50024 has an unmatched quote).
+All 37 messages are registered through P2's normal generator with the source IDs, after a collision check. Annotation-form/export/auto-order producers are implemented in P2; the remaining semantic producers stay assigned below. Recheck collisions when updating the target. Source wording is retained (50024 has an unmatched quote). Target-only message 50025 describes the `tsPlusEnabled` option in help; it is not an error. P3 adds error 50100 for invalid/missing external inputs, unsupported maps, missing import mappings, and the restricted-transpile boundary, plus help messages 50101–50102 for the input options.
 
 | Code | Meaning | Owner; negative test |
 |---|---|---|
@@ -77,7 +77,7 @@ Register through P2's normal generator; exact codes are source IDs, collision-ch
 | 60004 | derivation explanation | P7 nested derivation chain |
 | 60005 | non-derived parameter follows derived | P2/P7 invalid auto ordering |
 
-Additional target-only diagnostics required: malformed external JSON/unsupported JS regex replacement (P3), missing mapping (P3/P5), invalid getter arity, unsupported extension reference/optional-chain positions (P6), invalid instantiated rule result (P7), unsupported macro/Do forms (P8), unsafe tail recursion (P10), unsafe rename (P11), unsupported Node transformers (P13), enabled/omitted restricted transpile (P5). Allocate codes through target generator, not assumed source IDs.
+P3 implements malformed external JSON/unsupported mapping diagnostics, missing mapping diagnostics (for P5 emitter consumers), and enabled/omitted restricted-transpile diagnostics (moved forward from P5). Additional target-only diagnostics required: invalid getter arity, unsupported extension reference/optional-chain positions (P6), invalid instantiated rule result (P7), unsupported macro/Do forms (P8), unsafe tail recursion (P10), unsafe rename (P11), unsupported Node transformers (P13). Allocate codes through target generator, not assumed source IDs.
 
 ## Feature matrix: compatibility and tests
 

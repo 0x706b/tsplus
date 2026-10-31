@@ -15,8 +15,8 @@ import (
 // Options configures single-file transpilation.
 type Options struct {
 	// CompilerOptions are the base compiler options to use for the transpilation.
-	// If nil, a default set of compiler options is used. Regardless of what is
-	// provided, a number of options are unconditionally overridden; see
+	// TsPlusEnabled must explicitly be false. Other omitted fields use defaults.
+	// A number of options are unconditionally overridden; see
 	// [TranspileModule] and [TranspileDeclaration].
 	CompilerOptions *core.CompilerOptions
 
@@ -76,9 +76,9 @@ interface Symbol {
 }`
 
 // TranspileModule transpiles a single file of source text to JavaScript
-// using the specified options. If no compiler options are provided, a
-// default set of compiler options is used. It returns nil if the context is
-// canceled before emission completes.
+// using the specified options. Omitted fields use defaults. It returns nil if the context is
+// canceled before emission completes. CompilerOptions must explicitly set
+// TsPlusEnabled to false; ts-plus semantics require full-program emit.
 //
 // Extra compiler options that are unconditionally used by this function are:
 //   - IsolatedModules = true (unless VerbatimModuleSyntax is set, which makes
@@ -94,12 +94,12 @@ func TranspileModule(ctx context.Context, input string, options Options) *Output
 }
 
 // TranspileDeclaration creates a declaration (.d.ts) file from a single file
-// of source text using the specified options. If no compiler options are
-// provided, a default set of compiler options is used.
+// of source text using the specified options. Omitted fields use defaults.
 //
 // Note that, because only the single input file is available, the resulting
 // declaration file may differ from the one a full program type-check and
-// emit would produce.
+// emit would produce. CompilerOptions must explicitly set TsPlusEnabled to
+// false; ts-plus semantics require full-program emit.
 //
 // Extra compiler options that are unconditionally used by this function are:
 //   - IsolatedModules = true (unless VerbatimModuleSyntax is set, which makes
@@ -115,12 +115,13 @@ func TranspileDeclaration(ctx context.Context, input string, options Options) *O
 }
 
 func transpileWorker(ctx context.Context, input string, options Options, declaration bool) *Output {
-	var opts *core.CompilerOptions
-	if options.CompilerOptions != nil {
-		opts = options.CompilerOptions.Clone()
-	} else {
-		opts = &core.CompilerOptions{}
+	if ctx.Err() != nil {
+		return nil
 	}
+	if diagnostic := validateTsPlusTranspileOptions(options.CompilerOptions); diagnostic != nil {
+		return &Output{Diagnostics: []*ast.Diagnostic{diagnostic}}
+	}
+	opts := options.CompilerOptions.Clone()
 
 	setOptionsForTranspile(opts, declaration)
 

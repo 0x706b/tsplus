@@ -102,6 +102,8 @@ type packageNamesInfo struct {
 type Program struct {
 	tsPlusAnnotationsOnce sync.Once
 	tsPlusAnnotations     *tsplus.Index
+	tsPlusDiagnostics     map[*ast.SourceFile][]*ast.Diagnostic
+	tsPlusInputs          *tsPlusInputData
 
 	opts                  ProgramConfig
 	hosts                 ProgramHosts
@@ -867,6 +869,7 @@ func (p *Program) GetSyntacticDiagnostics(ctx context.Context, sourceFile *ast.S
 		if diagnostic := p.getContentMapperModuleFormatDiagnostic(file); diagnostic != nil {
 			diags = append(diags, diagnostic)
 		}
+		diags = core.Concatenate(diags, p.tsPlusSyntacticDiagnostics(file))
 		// For JS files that won't be checked by the checker (no checkJs/ts-check), we need
 		// program-level syntactic checks that require compiler options. This mirrors Strada's
 		// getJSSyntacticDiagnosticsForFile in program.ts.
@@ -980,7 +983,13 @@ func (p *Program) GetSuggestionDiagnostics(ctx context.Context, sourceFile *ast.
 }
 
 func (p *Program) GetProgramDiagnostics() []*ast.Diagnostic {
+	p.TsPlusAnnotations()
+	var tsPlusDiagnostics []*ast.Diagnostic
+	if p.tsPlusInputs != nil {
+		tsPlusDiagnostics = p.tsPlusInputs.diagnostics
+	}
 	return SortAndDeduplicateDiagnostics(slices.Concat(
+		tsPlusDiagnostics,
 		p.programDiagnostics,
 		p.contentMapperDiagnostics,
 		p.contentMapperOptionDiagnostics,

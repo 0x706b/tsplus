@@ -93,6 +93,7 @@ var compilerVaryBy = collections.NewSetFromItems(
 	"stripinternal",
 	"target",
 	"traceresolution",
+	"tsplusenabled",
 	"usedefineforclassfields",
 	"useunknownincatchvariables",
 	"verbatimmodulesyntax",

@@ -61,15 +61,12 @@ func TestTsPlusEmitPreparationBoundaries(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fs := vfstest.FromMap(map[string]string{"/src/index.ts": `export const value = 1;`}, tspath.CaseSensitive)
 			options := &core.CompilerOptions{NoLib: core.TSTrue, NoCheck: core.TSTrue, Declaration: core.TSTrue}
-			p, err := NewProgram(t.Context(), ProgramOptions{
+			p := newTsPlusTestProgram(t, ProgramOptions{
 				ProgramConfig: ProgramConfig{
 					Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/src/index.ts"}, nil, "/src", tspath.CaseSensitive),
 				},
 				ProgramHosts: ProgramHosts{Host: NewCompilerHost(fs, "/", nil, nil, nil)},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
 			file := p.GetSourceFile("/src/index.ts")
 			host, release := newEmitHost(t.Context(), p, file)
 			defer release()

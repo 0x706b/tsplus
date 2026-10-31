@@ -15,6 +15,12 @@ func parseCompilerOptions(key string, value any, allOptions *core.CompilerOption
 		key = option.Name
 	}
 	switch key {
+	case "tsPlusConfig":
+		allOptions.TsPlusConfig = ParseString(value)
+	case "tsPlusTypes":
+		allOptions.TsPlusTypes = ParseStringArray(value)
+	case "tsPlusEnabled":
+		allOptions.TsPlusEnabled = ParseTristate(value)
 	case "allowJs":
 		allOptions.AllowJs = ParseTristate(value)
 	case "allowArbitraryExtensions":
@@ -376,6 +382,15 @@ func CompilerOptionsAffectSemanticDiagnostics(oldOptions *core.CompilerOptions, 
 	if oldOptions == nil || newOptions == nil {
 		return true
 	}
+	if oldOptions.TsPlusConfig != newOptions.TsPlusConfig {
+		return true
+	}
+	if (oldOptions.TsPlusTypes == nil) != (newOptions.TsPlusTypes == nil) || !slices.Equal(oldOptions.TsPlusTypes, newOptions.TsPlusTypes) {
+		return true
+	}
+	if oldOptions.TsPlusEnabled != newOptions.TsPlusEnabled {
+		return true
+	}
 	if oldOptions.AllowArbitraryExtensions != newOptions.AllowArbitraryExtensions {
 		return true
 	}
@@ -584,6 +599,15 @@ func CompilerOptionsAffectEmit(oldOptions *core.CompilerOptions, newOptions *cor
 	if oldOptions == nil || newOptions == nil {
 		return true
 	}
+	if oldOptions.TsPlusConfig != newOptions.TsPlusConfig {
+		return true
+	}
+	if (oldOptions.TsPlusTypes == nil) != (newOptions.TsPlusTypes == nil) || !slices.Equal(oldOptions.TsPlusTypes, newOptions.TsPlusTypes) {
+		return true
+	}
+	if oldOptions.TsPlusEnabled != newOptions.TsPlusEnabled {
+		return true
+	}
 	if oldOptions.AllowArbitraryExtensions != newOptions.AllowArbitraryExtensions {
 		return true
 	}
@@ -765,6 +789,15 @@ func CompilerOptionsAffectEmit(oldOptions *core.CompilerOptions, newOptions *cor
 
 // ForEachCompilerOptionAffectingBuildInfo visits nonzero options in CompilerOptions field order.
 func ForEachCompilerOptionAffectingBuildInfo(options *core.CompilerOptions, fn func(option *CommandLineOption, value any)) {
+	if options.TsPlusConfig != "" {
+		fn(CommandLineCompilerOptionsMap.Get("tsPlusConfig"), options.TsPlusConfig)
+	}
+	if options.TsPlusTypes != nil {
+		fn(CommandLineCompilerOptionsMap.Get("tsPlusTypes"), options.TsPlusTypes)
+	}
+	if options.TsPlusEnabled != core.TSUnknown {
+		fn(CommandLineCompilerOptionsMap.Get("tsPlusEnabled"), options.TsPlusEnabled)
+	}
 	if options.AllowJs != core.TSUnknown {
 		fn(CommandLineCompilerOptionsMap.Get("allowJs"), options.AllowJs)
 	}
@@ -1017,6 +1050,21 @@ func ForEachCompilerOptionAffectingBuildInfo(options *core.CompilerOptions, fn f
 }
 
 func mergeCompilerOptionFields(targetOptions, sourceOptions *core.CompilerOptions, explicitNullFields collections.Set[string]) {
+	if explicitNullFields.Has("tsPlusConfig") {
+		targetOptions.TsPlusConfig = ""
+	} else if sourceOptions.TsPlusConfig != "" {
+		targetOptions.TsPlusConfig = sourceOptions.TsPlusConfig
+	}
+	if explicitNullFields.Has("tsPlusTypes") {
+		targetOptions.TsPlusTypes = nil
+	} else if sourceOptions.TsPlusTypes != nil {
+		targetOptions.TsPlusTypes = sourceOptions.TsPlusTypes
+	}
+	if explicitNullFields.Has("tsPlusEnabled") {
+		targetOptions.TsPlusEnabled = core.TSUnknown
+	} else if sourceOptions.TsPlusEnabled != core.TSUnknown {
+		targetOptions.TsPlusEnabled = sourceOptions.TsPlusEnabled
+	}
 	if explicitNullFields.Has("allowJs") {
 		targetOptions.AllowJs = core.TSUnknown
 	} else if sourceOptions.AllowJs != core.TSUnknown {
@@ -1716,6 +1764,15 @@ func handleOptionConfigDirTemplateSubstitution(compilerOptions *parsedCompilerOp
 
 func serializeCompilerOptions(options *core.CompilerOptions, configFilePath tspath.RootedFilePath, caseSensitivity tspath.CaseSensitivity) *collections.OrderedMap[string, any] {
 	result := collections.NewOrderedMapWithSizeHint[string, any](32)
+	if options.TsPlusConfig != "" {
+		result.Set("tsPlusConfig", options.TsPlusConfig)
+	}
+	if options.TsPlusTypes != nil {
+		result.Set("tsPlusTypes", options.TsPlusTypes)
+	}
+	if options.TsPlusEnabled == core.TSTrue || options.TsPlusEnabled == core.TSFalse {
+		result.Set("tsPlusEnabled", options.TsPlusEnabled == core.TSTrue)
+	}
 	if options.AllowJs == core.TSTrue || options.AllowJs == core.TSFalse {
 		result.Set("allowJs", options.AllowJs == core.TSTrue)
 	}

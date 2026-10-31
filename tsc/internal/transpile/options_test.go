@@ -57,6 +57,7 @@ func TestTranspileClearsInapplicableOptions(t *testing.T) {
 			t.Parallel()
 
 			options := &core.CompilerOptions{
+				TsPlusEnabled:              core.TSFalse,
 				Incremental:                core.TSTrue,
 				Declaration:                core.TSTrue,
 				EmitDeclarationOnly:        core.TSTrue,
@@ -74,7 +75,7 @@ func TestTranspileClearsInapplicableOptions(t *testing.T) {
 			}
 			before := options.Clone()
 			const source = "export const value: number = 1;"
-			expected := transpile(t.Context(), source, Options{ReportDiagnostics: true})
+			expected := transpile(t.Context(), source, Options{CompilerOptions: &core.CompilerOptions{TsPlusEnabled: core.TSFalse}, ReportDiagnostics: true})
 			actual := transpile(t.Context(), source, Options{CompilerOptions: options, ReportDiagnostics: true})
 			if expected == nil || actual == nil {
 				t.Fatal("Transpilation was unexpectedly canceled")

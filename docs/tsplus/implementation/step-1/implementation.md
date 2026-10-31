@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-P1 of the [port plan](../../../../../tsplus/docs/tsplus/06-typescript-go-port-plan.md) establishes compiling metadata and result contracts, program/checker ownership, transactional publication, and transform-time preparation. It does **not** parse annotations, load external metadata/options, resolve extensions, or lower ts-plus expressions. Those remain P2–P11 work. Tests supply annotation records through a small test compiler host; ordinary hosts currently produce an empty index.
+P1 of the [port plan](../../../../../tsplus/docs/tsplus/06-typescript-go-port-plan.md) establishes compiling metadata and result contracts, program/checker ownership, transactional publication, and transform-time preparation. It does **not** parse annotations, load external metadata/options, resolve extensions, or lower ts-plus expressions. Those remain P2–P11 work. P1 tests supply annotation records through a small test compiler host; ordinary hosts initially produced an empty index. [P2](../step-2/implementation.md) now supplies source extraction and diagnostics for ordinary hosts, while retaining this ownership/result infrastructure.
 
 The [P0 compatibility contract](../step-0/implementation.md) still applies. Its opt-in semantic regressions remain opt-in: this step is not passing coverage of pipeables, lazy conversion, derivation, macros, or tail-recursion semantics.
 

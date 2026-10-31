@@ -418,6 +418,7 @@ var esnextLibs = []string{
 	"lib.esnext.temporal.d.ts",
 	"lib.decorators.d.ts",
 	"lib.decorators.legacy.d.ts",
+	"lib.tsplus.d.ts",
 	"lib.esnext.full.d.ts",
 }
 

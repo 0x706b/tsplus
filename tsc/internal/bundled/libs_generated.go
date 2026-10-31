@@ -117,6 +117,7 @@ var LibNames = []string{
 	"lib.esnext.sharedmemory.d.ts",
 	"lib.esnext.temporal.d.ts",
 	"lib.scripthost.d.ts",
+	"lib.tsplus.d.ts",
 	"lib.webworker.asynciterable.d.ts",
 	"lib.webworker.d.ts",
 	"lib.webworker.importscripts.d.ts",

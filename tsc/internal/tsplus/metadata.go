@@ -73,6 +73,9 @@ type Annotation struct {
 	Location     string
 	ID           AnnotationID
 	Order        int
+	// InProgramRegistry distinguishes the source parser's exported/namespace
+	// collection from metadata used directly on declarations and parameters.
+	InProgramRegistry bool
 }
 
 // FileAnnotations owns copies of both input slices. External records are an

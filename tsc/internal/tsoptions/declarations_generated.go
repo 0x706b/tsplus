@@ -175,6 +175,25 @@ var commonOptionsWithBuild = []*CommandLineOption{
 		DefaultValueDescription:  false,
 	},
 	{
+		Name:                    "tsPlusEnabled",
+		Kind:                    CommandLineOptionTypeBoolean,
+		Category:                diagnostics.Language_and_Environment,
+		Description:             diagnostics.Enable_ts_plus_annotations_and_language_features,
+		DefaultValueDescription: true,
+	},
+	{
+		Name:        "tsPlusConfig",
+		Kind:        CommandLineOptionTypeString,
+		Category:    diagnostics.Language_and_Environment,
+		Description: diagnostics.Specify_the_ts_plus_import_and_trace_mapping_file,
+	},
+	{
+		Name:        "tsPlusTypes",
+		Kind:        CommandLineOptionTypeList,
+		Category:    diagnostics.Language_and_Environment,
+		Description: diagnostics.Specify_ts_plus_external_annotation_files_or_modules,
+	},
+	{
 		Name:                    "deduplicatePackages",
 		Kind:                    CommandLineOptionTypeBoolean,
 		Category:                diagnostics.Type_Checking,
@@ -1010,6 +1029,10 @@ var commandLineOptionElements = map[string]*CommandLineOption{
 		Name: "types",
 		Kind: CommandLineOptionTypeString,
 	},
+	"tsPlusTypes": {
+		Name: "tsPlusTypes",
+		Kind: CommandLineOptionTypeString,
+	},
 	"moduleSuffixes": {
 		Name: "moduleSuffixes",
 		Kind: CommandLineOptionTypeString,
@@ -1293,6 +1316,7 @@ var LibMap = collections.NewOrderedMapFromList([]collections.MapEntry[string, an
 	{Key: "esnext.temporal", Value: "lib.esnext.temporal.d.ts"},
 	{Key: "decorators", Value: "lib.decorators.d.ts"},
 	{Key: "decorators.legacy", Value: "lib.decorators.legacy.d.ts"},
+	{Key: "tsplus", Value: "lib.tsplus.d.ts"},
 })
 
 var moduleResolutionOptionMap = collections.NewOrderedMapFromList([]collections.MapEntry[string, any]{

@@ -237,6 +237,7 @@ func processAllProgramFiles(
 				// !!! error on unknown name
 			}
 		}
+		loader.addTsPlusLibraryTask()
 	}
 
 	if len(rootFiles) > 0 && !opts.SkipModuleResolution {

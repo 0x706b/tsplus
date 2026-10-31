@@ -18,6 +18,9 @@ type PluginImport struct {
 // CompilerOptions contains the compiler options exposed by the API.
 type CompilerOptions struct {
 	_                                         noCopy
+	TsPlusConfig                              string                                    `json:"tsPlusConfig,omitzero"`
+	TsPlusTypes                               []string                                  `json:"tsPlusTypes,omitzero"`
+	TsPlusEnabled                             Tristate                                  `json:"tsPlusEnabled,omitzero"`
 	AllowJs                                   Tristate                                  `json:"allowJs,omitzero"`
 	AllowArbitraryExtensions                  Tristate                                  `json:"allowArbitraryExtensions,omitzero"`
 	AllowImportingTsExtensions                Tristate                                  `json:"allowImportingTsExtensions,omitzero"`
@@ -166,13 +169,16 @@ type CompilerOptions struct {
 // Clone creates a shallow copy of the CompilerOptions.
 func (options *CompilerOptions) Clone() *CompilerOptions {
 	return &CompilerOptions{
-		AllowJs:                                   options.AllowJs,
-		AllowArbitraryExtensions:                  options.AllowArbitraryExtensions,
-		AllowImportingTsExtensions:                options.AllowImportingTsExtensions,
-		AllowNonTsExtensions:                      options.AllowNonTsExtensions,
-		AllowUmdGlobalAccess:                      options.AllowUmdGlobalAccess,
-		AllowUnreachableCode:                      options.AllowUnreachableCode,
-		AllowUnusedLabels:                         options.AllowUnusedLabels,
+		TsPlusConfig:               options.TsPlusConfig,
+		TsPlusTypes:                options.TsPlusTypes,
+		TsPlusEnabled:              options.TsPlusEnabled,
+		AllowJs:                    options.AllowJs,
+		AllowArbitraryExtensions:   options.AllowArbitraryExtensions,
+		AllowImportingTsExtensions: options.AllowImportingTsExtensions,
+		AllowNonTsExtensions:       options.AllowNonTsExtensions,
+		AllowUmdGlobalAccess:       options.AllowUmdGlobalAccess,
+		AllowUnreachableCode:       options.AllowUnreachableCode,
+		AllowUnusedLabels:          options.AllowUnusedLabels,
 		AssumeChangesOnlyAffectDirectDependencies: options.AssumeChangesOnlyAffectDirectDependencies,
 		CheckJs:                                 options.CheckJs,
 		CustomConditions:                        options.CustomConditions,
@@ -309,6 +315,15 @@ func (options *CompilerOptions) Equals(other *CompilerOptions) bool {
 		return true
 	}
 	if options == nil || other == nil {
+		return false
+	}
+	if options.TsPlusConfig != other.TsPlusConfig {
+		return false
+	}
+	if (options.TsPlusTypes == nil) != (other.TsPlusTypes == nil) || !slices.Equal(options.TsPlusTypes, other.TsPlusTypes) {
+		return false
+	}
+	if options.TsPlusEnabled != other.TsPlusEnabled {
 		return false
 	}
 	if options.AllowJs != other.AllowJs {

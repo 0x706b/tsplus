@@ -17,9 +17,14 @@ func init() {
 // parseJSDocForNode lazily parses JSDoc for a node in a TS file.
 // Called on first access to Node.JSDoc() for non-JS source files.
 func parseJSDocForNode(sourceFile *ast.SourceFile, node *ast.Node) []*ast.Node {
+	return parseJSDocForNodeWorker(sourceFile, node, false)
+}
+
+func parseJSDocForNodeWorker(sourceFile *ast.SourceFile, node *ast.Node, tsPlus bool) []*ast.Node {
 	p := getParser()
 	defer putParser(p)
 	p.initializeState(sourceFile.ParseOptions(), sourceFile.Text(), sourceFile.ScriptKind)
+	p.tsPlusJSDoc = tsPlus
 	ranges := GetJSDocCommentRanges(&p.factory, nil, node, sourceFile.Text())
 	if len(ranges) == 0 {
 		return nil
@@ -231,7 +236,7 @@ loop:
 		}
 		switch p.token {
 		case ast.KindAtToken:
-			if inFencedCodeBlock || !p.scanner.CanFollowJSDocAt() {
+			if inFencedCodeBlock || !p.canFollowTsPlusJSDocAt() {
 				if inFencedCodeBlock {
 					state = jsdocStateSavingBackticks
 				} else {
@@ -590,7 +595,7 @@ loop:
 			comments = append(comments, p.scanner.TokenText())
 			indent = 0
 		case ast.KindAtToken:
-			if !inFencedCodeBlock && p.scanner.CanFollowJSDocAt() {
+			if !inFencedCodeBlock && p.canFollowTsPlusJSDocAt() {
 				p.scanner.ResetPos(p.scanner.TokenEnd() - 1)
 				break loop
 			}
@@ -1188,7 +1193,7 @@ func (p *Parser) parseChildParameterOrPropertyTag(target propertyLikeParse, inde
 	for {
 		switch p.nextTokenJSDoc() {
 		case ast.KindAtToken:
-			if canParseTag && p.scanner.CanFollowJSDocAt() {
+			if canParseTag && p.canFollowTsPlusJSDocAt() {
 				child := p.tryParseChildTag(target, indent)
 				if child != nil && name != nil &&
 					(child.Kind == ast.KindJSDocParameterTag || child.Kind == ast.KindJSDocPropertyTag) &&
