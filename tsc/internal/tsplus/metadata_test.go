@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
 func TestAnnotationOwnershipAndOrder(t *testing.T) {
@@ -41,6 +42,25 @@ func TestAnnotationOwnershipAndOrder(t *testing.T) {
 	}
 	if len(slices.Collect(file.Source())) != 3 || len(slices.Collect(file.External())) != 1 {
 		t.Fatal("source records and external overlay were not kept separate")
+	}
+}
+
+func TestAnnotationOverlayDeclarationOrder(t *testing.T) {
+	first := &ast.Node{Loc: core.NewTextRange(1, 10)}
+	second := &ast.Node{Loc: core.NewTextRange(11, 20)}
+	third := &ast.Node{Loc: core.NewTextRange(21, 30)}
+	index := NewIndex([]FileAnnotations{NewFileAnnotations(FileKey{}, []Annotation{
+		{Kind: AnnotationFluent, Declaration: second, Name: "source"},
+	}, []Annotation{
+		{Kind: AnnotationFluent, Declaration: first, Name: "external-first"},
+		{Kind: AnnotationFluent, Declaration: third, Name: "external-last"},
+	})})
+	var names []string
+	for record := range index.Declarations() {
+		names = append(names, record.Name)
+	}
+	if !slices.Equal(names, []string{"external-first", "source", "external-last"}) {
+		t.Fatalf("overlay reordered declarations: %v", names)
 	}
 }
 

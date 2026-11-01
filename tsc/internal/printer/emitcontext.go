@@ -525,6 +525,8 @@ type SynthesizedComment struct {
 	HasLeadingNewLine  bool
 	HasTrailingNewLine bool
 	Text               string
+	// Semantic comments carry declaration metadata even under removeComments.
+	Semantic bool
 }
 
 type emitNode struct {

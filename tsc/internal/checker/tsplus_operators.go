@@ -1,0 +1,180 @@
+package checker
+
+import (
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/scanner"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+)
+
+// Indexers and operators use ordinary data-first signatures. Pipeable signatures
+// enter this same lane after the shared pipeable adapter has flattened them.
+func (c *Checker) tsPlusOperationSignatures(registration TsPlusRegistration) []*Signature {
+	if registration.Annotation.Kind == tsplus.AnnotationPipeableOperator || registration.Annotation.Kind == tsplus.AnnotationPipeableIndexer {
+		return c.getTsPlusPipeableSignatures(registration)
+	}
+	return c.getSignaturesOfType(c.getTypeOfSymbol(registration.Symbol), SignatureKindCall)
+}
+
+func (c *Checker) instantiateTsPlusOperation(node *ast.Node, args []*ast.Node, original *Signature, mode CheckMode) *Signature {
+	if len(original.TypeParameters()) == 0 {
+		return original
+	}
+	context := c.newInferenceContext(original.TypeParameters(), original, InferenceFlagsNone, nil)
+	types := c.inferTypeArguments(node, original, args, mode, context)
+	return c.getSignatureInstantiation(original, types, false, context.inferredTypeParameters)
+}
+
+func (c *Checker) tsPlusOperationHasArity(signature *Signature, count int) bool {
+	return c.getMinArgumentCount(signature) <= count && (c.hasEffectiveRestParameter(signature) || c.getParameterCount(signature) >= count)
+}
+
+func (c *Checker) selectTsPlusOperation(node *ast.Node, registration TsPlusRegistration, original, signature *Signature, receiver *ast.Node, mode CheckMode) {
+	if c.isInferencePartiallyBlocked {
+		return
+	}
+	operation := registration.Operation
+	operation.Receiver = receiver
+	if curried := c.tsPlus.pipeable.originals[original]; curried != nil {
+		original = curried
+	}
+	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
+	candidate.set(node, TsPlusResult{
+		Selections: []TsPlusSelection{{Operation: operation, Original: original, Instantiated: signature, Editor: signature, Symbol: registration.Symbol}},
+		Plan:       tsplus.NodePlan{Operations: []tsplus.Operation{operation}},
+	})
+	candidate.finish(true)
+}
+
+func (c *Checker) checkTsPlusIndexer(node *ast.Node, receiverType *Type, mode CheckMode) *Type {
+	if c.tsPlus.index == nil || c.tsPlus.index.Empty() {
+		return nil
+	}
+	isTarget := getAssignmentTargetKind(node) != AssignmentKindNone || isDeleteTarget(node)
+	if isTarget {
+		indexType := c.checkExpressionEx(node.AsElementAccessExpression().ArgumentExpression, mode)
+		// A native reference stays native even when reads prefer an extension.
+		// Leave readonly and value-assignability diagnostics to ordinary checking.
+		if c.getIndexedAccessTypeOrUndefined(receiverType, indexType, AccessFlagsWriting, nil, nil) != nil {
+			return nil
+		}
+	}
+	for _, tag := range c.TsPlusRelevantTags(receiverType) {
+		entries := c.TsPlusRegistrations(tsplus.AnnotationIndexer, tag, "")
+		if len(entries) == 0 {
+			continue
+		}
+		// Only the first selected slot and its first signature are probed. A failed
+		// check resumes native indexing, never another extension slot.
+		registration := entries[0]
+		signatures := c.tsPlusOperationSignatures(registration)
+		if len(signatures) == 0 {
+			return nil
+		}
+		original := signatures[0]
+		if !c.tsPlusOperationHasArity(original, 2) {
+			return nil
+		}
+		args := []*ast.Node{node.Expression(), node.AsElementAccessExpression().ArgumentExpression}
+		candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
+		signature := c.instantiateTsPlusOperation(node, args, original, mode|CheckModeSkipContextSensitive)
+		if !c.isSignatureApplicable(node, args, signature, c.assignableRelation, mode|CheckModeSkipContextSensitive, false, nil) {
+			candidate.finish(false)
+			return nil
+		}
+		if ast.IsOptionalChain(node) {
+			c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "optional-chain index extensions are not supported")
+			candidate.finish(false)
+			return c.errorType
+		}
+		if isTarget {
+			c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "index extensions cannot be assignment, update, or delete targets")
+			candidate.finish(false)
+			return c.errorType
+		}
+		signature = c.instantiateTsPlusOperation(node, args, original, mode)
+		if !c.isSignatureApplicable(node, args, signature, c.assignableRelation, mode, false, nil) {
+			candidate.finish(false)
+			return nil
+		}
+		c.selectTsPlusOperation(node, registration, original, signature, node.Expression(), mode)
+		candidate.finish(true)
+		return c.getReturnTypeOfSignature(signature)
+	}
+	return nil
+}
+
+func tsPlusBinaryOperator(kind ast.Kind) bool {
+	switch kind {
+	case ast.KindPlusToken, ast.KindMinusToken, ast.KindAsteriskToken, ast.KindAsteriskAsteriskToken,
+		ast.KindSlashToken, ast.KindPercentToken, ast.KindLessThanToken, ast.KindLessThanEqualsToken,
+		ast.KindGreaterThanToken, ast.KindGreaterThanEqualsToken, ast.KindEqualsEqualsToken,
+		ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsToken, ast.KindExclamationEqualsEqualsToken,
+		ast.KindLessThanLessThanToken, ast.KindGreaterThanGreaterThanToken, ast.KindGreaterThanGreaterThanGreaterThanToken,
+		ast.KindAmpersandToken, ast.KindBarToken, ast.KindCaretToken, ast.KindAmpersandAmpersandToken,
+		ast.KindBarBarToken, ast.KindQuestionQuestionToken:
+		return true
+	}
+	return false
+}
+
+func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) *Type {
+	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || !tsPlusBinaryOperator(node.AsBinaryExpression().OperatorToken.Kind) {
+		return nil
+	}
+	if c.tsPlus.resolvingOperators == nil {
+		c.tsPlus.resolvingOperators = make(map[*ast.Node]bool)
+	}
+	if c.tsPlus.resolvingOperators[node] {
+		return nil
+	}
+	c.tsPlus.resolvingOperators[node] = true
+	defer delete(c.tsPlus.resolvingOperators, node)
+	binary := node.AsBinaryExpression()
+	args := []*ast.Node{binary.Left, binary.Right}
+	// Discovery must not commit an implicit-any context to a callback before a
+	// custom signature has supplied its operand context.
+	leftType := c.checkExpressionEx(binary.Left, mode|CheckModeSkipContextSensitive)
+	rightType := c.checkExpressionEx(binary.Right, mode|CheckModeSkipContextSensitive)
+	seen := make(map[*Signature]bool)
+	var last *Signature
+	for _, operandType := range []*Type{leftType, rightType} {
+		for _, tag := range c.TsPlusRelevantTags(operandType) {
+			for _, registration := range c.TsPlusRegistrations(tsplus.AnnotationOperator, tag, scanner.TokenToString(binary.OperatorToken.Kind)) {
+				for _, original := range c.tsPlusOperationSignatures(registration) {
+					if seen[original] {
+						continue
+					}
+					seen[original] = true
+					candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
+					signature := c.instantiateTsPlusOperation(node, args, original, mode|CheckModeSkipContextSensitive)
+					last = signature
+					if !c.tsPlusOperationHasArity(signature, 2) || !c.isSignatureApplicable(node, args, signature, c.assignableRelation, mode|CheckModeSkipContextSensitive, false, nil) {
+						candidate.finish(false)
+						continue
+					}
+					// Recheck context-sensitive operands only after applicability succeeds.
+					signature = c.instantiateTsPlusOperation(node, args, original, mode)
+					last = signature
+					if !c.isSignatureApplicable(node, args, signature, c.assignableRelation, mode, false, nil) {
+						candidate.finish(false)
+						continue
+					}
+					c.selectTsPlusOperation(node, registration, original, signature, binary.Left, mode)
+					candidate.finish(true)
+					return c.getReturnTypeOfSignature(signature)
+				}
+			}
+		}
+	}
+	if last != nil {
+		if !c.tsPlusOperationHasArity(last, 2) {
+			c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "operator extensions must accept both operands")
+		} else {
+			// Normal applicability reports on the actual failing operand.
+			c.isSignatureApplicable(node, args, last, c.assignableRelation, mode, true, nil)
+		}
+		return c.errorType
+	}
+	return nil
+}

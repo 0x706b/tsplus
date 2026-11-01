@@ -16,6 +16,8 @@ type TsPlusSelection struct {
 	Instantiated *Signature
 	Editor       *Signature
 	Symbol       *ast.Symbol
+	// Backing is an eligible data-first implementation retained for pipe optimization.
+	Backing *TsPlusRegistration
 }
 
 type TsPlusResult struct {
@@ -25,6 +27,12 @@ type TsPlusResult struct {
 
 func (r TsPlusResult) clone() TsPlusResult {
 	r.Selections = slices.Clone(r.Selections)
+	for i := range r.Selections {
+		if backing := r.Selections[i].Backing; backing != nil {
+			copy := *backing
+			r.Selections[i].Backing = &copy
+		}
+	}
 	r.Plan = r.Plan.Clone()
 	return r
 }
@@ -37,10 +45,21 @@ type tsPlusDeclaration struct {
 }
 
 type tsPlusState struct {
-	index        *tsplus.Index
-	declarations []tsPlusDeclaration
-	results      map[*ast.Node]TsPlusResult
-	candidate    *tsPlusCandidate
+	index              *tsplus.Index
+	declarations       []tsPlusDeclaration
+	results            map[*ast.Node]TsPlusResult
+	candidate          *tsPlusCandidate
+	registry           tsPlusRegistry
+	fluentAdapted      map[tsPlusFluentSignature]*Signature
+	fluentSignatures   map[*Signature]tsPlusFluentSignature
+	fluentWinners      map[*ast.Node]map[*Signature]struct{}
+	resolvingOperators map[*ast.Node]bool
+	registryReady      bool
+	unifying           bool
+	pipeable           tsPlusPipeableState
+	callReceivers      map[*ast.Node]*ast.Node
+	callFluent         map[*ast.Node]bool
+	signaturePlans     map[*ast.Node]tsPlusSignaturePlans
 }
 
 // tsPlusProgram is separate from the ordinary checker host contract so hosts
@@ -58,6 +77,8 @@ func (c *Checker) initializeTsPlus() {
 	for annotation := range index.Declarations() {
 		c.tsPlus.declarations = append(c.tsPlus.declarations, tsPlusDeclaration{annotation: annotation})
 	}
+	c.initializeTsPlusRegistry()
+	c.tsPlus.registryReady = true
 }
 
 // TsPlusResult returns a detached record for services already holding this
@@ -98,6 +119,9 @@ type tsPlusCandidate struct {
 }
 
 func (c *Checker) beginTsPlusCandidate(ctx context.Context, mode CheckMode) *tsPlusCandidate {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	parent := c.tsPlus.candidate
 	if parent != nil {
 		mode |= parent.mode
@@ -115,7 +139,7 @@ func (c *Checker) beginTsPlusRequest(ctx context.Context, mode CheckMode) func()
 		return func() {}
 	}
 	request := c.beginTsPlusCandidate(ctx, mode)
-	return func() { request.finish(!c.wasCanceled && ctx.Err() == nil) }
+	return func() { request.finish(!c.wasCanceled && request.ctx.Err() == nil) }
 }
 
 func (t *tsPlusCandidate) set(node *ast.Node, result TsPlusResult) {
@@ -176,8 +200,14 @@ func (c *Checker) PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFile, k
 	var nodes []tsplus.PreparedNode
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
-		if result, ok := c.tsPlus.results[node]; ok {
-			nodes = append(nodes, tsplus.PreparedNode{Node: node, Plan: result.Plan})
+		result, selected := c.tsPlus.results[node]
+		plan := result.Plan.Clone()
+		global, resolved := c.TsPlusGlobalAtLocation(node)
+		if resolved {
+			plan.Globals = []tsplus.Global{{Identifier: node, Operation: global.Operation}}
+		}
+		if selected || resolved {
+			nodes = append(nodes, tsplus.PreparedNode{Node: node, Plan: plan})
 		}
 		node.ForEachChild(visit)
 		return false

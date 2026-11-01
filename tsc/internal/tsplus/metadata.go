@@ -120,7 +120,21 @@ func NewIndex(files []FileAnnotations) *Index {
 	index := &Index{files: slices.Clone(files)}
 	for _, file := range files {
 		records := slices.Concat(file.source, file.external)
-		slices.SortStableFunc(records, func(a, b Annotation) int { return cmp.Compare(a.Kind, b.Kind) })
+		slices.SortStableFunc(records, func(a, b Annotation) int {
+			if order := cmp.Compare(a.Kind, b.Kind); order != 0 {
+				return order
+			}
+			if a.Declaration == nil {
+				if b.Declaration != nil {
+					return -1
+				}
+				return 0
+			}
+			if b.Declaration == nil {
+				return 1
+			}
+			return cmp.Compare(a.Declaration.Pos(), b.Declaration.Pos())
+		})
 		for _, record := range records {
 			record.Order = len(index.declarations)
 			index.declarations = append(index.declarations, record)

@@ -1,0 +1,260 @@
+package tsplustest
+
+import (
+	"testing"
+
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/checker"
+	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+)
+
+const membersBox = `/** @tsplus type Box
+ * @tsplus companion BoxOps
+ */
+export interface Box<A> { value: A }
+/** @tsplus static BoxOps make */
+export declare function make<A>(value: A): Box<A>;
+/** @tsplus static BoxOps empty */
+export declare const empty: Box<never>;
+/** @tsplus static BoxOps __call */
+export declare function from<A>(value: A): Box<A>;
+/** @tsplus getter Box content */
+export declare function content<A>(self: Box<A>): A;
+/** @tsplus static Box version */
+export declare const version: "v1";
+/** @tsplus static Box identity */
+export declare function identity<A>(value: A): A;
+`
+
+func memberNodes(file *ast.SourceFile, kind ast.Kind) []*ast.Node {
+	var nodes []*ast.Node
+	var visit func(*ast.Node) bool
+	visit = func(node *ast.Node) bool {
+		if node.Kind == kind {
+			nodes = append(nodes, node)
+		}
+		node.ForEachChild(visit)
+		return false
+	}
+	visit(file.AsNode())
+	return nodes
+}
+
+func TestTsPlusMembersSelectionAndPreparation(t *testing.T) {
+	for _, mode := range []string{"checked", "direct", "noCheck", "declaration"} {
+		t.Run(mode, func(t *testing.T) {
+			options := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}}
+			if mode == "noCheck" {
+				options.NoCheck = core.TSTrue
+			}
+			p := newProgram(t, map[string]string{
+				"/src/lib.ts": membersBox,
+				"/src/main.ts": `import { Box as B } from "./lib.js";
+declare const box: B<number>;
+export const a: B<string> = B.make("a");
+export const b: B<never> = B.empty;
+export const c: B<boolean> = B(true);
+export const d: number = box.content;
+export const e: "v1" = box.version;
+export const f: string = box.identity("f");
+export const extracted = box.identity;
+export const g: boolean = extracted(true);
+`,
+			}, []string{"/src/lib.ts", "/src/main.ts"}, options)
+			if mode == "checked" {
+				requireNoDiagnostics(t, diagnostics(t.Context(), p))
+			}
+			file := p.GetSourceFile("/src/main.ts")
+			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+			defer release()
+			kind := tsplus.EmitJavaScript
+			if mode == "declaration" {
+				kind = tsplus.EmitDeclaration
+			}
+			prepared, err := c.PrepareTsPlusEmit(t.Context(), file, kind)
+			if err != nil {
+				t.Fatal(err)
+			}
+			counts := map[string]int{}
+			for item := range prepared.Nodes() {
+				for _, op := range item.Plan.Operations {
+					counts[op.ExportName]++
+					if op.Source != p.GetSourceFile("/src/lib.ts") || op.Annotation == (tsplus.AnnotationID{}) {
+						t.Fatalf("lost provenance: %+v", op)
+					}
+					if op.Kind == tsplus.AnnotationGetter {
+						if !ast.IsPropertyAccessExpression(item.Node) || op.Receiver != item.Node.Expression() {
+							t.Fatalf("getter shape: %+v", item)
+						}
+						result, _ := c.TsPlusResult(item.Node)
+						if result.Selections[0].Original == nil || result.Selections[0].Instantiated == nil {
+							t.Fatal("getter lost inference signatures")
+						}
+					} else if op.Name == "__call" {
+						if !ast.IsCallExpression(item.Node) || op.Kind != tsplus.AnnotationStatic || op.Receiver != nil {
+							t.Fatalf("companion call shape: %+v", item)
+						}
+					} else {
+						if !ast.IsPropertyAccessExpression(item.Node) || op.Kind != tsplus.AnnotationStatic {
+							t.Fatalf("static shape: %+v", item)
+						}
+						synthetic := item.Node.Expression().Text() == "B"
+						if synthetic != (op.Receiver == nil) {
+							t.Fatalf("runtime companion classification: %+v", item)
+						}
+					}
+				}
+			}
+			if counts["make"] != 1 || counts["empty"] != 1 || counts["from"] != 1 || counts["content"] != 1 || counts["version"] != 1 || counts["identity"] != 2 || len(counts) != 6 {
+				t.Fatalf("wrong selections: %v", counts)
+			}
+		})
+	}
+}
+
+func TestTsPlusMembersCallableInferenceAndPrecedence(t *testing.T) {
+	source := membersBox + `
+/** @tsplus fluent Box __call */
+export declare function apply<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
+declare const box: Box<number>;
+export const result: Box<string> = box(n => n.toFixed());
+export const explicit: Box<boolean> = box<number, boolean>(n => n > 0);
+declare const native: Box<number> & { (n: number): "native"; content: "own"; version: "own"; };
+export const n: "native" = native(1);
+export const own1: "own" = native.content;
+export const own2: "own" = native.version;
+/** @tsplus type StaticCallable */
+export interface StaticCallable { value: number }
+/** @tsplus static StaticCallable __call */
+export declare function staticCall(value: string): number;
+/** @tsplus fluent StaticCallable __call */
+export declare function ignored(self: StaticCallable, value: boolean): string;
+declare const callable: StaticCallable;
+export const staticResult: number = callable("hello");
+`
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	file := p.GetSourceFile("/src/main.ts")
+	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+	defer release()
+	counts := map[string]int{}
+	for _, node := range memberNodes(file, ast.KindCallExpression) {
+		if result, ok := c.TsPlusResult(node); ok {
+			op := result.Plan.Operations[0]
+			counts[op.ExportName]++
+			if op.Receiver != node.Expression() {
+				t.Fatalf("call receiver lost: %+v", op)
+			}
+		}
+	}
+	if counts["apply"] != 2 || counts["staticCall"] != 1 || len(counts) != 2 {
+		t.Fatalf("wrong callable selection: %v", counts)
+	}
+}
+
+func TestTsPlusMembersPrecedence(t *testing.T) {
+	source := membersBox + `
+/** @tsplus fluent Box collide */
+export declare function fluent(self: Box<number>): "fluent";
+/** @tsplus getter Box collide */
+export declare function getter(self: Box<number>): () => "getter";
+/** @tsplus static Box collide */
+export declare function stat(): "static";
+/** @tsplus static BoxOps collide */
+export declare function companion(): "companion";
+declare const box: Box<number>;
+export const a: "companion" = Box.collide();
+export const b: "fluent" = box.collide();
+export const c: () => "getter" = box.collide;
+`
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+}
+
+func TestTsPlusMembersRejectedFluentStopsLookup(t *testing.T) {
+	source := membersBox + `
+/** @tsplus fluent Box collide */
+export declare function invalid(self: Box<string>): "fluent";
+/** @tsplus getter Box collide */
+export declare function getter(self: Box<number>): () => "getter";
+/** @tsplus static Box collide */
+export declare function stat(): "static";
+declare const box: Box<number>;
+box.collide();
+`
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	ds := diagnostics(t.Context(), p)
+	if len(ds) != 1 {
+		for _, d := range ds {
+			t.Log(d.String())
+		}
+		t.Fatalf("got %d diagnostics", len(ds))
+	}
+	file := p.GetSourceFile("/src/main.ts")
+	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+	defer release()
+	for _, node := range memberNodes(file, ast.KindPropertyAccessExpression) {
+		if result, ok := c.TsPlusResult(node); ok {
+			t.Fatalf("invalid fluent fell through: %+v", result)
+		}
+	}
+}
+
+func TestTsPlusMembersCallablePredicates(t *testing.T) {
+	source := `/** @tsplus type Check */
+export interface Check { value: unknown }
+/** @tsplus fluent Check __call */
+export declare function check(self: Check, other: unknown): other is string;
+export function test(check: Check, other: unknown) {
+ if (check(other)) { const s: string = other; }
+}
+/** @tsplus type Guard */
+export interface Guard { value: unknown }
+/** @tsplus fluent Guard __call */
+export declare function guard(self: Guard): self is Guard & { value: string };
+export function predicate(guard: Guard) {
+ if (guard()) { const s: string = guard.value; }
+}
+/** @tsplus type Assert */
+export interface Assert { value: unknown }
+/** @tsplus fluent Assert __call */
+export declare function assert(self: Assert): asserts self is Assert & { value: string };
+export function assertion(assert: Assert) {
+ assert(); const s: string = assert.value;
+}
+`
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+}
+
+func TestTsPlusMembersSignatureHelpDoesNotSelect(t *testing.T) {
+	p := newProgram(t, map[string]string{"/src/main.ts": membersBox + `declare const box: Box<number>; export const x = Box(1); export const y = box.identity(1);`}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	file := p.GetSourceFile("/src/main.ts")
+	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+	defer release()
+	for _, call := range memberNodes(file, ast.KindCallExpression) {
+		checker.GetResolvedSignatureForSignatureHelp(call, 1, c)
+	}
+	for _, kind := range []ast.Kind{ast.KindCallExpression, ast.KindPropertyAccessExpression} {
+		for _, node := range memberNodes(file, kind) {
+			if _, ok := c.TsPlusResult(node); ok {
+				t.Fatal("signature help published selection")
+			}
+		}
+	}
+	if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript); err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, kind := range []ast.Kind{ast.KindCallExpression, ast.KindPropertyAccessExpression} {
+		for _, node := range memberNodes(file, kind) {
+			if _, ok := c.TsPlusResult(node); ok {
+				count++
+			}
+		}
+	}
+	if count != 2 {
+		t.Fatalf("lost normal selections after probe: %d", count)
+	}
+}

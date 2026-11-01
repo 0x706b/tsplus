@@ -1549,10 +1549,12 @@ func (c *Checker) createNameResolver() *binder.NameResolver {
 		ArgumentsSymbol:                  c.argumentsSymbol,
 		RequireSymbol:                    c.requireSymbol,
 		Lookup:                           c.getSymbol,
+		LookupFallback:                   c.lookupTsPlusCompanion,
 		SymbolReferenced:                 c.symbolReferenced,
 		SetRequiresScopeChangeCache:      c.setRequiresScopeChangeCache,
 		GetRequiresScopeChangeCache:      c.getRequiresScopeChangeCache,
 		OnPropertyWithInvalidInitializer: c.checkAndReportErrorForInvalidInitializer,
+		ResolveFallback:                  c.resolveTsPlusName,
 		OnFailedToResolveSymbol:          c.onFailedToResolveSymbol,
 		OnSuccessfullyResolvedSymbol:     c.onSuccessfullyResolvedSymbol,
 	}
@@ -2281,9 +2283,12 @@ func (c *Checker) checkSourceFile(ctx context.Context, sourceFile *ast.SourceFil
 		}
 		// Grammar checking
 		c.checkGrammarSourceFile(sourceFile)
+		c.checkTsPlusGlobalImports(sourceFile)
+		c.checkTsPlusGetterDeclarations(sourceFile)
 		c.renamedBindingElementsInTypes = nil
 		c.checkSourceElements(sourceFile.Statements.Nodes)
 		c.checkDeferredNodes(sourceFile)
+		c.checkTsPlusPipeables(sourceFile)
 		if ast.IsExternalOrCommonJSModule(sourceFile) {
 			c.checkExternalModuleExports(sourceFile.AsNode())
 			c.registerForUnusedIdentifiersCheck(sourceFile.AsNode())
@@ -8367,6 +8372,9 @@ func (c *Checker) checkElementAccessChain(node *ast.Node, checkMode CheckMode) *
 }
 
 func (c *Checker) checkElementAccessExpression(node *ast.Node, exprType *Type, checkMode CheckMode) *Type {
+	if extensionType := c.checkTsPlusIndexer(node, exprType, checkMode); extensionType != nil {
+		return extensionType
+	}
 	objectType := exprType
 	if getAssignmentTargetKind(node) != AssignmentKindNone || c.isMethodAccessForCall(node) {
 		objectType = c.getWidenedType(objectType)
@@ -8647,6 +8655,12 @@ func (c *Checker) isSymbolOrSymbolForCall(node *ast.Node) bool {
  * @return a signature of the call-like expression or undefined if one can't be found
  */
 func (c *Checker) getResolvedSignature(node *ast.Node, candidatesOutArray *[]*Signature, checkMode CheckMode) *Signature {
+	requestMode := checkMode
+	if candidatesOutArray != nil {
+		requestMode |= CheckModeIsForSignatureHelp
+	}
+	finishTsPlus := c.beginTsPlusSignatureRequest(node, c.tsPlusResolutionMode(requestMode))
+	defer finishTsPlus()
 	links := c.signatureLinks.Get(node)
 	// If getResolvedSignature has already been called, we will have cached the resolvedSignature.
 	// However, it is possible that either candidatesOutArray was not passed in the first time,
@@ -8654,6 +8668,10 @@ func (c *Checker) getResolvedSignature(node *ast.Node, candidatesOutArray *[]*Si
 	// to correctly fill the candidatesOutArray.
 	cached := links.resolvedSignature
 	if cached != nil && cached != c.resolvingSignature && candidatesOutArray == nil {
+		c.replayTsPlusSignature(node, cached)
+		if _, successful := c.tsPlus.fluentWinners[node][cached]; successful {
+			c.selectTsPlusFluent(node, cached, checkMode)
+		}
 		return cached
 	}
 	saveResolutionStart := c.resolutionStart
@@ -8764,6 +8782,9 @@ func (c *Checker) resolveCallExpression(node *ast.Node, candidatesOutArray *[]*S
 	// Function interface, since they have none by default. This is a bit of a leap of faith
 	// that the user will not add any.
 	callSignatures := c.getSignaturesOfType(apparentType, SignatureKindCall)
+	if len(callSignatures) == 0 {
+		callSignatures = c.getTsPlusCallSignatures(node, apparentType)
+	}
 	numConstructSignatures := len(c.getSignaturesOfType(apparentType, SignatureKindConstruct))
 	// TS 1.0 Spec: 4.12
 	// In an untyped function call no TypeArgs are permitted, Args can be any argument list, no contextual
@@ -9183,8 +9204,13 @@ func (c *Checker) resolveCall(node *ast.Node, signatures []*Signature, candidate
 	}
 	c.callResolutionStack = c.callResolutionStack[:len(c.callResolutionStack)-1]
 	if result != nil {
+		if candidatesOutArray == nil {
+			c.selectTsPlusFluent(node, result, checkMode)
+		}
 		return result
 	}
+	finishTsPlusRecovery := c.beginTsPlusOverload()
+	defer finishTsPlusRecovery(false)
 	result = c.getCandidateForOverloadFailure(s.node, s.candidates, s.args, candidatesOutArray != nil, checkMode)
 	// Preemptively cache the result; getResolvedSignature will do this after we return, but
 	// we need to ensure that the result is present for the error checks below so that if
@@ -9282,6 +9308,8 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 	s.candidatesForArgumentError = nil
 	s.candidateForArgumentArityError = nil
 	s.candidateForTypeArgumentError = nil
+	finishTsPlusAttempt := c.beginTsPlusOverload()
+	defer func() { finishTsPlusAttempt(false) }()
 	if s.isSingleNonGenericCandidate {
 		candidate := s.candidates[0]
 		if len(s.typeArguments) != 0 || !c.hasCorrectArity(s.node, s.args, candidate, s.signatureHelpTrailingComma) {
@@ -9291,9 +9319,12 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 			s.candidatesForArgumentError = []*Signature{candidate}
 			return nil
 		}
+		finishTsPlusAttempt(true)
 		return candidate
 	}
 	for candidateIndex, candidate := range s.candidates {
+		finishTsPlusAttempt(false)
+		finishTsPlusAttempt = c.beginTsPlusOverload()
 		if !c.hasCorrectTypeArgumentArity(candidate, s.typeArguments) || !c.hasCorrectArity(s.node, s.args, candidate, s.signatureHelpTrailingComma) {
 			continue
 		}
@@ -9359,6 +9390,7 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 			}
 		}
 		s.candidates[candidateIndex] = checkCandidate
+		finishTsPlusAttempt(true)
 		return checkCandidate
 	}
 	return nil
@@ -9604,6 +9636,9 @@ func (c *Checker) maybeAddMissingAwaitInfo(errorNode *ast.Node, source *Type, ta
 
 // Returns the `this` argument node in calls like `x.f(...)` and `x[f](...)`. `nil` otherwise.
 func (c *Checker) getThisArgumentOfCall(node *ast.Node) *ast.Node {
+	if receiver := c.tsPlusCallableReceiver(node); receiver != nil {
+		return receiver
+	}
 	if ast.IsBinaryExpression(node) {
 		return node.AsBinaryExpression().Right
 	}
@@ -11592,7 +11627,14 @@ func (c *Checker) checkPropertyAccessExpressionOrQualifiedName(node *ast.Node, l
 			}
 			return apparentType
 		}
-		prop = c.getPropertyOfTypeEx(apparentType, right.Text(), isConstEnumObjectType(apparentType) /*skipObjectFunctionPropertyAugment*/, node.Kind == ast.KindQualifiedName /*includeTypeOnlyMembers*/)
+		if !c.isTsPlusSyntheticCompanion(left, leftType) {
+			prop = c.getPropertyOfTypeEx(apparentType, right.Text(), isConstEnumObjectType(apparentType) /*skipObjectFunctionPropertyAugment*/, node.Kind == ast.KindQualifiedName /*includeTypeOnlyMembers*/)
+		}
+	}
+	if prop == nil && !isAnyLike && !ast.IsPrivateIdentifier(right) {
+		if fluentType := c.getTsPlusMemberType(node, leftType, right.Text(), checkMode); fluentType != nil {
+			return fluentType
+		}
 	}
 	c.markLinkedReferences(node, ReferenceHintProperty, prop, leftType)
 	var propType *Type
@@ -12609,6 +12651,9 @@ func (c *Checker) checkAssertionDeferred(node *ast.Node) {
 }
 
 func (c *Checker) checkBinaryExpression(node *ast.Node, checkMode CheckMode) *Type {
+	if extensionType := c.checkTsPlusBinary(node, checkMode); extensionType != nil {
+		return extensionType
+	}
 	binary := node.AsBinaryExpression()
 	return c.checkBinaryLikeExpression(binary.Left, binary.OperatorToken, binary.Right, checkMode, node)
 }
@@ -14209,6 +14254,7 @@ func (c *Checker) getResolvedSymbol(node *ast.Node) *ast.Symbol {
 		}
 		links.resolvedSymbol = core.OrElse(symbol, c.unknownSymbol)
 	}
+	c.stageTsPlusGlobal(node)
 	return links.resolvedSymbol
 }
 
@@ -17033,6 +17079,9 @@ func (c *Checker) getTypeOfSymbol(symbol *ast.Symbol) *Type {
 	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		return c.getTypeOfAlias(symbol)
 	}
+	if t := c.getTsPlusCompanionType(symbol); t != nil {
+		return t
+	}
 	return c.errorType
 }
 
@@ -19151,6 +19200,8 @@ func (c *Checker) getTypeOfAlias(symbol *ast.Symbol) *Type {
 		if links.resolvedType == nil {
 			if c.getSymbolFlags(targetSymbol)&ast.SymbolFlagsValue != 0 {
 				links.resolvedType = c.getTypeOfSymbol(targetSymbol)
+			} else if companion := c.getTsPlusCompanionType(targetSymbol); companion != nil {
+				links.resolvedType = companion
 			} else {
 				links.resolvedType = c.errorType
 			}
@@ -20058,6 +20109,10 @@ func (c *Checker) cloneSignature(sig *Signature) *Signature {
 	result.target = sig.target
 	result.mapper = sig.mapper
 	result.setComposite(c, sig.getComposite())
+	if info, ok := c.tsPlus.fluentSignatures[sig]; ok {
+		c.tsPlus.fluentSignatures[result] = info
+		result.setResolvedTypePredicate(c, sig.getResolvedTypePredicate(c))
+	}
 	return result
 }
 
@@ -26765,11 +26820,15 @@ func (c *Checker) getUnionTypeWorker(types []*Type, unionReduction UnionReductio
 	}
 	objectFlags := core.IfElse(includes&TypeFlagsNotPrimitiveUnion != 0, ObjectFlagsNone, ObjectFlagsPrimitiveUnion) |
 		core.IfElse(includes&TypeFlagsIntersection != 0, ObjectFlagsContainsIntersections, ObjectFlagsNone)
-	return c.getUnionTypeFromSortedList(typeSet, objectFlags, alias, origin)
+	return c.getUnionTypeFromSortedListEx(typeSet, objectFlags, alias, origin, unionReduction)
 }
 
 // This function assumes the constituent type list is sorted and deduplicated.
 func (c *Checker) getUnionTypeFromSortedList(types []*Type, precomputedObjectFlags ObjectFlags, alias *TypeAlias, origin *Type) *Type {
+	return c.getUnionTypeFromSortedListEx(types, precomputedObjectFlags, alias, origin, UnionReductionLiteral)
+}
+
+func (c *Checker) getUnionTypeFromSortedListEx(types []*Type, precomputedObjectFlags ObjectFlags, alias *TypeAlias, origin *Type, unionReduction UnionReduction) *Type {
 	if len(types) == 0 {
 		return c.neverType
 	}
@@ -26785,7 +26844,13 @@ func (c *Checker) getUnionTypeFromSortedList(types []*Type, precomputedObjectFla
 		if len(types) == 2 && types[0].flags&TypeFlagsBooleanLiteral != 0 && types[1].flags&TypeFlagsBooleanLiteral != 0 {
 			t.flags |= TypeFlagsBoolean
 		}
+		// Cache the unfinished union before unification to guard reentrant type
+		// construction from an inferred unifier return type.
 		c.unionTypes[key] = t
+		if alias == nil && unionReduction != UnionReductionNone {
+			t = c.unifyTsPlusUnion(t)
+			c.unionTypes[key] = t
+		}
 	}
 	return t
 }

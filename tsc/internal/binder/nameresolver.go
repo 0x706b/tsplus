@@ -14,12 +14,16 @@ type NameResolver struct {
 	ArgumentsSymbol                  *ast.Symbol
 	RequireSymbol                    *ast.Symbol
 	Lookup                           func(symbols ast.SymbolTable, name string, meaning ast.SymbolFlags) *ast.Symbol
+	LookupFallback                   func(location *ast.Node, symbols ast.SymbolTable, name string, meaning ast.SymbolFlags) *ast.Symbol
 	SymbolReferenced                 func(symbol *ast.Symbol, meaning ast.SymbolFlags)
 	SetRequiresScopeChangeCache      func(node *ast.Node, value core.Tristate)
 	GetRequiresScopeChangeCache      func(node *ast.Node) core.Tristate
 	OnPropertyWithInvalidInitializer func(location *ast.Node, name string, declaration *ast.Node, result *ast.Symbol) bool
-	OnFailedToResolveSymbol          func(location *ast.Node, name string, meaning ast.SymbolFlags, nameNotFoundMessage *diagnostics.Message)
-	OnSuccessfullyResolvedSymbol     func(location *ast.Node, result *ast.Symbol, meaning ast.SymbolFlags, lastLocation *ast.Node, associatedDeclarationForContainingInitializerOrBindingName *ast.Node, withinDeferredContext bool)
+	// ResolveFallback may successfully resolve an otherwise missing name. It is
+	// independent of diagnostics and absent in checker-free resolver users.
+	ResolveFallback              func(location *ast.Node, name string, meaning ast.SymbolFlags, excludeGlobals bool) *ast.Symbol
+	OnFailedToResolveSymbol      func(location *ast.Node, name string, meaning ast.SymbolFlags, nameNotFoundMessage *diagnostics.Message)
+	OnSuccessfullyResolvedSymbol func(location *ast.Node, result *ast.Symbol, meaning ast.SymbolFlags, lastLocation *ast.Node, associatedDeclarationForContainingInitializerOrBindingName *ast.Node, withinDeferredContext bool)
 }
 
 func (r *NameResolver) Resolve(location *ast.Node, name string, meaning ast.SymbolFlags, nameNotFoundMessage *diagnostics.Message, isUse bool, excludeGlobals bool) *ast.Symbol {
@@ -51,7 +55,7 @@ loop:
 		locals := location.Locals()
 		// Locals of a source file are not in scope (because they get merged into the global symbol table)
 		if locals != nil && !ast.IsGlobalSourceFile(location) {
-			result = r.lookup(locals, name, meaning)
+			result = r.lookupWithFallback(originalLocation, locals, name, meaning)
 			if result != nil {
 				useResult := true
 				if isModuleAttributes {
@@ -143,7 +147,7 @@ loop:
 				}
 			}
 			if name != ast.InternalSymbolNameDefault {
-				if result = r.lookup(moduleExports, name, meaning&ast.SymbolFlagsModuleMember); result != nil {
+				if result = r.lookupWithFallback(originalLocation, moduleExports, name, meaning&ast.SymbolFlagsModuleMember); result != nil {
 					if ast.IsSourceFile(location) && location.AsSourceFile().CommonJSModuleIndicator != nil && result.Flags()&ast.SymbolFlagsType == 0 {
 						result = nil
 					} else {
@@ -325,13 +329,19 @@ loop:
 		}
 	}
 	if result == nil && !excludeGlobals {
-		result = r.lookup(r.Globals, name, meaning|ast.SymbolFlagsGlobalLookup)
+		result = r.lookupWithFallback(originalLocation, r.Globals, name, meaning|ast.SymbolFlagsGlobalLookup)
 	}
 	if result == nil {
 		if originalLocation != nil && ast.IsInJSFile(originalLocation) && originalLocation.Parent != nil {
 			if ast.IsRequireCall(originalLocation.Parent, false /*requireStringLiteralLikeArgument*/) {
 				return r.RequireSymbol
 			}
+		}
+	}
+	if result == nil && r.ResolveFallback != nil {
+		result = r.ResolveFallback(originalLocation, name, meaning, excludeGlobals)
+		if result != nil && isUse && r.SymbolReferenced != nil {
+			r.SymbolReferenced(result, meaning)
 		}
 	}
 	if nameNotFoundMessage != nil {
@@ -421,6 +431,14 @@ func (r *NameResolver) getSymbolOfDeclaration(node *ast.Node) *ast.Symbol {
 
 	// Default implementation does not support merged symbols
 	return node.Symbol()
+}
+
+func (r *NameResolver) lookupWithFallback(location *ast.Node, symbols ast.SymbolTable, name string, meaning ast.SymbolFlags) *ast.Symbol {
+	result := r.lookup(symbols, name, meaning)
+	if result == nil && r.LookupFallback != nil {
+		return r.LookupFallback(location, symbols, name, meaning)
+	}
+	return result
 }
 
 func (r *NameResolver) lookup(symbols ast.SymbolTable, name string, meaning ast.SymbolFlags) *ast.Symbol {

@@ -138,6 +138,9 @@ func (tx *ImportElisionTransformer) shouldEmitImportEqualsDeclaration(node *ast.
 }
 
 func (tx *ImportElisionTransformer) isReferencedAliasDeclaration(node *ast.Node) bool {
+	if tx.EmitContext().EmitFlags(node)&printer.EFReferencedAlias != 0 {
+		return true
+	}
 	node = tx.EmitContext().ParseNode(node)
 	return node == nil || tx.emitResolver.IsReferencedAliasDeclaration(node)
 }

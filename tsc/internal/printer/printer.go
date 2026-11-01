@@ -5302,6 +5302,7 @@ func (p *Printer) Write(node *ast.Node, sourceFile *ast.SourceFile, writer EmitT
 
 func (p *Printer) emitCommentsBeforeNode(node *ast.Node) *commentState {
 	if !p.shouldEmitComments(node) {
+		p.emitSemanticLeadingComments(node)
 		return nil
 	}
 
