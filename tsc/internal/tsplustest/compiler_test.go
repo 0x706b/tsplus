@@ -198,8 +198,8 @@ func TestSemanticRegressions(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			if !*runRegressions {
-				t.Skip("use -tsplus-regressions to run semantic regression contracts")
+			if !*runRegressions && strings.HasPrefix(c.name, "tailrec-") {
+				t.Skip("use -tsplus-regressions to run tail-recursion contracts")
 			}
 			text, err := os.ReadFile(filepath.Join("testdata", c.name+".ts"))
 			if err != nil {

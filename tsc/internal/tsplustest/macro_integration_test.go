@@ -1,0 +1,110 @@
+package tsplustest
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/microsoft/TypeScript/tsc/internal/compiler"
+	"github.com/microsoft/TypeScript/tsc/internal/core"
+)
+
+func TestTsPlusPipeDataFirstOptimization(t *testing.T) {
+	source := `export const log:string[]=[];
+/** @tsplus fluent Number add */
+export function add(self:number,n:number,__tsplusTrace?:string){log.push("run:"+n+":"+__tsplusTrace);return self+n}
+const addP=Pipeable(add);
+/** @tsplus macro pipe */
+declare function pipe(a:number,...stages:((n:number)=>number)[]):number;
+function value(name:string,n:number){log.push(name);return n}
+function stage(){log.push("stage");return (n:number)=>{log.push("last");return n*2}}
+function run(__tsplusTrace?:string){
+ const first=pipe(value("self",1),addP(value("extra",2)),stage());
+ const second=addP(value("extra2",3))(value("self2",4));
+ return [first,second];
+}
+export const result=run("trace");`
+	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
+		p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+		requireNoDiagnostics(t, diagnostics(t.Context(), p))
+		out := emit(t, p)
+		if got := execute(t, out, module, "[m.result,m.log]"); got != `[[6,7],["self","extra","stage","run:2:trace","last","extra2","self2","run:3:trace"]]` {
+			t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
+		}
+		// The capture list includes the original callee read but not its invocation.
+		if strings.Contains(out["/out/main.js"], "addP(value(") {
+			t.Fatalf("stage wrapper call not optimized\n%s", out["/out/main.js"])
+		}
+	}
+}
+
+func TestTsPlusUnappliedPipeableNeedsNoBackingImport(t *testing.T) {
+	library := `/** @tsplus fluent Number add */
+export function add(self:number,n:number){return self+n}
+export const addP=Pipeable(add);`
+	main := `import {addP} from "./lib.js";export const stage=addP(2);export const result=stage(3);`
+	p := newProgram(t, map[string]string{"/src/lib.ts": library, "/src/main.ts": main}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	out := emit(t, p)
+	if got := execute(t, out, core.ModuleKindESNext, "m.result"); got != "5" {
+		t.Fatal(got)
+	}
+}
+
+func TestTsPlusDoTraces(t *testing.T) {
+	library := strings.ReplaceAll(doLibrary, "f:(a:A)=>B):Box<B>", "f:(a:A)=>B,__tsplusTrace?:string):Box<B>")
+	library = strings.ReplaceAll(library, "f:(a:A)=>Box<B>):Box<B>", "f:(a:A)=>Box<B>,__tsplusTrace?:string):Box<B>")
+	library = strings.ReplaceAll(library, "return {run:()=>f(self.run())}", "events.push(__tsplusTrace!);return {run:()=>f(self.run())}")
+	library = strings.ReplaceAll(library, "return {run:()=>f(self.run()).run()}", "events.push(__tsplusTrace!);return {run:()=>f(self.run()).run()}")
+	library += "\nexport const events:string[]=[];"
+	main := `import {box,events} from "./lib.js";
+function program(__tsplusTrace?:string){return Do($=>{const a=$(box(1));const b=$(box(a+2));return b})}
+export const result=[program("outer").run(),events];`
+	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
+		p := newProgram(t, map[string]string{"/src/lib.ts": library, "/src/main.ts": main}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+		requireNoDiagnostics(t, diagnostics(t.Context(), p))
+		out := emit(t, p)
+		if got := execute(t, out, module, "m.result"); got != `[3,["outer","outer"]]` {
+			t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
+		}
+	}
+}
+
+func TestTsPlusPipeableDefaultsReferenceSelf(t *testing.T) {
+	source := `export const events:string[]=[];
+function f(self:{value:number},{n}={n:(events.push("default"),self.value)}){events.push("call");return self.value+n}
+const p=Pipeable(f);
+const stage=p();
+const before=events.slice();
+export const result=[before,stage({value:3}),p({n:5})({value:2}),events];`
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	out := emit(t, p)
+	if got := execute(t, out, core.ModuleKindCommonJS, "m.result"); got != `[[],6,7,["default","call","call"]]` {
+		t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
+	}
+}
+
+func TestTsPlusMacroInvalidEmit(t *testing.T) {
+	for _, source := range []string{`const invalid=Pipeable((self:number,...args:number[])=>self);export const result=1;`, `export const result=Do($=>{const n=$(1);return n});`} {
+		for _, noEmit := range []bool{false, true} {
+			t.Run(fmt.Sprintf("noEmit=%v/%s", noEmit, source[:10]), func(t *testing.T) {
+				p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, NoEmitOnError: core.IfElse(noEmit, core.TSTrue, core.TSFalse)})
+				if len(diagnostics(t.Context(), p)) == 0 {
+					t.Fatal("missing diagnostic")
+				}
+				if noEmit {
+					result := p.Emit(t.Context(), compiler.EmitOptions{})
+					if result == nil || !result.EmitSkipped {
+						t.Fatal("noEmitOnError produced files")
+					}
+				} else {
+					out := emit(t, p)
+					if !strings.Contains(out["/out/main.js"], "Cannot derive ts-plus evidence") {
+						t.Fatal(out["/out/main.js"])
+					}
+				}
+			})
+		}
+	}
+}

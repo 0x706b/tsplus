@@ -2301,6 +2301,7 @@ func (c *Checker) checkSourceFile(ctx context.Context, sourceFile *ast.SourceFil
 		links.typeChecked = true
 	}
 	if checkUnused && !links.unusedChecked {
+		c.markTsPlusEvidenceReferences()
 		// The unused identifiers check relies on a full type check having first been performed
 		if !sourceFile.IsDeclarationFile && !c.isCanceled() {
 			c.checkUnusedIdentifiers(links.identifierCheckNodes)
@@ -8595,6 +8596,17 @@ func (c *Checker) checkCallExpression(node *ast.Node, checkMode CheckMode) *Type
 		return c.resolveExternalModuleTypeByLiteral(node.Arguments()[0])
 	}
 	returnType := c.getReturnTypeOfSignature(signature)
+	c.selectTsPlusMacro(node, signature, checkMode)
+	if derived := c.deriveTsPlusCall(node, signature, returnType, checkMode); derived != nil {
+		return derived
+	}
+	if pipeable := c.generateTsPlusPipeable(node, signature, checkMode); pipeable != nil {
+		return pipeable
+	}
+	c.selectTsPlusPipeableBacking(node, signature, checkMode)
+	if doType := c.checkTsPlusDoCall(node, signature, returnType, checkMode); doType != nil {
+		return doType
+	}
 	// Treat any call to the global 'Symbol' function that is part of a const variable or readonly property
 	// as a fresh unique symbol literal type.
 	if returnType.flags&TypeFlagsESSymbolLike != 0 && c.isSymbolOrSymbolForCall(node) {
@@ -9115,6 +9127,7 @@ type CallState struct {
 }
 
 func (c *Checker) resolveCall(node *ast.Node, signatures []*Signature, candidatesOutArray *[]*Signature, checkMode CheckMode, callChainFlags SignatureFlags, headMessage *diagnostics.Message) *Signature {
+	c.prepareTsPlusDo(node, signatures)
 	isTaggedTemplate := node.Kind == ast.KindTaggedTemplateExpression
 	isDecorator := node.Kind == ast.KindDecorator
 	isJsxOpeningOrSelfClosingElement := ast.IsJsxOpeningLikeElement(node)
@@ -9319,6 +9332,7 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 			s.candidatesForArgumentError = []*Signature{candidate}
 			return nil
 		}
+		c.deriveTsPlusAuto(s.node, s.args, candidate)
 		finishTsPlusAttempt(true)
 		return candidate
 	}
@@ -9390,6 +9404,7 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 			}
 		}
 		s.candidates[candidateIndex] = checkCandidate
+		c.deriveTsPlusAuto(s.node, s.args, checkCandidate)
 		finishTsPlusAttempt(true)
 		return checkCandidate
 	}
@@ -9557,6 +9572,11 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 		// If the expression is a new expression or super call expression, then the check is skipped.
 		thisArgumentNode := c.getThisArgumentOfCall(node)
 		thisArgumentType := c.getThisArgumentType(thisArgumentNode)
+		var lazyOK bool
+		thisType, lazyOK = c.tsPlusLazyReceiverTarget(signature, thisArgumentNode, thisArgumentType, thisType, checkMode, reportErrors, diagnosticOutput)
+		if !lazyOK {
+			return false
+		}
 		var errorNode *ast.Node
 		if reportErrors {
 			errorNode = thisArgumentNode
@@ -9581,7 +9601,12 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 		arg := args[i]
 		if !ast.IsOmittedExpression(arg) {
 			paramType := c.getTypeAtPosition(signature, i)
-			argType := c.checkExpressionWithContextualType(arg, paramType, nil /*inferenceContext*/, checkMode)
+			argType := c.checkExpressionWithContextualType(arg, c.tsPlusLazyContext(paramType), nil /*inferenceContext*/, checkMode)
+			var lazyOK bool
+			paramType, lazyOK = c.tsPlusLazyTarget(arg, argType, paramType, checkMode, reportErrors, diagnosticOutput)
+			if !lazyOK {
+				return false
+			}
 			// If one or more arguments are still excluded (as indicated by CheckMode.SkipContextSensitive),
 			// we obtain the regular type of any object literal arguments because we may not have inferred complete
 			// parameter types yet and therefore excess property checks may yield false positives (see #17041).
@@ -9771,12 +9796,12 @@ func (c *Checker) inferTypeArguments(node *ast.Node, signature *Signature, args 
 	thisType := c.getThisTypeOfSignature(signature)
 	if thisType != nil && c.couldContainTypeVariables(thisType) {
 		thisArgumentNode := c.getThisArgumentOfCall(node)
-		c.inferTypes(context.inferences, c.getThisArgumentType(thisArgumentNode), thisType, InferencePriorityNone, false)
+		c.inferTypes(context.inferences, c.getThisArgumentType(thisArgumentNode), c.tsPlusLazyReceiverContext(signature, thisType), InferencePriorityNone, false)
 	}
 	for i := range argCount {
 		arg := args[i]
 		if arg.Kind != ast.KindOmittedExpression {
-			paramType := c.getTypeAtPosition(signature, i)
+			paramType := c.tsPlusLazyContext(c.getTypeAtPosition(signature, i))
 			if c.couldContainTypeVariables(paramType) {
 				argType := c.checkExpressionWithContextualType(arg, paramType, context, checkMode)
 				c.inferTypes(context.inferences, argType, paramType, InferencePriorityNone, false)
@@ -20659,7 +20684,7 @@ func (c *Checker) getSignatureFromDeclaration(declaration *ast.Node) *Signature 
 			flags |= SignatureFlagsHasLiteralTypes
 		}
 		// Record a new minimum argument count if this is not an optional parameter
-		isOptionalParameter := isOptionalDeclaration(param) ||
+		isOptionalParameter := c.isTsPlusAutoParameter(param) || isOptionalDeclaration(param) ||
 			param.Initializer() != nil ||
 			isRestParameter(param) ||
 			iife != nil && len(parameters) > len(iife.Arguments()) && typeNode == nil

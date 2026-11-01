@@ -1,0 +1,57 @@
+package tsplustransforms
+
+import (
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+)
+
+// Lower from the end so each continuation owns exactly the statements that
+// follow its Bind. Visiting ordinary statements only at their original position
+// retains their ordering and lets nested Do plans lower independently.
+func (tx *FluentTransformer) lowerDo(node *ast.Node, steps []tsplus.DoStep) *ast.Node {
+	if len(steps) == 0 {
+		return nil
+	}
+	byStatement := map[*ast.Node]tsplus.DoStep{}
+	for _, step := range steps {
+		byStatement[step.Statement] = step
+	}
+	statements := node.Arguments()[0].Body().Statements()
+	var continuation []*ast.Node
+	body := func(statements []*ast.Node) *ast.Node {
+		if len(statements) == 0 {
+			return tx.Factory().NewVoidZeroExpression()
+		}
+		if len(statements) == 1 && ast.IsReturnStatement(statements[0]) && statements[0].Expression() != nil {
+			return statements[0].Expression()
+		}
+		return tx.Factory().NewBlock(tx.Factory().NewNodeList(statements), true)
+	}
+	arrow := func(parameters []*ast.Node, result *ast.Node) *ast.Node {
+		return tx.Factory().NewArrowFunction(nil, nil, tx.Factory().NewNodeList(parameters), nil, nil, tx.Factory().NewToken(ast.KindEqualsGreaterThanToken), result)
+	}
+	for i := len(statements) - 1; i >= 0; i-- {
+		statement := statements[i]
+		if step, ok := byStatement[statement]; ok {
+			effect := tx.Visitor().VisitNode(step.Effect)
+			expression := effect
+			if !step.ReturnBound {
+				var parameters []*ast.Node
+				if step.Binding != nil {
+					parameters = []*ast.Node{tx.Factory().NewParameterDeclaration(nil, nil, tx.Visitor().VisitNode(step.Binding), nil, nil, nil)}
+				}
+				callback := arrow(parameters, body(continuation))
+				tx.traces[step.Call] = step.Traces
+				expression = tx.extensionCallOffset(step.Call, step.Operation, effect, []*ast.Node{callback}, 1)
+			}
+			continuation = []*ast.Node{tx.Factory().NewReturnStatement(expression)}
+		} else {
+			continuation = append([]*ast.Node{tx.Visitor().VisitNode(statement)}, continuation...)
+		}
+	}
+	result := body(continuation)
+	if ast.IsBlock(result) {
+		result = tx.call(arrow(nil, result), nil)
+	}
+	return tx.wrapLazy(node, result)
+}

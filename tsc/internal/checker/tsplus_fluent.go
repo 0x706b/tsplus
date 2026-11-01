@@ -133,10 +133,10 @@ func (c *Checker) selectTsPlusFluent(node *ast.Node, signature *Signature, mode 
 		original = curried
 	}
 	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-	candidate.set(node, TsPlusResult{
-		Selections: []TsPlusSelection{{Operation: operation, Original: original, Instantiated: signature, Editor: signature, Symbol: info.registration.Symbol, Backing: c.tsPlus.pipeable.backing[info.registration]}},
-		Plan:       tsplus.NodePlan{Operations: []tsplus.Operation{operation}},
-	})
+	result := c.currentTsPlusResult(node)
+	result.Selections = []TsPlusSelection{{Operation: operation, Original: original, Instantiated: signature, Editor: signature, Symbol: info.registration.Symbol, Backing: c.tsPlus.pipeable.backing[info.registration]}}
+	result.Plan.Operations = []tsplus.Operation{operation}
+	candidate.set(node, result)
 	candidate.finish(true)
 }
 

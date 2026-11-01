@@ -39,10 +39,11 @@ func (c *Checker) selectTsPlusOperation(node *ast.Node, registration TsPlusRegis
 		original = curried
 	}
 	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-	candidate.set(node, TsPlusResult{
-		Selections: []TsPlusSelection{{Operation: operation, Original: original, Instantiated: signature, Editor: signature, Symbol: registration.Symbol}},
-		Plan:       tsplus.NodePlan{Operations: []tsplus.Operation{operation}},
-	})
+	result := c.currentTsPlusResult(node)
+	result.Selections = []TsPlusSelection{{Operation: operation, Original: original, Instantiated: signature, Editor: signature, Symbol: registration.Symbol}}
+	result.Plan.Operations = []tsplus.Operation{operation}
+	candidate.set(node, result)
+	c.selectTsPlusMacro(node, signature, mode)
 	candidate.finish(true)
 }
 
@@ -97,6 +98,7 @@ func (c *Checker) checkTsPlusIndexer(node *ast.Node, receiverType *Type, mode Ch
 			candidate.finish(false)
 			return nil
 		}
+		c.deriveTsPlusAuto(node, args, signature)
 		c.selectTsPlusOperation(node, registration, original, signature, node.Expression(), mode)
 		candidate.finish(true)
 		return c.getReturnTypeOfSignature(signature)
@@ -160,6 +162,7 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) *Type {
 						candidate.finish(false)
 						continue
 					}
+					c.deriveTsPlusAuto(node, args, signature)
 					c.selectTsPlusOperation(node, registration, original, signature, binary.Left, mode)
 					candidate.finish(true)
 					return c.getReturnTypeOfSignature(signature)
@@ -171,7 +174,10 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) *Type {
 		if !c.tsPlusOperationHasArity(last, 2) {
 			c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "operator extensions must accept both operands")
 		} else {
-			// Normal applicability reports on the actual failing operand.
+			// Recovery reports diagnostics without publishing conversions from the
+			// failed candidate, including conversions of an earlier valid operand.
+			recovery := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
+			defer recovery.finish(false)
 			c.isSignatureApplicable(node, args, last, c.assignableRelation, mode, true, nil)
 		}
 		return c.errorType

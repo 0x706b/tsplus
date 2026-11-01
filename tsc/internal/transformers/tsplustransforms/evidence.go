@@ -1,0 +1,151 @@
+package tsplustransforms
+
+import (
+	"slices"
+
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+)
+
+func (tx *FluentTransformer) arrow(parameters []*ast.Node, body *ast.Node) *ast.Node {
+	return tx.Factory().NewArrowFunction(nil, nil, tx.Factory().NewNodeList(parameters), nil, nil, tx.Factory().NewToken(ast.KindEqualsGreaterThanToken), body)
+}
+
+func (tx *FluentTransformer) wrapLazy(original, expression *ast.Node) *ast.Node {
+	if tx.lazy[original] {
+		return tx.arrow(nil, expression)
+	}
+	return expression
+}
+
+func (tx *FluentTransformer) localEvidenceName(declaration *ast.Node) *ast.Node {
+	if name := tx.aliases[declaration]; name != nil {
+		return name
+	}
+	name := tx.Factory().NewUniqueName("implicit_" + declaration.Name().Text())
+	tx.aliases[declaration] = name
+	return name
+}
+
+func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
+	switch d.Kind {
+	case tsplus.DerivationEmptyObject:
+		return tx.Factory().NewObjectLiteralExpression(tx.Factory().NewNodeList(nil), false)
+	case tsplus.DerivationLocal:
+		declaration := d.Expression.Parent
+		if ast.IsVariableDeclaration(declaration) && tsplus.PreserveEvidenceBinding(declaration) {
+			return tx.implementation(tsplus.Operation{Declaration: declaration, Source: tx.source})
+		}
+		name := tx.localEvidenceName(declaration)
+		if ast.IsParameterPropertyDeclaration(declaration, declaration.Parent) {
+			return tx.call(name, nil)
+		}
+		return name
+	case tsplus.DerivationExported:
+		return tx.implementation(d.Operation)
+	case tsplus.DerivationLiteral:
+		if d.Number {
+			return tx.Factory().NewNumericLiteral(d.Name, ast.TokenFlagsNone)
+		}
+		return tx.Factory().NewStringLiteral(d.Name, ast.TokenFlagsNone)
+	case tsplus.DerivationTuple:
+		var elements []*ast.Node
+		for _, input := range d.Inputs {
+			elements = append(elements, tx.derivation(input))
+		}
+		return tx.Factory().NewArrayLiteralExpression(tx.Factory().NewNodeList(elements), false)
+	case tsplus.DerivationObject, tsplus.DerivationIntersection:
+		var fields []*ast.Node
+		for _, input := range d.Inputs {
+			value := tx.derivation(input)
+			if d.Kind == tsplus.DerivationIntersection {
+				fields = append(fields, tx.Factory().NewSpreadAssignment(value))
+			} else if input.Property == "__proto__" {
+				// A computed name creates an own data property instead of changing the prototype.
+				name := tx.Factory().NewComputedPropertyName(tx.Factory().NewStringLiteral(input.Property, ast.TokenFlagsNone))
+				fields = append(fields, tx.Factory().NewPropertyAssignment(nil, name, nil, nil, value))
+			} else {
+				fields = append(fields, tx.Factory().NewPropertyAssignment(nil, tx.Factory().NewStringLiteral(input.Property, ast.TokenFlagsNone), nil, nil, value))
+			}
+		}
+		return tx.Factory().NewObjectLiteralExpression(tx.Factory().NewNodeList(fields), false)
+	case tsplus.DerivationReference:
+		if name := tx.evidenceNames[d.Reference]; name != nil {
+			return name
+		}
+	case tsplus.DerivationRule:
+		if d.Lazy {
+			if d.LazyRule == nil {
+				break
+			}
+			name := tx.Factory().NewUniqueName("derive")
+			previous := tx.evidenceNames[d.Reference]
+			tx.evidenceNames[d.Reference] = name
+			var arguments []*ast.Node
+			for _, input := range d.Inputs {
+				arguments = append(arguments, tx.derivation(input))
+			}
+			body := tx.call(tx.implementation(d.Operation), arguments)
+			parameter := tx.Factory().NewParameterDeclaration(nil, nil, name, nil, nil, nil)
+			callback := tx.arrow([]*ast.Node{parameter}, body)
+			tx.evidenceNames[d.Reference] = previous
+			return tx.call(tx.implementation(*d.LazyRule), []*ast.Node{callback})
+		}
+		var arguments []*ast.Node
+		for _, input := range d.Inputs {
+			arguments = append(arguments, tx.derivation(input))
+		}
+		return tx.call(tx.implementation(d.Operation), arguments)
+	}
+	message := tx.Factory().NewStringLiteral("Cannot derive ts-plus evidence", ast.TokenFlagsNone)
+	errorValue := tx.Factory().NewNewExpression(tx.Factory().NewIdentifier("Error"), nil, tx.Factory().NewNodeList([]*ast.Node{message}))
+	body := tx.Factory().NewBlock(tx.Factory().NewNodeList([]*ast.Node{tx.Factory().NewThrowStatement(errorValue)}), true)
+	return tx.call(tx.arrow(nil, body), nil)
+}
+
+// Parameter-property names are observable. A body-local accessor captures the
+// lexical parameter without changing either its public name or ordinary uses.
+func (tx *FluentTransformer) evidenceConstructor(original, visited *ast.Node) *ast.Node {
+	if visited.Body() == nil {
+		return visited
+	}
+	var aliases []*ast.Node
+	for _, parameter := range original.Parameters() {
+		name := tx.aliases[parameter]
+		if name == nil || !ast.IsParameterPropertyDeclaration(parameter, original) {
+			continue
+		}
+		reference := tx.Factory().NewIdentifier(parameter.Name().Text())
+		body := tx.Factory().NewBlock(tx.Factory().NewNodeList([]*ast.Node{tx.Factory().NewReturnStatement(reference)}), true)
+		aliases = append(aliases, tx.Factory().NewFunctionDeclaration(nil, nil, name, nil, tx.Factory().NewNodeList(nil), nil, nil, body))
+	}
+	if len(aliases) == 0 {
+		return visited
+	}
+	body := visited.Body().AsBlock()
+	prologue, rest := tx.Factory().SplitStandardPrologue(body.Statements.Nodes)
+	statements := append(slices.Clone(prologue), aliases...)
+	statements = append(statements, rest...)
+	updated := tx.Factory().UpdateBlock(body, tx.Factory().NewNodeList(statements), true)
+	ctor := visited.AsConstructorDeclaration()
+	return tx.Factory().UpdateConstructorDeclaration(ctor, ctor.Modifiers(), ctor.TypeParameters, ctor.Parameters, ctor.Type, ctor.FullSignature, updated)
+}
+
+func (tx *FluentTransformer) autoArguments(node *ast.Node, supplied []*ast.Node, offset int) []*ast.Node {
+	arguments := slices.Clone(supplied)
+	count := tx.plans[node].SuppliedArguments - offset
+	for _, arg := range tx.plans[node].Auto {
+		position := arg.Position - offset
+		if position < 0 || position < count {
+			continue
+		}
+		for count < position {
+			arguments = append(arguments, tx.Factory().NewVoidZeroExpression())
+			count++
+		}
+		tx.evidenceNames = map[int]*ast.Node{}
+		arguments = append(arguments, tx.derivation(arg.Evidence))
+		count++
+	}
+	return arguments
+}

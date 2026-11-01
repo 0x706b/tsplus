@@ -3,7 +3,6 @@ package checker
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
@@ -106,10 +105,11 @@ func (c *Checker) stageTsPlusMember(node *ast.Node, registration TsPlusRegistrat
 	operation := registration.Operation
 	operation.Receiver = receiver
 	candidate := c.beginTsPlusCandidate(c.ctx, CheckModeNormal)
-	candidate.set(node, TsPlusResult{
-		Selections: []TsPlusSelection{{Operation: operation, Original: original, Instantiated: instantiated, Editor: instantiated, Symbol: registration.Symbol}},
-		Plan:       tsplus.NodePlan{Operations: []tsplus.Operation{operation}, Traces: traces},
-	})
+	result := c.currentTsPlusResult(node)
+	result.Selections = []TsPlusSelection{{Operation: operation, Original: original, Instantiated: instantiated, Editor: instantiated, Symbol: registration.Symbol}}
+	result.Plan.Operations = []tsplus.Operation{operation}
+	result.Plan.Traces = traces
+	candidate.set(node, result)
 	candidate.finish(!c.isInferencePartiallyBlocked)
 }
 
@@ -161,7 +161,7 @@ func (c *Checker) getTsPlusMemberType(node *ast.Node, t *Type, name string, mode
 
 // Getter checking uses the first signature, as source lookup does. Inference
 // and constraints are the ordinary checker's; only the supplied receiver is
-// special. Required arguments other than a final trace cannot be synthesized.
+// special. Required arguments must be auto parameters or a final trace.
 func (c *Checker) tsPlusGetterArity(signature *Signature) bool {
 	if len(signature.parameters) == 0 {
 		return false
@@ -178,7 +178,7 @@ func (c *Checker) instantiateTsPlusReceiver(signature *Signature, receiverType *
 		return signature
 	}
 	context := c.newInferenceContext(signature.TypeParameters(), signature, InferenceFlagsNone, nil)
-	c.inferTypes(context.inferences, receiverType, parameterType, InferencePriorityNone, false)
+	c.inferTypes(context.inferences, receiverType, c.tsPlusLazyContext(parameterType), InferencePriorityNone, false)
 	return c.getSignatureInstantiation(signature, c.getInferredTypes(context), false, context.inferredTypeParameters)
 }
 
@@ -192,14 +192,21 @@ func (c *Checker) checkTsPlusGetter(node *ast.Node, receiverType *Type, registra
 		return nil
 	}
 	instantiated := c.instantiateTsPlusReceiver(original, receiverType, c.getTypeOfSymbol(original.parameters[0]))
-	if !c.isTypeAssignableTo(receiverType, c.getTypeOfSymbol(instantiated.parameters[0])) {
+	if !c.isTypeAssignableTo(receiverType, c.tsPlusLazyContext(c.getTypeOfSymbol(instantiated.parameters[0]))) {
 		return nil
 	}
-	var traces []tsplus.Trace
-	if len(original.parameters) == 2 && original.parameters[1].Name() == "__tsplusTrace" {
-		traces = []tsplus.Trace{c.tsPlusGetterTrace(node)}
+	candidate := c.beginTsPlusCandidate(c.ctx, CheckModeNormal)
+	success := false
+	defer func() { candidate.finish(success) }()
+	args := []*ast.Node{node.Expression()}
+	if !c.isSignatureApplicable(node, args, instantiated, c.assignableRelation, CheckModeNormal, true, nil) {
+		return c.errorType
 	}
+	c.deriveTsPlusAuto(node, args, instantiated)
+	traces := c.currentTsPlusResult(node).Plan.Traces
 	c.stageTsPlusMember(node, registration, node.Expression(), original, instantiated, traces)
+	c.selectTsPlusMacro(node, instantiated, CheckModeNormal)
+	success = true
 	return c.getReturnTypeOfSignature(instantiated)
 }
 
@@ -215,14 +222,6 @@ func (c *Checker) checkTsPlusGetterDeclarations(file *ast.SourceFile) {
 			c.error(registration.Annotation.Declaration, diagnostics.Expected_0_arguments_but_got_1, c.getMinArgumentCount(signatures[0]), 1)
 		}
 	}
-}
-
-func (c *Checker) tsPlusGetterTrace(node *ast.Node) tsplus.Trace {
-	file := ast.GetSourceFileOfNode(node)
-	name := file.FileName().AsString()
-	// Positions are UTF-16 columns, matching TypeScript's source locations.
-	line, column := scanner.GetECMALineAndUTF16CharacterOfPosition(file, node.End())
-	return tsplus.Trace{Position: 1, File: name, Line: line + 1, Column: int(column) + 1}
 }
 
 // Native call signatures win. __call candidates are adapted only after native

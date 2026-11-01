@@ -1,0 +1,95 @@
+package tsplustransforms
+
+import (
+	"strconv"
+
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+)
+
+func (tx *FluentTransformer) traceArguments(node *ast.Node, args []*ast.Node) []*ast.Node {
+	for _, trace := range tx.traces[node] {
+		value := trace.Expression
+		if value == nil {
+			value = tx.Factory().NewStringLiteral(trace.File+":"+strconv.Itoa(trace.Line)+":"+strconv.Itoa(trace.Column), ast.TokenFlagsNone)
+		} else {
+			value = tx.Visitor().VisitNode(value)
+		}
+		args = append(args, value)
+	}
+	return args
+}
+
+func (tx *FluentTransformer) lowerMacro(node *ast.Node, name string) *ast.Node {
+	if name == "remove" || name == "invalid" {
+		tx.discardMacroImports(node)
+	} else if ast.IsCallExpression(node) {
+		tx.discardMacroImports(node.Expression())
+	}
+	switch name {
+	case "invalid":
+		return tx.derivation(tsplus.Derivation{Kind: tsplus.DerivationInvalid})
+	case "remove":
+		return tx.Factory().NewVoidZeroExpression()
+	case "identity":
+		if ast.IsPropertyAccessExpression(node) {
+			return tx.Visitor().VisitNode(node.Expression())
+		}
+		if ast.IsCallExpression(node) && len(node.Arguments()) == 1 && !ast.IsSpreadElement(node.Arguments()[0]) {
+			return tx.Visitor().VisitNode(node.Arguments()[0])
+		}
+	case "pipe":
+		var args []*ast.Node
+		var before *ast.Node
+		if ast.IsBinaryExpression(node) {
+			args = []*ast.Node{node.AsBinaryExpression().Left, node.AsBinaryExpression().Right}
+		} else if ast.IsCallExpression(node) {
+			args = node.Arguments()
+			if op, ok := tx.operations[node]; ok && op.Receiver != nil {
+				if op.Kind == tsplus.AnnotationStatic {
+					before = tx.Visitor().VisitNode(op.Receiver)
+				} else {
+					args = append([]*ast.Node{op.Receiver}, args...)
+				}
+			}
+		}
+		if len(args) == 0 {
+			return nil
+		}
+		// Capture all input expressions before applying any stage. Nested calls alone
+		// would evaluate later stage factories before the starting value, or run an
+		// earlier stage before a later argument had been evaluated.
+		var parameters, values []*ast.Node
+		capture := func(expressions []*ast.Node) []*ast.Node {
+			var names []*ast.Node
+			for _, expression := range expressions {
+				name := tx.Factory().NewUniqueName("pipe")
+				names = append(names, name)
+				parameters = append(parameters, tx.Factory().NewParameterDeclaration(nil, nil, name, nil, nil, nil))
+				values = append(values, expression)
+			}
+			return names
+		}
+		first := capture([]*ast.Node{tx.Visitor().VisitNode(args[0])})[0]
+		var stages []func(*ast.Node) *ast.Node
+		for _, arg := range args[1:] {
+			if expressions, apply := tx.prepareOptimizedPipeStage(arg); apply != nil {
+				names := capture(expressions)
+				stages = append(stages, func(self *ast.Node) *ast.Node { return apply(names, self) })
+			} else {
+				stage := capture([]*ast.Node{tx.Visitor().VisitNode(arg)})[0]
+				stages = append(stages, func(self *ast.Node) *ast.Node { return tx.call(stage, []*ast.Node{self}) })
+			}
+		}
+		result := first
+		for _, stage := range stages {
+			result = stage(result)
+		}
+		result = tx.call(tx.arrow(parameters, result), values)
+		if before != nil {
+			result = tx.sequence(before, result)
+		}
+		return result
+	}
+	return nil
+}

@@ -21,12 +21,14 @@ type TsPlusSelection struct {
 }
 
 type TsPlusResult struct {
-	Selections []TsPlusSelection
-	Plan       tsplus.NodePlan
+	Selections  []TsPlusSelection
+	Diagnostics []*ast.Diagnostic
+	Plan        tsplus.NodePlan
 }
 
 func (r TsPlusResult) clone() TsPlusResult {
 	r.Selections = slices.Clone(r.Selections)
+	r.Diagnostics = slices.Clone(r.Diagnostics)
 	for i := range r.Selections {
 		if backing := r.Selections[i].Backing; backing != nil {
 			copy := *backing
@@ -60,6 +62,8 @@ type tsPlusState struct {
 	callReceivers      map[*ast.Node]*ast.Node
 	callFluent         map[*ast.Node]bool
 	signaturePlans     map[*ast.Node]tsPlusSignaturePlans
+	annotations        map[*ast.Node][]tsplus.Annotation
+	doCalls            map[*ast.Node]bool
 }
 
 // tsPlusProgram is separate from the ordinary checker host contract so hosts
@@ -74,7 +78,9 @@ func (c *Checker) initializeTsPlus() {
 		index = program.TsPlusAnnotations()
 	}
 	c.tsPlus.index = index
+	c.tsPlus.annotations = make(map[*ast.Node][]tsplus.Annotation)
 	for annotation := range index.Declarations() {
+		c.tsPlus.annotations[annotation.Declaration] = append(c.tsPlus.annotations[annotation.Declaration], annotation)
 		c.tsPlus.declarations = append(c.tsPlus.declarations, tsPlusDeclaration{annotation: annotation})
 	}
 	c.initializeTsPlusRegistry()
@@ -177,6 +183,9 @@ func (t *tsPlusCandidate) finish(success bool) bool {
 		}
 		for node, result := range t.pending {
 			t.checker.tsPlus.results[node] = result
+			for _, diagnostic := range result.Diagnostics {
+				t.checker.addDiagnostic(diagnostic)
+			}
 		}
 	}
 	return true
@@ -197,17 +206,95 @@ func (c *Checker) PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFile, k
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	localEvidence := map[*ast.Symbol]*ast.Node{}
+	var collect func(tsplus.Derivation)
+	collect = func(d tsplus.Derivation) {
+		if d.Kind == tsplus.DerivationLocal && d.Expression != nil {
+			declaration := d.Expression.Parent
+			if !tsplus.PreserveEvidenceBinding(declaration) {
+				localEvidence[c.getSymbolOfDeclaration(declaration)] = declaration
+			}
+		}
+		for _, input := range d.Inputs {
+			collect(input)
+		}
+	}
+	for _, result := range c.tsPlus.results {
+		for _, trace := range result.Plan.Traces {
+			if trace.Expression != nil {
+				collect(tsplus.Derivation{Kind: tsplus.DerivationLocal, Expression: trace.Expression})
+			}
+		}
+		for _, d := range result.Plan.Evidence {
+			collect(d)
+		}
+		for _, argument := range result.Plan.Auto {
+			collect(argument.Evidence)
+		}
+	}
 	var nodes []tsplus.PreparedNode
+	var imports func(*ast.Node) bool
+	imports = func(n *ast.Node) bool {
+		if binding := c.tsPlusImportBinding(n); binding != nil {
+			nodes = append(nodes, tsplus.PreparedNode{Node: n, Plan: tsplus.NodePlan{ImportBinding: binding}})
+		}
+		n.ForEachChild(imports)
+		return false
+	}
+	imports(file.AsNode())
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
 		result, selected := c.tsPlus.results[node]
 		plan := result.Plan.Clone()
+		if plan.DataFirst != nil && !c.tsPlusOptimizedPipeStage(node, plan) {
+			plan.DataFirst = nil
+		}
+		if binding := c.tsPlusImportBinding(node); binding != nil {
+			plan.ImportBinding = binding
+			selected = true
+		}
+		if len(localEvidence) != 0 && (ast.IsIdentifier(node) || ast.IsShorthandPropertyAssignment(node)) {
+			var symbol *ast.Symbol
+			if ast.IsShorthandPropertyAssignment(node) {
+				symbol = c.GetShorthandAssignmentValueSymbol(node)
+			} else {
+				symbol = c.getSymbolAtLocation(node, true)
+			}
+			if declaration := localEvidence[symbol]; declaration != nil {
+				plan.LocalAliases = []tsplus.LocalAlias{{Declaration: declaration}}
+				selected = true
+			}
+		}
 		global, resolved := c.TsPlusGlobalAtLocation(node)
 		if resolved {
 			plan.Globals = []tsplus.Global{{Identifier: node, Operation: global.Operation}}
 		}
 		if selected || resolved {
 			nodes = append(nodes, tsplus.PreparedNode{Node: node, Plan: plan})
+		}
+		if plan.Macro == "remove" || plan.Macro == "invalid" || len(plan.Evidence) != 0 {
+			return false
+		}
+		if plan.Pipeable != nil {
+			visit(plan.Pipeable.DataFirst)
+			return false
+		}
+		if len(plan.Do) != 0 {
+			for _, arg := range node.Arguments() {
+				visit(arg)
+			}
+			return false
+		}
+		if plan.Macro != "" && ast.IsCallExpression(node) {
+			for _, op := range plan.Operations {
+				if op.Receiver != nil {
+					visit(op.Receiver)
+				}
+			}
+			for _, arg := range node.Arguments() {
+				visit(arg)
+			}
+			return false
 		}
 		node.ForEachChild(visit)
 		return false

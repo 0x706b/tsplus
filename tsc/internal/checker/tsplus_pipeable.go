@@ -10,6 +10,7 @@ type tsPlusPipeableState struct {
 	signatures map[TsPlusRegistration][]*Signature
 	originals  map[*Signature]*Signature
 	backing    map[TsPlusRegistration]*TsPlusRegistration
+	generated  map[*Signature]tsplus.Operation
 }
 
 // getTsPlusPipeableSignatures flattens extra => self => result to data-first

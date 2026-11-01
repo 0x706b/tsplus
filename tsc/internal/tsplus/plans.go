@@ -51,12 +51,19 @@ type Derivation struct {
 	Operation  Operation
 	Expression *ast.Node
 	Name       string
+	Property   string
 	Reference  int
 	Lazy       bool
+	LazyRule   *Operation
+	Number     bool
 	Inputs     []Derivation
 }
 
 func (d Derivation) Clone() Derivation {
+	if d.LazyRule != nil {
+		rule := *d.LazyRule
+		d.LazyRule = &rule
+	}
 	d.Inputs = slices.Clone(d.Inputs)
 	for i := range d.Inputs {
 		d.Inputs[i] = d.Inputs[i].Clone()
@@ -73,10 +80,35 @@ type LazyConversion struct {
 	Expression *ast.Node
 }
 
+// LocalAlias redirects a selected local evidence binding and its references.
+// Renaming by resolved binding identity avoids capture in nested scopes.
+type LocalAlias struct {
+	Declaration *ast.Node
+}
+
+// PreserveEvidenceBinding keeps observable parameter-property and export names.
+func PreserveEvidenceBinding(declaration *ast.Node) bool {
+	if ast.IsParameterPropertyDeclaration(declaration, declaration.Parent) {
+		return true
+	}
+	return ast.IsVariableDeclaration(declaration) && declaration.Parent.Parent.Parent.Kind == ast.KindSourceFile
+}
+
+// PipeableGeneration retains the original callable expression and validated arity.
+type PipeableGeneration struct {
+	DataFirst   *ast.Node
+	Parameters  []*ast.Node
+	Annotations []Annotation
+}
+
 type DoStep struct {
-	Statement *ast.Node
-	Binding   *ast.Node
-	Operation Operation
+	Statement   *ast.Node
+	Binding     *ast.Node
+	Call        *ast.Node
+	Effect      *ast.Node
+	ReturnBound bool
+	Operation   Operation
+	Traces      []Trace
 }
 
 type Trace struct {
@@ -103,18 +135,34 @@ type TailCall struct {
 // NodePlan contains no checker-owned types or signatures. All nodes are either
 // immutable original nodes or emit-local nodes, never mutated parsed nodes.
 type NodePlan struct {
-	Operations []Operation
-	Evidence   []Derivation
-	Auto       []AutoArgument
-	Lazy       []LazyConversion
-	Do         []DoStep
-	Traces     []Trace
-	Globals    []Global
-	TailCalls  []TailCall
+	Macro             string
+	ImportBinding     *ast.Node
+	Operations        []Operation
+	Pipeable          *PipeableGeneration
+	DataFirst         *Operation
+	Evidence          []Derivation
+	Auto              []AutoArgument
+	SuppliedArguments int
+	Lazy              []LazyConversion
+	LocalAliases      []LocalAlias
+	Do                []DoStep
+	Traces            []Trace
+	Globals           []Global
+	TailCalls         []TailCall
 }
 
 func (p NodePlan) Clone() NodePlan {
 	p.Operations = slices.Clone(p.Operations)
+	if p.Pipeable != nil {
+		generation := *p.Pipeable
+		generation.Parameters = slices.Clone(generation.Parameters)
+		generation.Annotations = slices.Clone(generation.Annotations)
+		p.Pipeable = &generation
+	}
+	if p.DataFirst != nil {
+		operation := *p.DataFirst
+		p.DataFirst = &operation
+	}
 	p.Evidence = slices.Clone(p.Evidence)
 	for i := range p.Evidence {
 		p.Evidence[i] = p.Evidence[i].Clone()
@@ -124,7 +172,11 @@ func (p NodePlan) Clone() NodePlan {
 		p.Auto[i].Evidence = p.Auto[i].Evidence.Clone()
 	}
 	p.Lazy = slices.Clone(p.Lazy)
+	p.LocalAliases = slices.Clone(p.LocalAliases)
 	p.Do = slices.Clone(p.Do)
+	for i := range p.Do {
+		p.Do[i].Traces = slices.Clone(p.Do[i].Traces)
+	}
 	p.Traces = slices.Clone(p.Traces)
 	p.Globals = slices.Clone(p.Globals)
 	p.TailCalls = slices.Clone(p.TailCalls)
@@ -132,6 +184,54 @@ func (p NodePlan) Clone() NodePlan {
 		p.TailCalls[i].Arguments = slices.Clone(p.TailCalls[i].Arguments)
 	}
 	return p
+}
+
+// ReferencedOperations includes evidence dependencies as well as extension calls.
+func (p NodePlan) ReferencedOperations() iter.Seq[Operation] {
+	return func(yield func(Operation) bool) {
+		var visit func(Derivation) bool
+		visit = func(d Derivation) bool {
+			if d.Kind == DerivationExported || d.Kind == DerivationRule {
+				if !yield(d.Operation) {
+					return false
+				}
+			}
+			if d.Lazy && d.LazyRule != nil && !yield(*d.LazyRule) {
+				return false
+			}
+			for _, input := range d.Inputs {
+				if !visit(input) {
+					return false
+				}
+			}
+			return true
+		}
+		if p.DataFirst != nil && !yield(*p.DataFirst) {
+			return
+		}
+		for _, step := range p.Do {
+			if !step.ReturnBound && !yield(step.Operation) {
+				return
+			}
+		}
+		if p.Macro == "" {
+			for _, op := range p.Operations {
+				if !yield(op) {
+					return
+				}
+			}
+		}
+		for _, d := range p.Evidence {
+			if !visit(d) {
+				return
+			}
+		}
+		for _, arg := range p.Auto {
+			if !visit(arg.Evidence) {
+				return
+			}
+		}
+	}
 }
 
 type EmitKind uint8

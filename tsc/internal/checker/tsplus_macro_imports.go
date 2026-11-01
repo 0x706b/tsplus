@@ -1,0 +1,40 @@
+package checker
+
+import "github.com/microsoft/TypeScript/tsc/internal/ast"
+
+// Retain alias identity for transform-time liveness. This is metadata only: it
+// does not mark an alias referenced or change ordinary name resolution.
+func (c *Checker) tsPlusImportBinding(node *ast.Node) *ast.Node {
+	if !ast.IsIdentifier(node) || node.Parent == nil || ast.IsPartOfTypeNode(node) || IsInTypeQuery(node) || c.isInAmbientOrTypeNode(node) {
+		return nil
+	}
+	switch node.Parent.Kind {
+	case ast.KindImportSpecifier, ast.KindImportClause, ast.KindNamespaceImport:
+		return nil
+	}
+	var symbol *ast.Symbol
+	if ast.IsShorthandPropertyAssignment(node.Parent) {
+		symbol = c.GetShorthandAssignmentValueSymbol(node.Parent)
+	} else if ast.IsExportSpecifier(node.Parent) {
+		if ast.IsPartOfTypeOnlyImportOrExportDeclaration(node.Parent) {
+			return nil
+		}
+		symbol = c.GetExportSpecifierLocalTargetSymbol(node.Parent)
+	} else {
+		symbol = c.getSymbolAtLocation(node, true)
+	}
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsAlias == 0 {
+		return nil
+	}
+	declaration := symbol.ValueDeclaration()
+	if declaration == nil && len(symbol.Declarations()) > 0 {
+		declaration = symbol.Declarations()[0]
+	}
+	if declaration != nil {
+		switch declaration.Kind {
+		case ast.KindImportSpecifier, ast.KindImportClause, ast.KindNamespaceImport:
+			return declaration
+		}
+	}
+	return nil
+}

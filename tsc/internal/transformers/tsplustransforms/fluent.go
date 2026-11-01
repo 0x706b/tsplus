@@ -9,26 +9,40 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-// FluentTransformer lowers only operations selected on the original call nodes.
+// FluentTransformer lowers checker-selected operations and evidence on original nodes.
 // All names and imports are materialized before the printer releases the checker.
 type FluentTransformer struct {
 	transformers.Transformer
-	resolver    printer.EmitResolver
-	operations  map[*ast.Node]tsplus.Operation
-	traces      map[*ast.Node][]tsplus.Trace
-	locations   map[*ast.SourceFile]string
-	imports     map[string]*ast.Node
-	importOrder []string
-	reused      map[string]*ast.Node
-	locals      map[*ast.Node]*ast.Node
-	localOrder  []tsplus.Operation
-	source      *ast.SourceFile
+	resolver      printer.EmitResolver
+	operations    map[*ast.Node]tsplus.Operation
+	traces        map[*ast.Node][]tsplus.Trace
+	plans         map[*ast.Node]tsplus.NodePlan
+	lazy          map[*ast.Node]bool
+	aliases       map[*ast.Node]*ast.Node
+	evidenceNames map[int]*ast.Node
+	locations     map[*ast.SourceFile]string
+	imports       map[string]*ast.Node
+	importOrder   []string
+	reused        map[string]*ast.Node
+	locals        map[*ast.Node]*ast.Node
+	localOrder    []tsplus.Operation
+	source        *ast.SourceFile
+	importUses    map[*ast.Node]bool
+	erasedImports map[*ast.Node]bool
+	verbatim      bool
 }
 
 func NewFluentTransformer(opts *transformers.TransformOptions, plan *tsplus.PreparedFile, locations map[*ast.SourceFile]string) *transformers.Transformer {
-	tx := &FluentTransformer{resolver: opts.EmitResolver, operations: map[*ast.Node]tsplus.Operation{}, traces: map[*ast.Node][]tsplus.Trace{}, locations: locations, imports: map[string]*ast.Node{}, reused: map[string]*ast.Node{}, locals: map[*ast.Node]*ast.Node{}}
+	tx := &FluentTransformer{plans: map[*ast.Node]tsplus.NodePlan{}, lazy: map[*ast.Node]bool{}, aliases: map[*ast.Node]*ast.Node{}, resolver: opts.EmitResolver, operations: map[*ast.Node]tsplus.Operation{}, traces: map[*ast.Node][]tsplus.Trace{}, locations: locations, imports: map[string]*ast.Node{}, reused: map[string]*ast.Node{}, locals: map[*ast.Node]*ast.Node{}}
+	tx.importUses = map[*ast.Node]bool{}
+	tx.erasedImports = map[*ast.Node]bool{}
+	tx.verbatim = opts.CompilerOptions.VerbatimModuleSyntax.IsTrue()
 	if plan != nil {
 		for entry := range plan.Nodes() {
+			tx.plans[entry.Node] = entry.Plan
+			for _, conversion := range entry.Plan.Lazy {
+				tx.lazy[conversion.Expression] = true
+			}
 			for _, op := range entry.Plan.Operations {
 				if isRuntimeExtension(op.Kind) {
 					tx.operations[entry.Node] = op
@@ -99,14 +113,69 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 	if node.Kind == ast.KindSourceFile {
 		return tx.visitSourceFile(node.AsSourceFile())
 	}
+	plan := tx.plans[node]
+	if plan.ImportBinding != nil {
+		tx.importUses[plan.ImportBinding] = true
+	}
+	if plan.Macro != "" {
+		if result := tx.lowerMacro(node, plan.Macro); result != nil {
+			return tx.wrapLazy(node, result)
+		}
+	}
+	if plan.Pipeable != nil {
+		tx.discardMacroImports(node.Expression())
+		return tx.wrapLazy(node, tx.generatePipeable(plan.Pipeable))
+	}
+	if len(plan.LocalAliases) != 0 {
+		name := tx.localEvidenceName(plan.LocalAliases[0].Declaration)
+		if ast.IsShorthandPropertyAssignment(node) {
+			var value *ast.Node = name
+			if initializer := node.AsShorthandPropertyAssignment().ObjectAssignmentInitializer; initializer != nil {
+				value = tx.Factory().NewBinaryExpression(nil, name, nil, tx.Factory().NewToken(ast.KindEqualsToken), tx.Visitor().VisitNode(initializer))
+			}
+			return tx.Factory().NewPropertyAssignment(nil, node.Name(), nil, nil, value)
+		}
+		if ast.IsIdentifier(node) {
+			return tx.wrapLazy(node, name)
+		}
+	}
+	if len(plan.Evidence) != 0 {
+		tx.discardMacroImports(node)
+		tx.evidenceNames = map[int]*ast.Node{}
+		result := tx.derivation(plan.Evidence[0])
+		result.Loc = node.Loc
+		tx.EmitContext().SetOriginal(result, node)
+		return tx.wrapLazy(node, result)
+	}
+	if result := tx.optimizePipeableCall(node); result != nil {
+		return tx.wrapLazy(node, result)
+	}
+	if len(plan.Do) != 0 {
+		tx.discardMacroImports(node.Expression())
+		return tx.lowerDo(node, plan.Do)
+	}
 	if op, ok := tx.operations[node]; ok {
 		if result := tx.lowerExtension(node, op); result != nil {
 			result.Loc = node.Loc
 			tx.EmitContext().SetOriginal(result, node)
-			return result
+			return tx.wrapLazy(node, result)
 		}
 	}
-	return tx.Visitor().VisitEachChild(node)
+	result := tx.Visitor().VisitEachChild(node)
+	if ast.IsConstructorDeclaration(node) {
+		result = tx.evidenceConstructor(node, result)
+	}
+	if (len(plan.Auto) != 0 || len(plan.Traces) != 0) && (ast.IsCallExpression(node) || ast.IsNewExpression(node)) {
+		args := tx.traceArguments(node, tx.autoArguments(node, result.Arguments(), 0))
+		if ast.IsCallExpression(node) {
+			call := result.AsCallExpression()
+			result = tx.Factory().UpdateCallExpression(call, call.Expression, call.QuestionDotToken, call.TypeArguments, tx.Factory().NewNodeList(args), node.Flags)
+		} else {
+			call := result.AsNewExpression()
+			result = tx.Factory().UpdateNewExpression(call, call.Expression, call.TypeArguments, tx.Factory().NewNodeList(args))
+		}
+	}
+	return tx.wrapLazy(node, result)
 }
 
 func (tx *FluentTransformer) localImplementation(op tsplus.Operation) *ast.Node {
@@ -130,18 +199,20 @@ func (tx *FluentTransformer) localImplementation(op tsplus.Operation) *ast.Node 
 }
 
 func (tx *FluentTransformer) visitSourceFile(file *ast.SourceFile) *ast.Node {
-	if len(tx.operations) == 0 {
+	if len(tx.plans) == 0 {
 		return file.AsNode()
 	}
 	tx.source = file
 	paths := map[string]bool{}
-	for _, op := range tx.operations {
-		if op.Source != file {
-			path := op.Location
-			if path == "" {
-				path = tx.locations[op.Source]
+	for _, plan := range tx.plans {
+		for op := range plan.ReferencedOperations() {
+			if op.Source != file {
+				path := op.Location
+				if path == "" {
+					path = tx.locations[op.Source]
+				}
+				paths[path] = true
 			}
-			paths[path] = true
 		}
 	}
 	// Keep original namespace imports and every ordinary reference unchanged.
@@ -167,6 +238,7 @@ func (tx *FluentTransformer) visitSourceFile(file *ast.SourceFile) *ast.Node {
 		}
 	}
 	visited := tx.Visitor().VisitEachChild(file.AsNode()).AsSourceFile()
+	visited = tx.cleanMacroImports(visited)
 	prologue, rest := tx.Factory().SplitStandardPrologue(visited.Statements.Nodes)
 	statements := slices.Clone(prologue)
 	for _, path := range tx.importOrder {

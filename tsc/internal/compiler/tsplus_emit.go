@@ -11,6 +11,10 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
+func tsPlusRuntimeReference(kind tsplus.AnnotationKind) bool {
+	return tsPlusRuntimeExtension(kind) || kind == tsplus.AnnotationImplicit || kind == tsplus.AnnotationDerive
+}
+
 func tsPlusRuntimeExtension(kind tsplus.AnnotationKind) bool {
 	switch kind {
 	case tsplus.AnnotationFluent, tsplus.AnnotationPipeable, tsplus.AnnotationGetter, tsplus.AnnotationStatic, tsplus.AnnotationIndexer, tsplus.AnnotationPipeableIndexer, tsplus.AnnotationOperator, tsplus.AnnotationPipeableOperator:
@@ -41,8 +45,8 @@ func (e *emitter) lowerTsPlus(emitResolver printer.EmitResolver, file *ast.Sourc
 	}
 	if !ast.IsEffectiveExternalModule(file, e.host.Options()) {
 		for entry := range plan.Nodes() {
-			for _, op := range entry.Plan.Operations {
-				if tsPlusRuntimeExtension(op.Kind) && op.Source != file {
+			for op := range entry.Plan.ReferencedOperations() {
+				if tsPlusRuntimeReference(op.Kind) && op.Source != file {
 					e.emitterDiagnostics.Add(ast.NewCompilerDiagnostic(diagnostics.Invalid_ts_plus_input_Colon_0, "an extension requiring an import cannot be lowered in a script without changing its global scope; add export {} to make the consumer a module"))
 					e.emitResult.EmitSkipped = true
 					return file
@@ -54,6 +58,14 @@ func (e *emitter) lowerTsPlus(emitResolver printer.EmitResolver, file *ast.Sourc
 	if host, ok := e.host.(tsPlusEmitHost); ok {
 		var nodes []tsplus.PreparedNode
 		for entry := range plan.Nodes() {
+			for step := range entry.Plan.Do {
+				for i := range entry.Plan.Do[step].Traces {
+					trace := &entry.Plan.Do[step].Traces[i]
+					if trace.Expression == nil {
+						trace.File = host.TsPlusTraceLocation(trace.File)
+					}
+				}
+			}
 			for i := range entry.Plan.Traces {
 				trace := &entry.Plan.Traces[i]
 				if trace.Expression == nil {
@@ -61,8 +73,8 @@ func (e *emitter) lowerTsPlus(emitResolver printer.EmitResolver, file *ast.Sourc
 				}
 			}
 			nodes = append(nodes, entry)
-			for _, op := range entry.Plan.Operations {
-				if !tsPlusRuntimeExtension(op.Kind) || op.Source == file || op.Location != "" {
+			for op := range entry.Plan.ReferencedOperations() {
+				if !tsPlusRuntimeReference(op.Kind) || op.Source == file || op.Location != "" {
 					continue
 				}
 				if _, found := locations[op.Source]; found {
@@ -94,16 +106,26 @@ func (e *emitter) tsPlusDeclarationMetadata(emitResolver printer.EmitResolver, o
 		if record.ID.File.Source != original || record.Declaration == nil {
 			continue
 		}
-		if !tsPlusRuntimeExtension(record.Kind) && record.Kind != tsplus.AnnotationUnifier && record.Kind != tsplus.AnnotationType && record.Kind != tsplus.AnnotationCompanion && record.Kind != tsplus.AnnotationNoInherit && record.Kind != tsplus.AnnotationLocation {
+		if !tsPlusRuntimeReference(record.Kind) && record.Kind != tsplus.AnnotationAuto && record.Kind != tsplus.AnnotationMacro && record.Kind != tsplus.AnnotationUnifier && record.Kind != tsplus.AnnotationType && record.Kind != tsplus.AnnotationCompanion && record.Kind != tsplus.AnnotationNoInherit && record.Kind != tsplus.AnnotationLocation {
 			continue
 		}
 		records = append(records, record)
 	}
+	if plan := emitResolver.TsPlusEmitPlan(original, tsplus.EmitDeclaration); plan != nil {
+		for entry := range plan.Nodes() {
+			if entry.Plan.Pipeable != nil {
+				records = append(records, entry.Plan.Pipeable.Annotations...)
+			}
+		}
+	}
 	for _, record := range records {
-		if !tsPlusRuntimeExtension(record.Kind) && record.Kind != tsplus.AnnotationUnifier {
+		if !tsPlusRuntimeReference(record.Kind) && record.Kind != tsplus.AnnotationUnifier {
 			continue
 		}
 		declaration := record.Declaration
+		if record.Kind == tsplus.AnnotationDerive && (ast.IsClassDeclaration(declaration) || ast.IsInterfaceDeclaration(declaration)) {
+			continue
+		}
 		if ast.IsVariableDeclaration(declaration) {
 			declaration = declaration.Parent.Parent
 		}

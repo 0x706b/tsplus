@@ -1,8 +1,6 @@
 package tsplustransforms
 
 import (
-	"strconv"
-
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
@@ -81,15 +79,16 @@ func (tx *FluentTransformer) sequence(first, second *ast.Node) *ast.Node {
 }
 
 func (tx *FluentTransformer) extensionCall(node *ast.Node, op tsplus.Operation, self *ast.Node, args []*ast.Node) *ast.Node {
-	for _, trace := range tx.traces[node] {
-		expression := trace.Expression
-		if expression == nil {
-			expression = tx.Factory().NewStringLiteral(trace.File+":"+strconv.Itoa(trace.Line)+":"+strconv.Itoa(trace.Column), ast.TokenFlagsNone)
-		} else {
-			expression = tx.Visitor().VisitNode(expression)
-		}
-		args = append(args, expression)
+	offset := 0
+	if !ast.IsCallExpression(node) {
+		offset = 1
 	}
+	return tx.extensionCallOffset(node, op, self, args, offset)
+}
+
+func (tx *FluentTransformer) extensionCallOffset(node *ast.Node, op tsplus.Operation, self *ast.Node, args []*ast.Node, offset int) *ast.Node {
+	args = tx.autoArguments(node, args, offset)
+	args = tx.traceArguments(node, args)
 	if op.Pipeable == tsplus.PipeableCurried {
 		return tx.curriedCall(tx.implementation(op), self, args)
 	}

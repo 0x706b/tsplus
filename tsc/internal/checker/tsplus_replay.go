@@ -19,7 +19,7 @@ func (c *Checker) beginTsPlusSignatureRequest(node *ast.Node, mode CheckMode) fu
 	return func() {
 		valid := !c.wasCanceled && request.ctx.Err() == nil
 		signature := c.signatureLinks.Get(node).resolvedSignature
-		if valid && request.mode == CheckModeNormal && signature != nil && signature != c.resolvingSignature && len(request.pending) != 0 {
+		if valid && !c.isInferencePartiallyBlocked && request.mode == CheckModeNormal && signature != nil && signature != c.resolvingSignature && len(request.pending) != 0 {
 			results := make(map[*ast.Node]TsPlusResult, len(request.pending))
 			for node, result := range request.pending {
 				results[node] = result.clone()
@@ -33,7 +33,7 @@ func (c *Checker) beginTsPlusSignatureRequest(node *ast.Node, mode CheckMode) fu
 		// Probe rollback must include descendant call caches, not just the
 		// requested call and its ancestors. Otherwise normal checking can skip
 		// arguments whose successful selections were deliberately not published.
-		if request.mode != CheckModeNormal {
+		if request.mode != CheckModeNormal || c.isInferencePartiallyBlocked {
 			c.signatureLinks.Get(node).resolvedSignature = previous
 		}
 	}
