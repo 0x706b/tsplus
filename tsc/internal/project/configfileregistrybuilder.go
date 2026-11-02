@@ -153,6 +153,7 @@ func (c *configFileRegistryBuilder) reloadIfNeeded(entry *configFileEntry, fileN
 	case PendingReloadFull:
 		logger.Log("Loading config file: " + fileName.AsString())
 		entry.commandLine, _ = tsoptions.GetParsedCommandLineOfConfigFilePath(fileName, path, nil /*existingOptions*/, nil /*optionsRaw*/, c, c)
+		entry.commandLine.ApplyTsPlusDefault(c.sessionOptions.DefaultTsPlusEnabled)
 		c.updateExtendingConfigs(path, entry.commandLine, oldCommandLine)
 		c.updateRootFilesWatch(fileName, entry)
 		logger.Log("Finished loading config file")
@@ -410,6 +411,11 @@ func (c *configFileRegistryBuilder) DidChangeCustomConfigFileName(logger *loggin
 }
 
 func (c *configFileRegistryBuilder) invalidateCache(logger *logging.LogTree) changeFileResult {
+	// A relevant bulk creation batch may not overlap any cached source path.
+	// Refresh cached config reads before comparing them with the parsed config.
+	if fs, ok := c.fs.source.(*snapshotFSBuilder); ok {
+		fs.invalidateCache()
+	}
 	var affectedProjects map[ID]struct{}
 	var affectedFiles map[tspath.PathKey]struct{}
 

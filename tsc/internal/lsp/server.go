@@ -50,7 +50,9 @@ type ServerOptions struct {
 	DefaultLibraryPath tspath.RootedDirectoryPath
 	TypingsLocation    tspath.RootedDirectoryPath
 	ParseCache         *project.ParseCache
-	NpmInstall         func(ctx context.Context, cwd string, args []string) ([]byte, error)
+	// DefaultTsPlusEnabled supplies a fallback for configured projects that do not specify tsPlusEnabled.
+	DefaultTsPlusEnabled core.Tristate
+	NpmInstall           func(ctx context.Context, cwd string, args []string) ([]byte, error)
 	// Spawn launches a child process, returning its stdio as an io.ReadWriteCloser (Read is its stdout,
 	// Write is its stdin). It is nil when the host cannot spawn processes. Currently used for content mappers.
 	Spawn              func(command []string, dir string, stderr io.Writer) (io.ReadWriteCloser, error)
@@ -78,6 +80,7 @@ func NewServer(opts *ServerOptions) *Server {
 		cwd:                   opts.Cwd,
 		fs:                    opts.FS,
 		defaultLibraryPath:    opts.DefaultLibraryPath,
+		defaultTsPlusEnabled:  opts.DefaultTsPlusEnabled,
 		typingsLocation:       opts.TypingsLocation,
 		parseCache:            opts.ParseCache,
 		npmInstall:            opts.NpmInstall,
@@ -191,11 +194,12 @@ type Server struct {
 	pendingServerRequests   map[jsonrpc.ID]chan *lsproto.ResponseMessage
 	pendingServerRequestsMu sync.Mutex
 
-	cwd                tspath.RootedDirectoryPath
-	fs                 vfs.FS
-	defaultLibraryPath tspath.RootedDirectoryPath
-	typingsLocation    tspath.RootedDirectoryPath
-	runExternalCode    bool
+	cwd                  tspath.RootedDirectoryPath
+	fs                   vfs.FS
+	defaultLibraryPath   tspath.RootedDirectoryPath
+	defaultTsPlusEnabled core.Tristate
+	typingsLocation      tspath.RootedDirectoryPath
+	runExternalCode      bool
 
 	initializeParams      *lsproto.InitializeParams
 	initializationOptions *lsproto.InitializationOptions
@@ -1829,6 +1833,7 @@ func (s *Server) handleInitialized(ctx context.Context, params *lsproto.Initiali
 		Options: &project.SessionOptions{
 			CurrentDirectory:        cwd,
 			DefaultLibraryPath:      s.defaultLibraryPath,
+			DefaultTsPlusEnabled:    s.defaultTsPlusEnabled,
 			TypingsLocation:         s.typingsLocation,
 			PositionEncoding:        s.positionEncoding,
 			WatchEnabled:            s.watchEnabled,

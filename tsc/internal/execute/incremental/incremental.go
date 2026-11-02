@@ -2,6 +2,7 @@ package incremental
 
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
+	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/json"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 )
@@ -42,6 +43,9 @@ func NewBuildInfoReader(
 }
 
 func ReadBuildInfoProgram(config *tsoptions.ParsedCommandLine, reader BuildInfoReader, host compiler.CompilerHost) *Program {
+	if config.CompilerOptions().TsPlusEnabled != core.TSFalse {
+		return nil
+	}
 	// Read buildInfo file
 	buildInfo := reader.ReadBuildInfo(config)
 	if buildInfo == nil || !buildInfo.IsValidVersion() || !buildInfo.IsIncremental() {

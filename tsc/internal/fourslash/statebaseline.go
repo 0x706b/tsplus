@@ -17,6 +17,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
 	"github.com/microsoft/TypeScript/tsc/internal/project"
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/fsbaselineutil"
+	"github.com/microsoft/TypeScript/tsc/internal/testutil/tsplusbaseline"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/iovfs"
 	"gotest.tools/v3/assert"
@@ -32,13 +33,14 @@ type stateBaseline struct {
 	serializedConfigFileRegistry *project.ConfigFileRegistry
 }
 
-func newStateBaseline(fsFromMap iovfs.FsWithSys) *stateBaseline {
+func newStateBaseline(fsFromMap iovfs.FsWithSys, projection *tsplusbaseline.Projection) *stateBaseline {
 	stateBaseline := &stateBaseline{
 		fsDiffer: &fsbaselineutil.FSDiffer{
 			FS:           fsFromMap,
 			WrittenFiles: &collections.SyncSet[tspath.RootedFilePath]{},
 		},
 	}
+	stateBaseline.fsDiffer.FormatContent = projection.FormatContent
 	fmt.Fprintf(&stateBaseline.baseline, "CaseSensitivity: %v\n", fsFromMap.CaseSensitivity())
 	stateBaseline.fsDiffer.BaselineFSwithDiff(&stateBaseline.baseline)
 	return stateBaseline

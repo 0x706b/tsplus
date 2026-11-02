@@ -88,6 +88,9 @@ func (l *LanguageService) GetSignatureHelpItems(
 		// We are at the beginning of the file
 		return nil
 	}
+	if err := typeChecker.PrepareTsPlusLocation(ctx, startingToken); err != nil {
+		return nil
+	}
 
 	type signatureHelpTriggerReasonKind int32
 
@@ -326,9 +329,17 @@ func (l *LanguageService) createSignatureHelpItems(ctx context.Context, candidat
 			callTargetDisplayParts.WriteString(c.SymbolToString(callTargetSymbol))
 		}
 	}
+	if callTargetDisplayParts.Len() == 0 && argumentInfo.invocation.contextualInvocation == nil {
+		if selection, ok := c.TsPlusSelectionAtLocation(getExpressionFromInvocation(argumentInfo)); ok {
+			callTargetDisplayParts.WriteString(selection.Operation.Name)
+		} else if operation, ok := c.TsPlusSignatureOperation(resolvedSignature); ok {
+			callTargetDisplayParts.WriteString(operation.Name)
+		}
+	}
 	items := make([][]signatureInformation, len(candidates))
 	for i, candidateSignature := range candidates {
-		items[i] = l.getSignatureHelpItem(candidateSignature, argumentInfo.isTypeParameterList, callTargetDisplayParts.String(), callTargetSymbol, enclosingDeclaration, sourceFile, c, docFormat, vsCapability)
+		displaySignature := c.TsPlusDisplaySignature(candidateSignature, false, argumentInfo.argumentCount)
+		items[i] = l.getSignatureHelpItem(displaySignature, argumentInfo.isTypeParameterList, callTargetDisplayParts.String(), callTargetSymbol, enclosingDeclaration, sourceFile, c, docFormat, vsCapability)
 	}
 
 	selectedItemIndex := 0

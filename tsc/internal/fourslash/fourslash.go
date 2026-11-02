@@ -214,12 +214,14 @@ func newFourslash(t *testing.T, content string, options *FourslashOptions, testP
 		SkipDefaultLibCheck: core.TSTrue,
 		Target:              core.ScriptTargetLatestStandard,
 		Jsx:                 core.JsxEmitPreserve,
+		TsPlusEnabled:       core.TSFalse,
 	}
 	harnessOptions := harnessutil.HarnessOptions{CaseSensitivity: tspath.CaseSensitive, CurrentDirectory: rootDir}
 	harnessutil.SetOptionsFromTestConfig(t, testData.GlobalOptions, compilerOptions, &harnessOptions, rootDir, true /*allowUnknownOptions*/)
+	baselineProjection := newTsPlusBaselineProjection(testData.GlobalOptions)
 	if commandLines := testData.GlobalOptions["tsc"]; commandLines != "" {
 		for commandLine := range strings.SplitSeq(commandLines, ",") {
-			tsctests.GetFileMapWithBuild(testfs, strings.Split(commandLine, " "))
+			tsctests.GetFileMapWithBuildAndTsPlusBaseline(testfs, strings.Split(commandLine, " "), compilerOptions.TsPlusEnabled, baselineProjection)
 		}
 	}
 
@@ -231,9 +233,10 @@ func newFourslash(t *testing.T, content string, options *FourslashOptions, testP
 	serverOpts := lsp.ServerOptions{
 		Err: io.Discard,
 
-		Cwd:                rootDir,
-		FS:                 fs,
-		DefaultLibraryPath: bundled.LibPath(),
+		Cwd:                  rootDir,
+		FS:                   fs,
+		DefaultLibraryPath:   bundled.LibPath(),
+		DefaultTsPlusEnabled: compilerOptions.TsPlusEnabled,
 
 		ParseCache: parseCache,
 	}
@@ -272,7 +275,7 @@ func newFourslash(t *testing.T, content string, options *FourslashOptions, testP
 
 	if testData.isStateBaseliningEnabled() {
 		// Single baseline, so initialize project state baseline too
-		f.stateBaseline = newStateBaseline(fsFromMap.(iovfs.FsWithSys))
+		f.stateBaseline = newStateBaseline(fsFromMap.(iovfs.FsWithSys), baselineProjection)
 	} else {
 		for _, file := range testData.Files {
 			if file.open {

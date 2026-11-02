@@ -1623,8 +1623,18 @@ func (b *ProjectCollectionBuilder) updateProgram(entry dirty.Value[*Project], lo
 				oldHost := project.host
 				oldProgram := project.Program
 				oldCheckerPool := project.checkerPool
+				oldTsPlusInputs := project.tsPlusInputs
 				project.host = newCompilerHost(project, b, logger.Fork("CompilerHost"))
 				result := project.CreateProgram(b.ctx)
+				// Materialize overlays while the host still tracks reads and before
+				// freezing the snapshot or publishing its dependency watches.
+				project.tsPlusInputs = compiler.RetainTsPlusInputAliases(result.Program.TsPlusInputs(), oldTsPlusInputs)
+				project.tsPlusWatch = project.tsPlusWatch.Clone(project.tsPlusInputs)
+				for _, input := range project.tsPlusInputs {
+					if input.Path != "" && (input.Kind == "read" || input.Kind == "file") {
+						project.host.sourceFS.Track(tspath.RootedFilePathFromPath(input.Path))
+					}
+				}
 				var watchedFiles []tspath.RootedFilePath
 				for _, mapper := range project.CommandLine.ContentMappers() {
 					if mapper.Package != "" && mapper.ContributionID == "" && mapper.PackageDirectory != "" {
@@ -1651,10 +1661,15 @@ func (b *ProjectCollectionBuilder) updateProgram(entry dirty.Value[*Project], lo
 				project.ProgramUpdateKind = result.UpdateKind
 				project.ProgramLastUpdate = b.newSnapshotID
 				if result.UpdateKind == ProgramUpdateKindCloned {
-					project.host.sourceFS.seenFiles = oldHost.sourceFS.seenFiles
+					oldHost.sourceFS.seenFiles.Range(func(path tspath.PathKey, name tspath.RootedFilePath) bool {
+						project.host.sourceFS.seenFiles.Store(path, name)
+						return true
+					})
 				}
 				if result.UpdateKind == ProgramUpdateKindNewFiles {
 					filesChanged = true
+				}
+				if result.UpdateKind == ProgramUpdateKindNewFiles || !slices.Equal(oldTsPlusInputs, project.tsPlusInputs) {
 					project.programFilesWatch = project.CloneWatchers()
 				}
 				project.dirty = false
@@ -1687,6 +1702,11 @@ func (b *ProjectCollectionBuilder) markFilesChanged(entry dirty.Value[*Project],
 
 			dirtyFilePath = p.dirtyFilePath
 			for _, path := range paths {
+				if p.tsPlusInputAffectsPath(path, b.base.caseSensitivity) {
+					dirty = true
+					dirtyFilePath = ""
+					break
+				}
 				if p.containsFile(path) {
 					dirty = true
 					if changeType == lsproto.FileChangeTypeDeleted {

@@ -1,0 +1,54 @@
+// === goToDefinition ===
+// === /lib.ts ===
+// /** @tsplus type ProtocolBox */
+// export interface Box<A> { value: A }
+// /** @tsplus fluent ProtocolBox map */
+// <|export declare function [|map|]<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;|>
+// /** @tsplus operator ProtocolBox + */
+// export declare function plus(self: Box<number>, other: Box<number>): Box<number>;
+
+// === /main.ts ===
+// import { Box } from "./lib";
+// declare const box: Box<number>;
+// const first = box.map(n => n + 1);
+// const second = box./*GOTO DEF*/[|map|](n => n + 2);
+// const sum = box + box;
+// 
+
+
+
+// === goToDefinition ===
+// === /lib.ts ===
+// /** @tsplus type ProtocolBox */
+// export interface Box<A> { value: A }
+// /** @tsplus fluent ProtocolBox map */
+// export declare function map<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
+// /** @tsplus operator ProtocolBox + */
+// <|export declare function [|plus|](self: Box<number>, other: Box<number>): Box<number>;|>
+
+// === /main.ts ===
+// import { Box } from "./lib";
+// declare const box: Box<number>;
+// const first = box.map(n => n + 1);
+// const second = box.map(n => n + 2);
+// const sum = box /*GOTO DEF*/[|+|] box;
+// 
+
+
+
+// === goToDefinition ===
+// === /lib.ts ===
+// /** @tsplus type ProtocolBox */
+// export interface Box<A> { value: A }
+// /** @tsplus fluent ProtocolBox map */
+// <|export declare function [|map|]<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;|>
+// /** @tsplus operator ProtocolBox + */
+// export declare function plus(self: Box<number>, other: Box<number>): Box<number>;
+
+// === /main.ts ===
+// import { Box } from "./lib";
+// declare const box: Box<number>;
+// const first = box.value;
+// const second = box./*GOTO DEF*/[|map|](n => n + 2);
+// const sum = box + box;
+// 

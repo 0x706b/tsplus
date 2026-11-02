@@ -114,6 +114,13 @@ func (c *Checker) resolveTsPlusName(location *ast.Node, name string, meaning ast
 	return registration.Symbol
 }
 
+// A fallback use gets its own generated import in the consuming file. It must
+// not affect elision of the original alias in an unrelated registration file.
+func (c *Checker) isTsPlusGlobalAliasUse(symbol *ast.Symbol, location *ast.Node) bool {
+	registration, ok := c.tsPlus.registry.globalUses[location]
+	return ok && registration.Symbol == symbol
+}
+
 func (c *Checker) stageTsPlusGlobal(node *ast.Node) {
 	if registration, ok := c.tsPlus.registry.globalUses[node]; ok && c.tsPlus.candidate != nil {
 		result := c.tsPlus.results[node].clone()

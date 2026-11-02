@@ -74,6 +74,7 @@ func (h *host) GetResolvedProjectReference(fileName tspath.RootedFilePath, path 
 			commandLineRaw = wrapped
 		}
 		commandLine, _ := tsoptions.GetParsedCommandLineOfConfigFilePath(fileName, path, h.orchestrator.opts.Command.CompilerOptions, commandLineRaw, tsoptions.NewDefaultParseConfigHost(h.FS()), &h.extendedConfigCache)
+		tsc.ApplyTsPlusDefaultForTesting(h.orchestrator.opts.Testing, commandLine)
 		configTime := h.orchestrator.opts.Sys.Now().Sub(configStart)
 		h.configTimes.Store(path, configTime)
 		return commandLine

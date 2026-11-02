@@ -17,6 +17,11 @@ func programToSnapshot(program *compiler.Program, oldProgram *Program, hashWithT
 	if oldProgram != nil && oldProgram.program == program {
 		return oldProgram.snapshot
 	}
+	// Unimported registrations and external inputs can change every file's
+	// semantics and lowering, independently of source hashes or import edges.
+	if program.HasTsPlusSemantics() || oldProgram != nil && oldProgram.program != nil && oldProgram.program.HasTsPlusSemantics() {
+		oldProgram = nil
+	}
 	snapshot := &snapshot{
 		options:      program.Options(),
 		hashWithText: hashWithText,

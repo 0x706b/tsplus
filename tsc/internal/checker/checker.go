@@ -30015,7 +30015,7 @@ func (c *Checker) getEntityNameForDecoratorMetadataFromTypeList(typeNodes []*ast
 }
 
 func (c *Checker) markAliasReferenced(symbol *ast.Symbol, location *ast.Node) {
-	if !c.canCollectSymbolAliasAccessibilityData {
+	if !c.canCollectSymbolAliasAccessibilityData || c.isTsPlusGlobalAliasUse(symbol, location) {
 		return
 	}
 	if ast.IsNonLocalAlias(symbol, ast.SymbolFlagsValue /*excludes*/) && !IsInTypeQuery(location) {

@@ -122,6 +122,18 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 	if plan.ImportBinding != nil {
 		tx.importUses[plan.ImportBinding] = true
 	}
+	if ast.IsIdentifier(node) && len(plan.Globals) != 0 {
+		return tx.wrapLazy(node, tx.implementation(plan.Globals[0].Operation))
+	}
+	if ast.IsShorthandPropertyAssignment(node) {
+		if global := tx.plans[node.Name()].Globals; len(global) != 0 {
+			value := tx.implementation(global[0].Operation)
+			if initializer := node.AsShorthandPropertyAssignment().ObjectAssignmentInitializer; initializer != nil {
+				value = tx.Factory().NewBinaryExpression(nil, value, nil, tx.Factory().NewToken(ast.KindEqualsToken), tx.Visitor().VisitNode(initializer))
+			}
+			return tx.Factory().NewPropertyAssignment(nil, node.Name(), nil, nil, value)
+		}
+	}
 	if plan.Macro != "" {
 		if result := tx.lowerMacro(node, plan.Macro); result != nil {
 			return tx.wrapLazy(node, result)

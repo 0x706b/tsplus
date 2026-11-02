@@ -185,6 +185,9 @@ type Project struct {
 	contentMapperWatch        *WatchedFiles[[]tspath.RootedFilePath]
 	contentMapperWatchedFiles *collections.Set[tspath.PathKey]
 
+	tsPlusWatch  *WatchedFiles[[]compiler.TsPlusInput]
+	tsPlusInputs []compiler.TsPlusInput
+
 	checkerPool *checkerPool
 
 	moduleResolverFactory ModuleResolverFactory
@@ -323,6 +326,7 @@ func NewProject(
 			core.Identity,
 		)
 	}
+	project.tsPlusWatch = newTsPlusWatch(builder, id)
 	project.contentMapperWatch = NewWatchedFilesForPaths(
 		"content mapper configuration files for "+string(id),
 		lsproto.WatchKindCreate|lsproto.WatchKindChange|lsproto.WatchKindDelete,
@@ -442,6 +446,9 @@ func (p *Project) Clone() *Project {
 		typingsWatch:              p.typingsWatch,
 		contentMapperWatch:        p.contentMapperWatch,
 		contentMapperWatchedFiles: p.contentMapperWatchedFiles,
+
+		tsPlusWatch:  p.tsPlusWatch,
+		tsPlusInputs: p.tsPlusInputs,
 
 		checkerPool: p.checkerPool,
 

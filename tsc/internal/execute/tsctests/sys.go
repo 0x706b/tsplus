@@ -23,6 +23,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/fsbaselineutil"
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/harnessutil"
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/stringtestutil"
+	"github.com/microsoft/TypeScript/tsc/internal/testutil/tsplusbaseline"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs"
@@ -96,16 +97,31 @@ func NewTscSystem(files FileMap, caseSensitivity tspath.CaseSensitivity, cwd tsp
 		fs: &testFs{
 			FS: vfstest.FromMapWithClock(files, caseSensitivity, clock),
 		},
-		cwd:         cwd,
-		outputIsTTY: true,
-		clock:       clock,
+		cwd:                  cwd,
+		outputIsTTY:          true,
+		clock:                clock,
+		defaultTsPlusEnabled: core.TSFalse,
+		tsPlusBaseline:       tsplusbaseline.New(),
 	}
 }
 
 func GetFileMapWithBuild(files FileMap, commandLineArgs []string) FileMap {
+	return GetFileMapWithBuildAndTsPlusDefault(files, commandLineArgs, core.TSFalse)
+}
+
+// GetFileMapWithBuildAndTsPlusDefault applies a fallback only to this build's unset ts-plus options.
+func GetFileMapWithBuildAndTsPlusDefault(files FileMap, commandLineArgs []string, defaultTsPlusEnabled core.Tristate) FileMap {
+	return getFileMapWithBuildAndTsPlusDefault(files, commandLineArgs, defaultTsPlusEnabled, nil)
+}
+
+func getFileMapWithBuildAndTsPlusDefault(files FileMap, commandLineArgs []string, defaultTsPlusEnabled core.Tristate, projection *tsplusbaseline.Projection) FileMap {
 	sys := newTestSys(&tscInput{
 		files: maps.Clone(files),
 	}, false)
+	sys.defaultTsPlusEnabled = defaultTsPlusEnabled
+	if projection != nil {
+		sys.tsPlusBaseline = projection
+	}
 	execute.CommandLine(context.Background(), sys, commandLineArgs, sys)
 	sys.fs.writtenFiles.Range(func(fileName tspath.RootedFilePath) bool {
 		if text, ok := sys.fsFromFileMap().ReadFile(fileName); ok {
@@ -153,6 +169,7 @@ func newTestSys(tscInput *tscInput, forIncrementalCorrectness bool) *TestSys {
 		DefaultLibs:  func() *collections.SyncSet[tspath.RootedPath] { return sys.fs.defaultLibs },
 		WrittenFiles: &sys.fs.writtenFiles,
 	}
+	sys.fsDiffer.FormatContent = sys.projectTsPlusBaselineFile
 
 	// Ensure the default library file is present
 	sys.ensureLibPathExists("lib.d.ts")
@@ -174,12 +191,14 @@ type TestSys struct {
 	forIncrementalCorrectness bool
 	mockWatchBackend          *MockWatchBackend
 
-	fs                 *testFs
-	defaultLibraryPath tspath.RootedDirectoryPath
-	cwd                tspath.RootedDirectoryPath
-	env                map[string]string
-	outputIsTTY        bool
-	clock              *TestClock
+	fs                   *testFs
+	defaultLibraryPath   tspath.RootedDirectoryPath
+	cwd                  tspath.RootedDirectoryPath
+	env                  map[string]string
+	outputIsTTY          bool
+	clock                *TestClock
+	defaultTsPlusEnabled core.Tristate
+	tsPlusBaseline       *tsplusbaseline.Projection
 }
 
 var (
@@ -219,6 +238,10 @@ func (s *TestSys) ensureLibPathExists(path string) {
 			panic("Failed to write default library file: " + err.Error())
 		}
 	}
+}
+
+func (s *TestSys) DefaultTsPlusEnabled() core.Tristate {
+	return s.defaultTsPlusEnabled
 }
 
 func (s *TestSys) DefaultLibraryPath() tspath.RootedDirectoryPath {
@@ -465,6 +488,9 @@ var (
 func (s *TestSys) baselineOutput(baseline io.Writer) {
 	fmt.Fprint(baseline, "\nOutput::\n")
 	output := s.getOutput(false)
+	if s.tsPlusBaseline != nil {
+		output = s.tsPlusBaseline.Output(output)
+	}
 	fmt.Fprint(baseline, output)
 }
 

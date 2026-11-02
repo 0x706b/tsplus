@@ -48,6 +48,10 @@ func (l *LanguageService) ProvideHover(ctx context.Context, params *lsproto.Hove
 			continue
 		}
 		c, done := program.GetTypeCheckerForFile(ctx, file)
+		if err := c.PrepareTsPlusLocation(ctx, node); err != nil {
+			done()
+			return lsproto.HoverOrNull{}, err
+		}
 		rangeNode := getNodeForQuickInfo(node)
 		symbol := getSymbolAtLocationForQuickInfo(c, rangeNode)
 
@@ -64,7 +68,13 @@ func (l *LanguageService) ProvideHover(ctx context.Context, params *lsproto.Hove
 		}
 
 		vsCapability := caps.VSSupportsVisualStudioExtensions
-		quickInfo, documentation, vsDocumentation, quickInfoRuns := l.getQuickInfoAndDocumentationForSymbol(c, symbol, rangeNode, contentFormat, vc, vsCapability)
+		var quickInfo, documentation, vsDocumentation string
+		var quickInfoRuns []*lsproto.VSClassifiedTextRun
+		if selection, ok := c.TsPlusSelectionAtLocation(rangeNode); ok {
+			quickInfo, documentation, vsDocumentation, quickInfoRuns = l.getTsPlusQuickInfo(c, selection, rangeNode, contentFormat, vc, vsCapability)
+		} else {
+			quickInfo, documentation, vsDocumentation, quickInfoRuns = l.getQuickInfoAndDocumentationForSymbol(c, symbol, rangeNode, contentFormat, vc, vsCapability)
+		}
 		if quickInfo == "" {
 			done()
 			continue
@@ -172,6 +182,9 @@ func (l *LanguageService) ProvideHover(ctx context.Context, params *lsproto.Hove
 }
 
 func (l *LanguageService) getQuickInfoAndDocumentationForSymbol(c *checker.Checker, symbol *ast.Symbol, node *ast.Node, contentFormat lsproto.MarkupKind, vc *checker.VerbosityContext, vsCapability bool) (string, string, string, []*lsproto.VSClassifiedTextRun) {
+	if selection, ok := c.TsPlusSelectionAtLocation(node); ok && (symbol == nil || symbol == selection.Symbol) {
+		return l.getTsPlusQuickInfo(c, selection, node, contentFormat, vc, vsCapability)
+	}
 	info := getQuickInfoAndDeclarationAtLocation(c, symbol, node, vc, vsCapability, getMeaningFromLocation(node))
 	quickInfo := info.displayParts.String()
 	if quickInfo == "" {
@@ -473,6 +486,7 @@ func getQuickInfoAndDeclarationAtLocation(c *checker.Checker, symbol *ast.Symbol
 
 	// writeSignatureClassified writes a signature to dpw with proper classification.
 	writeSignatureClassified := func(sig *checker.Signature, enclosing *ast.Node, flags checker.TypeFormatFlags) {
+		sig = c.TsPlusDisplaySignature(sig, false, -1)
 		flags |= checker.TypeFormatFlagsMultilineObjectLiterals
 		if !vsCapability {
 			dpw.Write(c.SignatureToStringEx(sig, enclosing, flags, vc))

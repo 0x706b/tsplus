@@ -20,6 +20,7 @@ func buildTestProgram(t *testing.T, fs vfs.FS) *Program {
 	host := compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
 	config, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile("/tsconfig.json", &core.CompilerOptions{}, nil, tsoptions.NewDefaultParseConfigHost(fs), nil)
 	assert.Equal(t, len(diagnostics), 0)
+	config.ApplyTsPlusDefault(core.TSFalse)
 	old := ReadBuildInfoProgram(config, NewBuildInfoReader(host), host)
 	program, err := compiler.NewProgram(t.Context(), compiler.ProgramOptions{Config: config, Host: host})
 	assert.NilError(t, err)

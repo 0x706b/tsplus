@@ -540,6 +540,9 @@ func (l *LanguageService) getCompletionData(
 	inCheckedFile := isCheckedFile(file, l.GetProgram().Options())
 
 	currentToken := astnav.GetTokenAtPosition(file, position)
+	if err := typeChecker.PrepareTsPlusLocation(ctx, currentToken); err != nil {
+		return nil, err
+	}
 
 	insideComment := isInComment(file, position, currentToken)
 
@@ -899,6 +902,12 @@ func (l *LanguageService) getCompletionData(
 				if typeChecker.IsValidPropertyAccessForCompletions(propertyAccess, t, symbol) {
 					symbols = append(symbols, symbol)
 				}
+			}
+		}
+
+		if !ast.IsPartOfTypeNode(node) || checker.IsInTypeQuery(node) {
+			for _, symbol := range typeChecker.TsPlusCompletionSymbols(node) {
+				addPropertySymbol(symbol, false /*insertAwait*/, insertQuestionDot)
 			}
 		}
 
@@ -1630,6 +1639,15 @@ func (l *LanguageService) getCompletionData(
 
 		symbols = append(symbols, typeChecker.GetSymbolsInScope(scopeNode, symbolMeanings)...)
 		core.CheckEachDefined(symbols, "getSymbolsInScope() should all be defined")
+		visibleNames := collections.Set[string]{}
+		for _, symbol := range symbols {
+			visibleNames.Add(symbol.Name())
+		}
+		for _, symbol := range typeChecker.TsPlusGlobalSymbols() {
+			if visibleNames.AddIfAbsent(symbol.Name()) {
+				symbols = append(symbols, symbol)
+			}
+		}
 		for index, symbol := range symbols {
 			symbolId := ast.GetSymbolId(symbol)
 			if !typeChecker.IsArgumentsSymbol(symbol) &&
@@ -2100,7 +2118,8 @@ func (l *LanguageService) getCompletionEntriesFromSymbols(
 				if autoImport.Export.Flags&ast.SymbolFlagsType == 0 && autoImport.Export.Flags&ast.SymbolFlagsModule == 0 {
 					continue
 				}
-			} else if data.importStatementCompletion == nil && autoImport.Export.Flags&ast.SymbolFlagsValue == 0 {
+			} else if data.importStatementCompletion == nil && autoImport.Export.Flags&ast.SymbolFlagsValue == 0 &&
+				!tsPlusCompanionAutoImport(typeChecker, l.GetProgram(), autoImport.Export) {
 				continue
 			}
 		}
@@ -3194,7 +3213,7 @@ func shouldIncludeSymbol(
 	}
 
 	// expressions are value space (which includes the value namespaces)
-	return allFlags&ast.SymbolFlagsValue != 0
+	return allFlags&ast.SymbolFlagsValue != 0 || len(typeChecker.TsPlusCompanionTags(symbol)) != 0
 }
 
 func getCompletionEntryDisplayNameForSymbol(
@@ -5789,6 +5808,9 @@ func (l *LanguageService) createCompletionDetailsForSymbol(
 	position int,
 	docFormat lsproto.MarkupKind,
 ) *lsproto.CompletionItem {
+	if detail, documentation, ok := l.getTsPlusCompletionDetails(checker, symbol, location, docFormat); ok {
+		return createCompletionDetails(item, detail, documentation, docFormat)
+	}
 	quickInfo, documentation, _, _ := l.getQuickInfoAndDocumentationForSymbol(checker, symbol, location, docFormat, nil, false /*vsCapability*/)
 	return createCompletionDetails(item, quickInfo, documentation, docFormat)
 }

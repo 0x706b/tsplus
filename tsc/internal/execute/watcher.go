@@ -74,6 +74,7 @@ type Watcher struct {
 	contentMapperProject contentmapper.Project
 
 	program             *incremental.Program
+	tsPlusInputs        []compiler.TsPlusInput
 	extendedConfigCache *tsc.ExtendedConfigCache
 	configModified      bool
 	configHasErrors     bool
@@ -250,6 +251,8 @@ func (w *Watcher) computeDesiredWatches(seenFilePaths []tspath.RootedPath) map[t
 		}
 	}
 
+	w.addTsPlusWatches(desiredDirs)
+
 	// Add parent directories for seen files not covered by existing dir watches.
 	// Resolve ancestor fallbacks first so coverage checks use final dirs.
 	resolvedDirs := w.wm.ResolveDesiredDirs(desiredDirs)
@@ -318,6 +321,9 @@ func (w *Watcher) DoCycle(ctx context.Context) {
 			})...)
 			contentMapperConfigChanged := false
 			for eventPath, kind := range changedPaths {
+				if w.tsPlusInputAffectsPath(eventPath) {
+					w.forceFullRebuild = true
+				}
 				if w.isDirectoryChange(eventPath) {
 					// A watched directory changed: the wildcard file set may have
 					// changed, so reload file names on the next build.
@@ -414,7 +420,7 @@ func (w *Watcher) filterRelevantChanges(changedPaths map[tspath.RootedPath]fswat
 	})...)
 	for eventPath := range changedPaths {
 		p := caseSensitivity.PathKey(eventPath)
-		if contentMapperWatchedFiles.Has(p) || w.seenFiles.Has(p) {
+		if contentMapperWatchedFiles.Has(p) || w.seenFiles.Has(p) || w.tsPlusInputAffectsPath(eventPath) {
 			continue
 		}
 		if w.isDirectoryChange(eventPath) {
@@ -485,6 +491,10 @@ func (w *Watcher) doBuild(ctx context.Context) error {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
+			// Reused syntax can still change external discovery and map inputs.
+			if err := w.reconcileWatches(w.seenFilePaths()); err != nil {
+				return err
+			}
 
 			w.configMtimes = make(map[tspath.RootedFilePath]time.Time, len(w.configFilePaths))
 			for _, cfgPath := range w.configFilePaths {
@@ -543,6 +553,7 @@ func (w *Watcher) doBuild(ctx context.Context) error {
 		return err
 	}
 	w.program = incremental.NewProgram(program, w.program, nil, w.sys.Now, w.testing != nil)
+	w.tsPlusInputs = compiler.RetainTsPlusInputAliases(program.TsPlusInputs(), w.tsPlusInputs)
 	if !w.programReady {
 		w.program.ForEachEmittedDeclarationFile(func(output tspath.RootedFilePath, sourceFile *ast.SourceFile) {
 			// Restored emit signatures confirm prior emission. Do not track these
@@ -643,6 +654,7 @@ func (w *Watcher) tryUpdateProgram(host *watchCompilerHost) bool {
 	newProgram, _, reused := oldProgram.ReuseProgram(changedPath, host, nil, nil)
 	if reused {
 		w.program = incremental.NewProgram(newProgram, w.program, nil, w.sys.Now, w.testing != nil)
+		w.tsPlusInputs = compiler.RetainTsPlusInputAliases(newProgram.TsPlusInputs(), w.tsPlusInputs)
 	}
 	return reused
 }
@@ -838,6 +850,7 @@ func (w *Watcher) parseConfigFile() *tsoptions.ParsedCommandLine {
 		}
 		return nil
 	}
+	tsc.ApplyTsPlusDefaultForTesting(w.testing, configParseResult)
 	w.extendedConfigCache = extendedConfigCache
 	return configParseResult
 }

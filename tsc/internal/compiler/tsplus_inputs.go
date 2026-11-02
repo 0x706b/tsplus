@@ -57,7 +57,12 @@ func newTsPlusInputs(p *Program) *tsPlusInputs {
 	l := &tsPlusInputs{FS: p.Host().FS(), program: p, seen: make(map[string]bool), json: make(map[tspath.PathKey]*ast.SourceFile), optionsVersion: fmt.Sprintf("%x", sha256.Sum256(options))}
 	l.inputs = append(l.inputs, TsPlusInput{Kind: "options", Version: l.optionsVersion, Exists: true})
 	if p.Options().ConfigFilePath != "" {
-		l.ReadFile(p.Options().ConfigFilePath)
+		if config := p.CommandLine().ConfigFile; config != nil {
+			version := fmt.Sprintf("%x", sha256.Sum256([]byte(config.SourceFile.Text())))
+			l.record("read", p.Options().ConfigFilePath.AsPath(), true, version)
+		} else {
+			l.ReadFile(p.Options().ConfigFilePath)
+		}
 	}
 	l.resolver = module.NewResolver(module.ResolverOptions{Host: tsPlusResolutionHost{l}, CompilerOptions: p.Options()})
 	opts := *p.Options()
@@ -104,6 +109,12 @@ func (l *tsPlusInputs) record(kind string, path tspath.RootedPath, exists bool, 
 	}
 	l.seen[key] = true
 	l.inputs = append(l.inputs, TsPlusInput{kind, path, exists, version, l.context})
+	if kind != "realpath" {
+		if real := l.FS.Realpath(path); real != path {
+			l.record("realpath", path, true, real.AsString())
+			l.record(kind, real, exists, version)
+		}
+	}
 }
 
 func (l *tsPlusInputs) ReadFile(path tspath.RootedFilePath) (string, bool) {

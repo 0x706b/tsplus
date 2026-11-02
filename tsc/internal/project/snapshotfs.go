@@ -712,6 +712,9 @@ func (s *snapshotFSBuilder) expandAndFilterWatchEvents(change FileChangeSummary,
 			path := s.caseSensitivity.PathKey(uri.FileName().AsPath())
 			if _, ok := s.cacheDirectories.Get(path); ok || hasOpenFileWithin(path, previousOpenFiles, openFiles) {
 				s.collectFilesRecursive(path, &filteredDeleted, previousOpenFiles, openFiles)
+				if contentMapperWatchedFiles.Has(path) {
+					filteredDeleted.Add(uri)
+				}
 			} else if s.isRelevantFileName(uri, contentMapperExtensions, contentMapperWatchedFiles, openFiles) || isNodeModulesPath(path) {
 				// node_modules deletions must always be preserved for auto-import registry change handlers.
 				// They won't be in cacheDirectories since the registry doesn't use the snapshotFSBuilder for

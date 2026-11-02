@@ -63,6 +63,19 @@ func (l *LanguageService) provideDefinitionAtPosition(ctx context.Context, progr
 	c, done := program.GetTypeCheckerForFile(ctx, file)
 	defer done()
 
+	if c.PrepareTsPlusLocation(ctx, node) != nil {
+		return lsproto.DefinitionResponse{}
+	}
+	if selection, ok := c.TsPlusSelectionAtLocation(node); ok {
+		declaration := selection.Operation.Declaration
+		if selection.Original != nil {
+			if original := selection.Original.Declaration(); original != nil && ast.IsFunctionDeclaration(original) && ast.GetSourceFileOfNode(original) == selection.Operation.Source {
+				declaration = original
+			}
+		}
+		return l.createDefinitionLocations(originSelectionRange, clientSupportsLink, []*ast.Node{declaration}, nil, spanmap.FeatureDefinition)
+	}
+
 	if node.Kind == ast.KindOverrideKeyword {
 		if sym := getSymbolForOverriddenMember(c, node); sym != nil {
 			return l.createDefinitionLocations(originSelectionRange, clientSupportsLink, sym.Declarations(), nil /*reference*/, spanmap.FeatureDefinition)

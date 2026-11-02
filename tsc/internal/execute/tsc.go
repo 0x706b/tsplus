@@ -233,6 +233,7 @@ func tscCompilation(ctx context.Context, sys tsc.System, commandLine *tsoptions.
 		reportDiagnostic = tsc.CreateDiagnosticReporter(sys, sys.Writer(), locale, commandLine.CompilerOptions())
 	}
 
+	tsc.ApplyTsPlusDefaultForTesting(testing, configForCompilation)
 	reportErrorSummary := tsc.CreateReportErrorSummary(sys, locale, configForCompilation.CompilerOptions())
 	if compilerOptionsFromCommandLine.ShowConfig.IsTrue() {
 		if len(configForCompilation.Errors) != 0 {

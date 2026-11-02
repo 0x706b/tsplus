@@ -43,6 +43,7 @@ type tscInput struct {
 }
 
 func (test *tscInput) executeCommand(ctx context.Context, sys *TestSys, baselineBuilder *strings.Builder, commandLineArgs []string) tsc.CommandLineResult {
+	sys.prepareTsPlusBaseline(commandLineArgs)
 	fmt.Fprint(baselineBuilder, "tsc ", strings.Join(commandLineArgs, " "), "\n")
 	result := execute.CommandLine(ctx, sys, commandLineArgs, sys)
 	switch result.Status {
@@ -83,8 +84,11 @@ func (test *tscInput) run(t *testing.T, scenario string) {
 			sys.FS().CaseSensitivity(),
 			"\nInput::\n",
 		)
-		sys.baselineFSwithDiff(baselineBuilder)
-		result := test.executeCommand(ctx, sys, baselineBuilder, test.commandLineArgs)
+		initialFS := sys.fsDiffer.CaptureFSwithDiff()
+		var commandBaseline strings.Builder
+		result := test.executeCommand(ctx, sys, &commandBaseline, test.commandLineArgs)
+		initialFS(baselineBuilder)
+		baselineBuilder.WriteString(commandBaseline.String())
 		sys.serializeState(baselineBuilder)
 		if result.Watcher != nil && sys.mockWatchBackend.HasWatches() {
 			baselineBuilder.WriteString(sys.mockWatchBackend.WatchState())
@@ -132,7 +136,11 @@ func (test *tscInput) run(t *testing.T, scenario string) {
 			diff := getDiffForIncremental(sys, nonIncrementalSys)
 			if diff != "" {
 				baselineBuilder.WriteString(fmt.Sprintf("\n\nDiff:: %s\n", core.IfElse(do.expectedDiff == "", "!!! Unexpected diff, please review and either fix or write explanation as expectedDiff !!!", do.expectedDiff)))
-				baselineBuilder.WriteString(diff)
+				displayDiff := diff
+				if sys.tsPlusBaseline != nil {
+					displayDiff = sys.tsPlusBaseline.OutputDiff(displayDiff)
+				}
+				baselineBuilder.WriteString(displayDiff)
 				if do.expectedDiff == "" {
 					unexpectedDiff.WriteString(fmt.Sprintf("Edit [%d]:: %s\n!!! Unexpected diff, please review and either fix or write explanation as expectedDiff !!!\n%s\n", index, do.caption, diff))
 				}

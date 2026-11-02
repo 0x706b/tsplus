@@ -32,6 +32,8 @@ type FSDiffer struct {
 	FS           iovfs.FsWithSys
 	DefaultLibs  func() *collections.SyncSet[tspath.RootedPath]
 	WrittenFiles *collections.SyncSet[tspath.RootedFilePath]
+	// FormatContent affects presentation only; snapshots and change detection retain original bytes.
+	FormatContent func(path string, content string, snapshot *Snapshot) string
 
 	serializedDiff *Snapshot
 }
@@ -45,6 +47,12 @@ func (d *FSDiffer) SerializedDiff() *Snapshot {
 }
 
 func (d *FSDiffer) BaselineFSwithDiff(baseline io.Writer) {
+	d.CaptureFSwithDiff()(baseline)
+}
+
+// CaptureFSwithDiff snapshots changes now and returns a renderer that can use subsequently
+// resolved presentation metadata without observing later filesystem mutations.
+func (d *FSDiffer) CaptureFSwithDiff() func(io.Writer) {
 	// todo: baselines the entire fs, possibly doesn't correctly diff all cases of emitted files, since emit isn't fully implemented and doesn't always emit the same way as strada
 	snap := map[string]*DiffEntry{}
 
@@ -92,11 +100,18 @@ func (d *FSDiffer) BaselineFSwithDiff(baseline io.Writer) {
 	}
 	diffKeys := slices.Collect(maps.Keys(diffs))
 	slices.Sort(diffKeys)
-	for _, path := range diffKeys {
-		fmt.Fprint(baseline, "//// ["+path+"] ", diffs[path], "\n")
+	*d.WrittenFiles = collections.SyncSet[tspath.RootedFilePath]{} // Reset written files after snapshot
+	captured := d.serializedDiff
+	return func(baseline io.Writer) {
+		for _, path := range diffKeys {
+			display := diffs[path]
+			if header, content, ok := strings.Cut(display, "\n"); ok && d.FormatContent != nil {
+				display = header + "\n" + d.FormatContent(path, content, captured)
+			}
+			fmt.Fprint(baseline, "//// ["+path+"] ", display, "\n")
+		}
+		fmt.Fprintln(baseline)
 	}
-	fmt.Fprintln(baseline)
-	*d.WrittenFiles = collections.SyncSet[tspath.RootedFilePath]{} // Reset written files after baseline
 }
 
 var internalSymbolRegex = regexp.MustCompile(`\x{FFFD}@[^@]+@[0-9]+`)

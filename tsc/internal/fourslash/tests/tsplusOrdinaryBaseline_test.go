@@ -11,6 +11,7 @@ func TestTsPlusOrdinaryBaseline(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	const content = `// @strict: true
+// @tsPlusEnabled: true
 interface Box<T> { value: T }
 function map<T, U>(self: Box<T>, f: (value: T) => U): Box<U> {
     return { value: f(self.value) };

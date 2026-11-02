@@ -208,6 +208,11 @@ func (p NodePlan) ReferencedOperations() iter.Seq[Operation] {
 			}
 			return true
 		}
+		for _, global := range p.Globals {
+			if !yield(global.Operation) {
+				return
+			}
+		}
 		if p.DataFirst != nil && !yield(*p.DataFirst) {
 			return
 		}

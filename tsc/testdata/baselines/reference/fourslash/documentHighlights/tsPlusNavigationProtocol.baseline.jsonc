@@ -1,0 +1,30 @@
+// === documentHighlights ===
+// === /main.ts ===
+// import { Box } from "./lib";
+// declare const box: Box<number>;
+// const first = box.[|map|](n => n + 1);
+// const second = box./*HIGHLIGHTS*/[|map|](n => n + 2);
+// const sum = box + box;
+// 
+
+
+
+// === documentHighlights ===
+// === /main.ts ===
+// import { Box } from "./lib";
+// declare const box: Box<number>;
+// const first = box.map(n => n + 1);
+// const second = box.map(n => n + 2);
+// const sum = box /*HIGHLIGHTS*/[|+|] box;
+// 
+
+
+
+// === documentHighlights ===
+// === /main.ts ===
+// import { Box } from "./lib";
+// declare const box: Box<number>;
+// const first = box.value;
+// const second = box./*HIGHLIGHTS*/[|map|](n => n + 2);
+// const sum = box + box;
+// 
