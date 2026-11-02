@@ -45,9 +45,13 @@ export function result(){
 `
 
 func TestTsPlusLazyAutoExtensions(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "signatureHelp"} {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
+				t.Parallel()
+
 				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}}
 				if mode == "noCheck" {
 					options.NoCheck = core.TSTrue
@@ -81,6 +85,8 @@ func TestTsPlusLazyAutoExtensions(t *testing.T) {
 }
 
 func TestTsPlusRejectedOperandLazyConversion(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 /** @tsplus type Box */
@@ -116,6 +122,8 @@ export const native=box[0];`
 }
 
 func TestTsPlusEvidenceOrderAndCheckerIsolation(t *testing.T) {
+	t.Parallel()
+
 	for _, reverse := range []bool{false, true} {
 		roots := []string{"/src/a.ts", "/src/b.ts", "/src/main.ts"}
 		want := "first"
@@ -159,6 +167,8 @@ export const second:{n:number}={n:2};`,
 }
 
 func TestTsPlusAutoTupleSpread(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box {n:number}
 function f(a:number,b:string,/** @tsplus auto */ e:{v:"ok"}) {return [a,b,e.v]}
@@ -175,6 +185,8 @@ export const result=[f(...args),box.f(...args)];`
 }
 
 func TestTsPlusEvidenceAliasInteractions(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 function use(e:Lazy<{value:number}>){return e().value}
@@ -201,6 +213,8 @@ export const result=[f({value:9}),g(),calls,c.derived,c.direct,c["e"].value];`
 }
 
 func TestTsPlusEvidenceParameterInitializers(t *testing.T) {
+	t.Parallel()
+
 	source := `export function f(e:{n:number},derived=Derive<{n:number}>()){return [derived.n,derived===e]}
 export class C {constructor(e:{n:number},derived=Derive<{n:number}>()){this.result=[derived.n,derived===e]} result:unknown}
 export const result=[f({n:4}),new C({n:5}).result];`
@@ -213,6 +227,8 @@ export const result=[f({n:4}),new C({n:5}).result];`
 }
 
 func TestTsPlusAutoMultipleAndConstructors(t *testing.T) {
+	t.Parallel()
+
 	source := `function f<A>(value:A,/** @tsplus auto */ a:{n:1},/** @tsplus auto */ b:{s:"b"}){return [value,a.n,b.s]}
 class C<A>{constructor(readonly value:A,/** @tsplus auto */ readonly evidence:{n:1}){}}
 export const result=[f(2),f<string>("x"),f(3,{n:1}),f(4,{n:1},{s:"b"}),new C<string>("class")];`
@@ -225,6 +241,8 @@ export const result=[f(2),f<string>("x"),f(3,{n:1}),f(4,{n:1},{s:"b"}),new C<str
 }
 
 func TestTsPlusEvidenceCountsAsUsed(t *testing.T) {
+	t.Parallel()
+
 	source := `export function f(e:{n:number}){return Derive<{n:number}>()}
 export function g(){
  /** @tsplus implicit local */
@@ -236,6 +254,8 @@ export function g(){
 }
 
 func TestTsPlusLazyContextualAndDiagnosticBoundaries(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name, source string
 		bad          bool
@@ -258,6 +278,8 @@ function f(a:NotLazy<number>){};f(1);`, true},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
 			source := `/** @tsplus type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 ` + test.source
@@ -288,8 +310,12 @@ export interface Lazy<A>{():A}
 }
 
 func TestTsPlusAdaptationBlockedInferencePreparation(t *testing.T) {
+	t.Parallel()
+
 	for _, expression := range []string{`defer(7)()`, `auto(1)`, `Derive<{n:7}>().n`} {
 		t.Run(expression, func(t *testing.T) {
+			t.Parallel()
+
 			source := `/** @tsplus type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 function defer(a:Lazy<number>){return a}
@@ -318,9 +344,13 @@ export const result=use(` + expression + `,"label");`
 }
 
 func TestTsPlusAdaptationCachedWrapperReplay(t *testing.T) {
+	t.Parallel()
+
 	for _, expression := range []string{`defer(value())()`, `auto(1)`, `Derive<{n:7}>().n`} {
 		for _, mode := range []string{"checked", "signatureHelp", "canceled"} {
 			t.Run(expression+"/"+mode, func(t *testing.T) {
+				t.Parallel()
+
 				source := `/** @tsplus type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 let count=0;function value(){count++;return 7}

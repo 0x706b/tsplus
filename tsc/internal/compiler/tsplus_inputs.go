@@ -2,7 +2,6 @@ package compiler
 
 import (
 	"crypto/sha256"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
@@ -11,6 +10,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/json"
 	"github.com/microsoft/TypeScript/tsc/internal/module"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
@@ -53,7 +53,10 @@ type tsPlusPackageRoot struct {
 }
 
 func newTsPlusInputs(p *Program) *tsPlusInputs {
-	options, _ := json.Marshal(p.Options())
+	options, err := json.Marshal(p.Options(), json.Deterministic(true))
+	if err != nil {
+		panic(err)
+	}
 	l := &tsPlusInputs{FS: p.Host().FS(), program: p, seen: make(map[string]bool), json: make(map[tspath.PathKey]*ast.SourceFile), optionsVersion: fmt.Sprintf("%x", sha256.Sum256(options))}
 	l.inputs = append(l.inputs, TsPlusInput{Kind: "options", Version: l.optionsVersion, Exists: true})
 	if p.Options().ConfigFilePath != "" {
@@ -98,7 +101,10 @@ func (h tsPlusResolutionHost) GetCurrentDirectory() tspath.RootedDirectoryPath {
 }
 
 func (l *tsPlusInputs) version() string {
-	encoded, _ := json.Marshal(l.inputs)
+	encoded, err := json.Marshal(l.inputs, json.Deterministic(true))
+	if err != nil {
+		panic(err)
+	}
 	return fmt.Sprintf("%x", sha256.Sum256(encoded))
 }
 
@@ -110,9 +116,9 @@ func (l *tsPlusInputs) record(kind string, path tspath.RootedPath, exists bool, 
 	l.seen[key] = true
 	l.inputs = append(l.inputs, TsPlusInput{kind, path, exists, version, l.context})
 	if kind != "realpath" {
-		if real := l.FS.Realpath(path); real != path {
-			l.record("realpath", path, true, real.AsString())
-			l.record(kind, real, exists, version)
+		if resolved := l.FS.Realpath(path); resolved != path {
+			l.record("realpath", path, true, resolved.AsString())
+			l.record(kind, resolved, exists, version)
 		}
 	}
 }
@@ -140,9 +146,9 @@ func (l *tsPlusInputs) DirectoryExists(path tspath.RootedDirectoryPath) bool {
 }
 
 func (l *tsPlusInputs) Realpath(path tspath.RootedPath) tspath.RootedPath {
-	real := l.FS.Realpath(path)
-	l.record("realpath", path, true, real.AsString())
-	return real
+	resolved := l.FS.Realpath(path)
+	l.record("realpath", path, true, resolved.AsString())
+	return resolved
 }
 
 func (l *tsPlusInputs) report(file *ast.SourceFile, span core.TextRange, message string) {
@@ -164,7 +170,7 @@ func (l *tsPlusInputs) readJSON(path tspath.RootedFilePath, required bool) *ast.
 	}
 	file := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: path, PathKey: key}, text, core.ScriptKindJSON)
 	l.json[key] = file
-	if !json.Valid([]byte(text)) {
+	if !json.Value(text).IsValid(json.AllowDuplicateNames(true), json.AllowInvalidUTF8(true)) {
 		l.report(file, core.NewTextRange(0, len(text)), "expected strict JSON")
 		l.json[key] = nil
 		return nil
@@ -397,12 +403,16 @@ func (l *tsPlusInputs) definitions(file *ast.SourceFile, node *ast.Node) []tsplu
 				l.report(file, extension.Loc, "extension kind and typeName must be strings")
 				continue
 			}
-			payload := command + " " + target
+			var payload strings.Builder
+			payload.WriteString(command)
+			payload.WriteByte(' ')
+			payload.WriteString(target)
 			valid := true
 			for _, key := range []string{"name", "priority"} {
 				if value := tsPlusJSONProperty(extension, key); value != nil {
 					if text, ok := tsPlusJSONString(value); ok {
-						payload += " " + text
+						payload.WriteByte(' ')
+						payload.WriteString(text)
 					} else {
 						l.report(file, value.Loc, key+" must be a string")
 						valid = false
@@ -410,7 +420,7 @@ func (l *tsPlusInputs) definitions(file *ast.SourceFile, node *ast.Node) []tsplu
 				}
 			}
 			if valid {
-				record.Tags = append(record.Tags, tsplus.ExternalTag{Payload: payload, Span: extension.Loc})
+				record.Tags = append(record.Tags, tsplus.ExternalTag{Payload: payload.String(), Span: extension.Loc})
 			}
 		}
 		result = append(result, record)

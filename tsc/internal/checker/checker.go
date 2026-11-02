@@ -12677,10 +12677,16 @@ func (c *Checker) checkAssertionDeferred(node *ast.Node) {
 }
 
 func (c *Checker) checkBinaryExpression(node *ast.Node, checkMode CheckMode) *Type {
-	if extensionType := c.checkTsPlusBinary(node, checkMode); extensionType != nil {
+	extensionType, leftType, rightType := c.checkTsPlusBinary(node, checkMode)
+	if extensionType != nil {
 		return extensionType
 	}
 	binary := node.AsBinaryExpression()
+	// Reuse discovery operands only when their checking mode is unchanged.
+	// Normal checking must still visit callbacks skipped during discovery.
+	if leftType != nil && checkMode&CheckModeSkipContextSensitive != 0 {
+		return c.checkBinaryLikeExpressionWorker(binary.Left, binary.OperatorToken, binary.Right, leftType, rightType, checkMode, node)
+	}
 	return c.checkBinaryLikeExpression(binary.Left, binary.OperatorToken, binary.Right, checkMode, node)
 }
 
@@ -12691,6 +12697,11 @@ func (c *Checker) checkBinaryLikeExpression(left *ast.Node, operatorToken *ast.N
 	}
 	leftType := c.checkExpressionEx(left, checkMode)
 	rightType := c.checkExpressionEx(right, checkMode)
+	return c.checkBinaryLikeExpressionWorker(left, operatorToken, right, leftType, rightType, checkMode, errorNode)
+}
+
+func (c *Checker) checkBinaryLikeExpressionWorker(left *ast.Node, operatorToken *ast.Node, right *ast.Node, leftType *Type, rightType *Type, checkMode CheckMode, errorNode *ast.Node) *Type {
+	operator := operatorToken.Kind
 	if ast.IsLogicalOrCoalescingBinaryOperator(operator) {
 		parent := left.Parent.Parent
 		for ast.IsParenthesizedExpression(parent) || ast.IsLogicalOrCoalescingBinaryExpression(parent) {

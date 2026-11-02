@@ -1,6 +1,8 @@
 package checker
 
 import (
+	"slices"
+
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
@@ -11,10 +13,8 @@ func (c *Checker) tsPlusOptimizedPipeStage(node *ast.Node, plan tsplus.NodePlan)
 	if !ast.IsCallExpression(node) || ast.IsOptionalChain(node) || plan.Macro != "" || len(plan.Evidence) != 0 {
 		return false
 	}
-	for _, arg := range node.Arguments() {
-		if ast.IsSpreadElement(arg) {
-			return false
-		}
+	if slices.ContainsFunc(node.Arguments(), ast.IsSpreadElement) {
+		return false
 	}
 	for _, conversion := range plan.Lazy {
 		if conversion.Expression == node {

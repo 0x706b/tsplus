@@ -104,6 +104,11 @@ Disable full type checking (only critical parse and emit errors will be reported
 type: boolean
 default: false
 
+[94m--transformers[39m
+Specify Node.js transformers (unsupported by this compiler).
+one or more: 
+default: undefined
+
 [94m--deduplicatePackages[39m
 Deduplicate packages with the same name and version.
 type: boolean

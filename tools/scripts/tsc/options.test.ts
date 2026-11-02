@@ -224,9 +224,10 @@ test("option comparisons use value equality for every stored option type", () =>
     assert.doesNotMatch(source, / \|\|\noldOptions/);
 });
 
-test("string list options use value equality for invalidation", () => {
+test("comparable list options use value equality for invalidation", () => {
     const generated = generateOptionComparisons();
     assert.match(generated, /!slices.Equal\(oldOptions.TsPlusTypes, newOptions.TsPlusTypes\)/);
+    assert.match(generated, /!slices.Equal\(oldOptions.Transformers, newOptions.Transformers\)/);
     assert.match(generated, /oldOptions.TsPlusConfig != newOptions.TsPlusConfig/);
     assert.match(generated, /oldOptions.TsPlusEnabled != newOptions.TsPlusEnabled/);
 });
@@ -404,6 +405,8 @@ test("schemas accept representative valid configs and reject malformed configs",
         { extends: ["./base.json", "some-package/tsconfig.json"], references: [{ path: "../project", circular: true }] },
         { compilerOptions: { target: "ESNext", module: "NodeNext", moduleResolution: "BUNDLER", jsx: "React-JSX", newLine: "LF" } },
         { compilerOptions: { paths: { "@/*": ["src/*"] }, plugins: [{ name: "some-plugin", customSetting: true }], moduleSuffixes: ["", ".native"] } },
+        { compilerOptions: { transformers: [{ name: "./plugin.js", position: "before", debug: true }] } },
+        { compilerOptions: { transformers: [] } },
         { typeAcquisition: { enable: true, include: ["node"], exclude: [] } },
         { contentMappers: [{ package: "mapper", extensions: [".vue"], options: { customSetting: true } }] },
         { contentMappers: [{ package: "mapper" }] },
@@ -428,6 +431,9 @@ test("schemas accept representative valid configs and reject malformed configs",
         { compilerOptions: { paths: { "@/*": [false] } } },
         { compilerOptions: { plugins: ["plugin"] } },
         { compilerOptions: { plugins: [{ name: false }] } },
+        { compilerOptions: { transformers: "plugin" } },
+        { compilerOptions: { transformers: ["plugin"] } },
+        { compilerOptions: { transformers: [{ name: false }] } },
         { compilerOptions: { maxNodeModuleJsDepth: "2" } },
         { typeAcquisition: { enable: "true" } },
         { typeAcquisition: { exclude: [false] } },
@@ -521,7 +527,7 @@ test("schema hover documentation includes reference links and conditional defaul
             const markdown = property.markdownDescription;
             assert(markdown, `${kind}: ${name}`);
             assert(markdown.startsWith(property.description), `${kind}: ${name}`);
-            if (name === "deduplicatePackages" || name === "stableTypeOrdering") {
+            if ("documentationAnchor" in declaration && declaration.documentationAnchor === false) {
                 assert.equal(property.markdownDescription, property.description);
             }
             else {

@@ -9,6 +9,8 @@ import (
 )
 
 func TestAnnotationOwnershipAndOrder(t *testing.T) {
+	t.Parallel()
+
 	first, second := &ast.SourceFile{}, &ast.SourceFile{}
 	source := []Annotation{
 		{Kind: AnnotationFluent, Name: "first", Priority: 1},
@@ -46,6 +48,8 @@ func TestAnnotationOwnershipAndOrder(t *testing.T) {
 }
 
 func TestAnnotationOverlayDeclarationOrder(t *testing.T) {
+	t.Parallel()
+
 	first := &ast.Node{Loc: core.NewTextRange(1, 10)}
 	second := &ast.Node{Loc: core.NewTextRange(11, 20)}
 	third := &ast.Node{Loc: core.NewTextRange(21, 30)}
@@ -64,7 +68,28 @@ func TestAnnotationOverlayDeclarationOrder(t *testing.T) {
 	}
 }
 
+func TestOperatorPresence(t *testing.T) {
+	t.Parallel()
+	source := []Annotation{{Kind: AnnotationOperator, Name: "+"}, {Kind: AnnotationFluent, Name: "-"}}
+	external := []Annotation{{Kind: AnnotationPipeableOperator, Name: "*"}}
+	index := NewIndex([]FileAnnotations{NewFileAnnotations(FileKey{}, source, external)})
+	source[0].Name = "changed"
+	external[0].Name = "changed"
+	for _, name := range []string{"+", "*"} {
+		if !index.HasOperator(name) {
+			t.Errorf("missing operator %s", name)
+		}
+	}
+	for _, name := range []string{"-", "changed", "||"} {
+		if index.HasOperator(name) || NewIndex(nil).HasOperator(name) {
+			t.Errorf("unexpected operator %s", name)
+		}
+	}
+}
+
 func TestAnnotationInputIdentity(t *testing.T) {
+	t.Parallel()
+
 	file := &ast.SourceFile{}
 	keys := []FileKey{
 		{Source: file, Options: "enabled", External: "v1"},
@@ -84,6 +109,8 @@ func TestAnnotationInputIdentity(t *testing.T) {
 }
 
 func TestPreparedFileOwnsPlans(t *testing.T) {
+	t.Parallel()
+
 	argument := &ast.Node{}
 	plan := NodePlan{
 		Operations:    []Operation{{ExportName: "map"}},

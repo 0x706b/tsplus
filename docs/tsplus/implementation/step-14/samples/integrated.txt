@@ -1,0 +1,15 @@
+goos: linux
+goarch: amd64
+pkg: github.com/microsoft/TypeScript/tsc/internal/checker
+cpu: 11th Gen Intel(R) Core(TM) i9-11900K @ 3.50GHz
+BenchmarkNewChecker        	       3	  30306957 ns/op	 7466264 B/op	   39668 allocs/op
+BenchmarkNewChecker        	       3	  27755897 ns/op	 7389709 B/op	   39370 allocs/op
+BenchmarkNewChecker        	       3	  28036355 ns/op	 7390130 B/op	   39371 allocs/op
+BenchmarkCheck             	       3	1773762077 ns/op	137837888 B/op	 1281573 allocs/op
+BenchmarkCheck             	       3	1740137167 ns/op	137957080 B/op	 1281530 allocs/op
+BenchmarkCheck             	       3	1744852168 ns/op	138019770 B/op	 1281527 allocs/op
+BenchmarkCheckFreshProgram 	       3	2000099982 ns/op	242017258 B/op	 1614882 allocs/op
+BenchmarkCheckFreshProgram 	       3	2034922953 ns/op	242295541 B/op	 1614894 allocs/op
+BenchmarkCheckFreshProgram 	       3	1916602363 ns/op	242525354 B/op	 1614865 allocs/op
+PASS
+ok  	github.com/microsoft/TypeScript/tsc/internal/checker	35.582s

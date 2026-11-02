@@ -1,0 +1,146 @@
+//// [tests/cases/compiler/tsplusIntegrated.ts] ////
+
+=== lib.ts ===
+/** @tsplus type integration/Box */
+export interface Box<A> { readonly value: A }
+>value : A
+
+/**
+ * @tsplus fluent integration/Box map
+ * @tsplus location "./lib.js"
+ */
+export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
+>transform : <A, B>(self: Box<A>, f: (a: A) => B) => Box<B>
+>self : Box<A>
+>f : (a: A) => B
+>a : A
+
+    return { value: f(self.value) };
+>{ value: f(self.value) } : { value: B; }
+>value : B
+>f(self.value) : B
+>f : (a: A) => B
+>self.value : A
+>self : Box<A>
+>value : A
+}
+/**
+ * @tsplus getter integration/Box item
+ * @tsplus location "./lib.js"
+ */
+export function item<A>(self: Box<A>): A { return self.value; }
+>item : <A>(self: Box<A>) => A
+>self : Box<A>
+>self.value : A
+>self : Box<A>
+>value : A
+
+/** @tsplus type tsplus/LazyArgument */
+export interface Lazy<A> { (): A }
+export function evaluate<A>(a: Lazy<A>): A { return a(); }
+>evaluate : <A>(a: Lazy<A>) => A
+>a : Lazy<A>
+>a() : A
+>a : Lazy<A>
+
+export function evidence<A>(a: A, /** @tsplus auto */ label: "evidence"): [A, "evidence"] {
+>evidence : <A>(a: A, label: "evidence") => [A, "evidence"]
+>a : A
+>label : "evidence"
+
+    return [a, label];
+>[a, label] : [A, "evidence"]
+>a : A
+>label : "evidence"
+}
+/** @tsplus macro identity */
+export declare function identity<A>(a: A): A;
+>identity : {    <A>(a: A): A;}
+>a : A
+
+/** @tsplus tailRec */
+export function countdown(n: number): number {
+>countdown : (n: number) => number
+>n : number
+
+    const current = n;
+>current : number
+>n : number
+
+    if (n === 0) return current;
+>n === 0 : boolean
+>n : number
+>0 : 0
+>current : number
+
+    return countdown(n - 1);
+>countdown(n - 1) : number
+>countdown : (n: number) => number
+>n - 1 : number
+>n : number
+>1 : 1
+}
+
+=== main.ts ===
+import { Box, evaluate, evidence, identity, countdown } from "./lib.js";
+>Box : any
+>evaluate : <A>(a: import("./lib.js").Lazy<A>) => A
+>evidence : <A>(a: A, label: "evidence") => [A, "evidence"]
+>identity : {    <A>(a: A): A;}
+>countdown : (n: number) => number
+
+const box: Box<number> = { value: 2 };
+>box : Box<number>
+>{ value: 2 } : { value: number; }
+>value : number
+>2 : 2
+
+export const mapped = box.map(n => n.toFixed());
+>mapped : Box<string>
+>box.map(n => n.toFixed()) : Box<string>
+>box.map : <A, B>(this: Box<A>, f: (a: A) => B) => Box<B>
+>box : Box<number>
+>map : <A, B>(this: Box<A>, f: (a: A) => B) => Box<B>
+>n => n.toFixed() : (n: number) => string
+>n : number
+>n.toFixed() : string
+>n.toFixed : (fractionDigits?: number) => string
+>n : number
+>toFixed : (fractionDigits?: number) => string
+
+export const item = mapped.item;
+>item : string
+>mapped.item : string
+>mapped : Box<string>
+>item : string
+
+export const lazy = evaluate(1 + box.item);
+>lazy : number
+>evaluate(1 + box.item) : number
+>evaluate : <A>(a: import("./lib.js").Lazy<A>) => A
+>1 + box.item : number
+>1 : 1
+>box.item : number
+>box : Box<number>
+>item : number
+
+export const auto = evidence(identity(item));
+>auto : [string, "evidence"]
+>evidence(identity(item)) : [string, "evidence"]
+>evidence : <A>(a: A, label: "evidence") => [A, "evidence"]
+>identity(item) : string
+>identity : {    <A>(a: A): A;}
+>item : string
+
+export const derived = Derive<{ readonly label: "derived" }>();
+>derived : { readonly label: "derived"; }
+>Derive<{ readonly label: "derived" }>() : { readonly label: "derived"; }
+>Derive : {    <A>(explain?: "explain"): A;}
+>label : "derived"
+
+export const recursive = countdown(100000);
+>recursive : number
+>countdown(100000) : number
+>countdown : (n: number) => number
+>100000 : 100000
+

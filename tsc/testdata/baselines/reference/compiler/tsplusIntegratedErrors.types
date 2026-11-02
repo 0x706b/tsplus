@@ -1,0 +1,84 @@
+//// [tests/cases/compiler/tsplusIntegratedErrors.ts] ////
+
+=== tsplusIntegratedErrors.ts ===
+/** @tsplus type integration/Box */
+export interface Box { readonly value: number }
+>value : number
+
+/** @tsplus getter integration/Box item */
+export function item(self: Box): number { return self.value; }
+>item : (self: Box) => number
+>self : Box
+>self.value : number
+>self : Box
+>value : number
+
+/** @tsplus pipeable integration/Box invalid */
+export const invalid: { (n: number): (self: Box, extra: number) => number } =
+>invalid : (n: number) => (self: Box, extra: number) => number
+>n : number
+>self : Box
+>extra : number
+
+    n => (self, extra) => self.value + n + extra;
+>n => (self, extra) => self.value + n + extra : (n: number) => (self: Box, extra: number) => number
+>n : number
+>(self, extra) => self.value + n + extra : (self: Box, extra: number) => number
+>self : Box
+>extra : number
+>self.value + n + extra : number
+>self.value + n : number
+>self.value : number
+>self : Box
+>value : number
+>n : number
+>extra : number
+
+const box: Box = { value: 1 };
+>box : Box
+>{ value: 1 } : { value: number; }
+>value : number
+>1 : 1
+
+box.item = 2;
+>box.item = 2 : 2
+>box.item : any
+>box : Box
+>item : any
+>2 : 2
+
+export const bad = box.invalid(2, 3);
+>bad : any
+>box.invalid(2, 3) : any
+>box.invalid : any
+>box : Box
+>invalid : any
+>2 : 2
+>3 : 3
+
+export const missing = Derive<number>();
+>missing : any
+>Derive<number>() : any
+>Derive : {    <A>(explain?: "explain"): A;}
+
+/** @tsplus tailRec */
+export function nonTail(n: number): number {
+>nonTail : (n: number) => number
+>n : number
+
+    if (n === 0) return n;
+>n === 0 : boolean
+>n : number
+>0 : 0
+>n : 0
+
+    return 1 + nonTail(n - 1);
+>1 + nonTail(n - 1) : number
+>1 : 1
+>nonTail(n - 1) : number
+>nonTail : (n: number) => number
+>n - 1 : number
+>n : number
+>1 : 1
+}
+

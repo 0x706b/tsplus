@@ -24,6 +24,8 @@ func TestTsPlusBaselineProvenance(t *testing.T) {
 		{name: "inherited false", config: `"extends":"./base.json"`, base: `"tsPlusEnabled":false`, wantVisible: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
 			files := tsPlusDefaultsFiles(test.config, test.base)
 			sys, result := runTsPlusDefaults(t, files, append([]string{"-p", "."}, test.args...), core.TSFalse)
 			assert.Equal(t, result.Status, tsc.ExitStatusSuccess, sys.currentWrite.String())
@@ -57,6 +59,8 @@ func TestTsPlusPublicCliPresentation(t *testing.T) {
 	t.Parallel()
 	for _, explicit := range []bool{false, true} {
 		t.Run(core.IfElse(explicit, "tsplus fixture", "inherited fixture"), func(t *testing.T) {
+			t.Parallel()
+
 			input := &tscInput{files: FileMap{}}
 			sys := newTestSys(input, false)
 			args := []string{"--help", "--all"}

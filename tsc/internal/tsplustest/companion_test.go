@@ -8,6 +8,8 @@ import (
 )
 
 func TestTsPlusCompanionScopeAndRuntimePrecedence(t *testing.T) {
+	t.Parallel()
+
 	p := newProgram(t, map[string]string{
 		"/src/a.ts": `
 /** @tsplus companion Ops */ export interface Box { instance: number }

@@ -974,6 +974,7 @@ function getGODEBUG() {
 
 const goTestEnv = {
     GODEBUG: getGODEBUG(),
+    ...(options.noembed ? { TSPLUS_SKIP_INTEGRATION: "1" } : {}),
     ...(options.concurrentTestPrograms ? { TS_TEST_PROGRAM_SINGLE_THREADED: "false" } : {}),
     // Go test caching takes a long time on Windows.
     // https://github.com/golang/go/issues/72992
@@ -1142,7 +1143,7 @@ async function runTestWasm() {
         `-exec=node --no-warnings --stack-size=8192 "${runner}"`,
         "./...",
     ], {
-        env: { ...goTestEnv, GOOS: "wasip1", GOARCH: "wasm" },
+        env: { ...goTestEnv, TSPLUS_SKIP_INTEGRATION: "1", GOOS: "wasip1", GOARCH: "wasm" },
         cwd: "./tsc",
     });
 }
@@ -2984,7 +2985,7 @@ async function testTypeScriptPackage(platforms) {
         await cpRecursive(mainTypeScriptPackage.npmDir, mainPackageDir);
         await cpRecursive(hostPlatform.npmDir, platformPackageDir);
         await cpRecursive(wasip1Package.npmDir, wasmPackageDir);
-        await fs.promises.writeFile(sourceFile, 'export const value: string = "value";\n');
+        await fs.promises.writeFile(sourceFile, 'export const value: string = "value";\nexport type DeriveFunction = typeof Derive;\n');
 
         const require = createRequire(sourceFile);
         const { stdout } = await runOutput("npm", ["pack", "--dry-run", "--json", mainPackageDir]);
@@ -3011,6 +3012,7 @@ async function testTypeScriptPackage(platforms) {
             .filter(file => file === "lib.d.ts" || file.startsWith("lib.") && file.endsWith(".d.ts"))
             .sort();
         assert.deepEqual(libFiles, expectedLibFiles);
+        assert(libFiles.includes("lib.tsplus.d.ts"), "WASI library manifest is missing ts-plus");
 
         const { stdout: wasmPackOutput } = await runOutput("npm", ["pack", "--dry-run", "--json", wasmPackageDir]);
         /** @type {{ files: { path: string }[] }[]} */
@@ -3019,6 +3021,21 @@ async function testTypeScriptPackage(platforms) {
         assert(wasmFiles.has("lib/tsc.wasm"), "WASI artifact package is missing its compiler");
         assert(wasmFiles.has("dist/index.js"), "WASI artifact package is missing its URL helper");
         assert(wasmFiles.has("lib/libFiles.json"), "WASI artifact package is missing its library file list");
+        assert(wasmFiles.has("lib/lib.tsplus.d.ts"), "WASI artifact package is missing ts-plus");
+
+        const { stdout: platformPackOutput } = await runOutput("npm", ["pack", "--dry-run", "--json", platformPackageDir]);
+        /** @type {{ files: { path: string }[] }[]} */
+        const platformPacked = JSON.parse(platformPackOutput);
+        const platformFiles = new Set(platformPacked[0].files.map(file => file.path));
+        assert(platformFiles.has("lib/lib.tsplus.d.ts"), "Native artifact package is missing ts-plus");
+        for (const files of [new Set(packed[0].files.map(file => file.path)), platformFiles, wasmFiles]) {
+            assert(files.has("LICENSE"), "Package is missing its license");
+            assert(files.has("NOTICE.txt"), "Package is missing its attribution notice");
+        }
+
+        for (const dir of [mainPackageDir, platformPackageDir, wasmPackageDir]) {
+            assert.match(await fs.promises.readFile(path.join(dir, "NOTICE.txt"), "utf8"), /https:\/\/github\.com\/ts-plus\/typescript/, "Package is missing ts-plus attribution");
+        }
 
         const packageJson = JSON.parse(await fs.promises.readFile(path.join(mainPackageDir, "package.json"), "utf8"));
         const binEntry = typeof packageJson.bin === "string" ? packageJson.bin : packageJson.bin?.tsc;
@@ -3038,6 +3055,31 @@ async function testTypeScriptPackage(platforms) {
             .filter(Boolean)
             .map(file => path.resolve(file));
         assert(listedFiles.includes(expectedLib), `Expected packaged compiler to list ${expectedLib}`);
+        const tsPlusLib = path.resolve(platformPackageDir, "lib", "lib.tsplus.d.ts");
+        assert.equal(listedFiles.filter(file => file === tsPlusLib).length, 1, "Packaged compiler must load ts-plus exactly once");
+
+        await fs.promises.writeFile(sourceFile, 'export const value: string = "value";\n');
+        const { stdout: disabledFiles } = await runOutput(process.execPath, [binPath, "--noEmit", "--listFiles", "--tsPlusEnabled", "false", sourceFile]);
+        assert(!disabledFiles.includes("lib.tsplus.d.ts"), "Disabled compiler loaded ts-plus");
+
+        await fs.promises.writeFile(sourceFile, "/** @tsplus getter */ export const invalid = 1;\n");
+        const invalidAnnotation = await x(process.execPath, [binPath, "--noEmit", "--pretty", "false", sourceFile]);
+        assert.notEqual(invalidAnnotation.exitCode, 0, "Malformed ts-plus annotation must fail");
+        assert.match(invalidAnnotation.stdout, /TS50008:/, "Packaged compiler is missing ts-plus diagnostics");
+
+        await fs.promises.writeFile(sourceFile, "export const value = 1;\n");
+        const configFile = path.join(testRoot, "tsconfig.json");
+        await fs.promises.writeFile(
+            configFile,
+            JSON.stringify({
+                compilerOptions: { tsPlusEnabled: false, noCheck: true, transformers: [{ name: "./missing-plugin.js" }] },
+                files: ["index.ts"],
+            }),
+        );
+        const deferredPlugin = await x(process.execPath, [binPath, "--project", configFile, "--pretty", "false"]);
+        assert.notEqual(deferredPlugin.exitCode, 0, "Configured Node transformers must fail");
+        assert.match(deferredPlugin.stdout, /TS50104:/, "Packaged compiler must explain unsupported Node transformers");
+        assert(!fs.existsSync(path.join(testRoot, "index.js")), "Unsupported transformers must not produce untransformed output");
     }
     finally {
         await rimraf(testRoot);

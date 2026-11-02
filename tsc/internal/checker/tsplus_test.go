@@ -9,6 +9,8 @@ import (
 )
 
 func TestTsPlusCandidatePublication(t *testing.T) {
+	t.Parallel()
+
 	node := &ast.Node{}
 	original, instantiated, editor := &Signature{}, &Signature{}, &Signature{}
 	result := TsPlusResult{
@@ -48,6 +50,8 @@ func TestTsPlusCandidatePublication(t *testing.T) {
 }
 
 func TestTsPlusSpeculationAndCancellation(t *testing.T) {
+	t.Parallel()
+
 	for _, mode := range []CheckMode{CheckModeIsForSignatureHelp, CheckModeContextual, CheckModeInferential, CheckModeTypeOnly} {
 		c := &Checker{}
 		tx := c.beginTsPlusCandidate(t.Context(), mode)
@@ -76,6 +80,8 @@ func TestTsPlusSpeculationAndCancellation(t *testing.T) {
 }
 
 func TestTsPlusRequestCancellationAfterSelection(t *testing.T) {
+	t.Parallel()
+
 	index := tsplus.NewIndex([]tsplus.FileAnnotations{tsplus.NewFileAnnotations(tsplus.FileKey{}, []tsplus.Annotation{{Kind: tsplus.AnnotationType}}, nil)})
 	for _, mode := range []CheckMode{CheckModeNormal, CheckModeIsForSignatureHelp} {
 		ctx, cancel := context.WithCancel(t.Context())
@@ -106,6 +112,8 @@ func TestTsPlusRequestCancellationAfterSelection(t *testing.T) {
 }
 
 func TestTsPlusNestedCandidatesInRequest(t *testing.T) {
+	t.Parallel()
+
 	index := tsplus.NewIndex([]tsplus.FileAnnotations{tsplus.NewFileAnnotations(tsplus.FileKey{}, []tsplus.Annotation{{Kind: tsplus.AnnotationType}}, nil)})
 	for _, mode := range []CheckMode{CheckModeNormal, CheckModeIsForSignatureHelp} {
 		c := &Checker{tsPlus: tsPlusState{index: index}}
@@ -126,6 +134,8 @@ func TestTsPlusNestedCandidatesInRequest(t *testing.T) {
 }
 
 func TestTsPlusNestedRejectionAndCheckerIsolation(t *testing.T) {
+	t.Parallel()
+
 	index := tsplus.NewIndex(nil)
 	first := &Checker{tsPlus: tsPlusState{index: index}}
 	second := &Checker{tsPlus: tsPlusState{index: index}}

@@ -31,8 +31,8 @@ func (r TsPlusResult) clone() TsPlusResult {
 	r.Diagnostics = slices.Clone(r.Diagnostics)
 	for i := range r.Selections {
 		if backing := r.Selections[i].Backing; backing != nil {
-			copy := *backing
-			r.Selections[i].Backing = &copy
+			cloned := *backing
+			r.Selections[i].Backing = &cloned
 		}
 	}
 	r.Plan = r.Plan.Clone()
@@ -261,7 +261,7 @@ func (c *Checker) PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFile, k
 			if ast.IsShorthandPropertyAssignment(node) {
 				symbol = c.GetShorthandAssignmentValueSymbol(node)
 			} else {
-				symbol = c.getSymbolAtLocation(node, true)
+				symbol = c.tsPlusPreparedIdentifierSymbol(node)
 			}
 			if declaration := localEvidence[symbol]; declaration != nil {
 				plan.LocalAliases = []tsplus.LocalAlias{{Declaration: declaration}}
@@ -269,6 +269,10 @@ func (c *Checker) PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFile, k
 			}
 		}
 		global, resolved := c.TsPlusGlobalAtLocation(node)
+		if resolved && kind == tsplus.EmitJavaScript && c.tsPlusErasedGlobalUse(node) {
+			resolved = false
+			plan.Globals = nil
+		}
 		if resolved {
 			plan.Globals = []tsplus.Global{{Identifier: node, Operation: global.Operation}}
 		}

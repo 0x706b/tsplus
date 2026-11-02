@@ -7,6 +7,8 @@ import (
 )
 
 func TestTsPlusPipeableCapturedReceiver(t *testing.T) {
+	t.Parallel()
+
 	source := `export const events:string[]=[];
 function object(){events.push("owner");return {factor:5,f<A>(self:A,n=2):[A,number]{return [self,this.factor+n]}}}
 function key():"f"{events.push("key");return "f"}

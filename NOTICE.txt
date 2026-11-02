@@ -16,6 +16,14 @@ Notwithstanding any other terms, you may reverse engineer this software to the e
 required to debug changes to any libraries licensed under the GNU Lesser General Public License.
 
 
+------------------- ts-plus --------------------
+This software includes material derived from ts-plus (https://github.com/ts-plus/typescript),
+including its ambient library declarations and compiler diagnostics, at revision
+bfd90645cf. The ts-plus compiler behavior has been adapted for the Go compiler.
+The source project is licensed under the Apache License, Version 2.0; see LICENSE.txt
+in this repository (distributed as LICENSE in the npm packages).
+--------------------------------------------------------------------------------------
+
 ------------------- DefinitelyTyped --------------------
 This file is based on or incorporates material from the projects listed below (collectively "Third Party Code"). Microsoft is not the original author of the Third Party Code. The original copyright notice and the license, under which Microsoft received such Third Party Code, are set forth below. Such licenses and notices are provided for informational purposes only. Microsoft, not the third party, licenses the Third Party Code to you under the terms set forth in the EULA for the Microsoft Product. Microsoft reserves all other rights not expressly granted under this agreement, whether by implication, estoppel or otherwise.
 DefinitelyTyped

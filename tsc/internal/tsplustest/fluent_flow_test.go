@@ -10,6 +10,8 @@ import (
 )
 
 func TestTsPlusFluentBlockedInferencePreparation(t *testing.T) {
+	t.Parallel()
+
 	p := newProgram(t, map[string]string{"/src/main.ts": fluentBox + `
 declare const box: Box<number>;
 declare function use<A>(a: A, label: string): A;
@@ -48,6 +50,8 @@ export const result = use(box.map(n => n.toFixed()), "label");
 }
 
 func TestTsPlusFluentAssertionNativePrecedence(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box { kind: "plain" | "native"; value: unknown }
 /** @tsplus fluent Box assertString */

@@ -193,6 +193,26 @@
                 "null"
             ],
             "properties": {
+                "transformers": {
+                    "anyOf": [
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Specify Node.js transformers (unsupported by this compiler).",
+                    "markdownDescription": "Specify Node.js transformers (unsupported by this compiler)."
+                },
                 "tsPlusConfig": {
                     "anyOf": [
                         {

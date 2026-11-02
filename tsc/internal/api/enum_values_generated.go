@@ -1071,6 +1071,7 @@ func main() {
 			"NoLexicalArguments":             toInt32(printer.EFNoLexicalArguments),
 			"TransformPrivateStaticElements": toInt32(printer.EFTransformPrivateStaticElements),
 			"NoLexicalThis":                  toInt32(printer.EFNoLexicalThis),
+			"ReferencedAlias":                toInt32(printer.EFReferencedAlias),
 			"None":                           toInt32(printer.EFNone),
 			"NoSourceMap":                    toInt32(printer.EFNoSourceMap),
 			"NoTokenSourceMaps":              toInt32(printer.EFNoTokenSourceMaps),

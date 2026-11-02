@@ -620,7 +620,7 @@ func convertArrayLiteralExpressionToJson(
 	for _, element := range elements {
 		convertedValue, err := convertPropertyValueToJson(sourceFile, element, elementOption, returnValue, nil)
 		errors = append(errors, err...)
-		if convertedValue != nil {
+		if convertedValue != nil || elementOption != nil && elementOption.listPreserveFalsyValues {
 			value = append(value, convertedValue)
 		}
 	}

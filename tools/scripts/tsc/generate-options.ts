@@ -854,7 +854,7 @@ function parserAssignment(option: CompilerOption): string {
     if (option.name === "lib") {
         return `if libs, ok := value.([]string); ok { ${target} = libs } else { ${target} = ParseStringArray(value) }`;
     }
-    if (option.name === "plugins") {
+    if (option.type === "[]PluginImport") {
         return `if plugins, ok := value.([]any); ok {
             ${target} = core.Map(plugins, func(plugin any) core.PluginImport {
                 if pluginMap, isMap := plugin.(*collections.OrderedMap[string, any]); isMap {
@@ -872,7 +872,6 @@ function parserAssignment(option: CompilerOption): string {
         "*collections.OrderedMap[string, []string]": "parseStringMap",
     };
     const parser = functions[option.type];
-    assert(option.type !== "[]PluginImport", "Plugin options require the plugin parser");
     return `${target} = ${parser ?? `floatOrInt32ToFlag[core.${option.type}]`}(value)`;
 }
 

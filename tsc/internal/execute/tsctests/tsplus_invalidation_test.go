@@ -13,19 +13,36 @@ import (
 
 func TestTsPlusWatcherInvalidatesUnimportedRegistrationsAndMaps(t *testing.T) {
 	t.Parallel()
+	for _, test := range []struct {
+		name       string
+		ignoreCase bool
+	}{
+		{name: "case sensitive"},
+		{name: "case insensitive retains mixed-case dependency paths", ignoreCase: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			testTsPlusWatcherInvalidation(t, test.ignoreCase)
+		})
+	}
+}
+
+func testTsPlusWatcherInvalidation(t *testing.T, ignoreCase bool) {
+	t.Helper()
 	const root = "/home/src/workspaces/project/"
 	input := &tscInput{files: FileMap{
-		root + "tsconfig.json": `{"compilerOptions":{"tsPlusEnabled":true,"singleThreaded":false,"incremental":true,"declaration":true,"module":"esnext","moduleResolution":"bundler","tsPlusConfig":"../shared/maps.data","outDir":"out"},"files":["main.ts","model.ts","extensions.ts"]}`,
+		root + "tsconfig.json": `{"compilerOptions":{"tsPlusEnabled":true,"singleThreaded":false,"incremental":true,"declaration":true,"module":"esnext","moduleResolution":"bundler","tsPlusConfig":"../Shared/maps.data","outDir":"out"},"files":["main.ts","model.ts","extensions.ts"]}`,
 		root + "model.ts": `/** @tsplus type Box */
 export interface Box { value: number }`,
 		tsPlusDefaultLibPath:                    `declare const tsPlusInvalidationMarker: unique symbol;`,
 		root + "extensions.ts":                  "export {};",
 		root + "main.ts":                        `import { Box } from "./model"; export const result = ({value:1} as Box).read();`,
-		"/home/src/workspaces/shared/maps.data": `{"importMap":{".*extensions.ts$":"./extensions"},"traceMap":{".*main.ts$":"before"}}`,
-	}}
+		"/home/src/workspaces/Shared/maps.data": `{"importMap":{".*extensions.ts$":"./extensions"},"traceMap":{".*main.ts$":"before"}}`,
+	}, ignoreCase: ignoreCase}
 	sys := newTestSys(input, false)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
+	defer closeTsPlusWatchBackend(sys)
 	result := execute.CommandLine(ctx, sys, []string{"--watch", "--pretty", "false"}, sys)
 	assert.Assert(t, result.Watcher != nil)
 	w := result.Watcher.(*execute.Watcher)
@@ -33,7 +50,7 @@ export interface Box { value: number }`,
 
 	edit := func(path, text string) string {
 		sys.clearOutput()
-		assert.NilError(t, sys.fsFromFileMap().WriteFile(tspath.RootedFilePath(path), text))
+		assert.NilError(t, sys.fsFromFileMap().WriteFile(tspath.RootedFilePathFromNormalized(path), text))
 		sys.mockWatchBackend.SendEvents([]fswatch.Event{{Kind: fswatch.EventUpdate, Path: path}})
 		w.DoCycle(ctx)
 		out, ok := sys.fsFromFileMap().ReadFile(root + "out/main.js")
@@ -56,7 +73,9 @@ export function preferred(self: import("./model").Box, __tsplusTrace?: string): 
 	assert.Assert(t, strings.Contains(dts, `"second"`), dts)
 
 	full := w.FullBuilds()
-	js = edit("/home/src/workspaces/shared/maps.data", `{"importMap":{".*extensions.ts$":"mapped-module"},"traceMap":{".*main.ts$":"after"}}`)
+	// Editing source above exercises fast-path watch reconciliation before this
+	// mixed-case external dependency must still receive an update event.
+	js = edit("/home/src/workspaces/Shared/maps.data", `{"importMap":{".*extensions.ts$":"mapped-module"},"traceMap":{".*main.ts$":"after"}}`)
 	assert.Equal(t, w.FullBuilds(), full+1)
 	assert.Assert(t, strings.Contains(js, "mapped-module") && strings.Contains(js, "after"), js)
 

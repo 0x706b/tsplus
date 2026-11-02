@@ -2,6 +2,7 @@ package tsplustest
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -9,6 +10,8 @@ import (
 )
 
 func TestTsPlusDeclarationGlobals(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "declarationOnly"} {
 			for _, remove := range []bool{false, true} {
@@ -71,8 +74,12 @@ const bad:string=model.value;
 }
 
 func TestTsPlusDeclarationNestedMetadata(t *testing.T) {
+	t.Parallel()
+
 	for _, remove := range []bool{false, true} {
-		t.Run(fmt.Sprint(remove), func(t *testing.T) {
+		t.Run(strconv.FormatBool(remove), func(t *testing.T) {
+			t.Parallel()
+
 			files := map[string]string{"/src/lib.ts": `/** First documentation block. */
 /** Second documentation block.
  * @tsplus type Evidence */

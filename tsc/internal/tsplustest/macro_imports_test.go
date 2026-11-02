@@ -9,6 +9,8 @@ import (
 )
 
 func TestTsPlusAmbientMacroImportElision(t *testing.T) {
+	t.Parallel()
+
 	library := `/** @tsplus macro identity */
 export declare function same<A>(a:A):A;
 /** @tsplus macro remove */
@@ -20,6 +22,8 @@ export const kept=4;
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, variant := range []string{"named", "namespace", "mixed", "shadow", "exported", "verbatim"} {
 			t.Run(fmt.Sprintf("%v/%s", module, variant), func(t *testing.T) {
+				t.Parallel()
+
 				if variant == "verbatim" && module == core.ModuleKindCommonJS {
 					t.Skip("verbatim ESM test")
 				}
@@ -58,6 +62,8 @@ export const result=flow(renamed(2),n=>n+1);erase(renamed(9));`
 }
 
 func TestTsPlusMacroShapeAndDisabled(t *testing.T) {
+	t.Parallel()
+
 	for _, disabled := range []bool{false, true} {
 		source := `/** @tsplus macro identity */
 function same(...args:number[]){return args.length}
@@ -83,6 +89,8 @@ export const result=[same(4),same(1,2),same(...[1,2]),erase(7)];`
 }
 
 func TestTsPlusPipeSpreadDiagnostic(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus macro pipe */
 declare function pipe(a:number,...steps:((a:number)=>number)[]):number;
 export const result=pipe(1,...[(n:number)=>n+1]);`

@@ -25,15 +25,15 @@ func newTsPlusTestProgram(t *testing.T, options ProgramOptions) *Program {
 func tsPlusAnnotationProgram(t *testing.T, host CompilerHost, enabled core.Tristate) *Program {
 	t.Helper()
 	return newTsPlusTestProgram(t, ProgramOptions{
-		ProgramConfig: ProgramConfig{
-			Config:         tsoptions.NewParsedCommandLine(&core.CompilerOptions{TsPlusEnabled: enabled, NoLib: core.TSTrue}, []tspath.RootedFilePath{"/a.ts", "/b.ts"}, nil, "/", tspath.CaseSensitive),
-			SingleThreaded: core.TSFalse,
-		},
-		ProgramHosts: ProgramHosts{Host: host},
+		Config:         tsoptions.NewParsedCommandLine(&core.CompilerOptions{TsPlusEnabled: enabled, NoLib: core.TSTrue}, []tspath.RootedFilePath{"/a.ts", "/b.ts"}, nil, "/", tspath.CaseSensitive),
+		SingleThreaded: core.TSFalse,
+		Host:           host,
 	})
 }
 
 func TestTsPlusSourceAnnotationIndexAndDiagnostics(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{
 		"/a.ts": `/** @tsplus type Box */ export interface Box { value: number }
 /** @tsplus fluent Box map */ export function map() {}
@@ -90,6 +90,8 @@ func (h *tsPlusSharedSourceHost) GetSourceFile(options ast.SourceFileParseOption
 }
 
 func TestTsPlusDisabledSourceReuse(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{
 		"/a.ts": `/** @tsplus fluent */ function bad() {}`,
 		"/b.ts": `/** @tsplus type Box */ export interface Box {}`,
@@ -113,6 +115,8 @@ func TestTsPlusDisabledSourceReuse(t *testing.T) {
 }
 
 func TestTsPlusEnabledCommandLine(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{}, tspath.CaseSensitive)
 	for _, tc := range []struct {
 		args []string

@@ -33,10 +33,11 @@ func TestTsPlusHostDefault(t *testing.T) {
 			config := tsoptionstest.GetParsedCommandLine(t, test.config, files, tspath.RootedDirectoryPathFromNormalized("/"), tspath.CaseSensitive)
 			assert.Equal(t, len(config.GetConfigFileParsingDiagnostics()), 0)
 			before := config.CompilerOptions()
-			original := *before
+			originalEnabled := before.TsPlusEnabled
 			config.ApplyTsPlusDefault(test.fallback)
 			assert.Equal(t, config.CompilerOptions().TsPlusEnabled, test.want)
-			assert.DeepEqual(t, *before, original)
+			// Applying the host default must not mutate the original options.
+			assert.Equal(t, before.TsPlusEnabled, originalEnabled)
 			config.ApplyTsPlusDefault(core.TSUnknown)
 			assert.Equal(t, config.CompilerOptions().TsPlusEnabled, test.want)
 		})

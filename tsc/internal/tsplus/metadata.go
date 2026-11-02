@@ -114,6 +114,7 @@ func (f FileAnnotations) External() iter.Seq[Annotation] {
 type Index struct {
 	files        []FileAnnotations
 	declarations []Annotation
+	operators    map[string]struct{}
 }
 
 func NewIndex(files []FileAnnotations) *Index {
@@ -136,6 +137,12 @@ func NewIndex(files []FileAnnotations) *Index {
 			return cmp.Compare(a.Declaration.Pos(), b.Declaration.Pos())
 		})
 		for _, record := range records {
+			if record.Kind == AnnotationOperator || record.Kind == AnnotationPipeableOperator {
+				if index.operators == nil {
+					index.operators = make(map[string]struct{})
+				}
+				index.operators[record.Name] = struct{}{}
+			}
 			record.Order = len(index.declarations)
 			index.declarations = append(index.declarations, record)
 		}
@@ -146,3 +153,9 @@ func NewIndex(files []FileAnnotations) *Index {
 func (i *Index) Files() iter.Seq[FileAnnotations]   { return slices.Values(i.files) }
 func (i *Index) Declarations() iter.Seq[Annotation] { return slices.Values(i.declarations) }
 func (i *Index) Empty() bool                        { return len(i.declarations) == 0 }
+
+// HasOperator excludes unrelated binary expressions before semantic discovery.
+func (i *Index) HasOperator(name string) bool {
+	_, ok := i.operators[name]
+	return ok
+}

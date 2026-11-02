@@ -23,6 +23,8 @@ func TestBuildInfoProjection(t *testing.T) {
 	t.Parallel()
 	for _, options := range []string{`"tsPlusEnabled":false`, `"strict":true,"tsPlusEnabled":false`} {
 		t.Run(options, func(t *testing.T) {
+			t.Parallel()
+
 			p := New()
 			c := config(core.TSFalse)
 			p.Observe(c, true)
@@ -64,6 +66,8 @@ func TestExplicitFixturesRemainUnfiltered(t *testing.T) {
 		{"enabled host fallback", core.TSTrue, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
 			p := New()
 			inherited := config(core.TSFalse)
 			p.Observe(inherited, true)

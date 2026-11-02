@@ -4014,6 +4014,10 @@ var Specify_the_ts_plus_import_and_trace_mapping_file = &Message{code: 50101, ca
 
 var Specify_ts_plus_external_annotation_files_or_modules = &Message{code: 50102, category: CategoryMessage, key: "Specify_ts_plus_external_annotation_files_or_modules_50102", text: "Specify ts-plus external annotation files or modules."}
 
+var Specify_Node_js_transformers_unsupported_by_this_compiler = &Message{code: 50103, category: CategoryMessage, key: "Specify_Node_js_transformers_unsupported_by_this_compiler_50103", text: "Specify Node.js transformers (unsupported by this compiler)."}
+
+var Configured_Node_js_transformers_are_not_supported_by_this_compiler_Remove_transformers_from_compilerOptions_TypeScript_Program_and_AST_plugins_cannot_run_in_the_Go_compiler = &Message{code: 50104, category: CategoryError, key: "Configured_Node_js_transformers_are_not_supported_by_this_compiler_Remove_transformers_from_compiler_50104", text: "Configured Node.js transformers are not supported by this compiler. Remove 'transformers' from compilerOptions; TypeScript Program and AST plugins cannot run in the Go compiler."}
+
 var A_call_to_bind_is_only_allowed_in_the_context_of_a_Do = &Message{code: 51000, category: CategoryError, key: "A_call_to_bind_is_only_allowed_in_the_context_of_a_Do_51000", text: "A call to bind is only allowed in the context of a Do."}
 
 var Cannot_find_a_valid_flatMap_extension_for_type_0 = &Message{code: 51001, category: CategoryError, key: "Cannot_find_a_valid_flatMap_extension_for_type_0_51001", text: "Cannot find a valid flatMap extension for type '{0}'."}
@@ -6585,6 +6589,8 @@ var allMessages = [...]**Message{
 	&Invalid_ts_plus_input_Colon_0,
 	&Specify_the_ts_plus_import_and_trace_mapping_file,
 	&Specify_ts_plus_external_annotation_files_or_modules,
+	&Specify_Node_js_transformers_unsupported_by_this_compiler,
+	&Configured_Node_js_transformers_are_not_supported_by_this_compiler_Remove_transformers_from_compilerOptions_TypeScript_Program_and_AST_plugins_cannot_run_in_the_Go_compiler,
 	&A_call_to_bind_is_only_allowed_in_the_context_of_a_Do,
 	&Cannot_find_a_valid_flatMap_extension_for_type_0,
 	&Cannot_find_a_valid_map_extension_for_type_0,

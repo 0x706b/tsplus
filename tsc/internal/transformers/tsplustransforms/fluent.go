@@ -32,6 +32,11 @@ type FluentTransformer struct {
 	importUses    map[*ast.Node]bool
 	erasedImports map[*ast.Node]bool
 	verbatim      bool
+
+	// Binding ownership is collected before lowering; generated nodes need not
+	// have parents, and nested evidence can refer to an enclosing constructor.
+	evidenceDeclarations map[*ast.Node]*ast.Node
+	parameterProperties  map[*ast.Node]bool
 }
 
 func NewFluentTransformer(opts *transformers.TransformOptions, plan *tsplus.PreparedFile, locations map[*ast.SourceFile]string) *transformers.Transformer {
@@ -79,10 +84,18 @@ func (tx *FluentTransformer) namespaceReference(path string, name *ast.Node) *as
 
 // namespacePath follows syntactic namespace ownership, not exposed fluent names.
 // String-literal ambient modules are import locations rather than runtime members.
+// The only inputs are Operation.Declaration from checker-prepared metadata: these
+// are original parsed declarations, including declarations in other source files,
+// never nodes from a transform visitor. Their parsed ancestry is stable, so the
+// AST ancestry accessor is safe here (unlike parents on emit-local nodes).
 func namespacePath(declaration *ast.Node) []*ast.Node {
 	var names []*ast.Node
-	for node := declaration.Parent; node != nil; node = node.Parent {
-		if ast.IsModuleDeclaration(node) && ast.IsIdentifier(node.Name()) {
+	for node := declaration; node != nil; {
+		child := node
+		node = ast.FindAncestor(child, func(ancestor *ast.Node) bool {
+			return ancestor != child && ast.IsModuleDeclaration(ancestor)
+		})
+		if node != nil && ast.IsIdentifier(node.Name()) {
 			names = append(names, node.Name())
 		}
 	}
@@ -220,6 +233,7 @@ func (tx *FluentTransformer) visitSourceFile(file *ast.SourceFile) *ast.Node {
 		return file.AsNode()
 	}
 	tx.source = file
+	tx.collectEvidenceBindings(file.AsNode())
 	paths := map[string]bool{}
 	for _, plan := range tx.plans {
 		for op := range plan.ReferencedOperations() {

@@ -194,6 +194,14 @@ var commonOptionsWithBuild = []*CommandLineOption{
 		Description: diagnostics.Specify_ts_plus_external_annotation_files_or_modules,
 	},
 	{
+		Name:                    "transformers",
+		Kind:                    CommandLineOptionTypeList,
+		IsTSConfigOnly:          true,
+		listPreserveFalsyValues: true,
+		Category:                diagnostics.Emit,
+		Description:             diagnostics.Specify_Node_js_transformers_unsupported_by_this_compiler,
+	},
+	{
 		Name:                    "deduplicatePackages",
 		Kind:                    CommandLineOptionTypeBoolean,
 		Category:                diagnostics.Type_Checking,
@@ -1044,6 +1052,11 @@ var commandLineOptionElements = map[string]*CommandLineOption{
 	"plugins": {
 		Name: "plugin",
 		Kind: CommandLineOptionTypeObject,
+	},
+	"transformers": {
+		Name:                    "plugin",
+		Kind:                    CommandLineOptionTypeObject,
+		listPreserveFalsyValues: true,
 	},
 	"references": {
 		Name: "references",

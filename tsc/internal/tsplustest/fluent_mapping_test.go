@@ -9,8 +9,12 @@ import (
 )
 
 func TestTsPlusFluentImportMappings(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			files := map[string]string{
 				"/src/lib.ts":    strings.ReplaceAll(fluentLibrary, ` * @tsplus location "./lib.js"`+"\n", ""),
 				"/src/maps.json": `{"importMap":{"^/src/lib\\.ts$":"./lib.js"}}`,

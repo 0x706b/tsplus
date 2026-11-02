@@ -26,6 +26,7 @@ export declare enum EmitFlags {
     NoLexicalArguments = 1 << 22,
     TransformPrivateStaticElements = 1 << 23,
     NoLexicalThis = 1 << 24,
+    ReferencedAlias = 1 << 25,
     None = 0,
     NoSourceMap = NoLeadingSourceMap | NoTrailingSourceMap,
     NoTokenSourceMaps = NoTokenLeadingSourceMaps | NoTokenTrailingSourceMaps,

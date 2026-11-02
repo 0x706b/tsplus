@@ -15,6 +15,15 @@ func parseCompilerOptions(key string, value any, allOptions *core.CompilerOption
 		key = option.Name
 	}
 	switch key {
+	case "transformers":
+		if plugins, ok := value.([]any); ok {
+			allOptions.Transformers = core.Map(plugins, func(plugin any) core.PluginImport {
+				if pluginMap, isMap := plugin.(*collections.OrderedMap[string, any]); isMap {
+					return core.PluginImport{Name: ParseString(pluginMap.GetOrZero("name"))}
+				}
+				return core.PluginImport{}
+			})
+		}
 	case "tsPlusConfig":
 		allOptions.TsPlusConfig = ParseString(value)
 	case "tsPlusTypes":
@@ -382,6 +391,9 @@ func CompilerOptionsAffectSemanticDiagnostics(oldOptions *core.CompilerOptions, 
 	if oldOptions == nil || newOptions == nil {
 		return true
 	}
+	if (oldOptions.Transformers == nil) != (newOptions.Transformers == nil) || !slices.Equal(oldOptions.Transformers, newOptions.Transformers) {
+		return true
+	}
 	if oldOptions.TsPlusConfig != newOptions.TsPlusConfig {
 		return true
 	}
@@ -599,6 +611,9 @@ func CompilerOptionsAffectEmit(oldOptions *core.CompilerOptions, newOptions *cor
 	if oldOptions == nil || newOptions == nil {
 		return true
 	}
+	if (oldOptions.Transformers == nil) != (newOptions.Transformers == nil) || !slices.Equal(oldOptions.Transformers, newOptions.Transformers) {
+		return true
+	}
 	if oldOptions.TsPlusConfig != newOptions.TsPlusConfig {
 		return true
 	}
@@ -789,6 +804,9 @@ func CompilerOptionsAffectEmit(oldOptions *core.CompilerOptions, newOptions *cor
 
 // ForEachCompilerOptionAffectingBuildInfo visits nonzero options in CompilerOptions field order.
 func ForEachCompilerOptionAffectingBuildInfo(options *core.CompilerOptions, fn func(option *CommandLineOption, value any)) {
+	if options.Transformers != nil {
+		fn(CommandLineCompilerOptionsMap.Get("transformers"), options.Transformers)
+	}
 	if options.TsPlusConfig != "" {
 		fn(CommandLineCompilerOptionsMap.Get("tsPlusConfig"), options.TsPlusConfig)
 	}
@@ -1050,6 +1068,11 @@ func ForEachCompilerOptionAffectingBuildInfo(options *core.CompilerOptions, fn f
 }
 
 func mergeCompilerOptionFields(targetOptions, sourceOptions *core.CompilerOptions, explicitNullFields collections.Set[string]) {
+	if explicitNullFields.Has("transformers") {
+		targetOptions.Transformers = nil
+	} else if sourceOptions.Transformers != nil {
+		targetOptions.Transformers = sourceOptions.Transformers
+	}
 	if explicitNullFields.Has("tsPlusConfig") {
 		targetOptions.TsPlusConfig = ""
 	} else if sourceOptions.TsPlusConfig != "" {
@@ -1764,6 +1787,9 @@ func handleOptionConfigDirTemplateSubstitution(compilerOptions *parsedCompilerOp
 
 func serializeCompilerOptions(options *core.CompilerOptions, configFilePath tspath.RootedFilePath, caseSensitivity tspath.CaseSensitivity) *collections.OrderedMap[string, any] {
 	result := collections.NewOrderedMapWithSizeHint[string, any](32)
+	if options.Transformers != nil {
+		result.Set("transformers", options.Transformers)
+	}
 	if options.TsPlusConfig != "" {
 		result.Set("tsPlusConfig", options.TsPlusConfig)
 	}

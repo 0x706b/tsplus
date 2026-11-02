@@ -26,9 +26,13 @@ export function flatMap<A,B>(self:Box<A>,f:(a:A)=>Box<B>):Box<B> { return {run:(
 `
 
 func TestTsPlusDoSequencing(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "signatureHelp"} {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
+				t.Parallel()
+
 				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue}
 				if mode == "noCheck" {
 					options.NoCheck = core.TSTrue
@@ -83,6 +87,8 @@ export const result={before,n,events,bound:bound.run(),terminal:terminal.run()};
 }
 
 func TestTsPlusDoDiagnostics(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]string{
 		"no-binds":          `Do($=>{return 1})`,
 		"optional-do":       `Do?.($=>{const n=$(box(1));return n})`,
@@ -112,6 +118,8 @@ bind(box(1))`,
 	}
 	for name, source := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			p := newProgram(t, map[string]string{"/src/lib.ts": doLibrary, "/src/main.ts": `import {box} from "./lib.js";` + "\n" + source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 			ds := diagnostics(t.Context(), p)
 			found := false
@@ -128,6 +136,8 @@ bind(box(1))`,
 }
 
 func TestTsPlusDoAccumulatedInference(t *testing.T) {
+	t.Parallel()
+
 	library := `/** @tsplus type DoEffect */
 export interface Effect<R,E,A> { env:R; error:E; run:()=>A }
 export function effect<R,E,A>(env:R,error:E,value:A):Effect<R,E,A>{ return {env,error,run:()=>value} }
@@ -166,6 +176,8 @@ const inferredBound:Equal<typeof bound,Effect<"one"|"two","e1"|"e2",number>>=tru
 }
 
 func TestTsPlusDoPipeableOperations(t *testing.T) {
+	t.Parallel()
+
 	library := `/** @tsplus type DoBox */
 export interface Box<A> {run:()=>A}
 export function box<A>(a:A):Box<A>{return {run:()=>a}}
@@ -188,6 +200,8 @@ export const result=Do($=>{const a=$(box(2));const b=$(box(a+3));return b*2}).ru
 }
 
 func TestTsPlusDoAutoAndLazy(t *testing.T) {
+	t.Parallel()
+
 	library := strings.ReplaceAll(doLibrary, `f:(a:A)=>B):Box<B>`, `f:(a:A)=>B,/** @tsplus auto */ evidence:{tag:"auto"}):Box<B>`)
 	library = strings.ReplaceAll(library, `f:(a:A)=>Box<B>):Box<B>`, `f:(a:A)=>Box<B>,/** @tsplus auto */ evidence:{tag:"auto"}):Box<B>`)
 	library = strings.ReplaceAll(library, `return {run:()=>f(self.run())}`, `if(evidence.tag!=="auto")throw Error("missing auto"); return {run:()=>f(self.run())}`)
@@ -210,6 +224,8 @@ export const result=[before,program.run(),n];`}, []string{"/src/main.ts"}, &core
 }
 
 func TestTsPlusDoDeclarationIdentity(t *testing.T) {
+	t.Parallel()
+
 	library := doLibrary + `
 /** @tsplus macro Do */
 export declare function sequence<A>(f: (_: {
@@ -231,6 +247,8 @@ export const result=[plain,effect.run()];`
 }
 
 func TestTsPlusDoOperationDiagnostics(t *testing.T) {
+	t.Parallel()
+
 	for name, library := range map[string]string{
 		"missing-flatMap":      strings.ReplaceAll(doLibrary, "fluent DoBox flatMap", "fluent OtherBox flatMap"),
 		"invalid-map-callback": strings.ReplaceAll(doLibrary, "f:(a:A)=>B", "f:(a:A,b:number)=>B"),
@@ -244,6 +262,8 @@ export declare function otherFlatMap<A,B>(self:OtherBox<A>,f:(a:A)=>OtherBox<B>)
 export function other<A>(a:A):OtherBox<A>{return {value:a}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			main := `import {box} from "./lib.js";Do($=>{const a=$(box(1));return a})`
 			if name == "no-common-family" {
 				main = `import {box,other} from "./lib.js";Do($=>{const a=$(box(1));const b=$(other(2));return a+b})`
@@ -264,6 +284,8 @@ export function other<A>(a:A):OtherBox<A>{return {value:a}}`,
 }
 
 func TestTsPlusDoCheckerIsolation(t *testing.T) {
+	t.Parallel()
+
 	count := 2
 	p := newProgram(t, map[string]string{"/src/lib.ts": doLibrary, "/src/main.ts": `import {box} from "./lib.js"; export const result=Do($=>{const a=$(box(1));const b=$(box(a+1));return b})`}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Checkers: &count, Types: []string{}})
 	file := p.GetSourceFile("/src/main.ts")
@@ -301,6 +323,8 @@ func TestTsPlusDoCheckerIsolation(t *testing.T) {
 }
 
 func TestTsPlusDoRejectedOverloadReplay(t *testing.T) {
+	t.Parallel()
+
 	main := `import {box,Box} from "./lib.js";
 function cached<A>(a:A):A{return a}
 function accept(value:Box<number>,flag:"wrong"):Box<number>;
@@ -316,6 +340,8 @@ export const result=accept(cached(Do($=>{const a=$(box(2));const b=$(box(a+1));r
 }
 
 func TestTsPlusDoDestructuringDefaults(t *testing.T) {
+	t.Parallel()
+
 	main := `import {box} from "./lib.js";
 export const result=Do($=>{
  const [a,,...rest]=$(box([2,0,3,4] as const));

@@ -2,6 +2,7 @@ package tsplustransforms
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
@@ -31,6 +32,22 @@ func NewDeclarationMetadataTransformer(context *printer.EmitContext, source *ast
 	for _, global := range globals {
 		tx.globalUses[global.Identifier] = global.Operation
 	}
+	// Metadata addresses parsed declarations, but is attached to serialized
+	// statements. Record variable ownership from each annotation's source tree
+	// rather than relying on parents on original or emit-local nodes. Serialized
+	// signatures can carry metadata from other files, so include those sources.
+	variableStatements := map[*ast.Node]*ast.Node{}
+	collectedSources := map[*ast.SourceFile]bool{}
+	var collect func(*ast.Node) bool
+	collect = func(node *ast.Node) bool {
+		if ast.IsVariableStatement(node) {
+			for _, declaration := range node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+				variableStatements[declaration] = node
+			}
+		}
+		node.ForEachChild(collect)
+		return false
+	}
 	globalImports := map[*ast.Node]bool{}
 	for _, record := range records {
 		node := record.Declaration
@@ -38,8 +55,15 @@ func NewDeclarationMetadataTransformer(context *printer.EmitContext, source *ast
 			globalImports[node] = true
 			tx.globalImports = append(tx.globalImports, node)
 		}
-		if ast.IsVariableDeclaration(node) && node.Parent != nil && node.Parent.Parent != nil {
-			node = node.Parent.Parent
+		if ast.IsVariableDeclaration(node) {
+			ownerSource := record.ID.File.Source
+			if !collectedSources[ownerSource] {
+				collect(ownerSource.AsNode())
+				collectedSources[ownerSource] = true
+			}
+		}
+		if statement := variableStatements[node]; statement != nil {
+			node = statement
 		}
 		tx.records[node] = append(tx.records[node], record)
 	}
@@ -62,23 +86,25 @@ func (tx *DeclarationMetadataTransformer) visit(node *ast.Node) *ast.Node {
 	if len(records) == 0 {
 		return node
 	}
-	var text string
+	var text strings.Builder
 	hasSourceLocation := false
 	for _, record := range records {
 		if record.Kind == tsplus.AnnotationLocation && record.ID.Origin == tsplus.OriginSource {
 			hasSourceLocation = true
 		}
 		if (record.Kind != tsplus.AnnotationLocation || tx.locations[original] == "") && (tx.removeComments || record.ID.Origin == tsplus.OriginExternal || record.ID.File.Source != tx.source) {
-			text += "\n * @tsplus " + record.Payload
+			text.WriteString("\n * @tsplus ")
+			text.WriteString(record.Payload)
 		}
 	}
 	if location := tx.locations[original]; location != "" && (tx.removeComments || !hasSourceLocation) {
-		text += "\n * @tsplus location " + strconv.Quote(location)
+		text.WriteString("\n * @tsplus location ")
+		text.WriteString(strconv.Quote(location))
 	}
-	if text == "" {
+	if text.Len() == 0 {
 		return node
 	}
-	comment := printer.SynthesizedComment{Kind: ast.KindMultiLineCommentTrivia, Loc: core.NewTextRange(-1, -1), Text: "*" + text + "\n ", HasTrailingNewLine: true, Semantic: true}
+	comment := printer.SynthesizedComment{Kind: ast.KindMultiLineCommentTrivia, Loc: core.NewTextRange(-1, -1), Text: "*" + text.String() + "\n ", HasTrailingNewLine: true, Semantic: true}
 	tx.EmitContext().SetSyntheticLeadingComments(node, append(tx.EmitContext().GetSyntheticLeadingComments(node), comment))
 	return node
 }

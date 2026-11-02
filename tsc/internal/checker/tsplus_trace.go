@@ -39,6 +39,7 @@ func (c *Checker) traceTsPlusCall(node *ast.Node, args []*ast.Node, signature *S
 	}
 	switch node.Kind {
 	case ast.KindCallExpression, ast.KindNewExpression, ast.KindBinaryExpression, ast.KindElementAccessExpression, ast.KindPropertyAccessExpression:
+		// These invocation forms support a trailing trace argument.
 	default:
 		return
 	}

@@ -26,11 +26,3 @@ func (w *Watcher) addTsPlusWatches(dirs map[tspath.RootedDirectoryPath]bool) {
 		}
 	}
 }
-
-func (w *Watcher) seenFilePaths() []tspath.RootedPath {
-	var paths []tspath.RootedPath
-	for path := range w.seenFiles.Keys() {
-		paths = append(paths, tspath.RootedPath(path))
-	}
-	return paths
-}

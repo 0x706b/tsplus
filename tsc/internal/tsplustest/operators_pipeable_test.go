@@ -9,6 +9,8 @@ import (
 )
 
 func TestTsPlusPipeableOperatorAndIndexerPlans(t *testing.T) {
+	t.Parallel()
+
 	source := fluentBox + `
 /** @tsplus pipeable-operator Box + */
 export declare function mapOp<A, B>(f: (a: A) => B): (self: Box<A>) => Box<B>;

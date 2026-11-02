@@ -69,6 +69,10 @@ func AllowDuplicateNames(allow bool) json.Options {
 	return jsontext.AllowDuplicateNames(allow)
 }
 
+func AllowInvalidUTF8(allow bool) json.Options {
+	return jsontext.AllowInvalidUTF8(allow)
+}
+
 func Deterministic(v bool) json.Options {
 	return json.Deterministic(v)
 }

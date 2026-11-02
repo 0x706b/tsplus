@@ -1,9 +1,10 @@
 package tsplus
 
 import (
-	"fmt"
+	"errors"
 	"regexp"
 	"regexp/syntax"
+	"slices"
 	"strings"
 )
 
@@ -17,11 +18,11 @@ type Mapping struct {
 func CompileMapping(pattern, replacement string) (Mapping, error) {
 	for _, r := range pattern {
 		if r > 127 || r == '\n' || r == '\r' {
-			return Mapping{}, fmt.Errorf("patterns must be single-line ASCII")
+			return Mapping{}, errors.New("patterns must be single-line ASCII")
 		}
 	}
 	if strings.Contains(pattern, "[:") {
-		return Mapping{}, fmt.Errorf("POSIX character classes are unsupported")
+		return Mapping{}, errors.New("POSIX character classes are unsupported")
 	}
 	// Reject constructs with different meanings in JavaScript and RE2, including
 	// inline flags, lookarounds, named groups, octal escapes and backreferences.
@@ -32,10 +33,10 @@ func CompileMapping(pattern, replacement string) (Mapping, error) {
 				break
 			}
 			if !strings.ContainsRune(`dDwWbBfnrtv\\.^$|?*+()[]{}/-`, rune(pattern[i])) {
-				return Mapping{}, fmt.Errorf("unsupported pattern escape")
+				return Mapping{}, errors.New("unsupported pattern escape")
 			}
 		} else if pattern[i] == '(' && i+1 < len(pattern) && pattern[i+1] == '?' && !strings.HasPrefix(pattern[i:], "(?:") {
-			return Mapping{}, fmt.Errorf("unsupported group syntax")
+			return Mapping{}, errors.New("unsupported group syntax")
 		}
 	}
 	re, err := regexp.Compile(pattern)
@@ -51,27 +52,17 @@ func CompileMapping(pattern, replacement string) (Mapping, error) {
 		if r.Op == syntax.OpCapture {
 			return true
 		}
-		for _, sub := range r.Sub {
-			if hasCapture(sub) {
-				return true
-			}
-		}
-		return false
+		return slices.ContainsFunc(r.Sub, hasCapture)
 	}
 	var repeatedCapture func(*syntax.Regexp) bool
 	repeatedCapture = func(r *syntax.Regexp) bool {
 		if (r.Op == syntax.OpStar || r.Op == syntax.OpPlus || r.Op == syntax.OpRepeat && (r.Max < 0 || r.Max > 1)) && hasCapture(r.Sub[0]) {
 			return true
 		}
-		for _, sub := range r.Sub {
-			if repeatedCapture(sub) {
-				return true
-			}
-		}
-		return false
+		return slices.ContainsFunc(r.Sub, repeatedCapture)
 	}
 	if repeatedCapture(parsed) {
-		return Mapping{}, fmt.Errorf("captures inside repeated groups are unsupported")
+		return Mapping{}, errors.New("captures inside repeated groups are unsupported")
 	}
 	var consumes func(*syntax.Regexp) bool
 	consumes = func(r *syntax.Regexp) bool {
@@ -85,11 +76,7 @@ func CompileMapping(pattern, replacement string) (Mapping, error) {
 		case syntax.OpRepeat:
 			return r.Min > 0 && consumes(r.Sub[0])
 		case syntax.OpConcat:
-			for _, sub := range r.Sub {
-				if consumes(sub) {
-					return true
-				}
-			}
+			return slices.ContainsFunc(r.Sub, consumes)
 		case syntax.OpAlternate:
 			for _, sub := range r.Sub {
 				if !consumes(sub) {
@@ -101,7 +88,7 @@ func CompileMapping(pattern, replacement string) (Mapping, error) {
 		return false
 	}
 	if !consumes(parsed) {
-		return Mapping{}, fmt.Errorf("patterns that can match empty text are unsupported")
+		return Mapping{}, errors.New("patterns that can match empty text are unsupported")
 	}
 	return Mapping{re, replacement}, nil
 }

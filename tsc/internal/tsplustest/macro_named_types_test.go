@@ -7,6 +7,8 @@ import (
 )
 
 func TestTsPlusMacroNamedCallableTypes(t *testing.T) {
+	t.Parallel()
+
 	library := `type Identity=<A>(a:A)=>A;
 export let count=0;
 /** @tsplus macro identity */

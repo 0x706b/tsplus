@@ -3,6 +3,7 @@ package tsctests
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -27,15 +28,15 @@ func TestTsPlusDefaults(t *testing.T) {
 		wantEnabled  bool
 		wantOption   *bool
 	}{
-		{name: "default false", defaultValue: core.TSFalse, wantOption: boolPointer(false)},
-		{name: "default true", defaultValue: core.TSTrue, wantEnabled: true, wantOption: boolPointer(true)},
+		{name: "default false", defaultValue: core.TSFalse, wantOption: new(false)},
+		{name: "default true", defaultValue: core.TSTrue, wantEnabled: true, wantOption: new(true)},
 		{name: "unknown uses product default", defaultValue: core.TSUnknown, wantEnabled: true},
-		{name: "config true overrides false default", defaultValue: core.TSFalse, config: `"tsPlusEnabled": true`, wantEnabled: true, wantOption: boolPointer(true)},
-		{name: "config false overrides true default", defaultValue: core.TSTrue, config: `"tsPlusEnabled": false`, wantOption: boolPointer(false)},
-		{name: "extends true", defaultValue: core.TSFalse, config: `"extends": "./base.json"`, baseConfig: `"tsPlusEnabled": true`, wantEnabled: true, wantOption: boolPointer(true)},
-		{name: "extends false", defaultValue: core.TSTrue, config: `"extends": "./base.json"`, baseConfig: `"tsPlusEnabled": false`, wantOption: boolPointer(false)},
-		{name: "CLI true overrides config false", defaultValue: core.TSFalse, config: `"tsPlusEnabled": false`, args: []string{"--tsPlusEnabled", "true"}, wantEnabled: true, wantOption: boolPointer(true)},
-		{name: "CLI false overrides config true", defaultValue: core.TSTrue, config: `"tsPlusEnabled": true`, args: []string{"--tsPlusEnabled", "false"}, wantOption: boolPointer(false)},
+		{name: "config true overrides false default", defaultValue: core.TSFalse, config: `"tsPlusEnabled": true`, wantEnabled: true, wantOption: new(true)},
+		{name: "config false overrides true default", defaultValue: core.TSTrue, config: `"tsPlusEnabled": false`, wantOption: new(false)},
+		{name: "extends true", defaultValue: core.TSFalse, config: `"extends": "./base.json"`, baseConfig: `"tsPlusEnabled": true`, wantEnabled: true, wantOption: new(true)},
+		{name: "extends false", defaultValue: core.TSTrue, config: `"extends": "./base.json"`, baseConfig: `"tsPlusEnabled": false`, wantOption: new(false)},
+		{name: "CLI true overrides config false", defaultValue: core.TSFalse, config: `"tsPlusEnabled": false`, args: []string{"--tsPlusEnabled", "true"}, wantEnabled: true, wantOption: new(true)},
+		{name: "CLI false overrides config true", defaultValue: core.TSTrue, config: `"tsPlusEnabled": true`, args: []string{"--tsPlusEnabled", "false"}, wantOption: new(false)},
 	}
 
 	for _, test := range tests {
@@ -73,7 +74,7 @@ func TestTsPlusDefaultsBuildWithProjectReference(t *testing.T) {
 	sys, result := runTsPlusDefaults(t, files, []string{"--build", "--pretty", "false"}, core.TSTrue)
 	assert.Equal(t, result.Status, tsc.ExitStatusSuccess, sys.currentWrite.String())
 	assert.Assert(t, sys.fsFromFileMap().FileExists(tspath.RootedFilePathFromNormalized("/home/src/workspaces/project/lib/index.js")), "expected referenced project JavaScript")
-	assertTsPlusBuildInfo(t, sys, false, boolPointer(false))
+	assertTsPlusBuildInfo(t, sys, false, new(false))
 }
 
 func tsPlusDefaultsFiles(configOptions string, baseOptions string) FileMap {
@@ -128,7 +129,7 @@ func assertTsPlusBuildInfo(t *testing.T, sys *TestSys, wantEnabled bool, wantOpt
 func TestTsPlusBuildFileMapDefaults(t *testing.T) {
 	t.Parallel()
 	for _, enabled := range []bool{false, true} {
-		t.Run(fmt.Sprint(enabled), func(t *testing.T) {
+		t.Run(strconv.FormatBool(enabled), func(t *testing.T) {
 			t.Parallel()
 			files := tsPlusDefaultsFiles("", "")
 			configPath := "/home/src/workspaces/project/tsconfig.json"
@@ -169,7 +170,7 @@ func TestCliFixtureTsPlusIsolation(t *testing.T) {
 			assert.Equal(t, sys.DefaultTsPlusEnabled(), core.TSFalse)
 			result := execute.CommandLine(t.Context(), sys, mode.args, sys)
 			assert.Equal(t, result.Status, tsc.ExitStatusSuccess, sys.currentWrite.String())
-			assertTsPlusBuildInfo(t, sys, false, boolPointer(false))
+			assertTsPlusBuildInfo(t, sys, false, new(false))
 		})
 	}
 
@@ -186,4 +187,5 @@ func TestCliFixtureTsPlusIsolation(t *testing.T) {
 	})
 }
 
-func boolPointer(value bool) *bool { return &value }
+//go:fix inline
+func boolPointer(value bool) *bool { return new(value) }

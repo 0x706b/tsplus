@@ -2,6 +2,7 @@ package ls
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -85,7 +86,7 @@ func newTsPlusNavigationFixture(t *testing.T, inputs map[string]string, disabled
 	})
 	fixture := tsPlusNavigationFixture{l: &LanguageService{program: program, converters: converters, host: tsPlusNavigationHost{files: files}}, markers: map[string]tsPlusNavigationMarker{}}
 	for name, pos := range positions {
-		fixture.markers[name] = tsPlusNavigationMarker{program.GetSourceFile(tspath.RootedFilePath(pos.file)), pos.offset}
+		fixture.markers[name] = tsPlusNavigationMarker{program.GetSourceFile(tspath.RootedFilePathFromNormalized(pos.file)), pos.offset}
 	}
 	return fixture
 }
@@ -186,6 +187,8 @@ func TestTsPlusNavigationIdentityAndDefinitions(t *testing.T) {
 	t.Parallel()
 	for query, target := range map[string]string{"mapUse": "mapDecl", "getUse": "getDecl", "makeUse": "makeDecl", "plusUse": "plusDecl", "incUse": "incDecl", "callUse": "callDecl", "wrappedUse": "callDecl", "assertedUse": "callDecl", "indexUse": "indexDecl", "keyUse": "key", "boxUse": "boxDecl"} {
 		t.Run(query, func(t *testing.T) {
+			t.Parallel()
+
 			inputs := map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses}
 			// The ordinary key declaration is queried independently of the index operation.
 			inputs["/use.ts"] = strings.Replace(inputs["/use.ts"], "export const key =", "export const /*key*/key =", 1)
@@ -208,6 +211,8 @@ func TestTsPlusNavigationReferenceSymmetry(t *testing.T) {
 	for _, family := range families {
 		for _, query := range family.queries {
 			t.Run(query, func(t *testing.T) {
+				t.Parallel()
+
 				// Avoid ordinary import-specifier references in the exact expected token list.
 				uses := strings.Replace(tsPlusNavigationUses, "import { Box, Other, map, plus }", "import { Box, Other }", 1)
 				uses = strings.ReplaceAll(uses, "/*plusDirect*/plus(box, box)", "0")
@@ -221,6 +226,8 @@ func TestTsPlusNavigationReferenceSymmetry(t *testing.T) {
 }
 
 func TestTsPlusNavigationReferenceOptionsAndHighlights(t *testing.T) {
+	t.Parallel()
+
 	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": `import { Box } from "./model"; declare const box: Box<number>; box./*use*/map(n => n); box./*use2*/map(n => n);`}, false)
 	groups := f.verifyReferences(t, "use", "mapDecl", "use", "use2")
 	response, err := f.l.symbolAndEntriesToReferences(t.Context(), &lsproto.ReferenceParams{Context: &lsproto.ReferenceContext{IncludeDeclaration: false}}, SymbolAndEntriesData{SymbolsAndEntries: groups}, symbolEntryTransformOptions{})
@@ -235,6 +242,8 @@ func TestTsPlusNavigationReferenceOptionsAndHighlights(t *testing.T) {
 }
 
 func TestTsPlusNavigationRenameSafety(t *testing.T) {
+	t.Parallel()
+
 	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses + `export const /*local*/local = 1; export const x = local;`}, false)
 	for _, query := range []string{"mapDecl", "mapUse", "incUse", "makeUse", "plusDecl", "callUse"} {
 		node := f.node(query)
@@ -264,6 +273,8 @@ func TestTsPlusNavigationRenameSafety(t *testing.T) {
 }
 
 func TestTsPlusNavigationExplicitReferencesAndRechecking(t *testing.T) {
+	t.Parallel()
+
 	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": `import { Box, /*import*/plus } from "./model"; declare const box: Box<number>;
 export const a = box /*operator*/+ box; export const b = /*direct*/plus(box, box);`}, false)
 	for _, query := range []string{"plusDecl", "operator"} {
@@ -274,6 +285,8 @@ export const a = box /*operator*/+ box; export const b = /*direct*/plus(box, box
 }
 
 func TestTsPlusNavigationProbeIsolation(t *testing.T) {
+	t.Parallel()
+
 	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses}, false)
 	c, done := f.l.program.GetTypeChecker(t.Context())
 	defer done()
@@ -304,6 +317,8 @@ func TestTsPlusNavigationProbeIsolation(t *testing.T) {
 }
 
 func TestTsPlusNavigationGlobals(t *testing.T) {
+	t.Parallel()
+
 	f := newTsPlusNavigationFixture(t, map[string]string{
 		"/world.ts": `declare module "world" { export const /*firstDecl*/first: number; export const /*secondDecl*/second: string; export interface /*shapeDecl*/Shape { value: number } }`,
 		"/registration.ts": `/** @tsplus global */
@@ -333,6 +348,8 @@ export type T = /*shapeUse*/GlobalShape; export type T2 = /*shapeUse2*/GlobalSha
 }
 
 func TestTsPlusNavigationDoDoesNotInventReferences(t *testing.T) {
+	t.Parallel()
+
 	f := newTsPlusNavigationFixture(t, map[string]string{"/do.ts": `/** @tsplus type DoNav */
 export interface Effect<A> { run: () => A }
 export declare function effect<A>(a: A): Effect<A>;
@@ -354,6 +371,8 @@ export const explicit = effect(2)./*mapUse*/map(n => n + 1);`}, false)
 }
 
 func TestTsPlusNavigationOrdinaryAndDisabled(t *testing.T) {
+	t.Parallel()
+
 	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses}, true)
 	c, done := f.l.program.GetTypeChecker(t.Context())
 	defer done()
@@ -368,6 +387,8 @@ func TestTsPlusNavigationOrdinaryAndDisabled(t *testing.T) {
 }
 
 func TestTsPlusNavigationCancellationAndCheckers(t *testing.T) {
+	t.Parallel()
+
 	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses}, false)
 	var checkers []*checker.Checker
 	var mu sync.Mutex
@@ -382,7 +403,7 @@ func TestTsPlusNavigationCancellationAndCheckers(t *testing.T) {
 	first, second := checkers[0], checkers[1]
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := first.PrepareTsPlusLocation(ctx, f.node("mapUse")); err != context.Canceled {
+	if err := first.PrepareTsPlusLocation(ctx, f.node("mapUse")); !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled request: %v", err)
 	}
 	for _, c := range []*checker.Checker{first, second} {

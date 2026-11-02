@@ -33,6 +33,8 @@ func TestArtifactCaseSensitivity(t *testing.T) {
 	t.Parallel()
 	for _, sensitivity := range []tspath.CaseSensitivity{tspath.CaseSensitive, tspath.CaseInsensitive} {
 		t.Run(sensitivity.String(), func(t *testing.T) {
+			t.Parallel()
+
 			p := New()
 			c := tsoptions.NewParsedCommandLine(&core.CompilerOptions{
 				TsPlusEnabled: core.TSFalse, Incremental: core.TSTrue,

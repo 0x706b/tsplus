@@ -44,12 +44,15 @@ func TestTsPlusDefaultWatchConfigReload(t *testing.T) {
 		{name: "explicit false", config: `{"compilerOptions":{"incremental":true,"tsPlusEnabled":false}}`},
 		{name: "option removed restores default false", config: `{"compilerOptions":{"incremental":true}}`},
 	} {
-		t.Run(step.name, func(t *testing.T) {
+		// Each stage depends on the previous watcher cycle; do not schedule these
+		// as parallel subtests or let them outlive the deferred watcher teardown.
+		func(t *testing.T) {
+			t.Helper()
 			sys.writeFileNoError(configPath, step.config)
 			sys.mockWatchBackend.SendEvents([]fswatch.Event{{Kind: fswatch.EventUpdate, Path: configPath}})
 			watcher.DoCycle(ctx)
 			assertTsPlusWatchBuildInfo(t, sys, step.wantEnabled, step.name)
-		})
+		}(t)
 	}
 }
 

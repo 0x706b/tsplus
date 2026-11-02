@@ -9,6 +9,8 @@ import (
 )
 
 func TestTsPlusPipeableMacroGenericPartition(t *testing.T) {
+	t.Parallel()
+
 	source := `
 export function pair<A,B>(self:A,b:B):[A,B] { return [self,b] }
 export const paired=Pipeable(pair);
@@ -61,10 +63,14 @@ export const aliasP=renamed(pair);
 `
 
 func TestTsPlusPipeableMacroRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "declarationOnly"} {
 			for _, remove := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%v/%s/remove=%v", module, mode, remove), func(t *testing.T) {
+					t.Parallel()
+
 					options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse)}
 					if mode == "noCheck" {
 						options.NoCheck = core.TSTrue
@@ -107,6 +113,8 @@ export const result=[pairP("x")({value:1}),aliasP(true)({value:2}),({value:3} as
 }
 
 func TestTsPlusPipeableMacroNegatives(t *testing.T) {
+	t.Parallel()
+
 	for name, source := range map[string]string{
 		"rest-self":             `function f(...self:number[]){return self} const p=Pipeable(f);`,
 		"rest-extra":            `function f(self:number,...extra:number[]){return extra} const p=Pipeable(f);`,
@@ -119,6 +127,8 @@ func TestTsPlusPipeableMacroNegatives(t *testing.T) {
 		"this":                  `function f(this:{x:number},self:number){return self} const p=Pipeable(f);`,
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 			ds := diagnostics(t.Context(), p)
 			found := false
@@ -135,6 +145,8 @@ func TestTsPlusPipeableMacroNegatives(t *testing.T) {
 }
 
 func TestTsPlusPipeableMacroRuntimeOrderAndIdentity(t *testing.T) {
+	t.Parallel()
+
 	source := `const log:string[]=[];
 /** @tsplus fluent Number combine */
 export function combine(self:number,n:number){log.push("call");return self+n}
@@ -155,6 +167,8 @@ export const events=log;
 }
 
 func TestTsPlusPipeableMacroDeclarationIdentity(t *testing.T) {
+	t.Parallel()
+
 	files := map[string]string{
 		"/src/macros.ts": `/** @tsplus macro pipeable */
 export declare function make<F extends (self:any,...rest:any)=>any>(f:F):any;`,
@@ -178,6 +192,8 @@ export const result=[p("x")(1),Pipeable(2)];`,
 }
 
 func TestTsPlusPipeableMacroInitializerCaptureAndForwarding(t *testing.T) {
+	t.Parallel()
+
 	source := `export const log:string[]=[];
 function factory(){log.push("factory");return function({value}: {value:number},n=4){log.push("call");return value+n}}
 const p=Pipeable(factory());
@@ -193,6 +209,8 @@ export const result=[p()({value:1}),p(2)({value:3})];`
 }
 
 func TestTsPlusPipeableMacroRepeatedDeclarationEmit(t *testing.T) {
+	t.Parallel()
+
 	p := newProgram(t, map[string]string{"/src/lib.ts": pipeableMacroLibrary}, []string{"/src/lib.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, Target: core.ScriptTargetES2020, OutDir: "/out", Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, RemoveComments: core.TSTrue})
 	first := emit(t, p)
 	second := emit(t, p)

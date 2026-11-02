@@ -258,6 +258,10 @@ func (p *Program) GetSuggestionDiagnostics(ctx context.Context, file *ast.Source
 // GetModeForUsageLocation implements compiler.AnyProgram interface.
 func (p *Program) Emit(ctx context.Context, options compiler.EmitOptions) *compiler.EmitResult {
 	p.panicIfNoProgram("Emit")
+	// Option-level failures must not enter the per-file declaration-diagnostic cache.
+	if len(p.Options().Transformers) != 0 {
+		return p.program.Emit(ctx, options)
+	}
 
 	var result *compiler.EmitResult
 	if !options.ForceEmit && options.EmitOnly != compiler.EmitOnlyBuilderSignature {

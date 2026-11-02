@@ -106,12 +106,23 @@ func (c *Checker) resolveTsPlusName(location *ast.Node, name string, meaning ast
 	}
 	// Name provenance, like the ordinary resolved-symbol cache, is independent
 	// of overload applicability. Only adaptation plans require candidate commit.
-	c.tsPlus.registry.globalUses[location] = registration
-	c.stageTsPlusGlobal(location)
+	// Accessibility probes may use a containing declaration as the location.
+	// Only a lexical identifier can require a generated reference at runtime.
+	if ast.IsIdentifier(location) && location.Text() == name {
+		c.tsPlus.registry.globalUses[location] = registration
+		c.stageTsPlusGlobal(location)
+	}
 	if target.Flags()&ast.SymbolFlagsValue == 0 && meaning&ast.SymbolFlagsValue != 0 && tsPlusCompanionUse(location) {
 		return target
 	}
 	return registration.Symbol
+}
+
+func (c *Checker) tsPlusErasedGlobalUse(node *ast.Node) bool {
+	for node.Parent != nil && (ast.IsQualifiedName(node.Parent) || ast.IsPropertyAccessExpression(node.Parent)) {
+		node = node.Parent
+	}
+	return ast.IsPartOfTypeNode(node) || IsInTypeQuery(node) || c.isInAmbientOrTypeNode(node)
 }
 
 // A fallback use gets its own generated import in the consuming file. It must

@@ -3,6 +3,7 @@ package tsplustest
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -224,7 +225,9 @@ export function f(n: number): number { var x = n; if (!n) return x; return f(n -
 func TestTailRecGateAndExactAnnotation(t *testing.T) {
 	t.Parallel()
 	for _, disabled := range []bool{false, true} {
-		t.Run(fmt.Sprint(disabled), func(t *testing.T) {
+		t.Run(strconv.FormatBool(disabled), func(t *testing.T) {
+			t.Parallel()
+
 			annotation := "tailRec extra"
 			enabled := core.TSTrue
 			if disabled {

@@ -2,6 +2,7 @@ package tsplustest
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -11,9 +12,13 @@ import (
 )
 
 func TestTsPlusDeclarationExternalRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, remove := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%v/remove=%v", module, remove), func(t *testing.T) {
+				t.Parallel()
+
 				files := map[string]string{
 					"/src/lib.ts": `/** Ordinary documentation. */
 export interface Box<A> {value:A}
@@ -53,9 +58,13 @@ const bad:string=result.value;
 }
 
 func TestTsPlusDeclarationPublicExportAliases(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, importFrom := range []string{"./lib.js", "./impl.js"} {
 			t.Run(fmt.Sprintf("%v/%s", module, importFrom), func(t *testing.T) {
+				t.Parallel()
+
 				files := map[string]string{
 					"/src/impl.ts": `/** @tsplus type Box */
 export interface Box {value:number}
@@ -98,8 +107,12 @@ export const result=[({value:1} as Box).add(2).value,use<number>(0),Derive<Evide
 }
 
 func TestTsPlusDeclarationGlobalRegistrationAndScript(t *testing.T) {
+	t.Parallel()
+
 	for _, remove := range []bool{false, true} {
-		t.Run(fmt.Sprint(remove), func(t *testing.T) {
+		t.Run(strconv.FormatBool(remove), func(t *testing.T) {
+			t.Parallel()
+
 			files := map[string]string{
 				"/src/node_modules/model/index.d.ts": `export interface Model {value:number} export const factory:(n:number)=>Model;`,
 				"/src/globals.ts": `/** Documentation.
@@ -127,6 +140,8 @@ declare const scriptValue:ScriptPublic;`,
 }
 
 func TestTsPlusDeclarationParallelEmit(t *testing.T) {
+	t.Parallel()
+
 	p := newProgram(t, map[string]string{"/src/lib.ts": evidenceLibrary, "/src/main.ts": `import {show} from "./lib.js"; export const result=show(2);`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, OutDir: "/out", Types: []string{}, RemoveComments: core.TSTrue})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 	expected := emit(t, p)
@@ -146,8 +161,12 @@ func TestTsPlusDeclarationParallelEmit(t *testing.T) {
 }
 
 func TestTsPlusDeclarationCrossFileSignatures(t *testing.T) {
+	t.Parallel()
+
 	for _, remove := range []bool{false, true} {
-		t.Run(fmt.Sprint(remove), func(t *testing.T) {
+		t.Run(strconv.FormatBool(remove), func(t *testing.T) {
+			t.Parallel()
+
 			p := newProgram(t, map[string]string{
 				"/src/library.ts": `export function factory(): {
  /** @tsplus macro identity */
@@ -183,6 +202,8 @@ export const local=localFactory();
 }
 
 func TestTsPlusDeclarationUnsupportedScriptHeritage(t *testing.T) {
+	t.Parallel()
+
 	p := newProgram(t, map[string]string{"/src/node_modules/model/index.d.ts": `export interface Model {value:number}`, "/src/globals.ts": `/** @tsplus global */
 import {Model as GlobalModel} from "model";`, "/src/lib.ts": `interface Public extends GlobalModel {}`}, []string{"/src/globals.ts", "/src/lib.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, Types: []string{}, OutDir: "/out"})
 	result := p.Emit(t.Context(), compiler.EmitOptions{})

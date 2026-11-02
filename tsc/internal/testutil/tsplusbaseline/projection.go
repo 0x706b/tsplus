@@ -62,15 +62,19 @@ func (p *Projection) FormatContent(path, text string, snapshot *fsbaselineutil.S
 	if p.disabled {
 		return text
 	}
+	filePath, ok := tspath.TryRootedPathFromAbsolute(path)
+	if !ok {
+		return text
+	}
 	for recorded, sensitivity := range p.buildInfoFiles {
-		key := sensitivity.PathKey(tspath.RootedPath(path))
-		compactKey := sensitivity.PathKey(tspath.RootedPath(recorded))
+		key := sensitivity.PathKey(filePath)
+		compactKey := sensitivity.PathKey(tspath.RootedPathFromNormalized(recorded))
 		if key == compactKey {
 			return projectBuildInfo(text, "")
 		}
-		if key == sensitivity.PathKey(tspath.RootedPath(recorded+".readable.baseline.txt")) && snapshot != nil {
+		if key == sensitivity.PathKey(tspath.RootedPathFromNormalized(recorded+".readable.baseline.txt")) && snapshot != nil {
 			for candidate, entry := range snapshot.Snap {
-				if sensitivity.PathKey(tspath.RootedPath(candidate)) == compactKey {
+				if sensitivity.PathKey(tspath.RootedPathFromNormalized(candidate)) == compactKey {
 					return projectBuildInfo(text, entry.Content)
 				}
 			}

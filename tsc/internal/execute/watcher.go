@@ -84,6 +84,7 @@ type Watcher struct {
 
 	wm              *watchmanager.WatchManager
 	seenFiles       *collections.Set[tspath.PathKey] // all build dependencies (for event filtering)
+	seenPaths       []tspath.RootedPath              // original dependency spellings for filesystem watches
 	seenDirectories collections.Set[tspath.PathKey]
 	emittedFiles    collections.SyncMap[tspath.PathKey, tspath.PathKey] // output → source; empty source for build info
 	configMtimes    map[tspath.RootedFilePath]time.Time
@@ -492,7 +493,7 @@ func (w *Watcher) doBuild(ctx context.Context) error {
 				return err
 			}
 			// Reused syntax can still change external discovery and map inputs.
-			if err := w.reconcileWatches(w.seenFilePaths()); err != nil {
+			if err := w.reconcileWatches(w.seenPaths); err != nil {
 				return err
 			}
 
@@ -574,6 +575,7 @@ func (w *Watcher) doBuild(ctx context.Context) error {
 
 	caseSensitivity := w.sys.FS().CaseSensitivity()
 	seenSlice := tfs.SeenFiles.ToSlice()
+	w.seenPaths = seenSlice
 	w.seenFiles = collections.NewSetWithSizeHint[tspath.PathKey](len(seenSlice))
 	w.seenDirectories.Clear()
 	for _, p := range seenSlice {

@@ -1,19 +1,21 @@
 package tsplustest
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/bundled"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/json"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
 func TestTsPlusDeclarationProjectReference(t *testing.T) {
+	t.Parallel()
+
 	files := map[string]any{
 		"/producer/tsconfig.json":    `{"compilerOptions":{"composite":true,"declarationMap":true,"removeComments":true,"strict":true,"target":"es2020","module":"esnext","outDir":"dist","types":[]},"files":["lib.ts"]}`,
 		"/producer/package.json":     `{"name":"producer","types":"dist/lib.d.ts"}`,
@@ -26,7 +28,7 @@ func TestTsPlusDeclarationProjectReference(t *testing.T) {
 	makeProgram := func(configPath tspath.RootedFilePath) *compiler.Program {
 		config, ds := tsoptions.GetParsedCommandLineOfConfigFile(configPath, nil, nil, tsoptions.NewDefaultParseConfigHost(fs), nil)
 		requireNoDiagnostics(t, ds)
-		program, err := compiler.NewProgram(t.Context(), compiler.ProgramOptions{ProgramConfig: compiler.ProgramConfig{Config: config, SingleThreaded: core.TSFalse}, ProgramHosts: compiler.ProgramHosts{Host: compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)}})
+		program, err := compiler.NewProgram(t.Context(), compiler.ProgramOptions{Config: config, SingleThreaded: core.TSFalse, Host: compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)})
 		if err != nil {
 			t.Fatal(err)
 		}

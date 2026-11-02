@@ -7,6 +7,8 @@ import (
 )
 
 func TestTsPlusVariableMacroDeclarations(t *testing.T) {
+	t.Parallel()
+
 	library := `/** @tsplus macro identity */
 export const id=<A>(a:A):A=>{throw Error("macro called")};
 /** @tsplus macro remove */

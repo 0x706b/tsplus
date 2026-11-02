@@ -1177,6 +1177,8 @@ func (p *Program) verifyCompilerOptions() {
 		}
 	}
 
+	p.verifyTsPlusPluginOptions(createOptionValueDiagnostic)
+
 	// Removed in TS7
 
 	if options.BaseUrl != "" {
@@ -2082,6 +2084,9 @@ type SourceMapEmitResult struct {
 func (p *Program) Emit(ctx context.Context, options EmitOptions) *EmitResult {
 	if ctx.Err() != nil {
 		return nil
+	}
+	if diagnostic := p.tsPlusPluginEmitDiagnostic(); diagnostic != nil {
+		return &EmitResult{EmitSkipped: true, Diagnostics: []*ast.Diagnostic{diagnostic}}
 	}
 	if tr := p.hosts.Tracing; tr != nil {
 		defer tr.Push(tracing.PhaseEmit, "emit", nil, true)()

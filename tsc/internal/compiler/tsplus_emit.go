@@ -25,8 +25,8 @@ func tsPlusRuntimeExtension(kind tsplus.AnnotationKind) bool {
 
 type tsPlusEmitHost interface {
 	TsPlusAnnotations() *tsplus.Index
-	TsPlusImportLocation(string) (string, *ast.Diagnostic)
-	TsPlusTraceLocation(string) string
+	TsPlusImportLocation(path string) (string, *ast.Diagnostic)
+	TsPlusTraceLocation(path string) string
 }
 
 // TsPlusResolveEmitModule resolves an emit location without adding source files
@@ -56,10 +56,10 @@ func (e *emitter) lowerTsPlus(emitResolver printer.EmitResolver, file *ast.Sourc
 	if !ast.IsEffectiveExternalModule(file, e.host.Options()) {
 		for entry := range plan.Nodes() {
 			for op := range entry.Plan.ReferencedOperations() {
-				if tsPlusRuntimeReference(op.Kind) && op.Source != file {
+				if (tsPlusRuntimeReference(op.Kind) || op.Kind == tsplus.AnnotationGlobalImport) && op.Source != file {
 					e.emitterDiagnostics.Add(ast.NewCompilerDiagnostic(diagnostics.Invalid_ts_plus_input_Colon_0, "an extension requiring an import cannot be lowered in a script without changing its global scope; add export {} to make the consumer a module"))
 					e.emitResult.EmitSkipped = true
-					return file
+					return nil
 				}
 			}
 		}
@@ -94,7 +94,7 @@ func (e *emitter) lowerTsPlus(emitResolver printer.EmitResolver, file *ast.Sourc
 				if diagnostic != nil {
 					e.emitterDiagnostics.Add(diagnostic)
 					e.emitResult.EmitSkipped = true
-					return file
+					return nil
 				}
 				locations[op.Source] = location
 			}
@@ -106,10 +106,12 @@ func (e *emitter) lowerTsPlus(emitResolver printer.EmitResolver, file *ast.Sourc
 	return tsplustransforms.NewTailRecTransformer(opts, plan).TransformSourceFile(file)
 }
 
-func (e *emitter) prepareTsPlusDeclarations(emitResolver printer.EmitResolver, original *ast.SourceFile) *tsplustransforms.DeclarationMetadataTransformer {
+// The success flag is local to this file; an earlier skipped output must not
+// prevent otherwise valid declarations from being emitted.
+func (e *emitter) prepareTsPlusDeclarations(emitResolver printer.EmitResolver, original *ast.SourceFile) (*tsplustransforms.DeclarationMetadataTransformer, bool) {
 	host, ok := e.host.(tsPlusEmitHost)
 	if !ok {
-		return nil
+		return nil, true
 	}
 	var records []tsplus.Annotation
 	var globals []tsplus.Global
@@ -163,13 +165,13 @@ func (e *emitter) prepareTsPlusDeclarations(emitResolver printer.EmitResolver, o
 			if diagnostic != nil {
 				e.emitterDiagnostics.Add(diagnostic)
 				e.emitResult.EmitSkipped = true
-				return nil
+				return nil, false
 			}
 		}
 		locations[declaration] = location
 	}
 	if len(records) == 0 && len(globals) == 0 {
-		return nil
+		return nil, true
 	}
-	return tsplustransforms.NewDeclarationMetadataTransformer(emitResolver.EmitContext(), original, slices.Clone(records), locations, globals, ast.IsEffectiveExternalModule(original, e.host.Options()), e.host.Options().RemoveComments.IsTrue())
+	return tsplustransforms.NewDeclarationMetadataTransformer(emitResolver.EmitContext(), original, slices.Clone(records), locations, globals, ast.IsEffectiveExternalModule(original, e.host.Options()), e.host.Options().RemoveComments.IsTrue()), true
 }

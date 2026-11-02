@@ -14,8 +14,12 @@ export interface Box<A> { readonly value: A }
 `
 
 func TestTsPlusPipeableGenericSelection(t *testing.T) {
+	t.Parallel()
+
 	for _, mode := range []string{"checked", "direct", "noCheck", "signatureHelp"} {
 		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+
 			opts := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}}
 			if mode == "noCheck" {
 				opts.NoCheck = core.TSTrue
@@ -88,6 +92,8 @@ const extra: number = chosen.extra;
 }
 
 func TestTsPlusPipeableDeclarationForms(t *testing.T) {
+	t.Parallel()
+
 	source := pipeableBox + `
 /** @tsplus pipeable Box arrow */
 export const arrow = (n: number) => <A>(self: Box<A>): A => self.value;
@@ -128,6 +134,8 @@ export function narrow(box: Box<unknown>) {
 }
 
 func TestTsPlusPipeableConstraintsAndRejectedCalls(t *testing.T) {
+	t.Parallel()
+
 	source := pipeableBox + `
 /** @tsplus pipeable Box choose */
 export declare function choose<B extends { label: string }>(seed: B): <A extends B>(self: Box<A>) => A;
@@ -159,6 +167,8 @@ export const extracted = rich.choose;
 }
 
 func TestTsPlusPipeableCheckerIsolation(t *testing.T) {
+	t.Parallel()
+
 	count := 2
 	p := newProgram(t, map[string]string{
 		"/src/lib.ts": pipeableBox + `/** @tsplus pipeable Box unwrap */

@@ -1,0 +1,35 @@
+tsplusIntegratedErrors.ts(6,14): error TS50016: Invalid declaration annotated as 'pipeable'.
+tsplusIntegratedErrors.ts(9,1): error TS2540: Cannot assign to 'item' because it is a read-only property.
+tsplusIntegratedErrors.ts(10,24): error TS2339: Property 'invalid' does not exist on type 'Box'.
+tsplusIntegratedErrors.ts(11,24): error TS60000: Cannot derive type 'number' and no derivation rules are found.
+tsplusIntegratedErrors.ts(15,16): error TS50000: A recursive call must be in a tail position of a 'tailRec' annotated function.
+
+
+==== tsplusIntegratedErrors.ts (5 errors) ====
+    /** @tsplus type integration/Box */
+    export interface Box { readonly value: number }
+    /** @tsplus getter integration/Box item */
+    export function item(self: Box): number { return self.value; }
+    /** @tsplus pipeable integration/Box invalid */
+    export const invalid: { (n: number): (self: Box, extra: number) => number } =
+                 ~~~~~~~
+!!! error TS50016: Invalid declaration annotated as 'pipeable'.
+        n => (self, extra) => self.value + n + extra;
+    const box: Box = { value: 1 };
+    box.item = 2;
+    ~~~~~~~~
+!!! error TS2540: Cannot assign to 'item' because it is a read-only property.
+    export const bad = box.invalid(2, 3);
+                           ~~~~~~~
+!!! error TS2339: Property 'invalid' does not exist on type 'Box'.
+    export const missing = Derive<number>();
+                           ~~~~~~~~~~~~~~~~
+!!! error TS60000: Cannot derive type 'number' and no derivation rules are found.
+    /** @tsplus tailRec */
+    export function nonTail(n: number): number {
+        if (n === 0) return n;
+        return 1 + nonTail(n - 1);
+                   ~~~~~~~
+!!! error TS50000: A recursive call must be in a tail position of a 'tailRec' annotated function.
+    }
+    

@@ -135,6 +135,7 @@ func (e *tsPlusExtractor) collect(statements []*ast.Node, nestedTypes bool) {
 		case ast.KindClassDeclaration, ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration:
 			typeDeclaration = true
 		case ast.KindFunctionDeclaration:
+			// Functions are collected directly, without a separate declaration node.
 		case ast.KindVariableStatement:
 			declarations := statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes
 			if len(declarations) != 1 {

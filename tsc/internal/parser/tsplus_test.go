@@ -29,6 +29,8 @@ func tsPlusCodes(diagnostics []*ast.Diagnostic) []int32 {
 }
 
 func TestTsPlusAnnotationGrammar(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		tag          string
 		kind         tsplus.AnnotationKind
@@ -48,6 +50,8 @@ func TestTsPlusAnnotationGrammar(t *testing.T) {
 		{"tailRec", tsplus.AnnotationTailRec, "", ""},
 	} {
 		t.Run(tc.tag, func(t *testing.T) {
+			t.Parallel()
+
 			text := "/** @tsplus " + tc.tag + " */ export function operation() {}"
 			file := tsPlusParse(text, core.ScriptKindTS)
 			records, diags := parser.ExtractTsPlusAnnotations(file, true)
@@ -66,6 +70,8 @@ func TestTsPlusAnnotationGrammar(t *testing.T) {
 }
 
 func TestTsPlusPriorityCompatibility(t *testing.T) {
+	t.Parallel()
+
 	// Expected values also verified against the pinned source parser.
 	for _, tc := range []struct {
 		priority string
@@ -89,6 +95,8 @@ func TestTsPlusPriorityCompatibility(t *testing.T) {
 		{"\t2", 2, true},
 	} {
 		t.Run(tc.priority, func(t *testing.T) {
+			t.Parallel()
+
 			file := tsPlusParse("/** @tsplus fluent Box map "+tc.priority+" */ export const op = 1;", core.ScriptKindTS)
 			records, diags := parser.ExtractTsPlusAnnotations(file, true)
 			if tc.valid {
@@ -103,6 +111,8 @@ func TestTsPlusPriorityCompatibility(t *testing.T) {
 }
 
 func TestTsPlusMalformedAnnotations(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		tag, declaration string
 		code             int32
@@ -129,6 +139,8 @@ func TestTsPlusMalformedAnnotations(t *testing.T) {
 		{"fluent", "interface T {}", 0},
 	} {
 		t.Run(tc.tag+tc.declaration, func(t *testing.T) {
+			t.Parallel()
+
 			text := "/** @tsplus " + tc.tag + " */ export " + tc.declaration
 			file := tsPlusParse(text, core.ScriptKindTS)
 			_, diags := parser.ExtractTsPlusAnnotations(file, true)
@@ -152,6 +164,8 @@ func TestTsPlusMalformedAnnotations(t *testing.T) {
 }
 
 func TestTsPlusAttachmentAndBlocks(t *testing.T) {
+	t.Parallel()
+
 	text := `
 /** @tsplus fluent Box first */
 /** @tsplus getter Box second
@@ -190,6 +204,8 @@ export const d = /** @tsplus fluent */ function(x: number) { return x; };
 }
 
 func TestTsPlusCollectionBoundaries(t *testing.T) {
+	t.Parallel()
+
 	text := `
 /** @tsplus fluent Box top */ function top() {}
 export { top };
@@ -248,6 +264,8 @@ function outer() {
 }
 
 func TestTsPlusParametersSignaturesAndGlobals(t *testing.T) {
+	t.Parallel()
+
 	text := `
 export function f(/** @tsplus auto */ this: {}, /** @tsplus auto */ a: number, b: number, /** @tsplus auto */ c: number) {}
 export const arrow = (/** @tsplus auto */ a: number, b: number) => a;
@@ -288,6 +306,8 @@ export interface Callable {
 }
 
 func TestTsPlusImplicitLocationAndTailRec(t *testing.T) {
+	t.Parallel()
+
 	text := `
 /** @tsplus implicit */ export const global = 1;
 /** @tsplus implicit anything */ export let another = 1;
@@ -320,8 +340,12 @@ func TestTsPlusImplicitLocationAndTailRec(t *testing.T) {
 }
 
 func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
+	t.Parallel()
+
 	for _, kind := range []core.ScriptKind{core.ScriptKindTS, core.ScriptKindTSX, core.ScriptKindJS, core.ScriptKindJSX} {
 		t.Run(fmt.Sprint(kind), func(t *testing.T) {
+			t.Parallel()
+
 			text := `/** @see example
  * @tsplus fluent Box map 3
  * @tsplus fluent Box linked {@link Box}
@@ -335,8 +359,8 @@ func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
 			var wg sync.WaitGroup
 			for range 8 {
 				wg.Go(func() {
-					got, diags := parser.ExtractTsPlusAnnotations(file, true)
-					if !reflect.DeepEqual(got, want) || len(diags) != 0 {
+					got, repeatedDiags := parser.ExtractTsPlusAnnotations(file, true)
+					if !reflect.DeepEqual(got, want) || len(repeatedDiags) != 0 {
 						t.Errorf("repeated/concurrent extraction changed records")
 					}
 				})
@@ -355,6 +379,8 @@ func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
 }
 
 func TestTsPlusEscapedTagNames(t *testing.T) {
+	t.Parallel()
+
 	for _, tagName := range []string{`\u0074splus`, `t\u0073plus`, `\u{74}splus`} {
 		file := tsPlusParse("/** @"+tagName+" fluent Box map */ export function valid() {}\n/** @"+tagName+" fluent */ export function invalid() {}", core.ScriptKindTS)
 		node := file.Statements.Nodes[0]
@@ -389,6 +415,8 @@ func TestTsPlusEscapedTagNames(t *testing.T) {
 }
 
 func TestTsPlusTypeAnnotationForms(t *testing.T) {
+	t.Parallel()
+
 	for _, declaration := range []string{"interface T {}", "class T {}", "type T = {};"} {
 		for _, tag := range []struct {
 			payload string
@@ -408,6 +436,8 @@ func TestTsPlusTypeAnnotationForms(t *testing.T) {
 }
 
 func TestTsPlusLocalValidationAndCommentOwnership(t *testing.T) {
+	t.Parallel()
+
 	file := tsPlusParse(`
 function outer() {
     /** @tsplus fluent */ function local() {}
@@ -425,6 +455,8 @@ namespace Inline { /** @tsplus type Box */ interface NotAttached {} }
 }
 
 func TestTsPlusUnicodeSpans(t *testing.T) {
+	t.Parallel()
+
 	text := "/** 日本語 @tsplus fluent */ function 名() {}"
 	file := tsPlusParse(text, core.ScriptKindTS)
 	_, diags := parser.ExtractTsPlusAnnotations(file, true)
@@ -440,6 +472,8 @@ func TestTsPlusUnicodeSpans(t *testing.T) {
 }
 
 func TestTsPlusDisabledAndJSON(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		text    string
 		kind    core.ScriptKind

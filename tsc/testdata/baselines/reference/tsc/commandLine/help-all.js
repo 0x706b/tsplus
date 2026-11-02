@@ -459,6 +459,11 @@ Disable emitting declarations that have '@internal' in their JSDoc comments.
 type: boolean
 default: false
 
+[94m--transformers[39m
+Specify Node.js transformers (unsupported by this compiler).
+one or more: 
+default: undefined
+
 ### Compiler Diagnostics
 
 [94m--diagnostics[39m

@@ -13,6 +13,8 @@ import (
 )
 
 func TestTsPlusPackageDiscovery(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct{ name, packageField, scopedJSON string }{
 		{"string", `"tsPlusTypes":"./annotations.json"`, ""},
 		{"list", `"tsPlusTypes":["./annotations.json"]`, ""},
@@ -21,6 +23,8 @@ func TestTsPlusPackageDiscovery(t *testing.T) {
 		{"bundler", `"tsPlusTypes":"./annotations.json"`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			metadata := `{"@scope/pkg":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"package/Box"}]}]}`
 			files := map[string]string{
 				"/app/main.ts": `import {Box} from "@scope/pkg"; export const x:Box={};`,
@@ -59,6 +63,8 @@ func TestTsPlusPackageDiscovery(t *testing.T) {
 }
 
 func TestTsPlusConfiguredModuleStopAndOrder(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{
 		"/app/model.ts": "export interface Box {}",
 		"/app/node_modules/metadata/package.json": `{"main":"index.json"}`,
@@ -76,6 +82,8 @@ func TestTsPlusConfiguredModuleStopAndOrder(t *testing.T) {
 }
 
 func TestTsPlusSymlinkPackageDiscovery(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]any{
 		"/app/main.ts":                    `import {Box} from "pkg"; export const x:Box={}`,
 		"/app/node_modules/pkg":           vfstest.Symlink("/workspace/pkg"),
@@ -94,6 +102,8 @@ func TestTsPlusSymlinkPackageDiscovery(t *testing.T) {
 }
 
 func TestTsPlusCaseSensitiveModuleMatching(t *testing.T) {
+	t.Parallel()
+
 	for _, sensitivity := range []tspath.CaseSensitivity{tspath.CaseSensitive, tspath.CaseInsensitive} {
 		fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {}", "/annotations.json": `{"./MODEL":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"Case"}]}]}`}, sensitivity)
 		p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json"}}, "/model.ts")
@@ -104,6 +114,8 @@ func TestTsPlusCaseSensitiveModuleMatching(t *testing.T) {
 }
 
 func TestTsPlusConfigAndCommandLineOptions(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{
 		"/base.json":     `{"compilerOptions":{"tsPlusEnabled":false,"tsPlusTypes":["./annotations.json"],"tsPlusConfig":"./maps.json","lib":[]}}`,
 		"/tsconfig.json": `{"extends":"./base.json","files":["model.ts"],"compilerOptions":{"tsPlusEnabled":true}}`,

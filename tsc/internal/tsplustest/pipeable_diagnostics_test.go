@@ -10,6 +10,8 @@ import (
 )
 
 func TestTsPlusPipeableInvalidSelf(t *testing.T) {
+	t.Parallel()
+
 	for _, test := range []struct {
 		name, declaration string
 		code              int32
@@ -28,6 +30,8 @@ func TestTsPlusPipeableInvalidSelf(t *testing.T) {
 		{"innerOverloadMultiple", `export declare function bad(n: number): { (self: Box<number>): number; (self: Box<number>, extra: number): number };`, 50016},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
 			p := newProgram(t, map[string]string{"/src/main.ts": pipeableBox + "/** @tsplus pipeable Box bad */\n" + test.declaration}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 			ds := diagnostics(t.Context(), p)
 			if len(ds) != 1 || !slices.ContainsFunc(ds, func(d *ast.Diagnostic) bool { return d.Code() == test.code }) {
@@ -38,8 +42,12 @@ func TestTsPlusPipeableInvalidSelf(t *testing.T) {
 }
 
 func TestTsPlusPipeableInvalidSelfOtherLanes(t *testing.T) {
+	t.Parallel()
+
 	for _, annotation := range []string{"pipeable-operator Box +", "pipeable-index Box"} {
 		t.Run(annotation, func(t *testing.T) {
+			t.Parallel()
+
 			p := newProgram(t, map[string]string{"/src/main.ts": pipeableBox + "/** @tsplus " + annotation + ` */
 export declare const bad: { (n: number): (self: Box<number>, extra: number) => number };`}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 			ds := diagnostics(t.Context(), p)
@@ -51,6 +59,8 @@ export declare const bad: { (n: number): (self: Box<number>, extra: number) => n
 }
 
 func TestTsPlusPipeableAgreementAndPrecedence(t *testing.T) {
+	t.Parallel()
+
 	source := pipeableBox + `
 /** @tsplus fluent Box choose 10 */
 export declare function dataNumber(self: Box<number>, n: number): number;
@@ -107,6 +117,8 @@ b.choose(true);
 }
 
 func TestTsPlusPipeableAgreementIsOneWay(t *testing.T) {
+	t.Parallel()
+
 	// The source contract accepts any one contributing data-first function type
 	// assignable to the flattened pipeable type, not pairwise overload equality.
 	source := pipeableBox + `

@@ -48,8 +48,8 @@ func (s *Snapshot) expandTsPlusInputAliases(changes FileChangeSummary) FileChang
 			for _, project := range s.ProjectCollection.Projects() {
 				for _, input := range project.tsPlusInputs {
 					if input.Kind == "realpath" && input.Version != "" {
-						real := s.CaseSensitivity().PathKey(tspath.RootedPath(input.Version))
-						if path == real || path.ContainsPath(real) {
+						resolved := s.CaseSensitivity().PathKey(tspath.RootedPathFromNormalized(input.Version))
+						if path == resolved || path.ContainsPath(resolved) {
 							aliases = append(aliases, lsconv.FileNameToDocumentURI(tspath.RootedFilePathFromPath(input.Path)))
 						}
 					}

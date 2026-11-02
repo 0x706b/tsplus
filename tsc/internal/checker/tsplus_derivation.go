@@ -2,6 +2,7 @@ package checker
 
 import (
 	"cmp"
+	"maps"
 	"math"
 	"regexp"
 	"slices"
@@ -165,6 +166,7 @@ func (c *Checker) tsPlusUnsupportedAutoInvocation(node *ast.Node) string {
 			}
 		}
 	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindBinaryExpression:
+		return ""
 	default:
 		return "omitted auto arguments are not supported for this invocation form; supply them explicitly"
 	}
@@ -475,6 +477,7 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 				arg := args[i]
 				switch action {
 				case "_":
+					// The wildcard accepts the original argument without conversion.
 				case "[]":
 					if !isTupleType(arg) {
 						arg = nil
@@ -649,17 +652,13 @@ func (c *Checker) markTsPlusEvidenceReferences() {
 		return
 	}
 	results := make(map[*ast.Node]TsPlusResult, len(c.tsPlus.results))
-	for node, result := range c.tsPlus.results {
-		results[node] = result
-	}
+	maps.Copy(results, c.tsPlus.results)
 	var pending []*tsPlusCandidate
 	for candidate := c.tsPlus.candidate; candidate != nil; candidate = candidate.parent {
 		pending = append(pending, candidate)
 	}
-	for i := len(pending) - 1; i >= 0; i-- {
-		for node, result := range pending[i].pending {
-			results[node] = result
-		}
+	for _, candidate := range slices.Backward(pending) {
+		maps.Copy(results, candidate.pending)
 	}
 	var mark func(tsplus.Derivation)
 	mark = func(d tsplus.Derivation) {

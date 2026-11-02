@@ -54,8 +54,8 @@ func projectPublicOutput(text string) string {
 			list := strings.TrimLeft(plain, " ")
 			_, libraries, isList := strings.Cut(list, "one or more:")
 			if list == "" || isList && strings.HasPrefix(strings.TrimLeft(libraries, " "), "es5,") || strings.HasPrefix(plain, "                         ") {
-				if strings.HasSuffix(line, ", tsplus") {
-					lines[i] = strings.TrimSuffix(line, ", tsplus")
+				if trimmed, ok := strings.CutSuffix(line, ", tsplus"); ok {
+					lines[i] = trimmed
 				}
 				continue
 			}

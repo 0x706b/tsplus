@@ -10,6 +10,8 @@ import (
 )
 
 func TestTsPlusTraceFileIsolationAndUTF16(t *testing.T) {
+	t.Parallel()
+
 	a := `export const emoji="😀";export function leaf(__tsplusTrace?:string){return __tsplusTrace};export const result=leaf();`
 	b := `import {leaf} from "./a.js";
 function nested(__tsplusTrace?:string){return leaf()}
@@ -27,6 +29,8 @@ export const result=[leaf(),nested("propagated")];`
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck"} {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
+				t.Parallel()
+
 				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Types: []string{}, OutDir: "/out"}
 				if mode == "noCheck" {
 					options.NoCheck = core.TSTrue

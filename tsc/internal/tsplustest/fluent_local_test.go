@@ -8,6 +8,8 @@ import (
 )
 
 func TestTsPlusFluentPredicateRuntime(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */ export interface Box<A>{readonly value:A}
 /** @tsplus fluent Box isString */
 export function isString(self:Box<unknown>):self is Box<string>{return typeof self.value==="string"}
@@ -18,6 +20,8 @@ function assert(box:Box<unknown>){box.assertString();return box.value.toUpperCas
 export const result=[check({value:"ok"}),check({value:1}),assert({value:"yes"})];`
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			if got := execute(t, emit(t, p), module, "m.result"); got != `["OK","no","YES"]` {
@@ -28,6 +32,8 @@ export const result=[check({value:"ok"}),check({value:1}),assert({value:"yes"})]
 }
 
 func TestTsPlusFluentDownlevel(t *testing.T) {
+	t.Parallel()
+
 	files := map[string]string{"/src/main.ts": fluentLibrary + `export const result=({value:1} as Box<number>).map(n=>({n})?.n+1);`}
 	p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2015, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
@@ -37,8 +43,12 @@ func TestTsPlusFluentDownlevel(t *testing.T) {
 }
 
 func TestTsPlusFluentLocalVariable(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			files := map[string]string{"/src/main.ts": `/** @tsplus type Box */ export interface Box<A> { value:A }
 /** @tsplus fluent Box map */
 export let transform = <A,B>(self:Box<A>, f:(a:A)=>B):Box<B>=>({value:f(self.value)});

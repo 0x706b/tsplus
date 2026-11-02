@@ -30,8 +30,12 @@ func fluentCalls(file *ast.SourceFile) []*ast.Node {
 }
 
 func TestTsPlusFluentGenericSelection(t *testing.T) {
+	t.Parallel()
+
 	for _, mode := range []string{"checked", "direct", "noCheck", "typeQuery"} {
 		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+
 			opts := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}}
 			if mode == "noCheck" {
 				opts.NoCheck = core.TSTrue
@@ -98,6 +102,8 @@ export const explicit = box.map<number, boolean>(n => n > 0);
 }
 
 func TestTsPlusFluentPredicatesAndArity(t *testing.T) {
+	t.Parallel()
+
 	source := fluentBox + `
 /** @tsplus fluent Box isString */
 export declare function isString(self: Box<unknown>): self is Box<string>;
@@ -122,6 +128,8 @@ export function test(box: Box<unknown>, other: unknown) {
 }
 
 func TestTsPlusFluentPrecedenceAndRejectedCalls(t *testing.T) {
+	t.Parallel()
+
 	source := fluentBox + `
 /** @tsplus fluent Box constrained */
 export declare function constrained<A extends string>(self: Box<A>, f: (a: A) => A): Box<A>;
@@ -153,6 +161,8 @@ box.map<string, string>(n => n);
 }
 
 func TestTsPlusFluentOverloadsAndPreparation(t *testing.T) {
+	t.Parallel()
+
 	source := fluentBox + `
 /** @tsplus fluent Box choose 0 */
 export declare function wrong<A>(self: Box<A>, f: (a: A) => number, tag: "wrong"): number;
@@ -207,6 +217,8 @@ box.tuple(1); box.tuple(1, 2);
 }
 
 func TestTsPlusFluentNestedSelection(t *testing.T) {
+	t.Parallel()
+
 	source := fluentBox + `
 declare const box: Box<number>;
 declare function use<T>(value: T): T;
@@ -231,6 +243,8 @@ overload(n => box.map(x => x.toFixed()), "right");
 }
 
 func TestTsPlusFluentOptionalChainsAreNotSelected(t *testing.T) {
+	t.Parallel()
+
 	source := fluentBox + `
 declare const box: Box<number>;
 declare const maybe: Box<number> | undefined;
@@ -258,6 +272,8 @@ outer?.box.map((n: number) => n);
 }
 
 func TestTsPlusFluentCheckerIsolation(t *testing.T) {
+	t.Parallel()
+
 	count := 2
 	p := newProgram(t, map[string]string{
 		"/src/lib.ts": fluentBox,

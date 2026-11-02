@@ -1,0 +1,148 @@
+//// [tests/cases/compiler/tsplusIntegrated.ts] ////
+
+=== lib.ts ===
+/** @tsplus type integration/Box */
+export interface Box<A> { readonly value: A }
+>Box : Symbol(Box, Decl(lib.ts, 0, 0))
+>A : Symbol(A, Decl(lib.ts, 1, 21))
+>value : Symbol(Box.value, Decl(lib.ts, 1, 25))
+>A : Symbol(A, Decl(lib.ts, 1, 21))
+
+/**
+ * @tsplus fluent integration/Box map
+ * @tsplus location "./lib.js"
+ */
+export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
+>transform : Symbol(transform, Decl(lib.ts, 1, 45))
+>A : Symbol(A, Decl(lib.ts, 6, 26))
+>B : Symbol(B, Decl(lib.ts, 6, 28))
+>self : Symbol(self, Decl(lib.ts, 6, 32))
+>Box : Symbol(Box, Decl(lib.ts, 0, 0))
+>A : Symbol(A, Decl(lib.ts, 6, 26))
+>f : Symbol(f, Decl(lib.ts, 6, 45))
+>a : Symbol(a, Decl(lib.ts, 6, 50))
+>A : Symbol(A, Decl(lib.ts, 6, 26))
+>B : Symbol(B, Decl(lib.ts, 6, 28))
+>Box : Symbol(Box, Decl(lib.ts, 0, 0))
+>B : Symbol(B, Decl(lib.ts, 6, 28))
+
+    return { value: f(self.value) };
+>value : Symbol(value, Decl(lib.ts, 7, 12))
+>f : Symbol(f, Decl(lib.ts, 6, 45))
+>self.value : Symbol(Box.value, Decl(lib.ts, 1, 25))
+>self : Symbol(self, Decl(lib.ts, 6, 32))
+>value : Symbol(Box.value, Decl(lib.ts, 1, 25))
+}
+/**
+ * @tsplus getter integration/Box item
+ * @tsplus location "./lib.js"
+ */
+export function item<A>(self: Box<A>): A { return self.value; }
+>item : Symbol(item, Decl(lib.ts, 8, 1))
+>A : Symbol(A, Decl(lib.ts, 13, 21))
+>self : Symbol(self, Decl(lib.ts, 13, 24))
+>Box : Symbol(Box, Decl(lib.ts, 0, 0))
+>A : Symbol(A, Decl(lib.ts, 13, 21))
+>A : Symbol(A, Decl(lib.ts, 13, 21))
+>self.value : Symbol(Box.value, Decl(lib.ts, 1, 25))
+>self : Symbol(self, Decl(lib.ts, 13, 24))
+>value : Symbol(Box.value, Decl(lib.ts, 1, 25))
+
+/** @tsplus type tsplus/LazyArgument */
+export interface Lazy<A> { (): A }
+>Lazy : Symbol(Lazy, Decl(lib.ts, 13, 63))
+>A : Symbol(A, Decl(lib.ts, 15, 22))
+>A : Symbol(A, Decl(lib.ts, 15, 22))
+
+export function evaluate<A>(a: Lazy<A>): A { return a(); }
+>evaluate : Symbol(evaluate, Decl(lib.ts, 15, 34))
+>A : Symbol(A, Decl(lib.ts, 16, 25))
+>a : Symbol(a, Decl(lib.ts, 16, 28))
+>Lazy : Symbol(Lazy, Decl(lib.ts, 13, 63))
+>A : Symbol(A, Decl(lib.ts, 16, 25))
+>A : Symbol(A, Decl(lib.ts, 16, 25))
+>a : Symbol(a, Decl(lib.ts, 16, 28))
+
+export function evidence<A>(a: A, /** @tsplus auto */ label: "evidence"): [A, "evidence"] {
+>evidence : Symbol(evidence, Decl(lib.ts, 16, 58))
+>A : Symbol(A, Decl(lib.ts, 17, 25))
+>a : Symbol(a, Decl(lib.ts, 17, 28))
+>A : Symbol(A, Decl(lib.ts, 17, 25))
+>label : Symbol(label, Decl(lib.ts, 17, 33))
+>A : Symbol(A, Decl(lib.ts, 17, 25))
+
+    return [a, label];
+>a : Symbol(a, Decl(lib.ts, 17, 28))
+>label : Symbol(label, Decl(lib.ts, 17, 33))
+}
+/** @tsplus macro identity */
+export declare function identity<A>(a: A): A;
+>identity : Symbol(identity, Decl(lib.ts, 19, 1))
+>A : Symbol(A, Decl(lib.ts, 21, 33))
+>a : Symbol(a, Decl(lib.ts, 21, 36))
+>A : Symbol(A, Decl(lib.ts, 21, 33))
+>A : Symbol(A, Decl(lib.ts, 21, 33))
+
+/** @tsplus tailRec */
+export function countdown(n: number): number {
+>countdown : Symbol(countdown, Decl(lib.ts, 21, 45))
+>n : Symbol(n, Decl(lib.ts, 23, 26))
+
+    const current = n;
+>current : Symbol(current, Decl(lib.ts, 24, 9))
+>n : Symbol(n, Decl(lib.ts, 23, 26))
+
+    if (n === 0) return current;
+>n : Symbol(n, Decl(lib.ts, 23, 26))
+>current : Symbol(current, Decl(lib.ts, 24, 9))
+
+    return countdown(n - 1);
+>countdown : Symbol(countdown, Decl(lib.ts, 21, 45))
+>n : Symbol(n, Decl(lib.ts, 23, 26))
+}
+
+=== main.ts ===
+import { Box, evaluate, evidence, identity, countdown } from "./lib.js";
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+>evaluate : Symbol(evaluate, Decl(main.ts, 0, 13))
+>evidence : Symbol(evidence, Decl(main.ts, 0, 23))
+>identity : Symbol(identity, Decl(main.ts, 0, 33))
+>countdown : Symbol(countdown, Decl(main.ts, 0, 43))
+
+const box: Box<number> = { value: 2 };
+>box : Symbol(box, Decl(main.ts, 1, 5))
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+>value : Symbol(value, Decl(main.ts, 1, 26))
+
+export const mapped = box.map(n => n.toFixed());
+>mapped : Symbol(mapped, Decl(main.ts, 2, 12))
+>box : Symbol(box, Decl(main.ts, 1, 5))
+>n : Symbol(n, Decl(main.ts, 2, 30))
+>n.toFixed : Symbol(Number.toFixed, Decl(lib.es5.d.ts, --, --))
+>n : Symbol(n, Decl(main.ts, 2, 30))
+>toFixed : Symbol(Number.toFixed, Decl(lib.es5.d.ts, --, --))
+
+export const item = mapped.item;
+>item : Symbol(item, Decl(main.ts, 3, 12))
+>mapped : Symbol(mapped, Decl(main.ts, 2, 12))
+
+export const lazy = evaluate(1 + box.item);
+>lazy : Symbol(lazy, Decl(main.ts, 4, 12))
+>evaluate : Symbol(evaluate, Decl(main.ts, 0, 13))
+>box : Symbol(box, Decl(main.ts, 1, 5))
+
+export const auto = evidence(identity(item));
+>auto : Symbol(auto, Decl(main.ts, 5, 12))
+>evidence : Symbol(evidence, Decl(main.ts, 0, 23))
+>identity : Symbol(identity, Decl(main.ts, 0, 33))
+>item : Symbol(item, Decl(main.ts, 3, 12))
+
+export const derived = Derive<{ readonly label: "derived" }>();
+>derived : Symbol(derived, Decl(main.ts, 6, 12))
+>Derive : Symbol(Derive, Decl(lib.tsplus.d.ts, --, --))
+>label : Symbol(label, Decl(main.ts, 6, 31))
+
+export const recursive = countdown(100000);
+>recursive : Symbol(recursive, Decl(main.ts, 7, 12))
+>countdown : Symbol(countdown, Decl(main.ts, 0, 43))
+

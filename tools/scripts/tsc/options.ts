@@ -59,6 +59,21 @@ export const options: OptionsModel = {
     ],
     compilerOptions: [
         {
+            name: "transformers",
+            type: "[]PluginImport",
+            declaration: {
+                group: "commonOptionsWithBuild",
+                isTSConfigOnly: true,
+                listPreserveFalsyValues: true,
+                affectsSemanticDiagnostics: true,
+                affectsEmit: true,
+                affectsBuildInfo: true,
+                category: diagnostic("Emit"),
+                description: diagnostic("Specify Node.js transformers (unsupported by this compiler)."),
+                documentationAnchor: false,
+            },
+        },
+        {
             name: "tsPlusConfig",
             type: "string",
             declaration: {
@@ -1764,6 +1779,7 @@ export const options: OptionsModel = {
             "tsPlusEnabled",
             "tsPlusConfig",
             "tsPlusTypes",
+            "transformers",
             "deduplicatePackages",
             "noEmit",
             "assumeChangesOnlyAffectDirectDependencies",
@@ -2028,6 +2044,11 @@ export const options: OptionsModel = {
         plugins: {
             name: "plugin",
             kind: "Object",
+        },
+        transformers: {
+            name: "plugin",
+            kind: "Object",
+            listPreserveFalsyValues: true,
         },
         references: {
             name: "references",

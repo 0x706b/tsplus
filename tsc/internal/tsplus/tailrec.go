@@ -37,8 +37,8 @@ func (t *TailRecursion) Clone() *TailRecursion {
 	if t == nil {
 		return nil
 	}
-	copy := *t
-	copy.Parameters = append([]*ast.Node(nil), t.Parameters...)
-	copy.References = append([]TailReference(nil), t.References...)
-	return &copy
+	cloned := *t
+	cloned.Parameters = append([]*ast.Node(nil), t.Parameters...)
+	cloned.References = append([]TailReference(nil), t.References...)
+	return &cloned
 }

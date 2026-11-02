@@ -18,6 +18,7 @@ type PluginImport struct {
 // CompilerOptions contains the compiler options exposed by the API.
 type CompilerOptions struct {
 	_                                         noCopy
+	Transformers                              []PluginImport                            `json:"transformers,omitzero"`
 	TsPlusConfig                              string                                    `json:"tsPlusConfig,omitzero"`
 	TsPlusTypes                               []string                                  `json:"tsPlusTypes,omitzero"`
 	TsPlusEnabled                             Tristate                                  `json:"tsPlusEnabled,omitzero"`
@@ -169,6 +170,7 @@ type CompilerOptions struct {
 // Clone creates a shallow copy of the CompilerOptions.
 func (options *CompilerOptions) Clone() *CompilerOptions {
 	return &CompilerOptions{
+		Transformers:               options.Transformers,
 		TsPlusConfig:               options.TsPlusConfig,
 		TsPlusTypes:                options.TsPlusTypes,
 		TsPlusEnabled:              options.TsPlusEnabled,
@@ -315,6 +317,9 @@ func (options *CompilerOptions) Equals(other *CompilerOptions) bool {
 		return true
 	}
 	if options == nil || other == nil {
+		return false
+	}
+	if (options.Transformers == nil) != (other.Transformers == nil) || !slices.Equal(options.Transformers, other.Transformers) {
 		return false
 	}
 	if options.TsPlusConfig != other.TsPlusConfig {

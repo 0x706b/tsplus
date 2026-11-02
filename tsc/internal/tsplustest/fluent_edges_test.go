@@ -12,8 +12,12 @@ import (
 )
 
 func TestTsPlusFluentRetainsNamespaceAlias(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			files := map[string]string{"/src/lib.ts": fluentLibrary, "/src/main.ts": `import * as operations from "./lib.js";
 const b:operations.Box<number>={value:1};
 export const result=b.map(n=>n+1);`}
@@ -31,8 +35,12 @@ export const result=b.map(n=>n+1);`}
 }
 
 func TestTsPlusFluentNamespaceEdges(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			files := map[string]string{"/src/lib.ts": fluentLibrary, "/src/main.ts": `"use client";
 import * as operations from "./lib.js";
 import { Box } from "./lib.js";
@@ -58,6 +66,8 @@ export const result = ({value:2} as Box<number>).map(n=>n+1);
 }
 
 func TestTsPlusFluentNestedNamespace(t *testing.T) {
+	t.Parallel()
+
 	const library = `export namespace Ops {
 /** @tsplus type Box */ export interface Box<A> {value:A}
 /** @tsplus fluent Box map
@@ -69,6 +79,8 @@ export function transform<A,B>(self:Box<A>, f:(a:A)=>B):Box<B>{return {value:f(s
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, local := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%v/local=%v", module, local), func(t *testing.T) {
+				t.Parallel()
+
 				code := `import {Ops} from "./lib.js";
 export const result=({value:2} as Ops.Box<number>).map(n=>n+1);`
 				files := map[string]string{"/src/lib.ts": library, "/src/main.ts": code}
@@ -87,8 +99,12 @@ export const result=({value:2} as Ops.Box<number>).map(n=>n+1);`
 }
 
 func TestTsPlusFluentScriptConsumerRequiresModule(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			files := map[string]string{"/src/lib.ts": fluentLibrary, "/src/main.ts": `const b: import("./lib.js").Box<number>={value:8}; console.log(b.map(n=>n+1).value);`}
 			p := newProgram(t, files, []string{"/src/lib.ts", "/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))

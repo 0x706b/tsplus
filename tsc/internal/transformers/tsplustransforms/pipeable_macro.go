@@ -1,6 +1,8 @@
 package tsplustransforms
 
 import (
+	"slices"
+
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
@@ -84,10 +86,8 @@ func (tx *FluentTransformer) prepareOptimizedPipeStage(stage *ast.Node) ([]*ast.
 	if plan.DataFirst == nil || plan.Macro != "" || len(plan.Evidence) != 0 || tx.lazy[stage] {
 		return nil, nil
 	}
-	for _, arg := range stage.Arguments() {
-		if ast.IsSpreadElement(arg) {
-			return nil, nil
-		}
+	if slices.ContainsFunc(stage.Arguments(), ast.IsSpreadElement) {
+		return nil, nil
 	}
 	callee := tx.Visitor().VisitNode(stage.Expression())
 	args := tx.Visitor().VisitNodes(stage.ArgumentList()).Nodes

@@ -55,7 +55,7 @@ func (tx *TailRecTransformer) visit(node *ast.Node) *ast.Node {
 	var visitor *ast.NodeVisitor
 	rewrite := func(n *ast.Node) *ast.Node {
 		original := tx.EmitContext().MostOriginal(n)
-		if i, ok := references[original]; ok {
+		if i, isReference := references[original]; isReference {
 			if ast.IsShorthandPropertyAssignment(n) {
 				value := live[i]
 				if initializer := n.AsShorthandPropertyAssignment().ObjectAssignmentInitializer; initializer != nil {

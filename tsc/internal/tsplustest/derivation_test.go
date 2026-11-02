@@ -9,9 +9,13 @@ import (
 )
 
 func TestTsPlusStructuralDerivation(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck"} {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
+				t.Parallel()
+
 				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}}
 				if mode == "noCheck" {
 					options.NoCheck = core.TSTrue
@@ -52,10 +56,14 @@ export function show<A>(a:A, /** @tsplus auto */ evidence:Show<A>):string { retu
 `
 
 func TestTsPlusEvidenceAutoRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "declarationOnly"} {
 			for _, remove := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%v/%s/remove=%v", module, mode, remove), func(t *testing.T) {
+					t.Parallel()
+
 					options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse)}
 					if mode == "noCheck" {
 						options.NoCheck = core.TSTrue
@@ -97,6 +105,8 @@ export const result=[Derive<Show<{a:number;b:string}>>().show({a:2,b:"!"}),show(
 }
 
 func TestTsPlusRecursiveEvidenceDeclarationRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	library := evidenceLibrary + `
 /** @tsplus derive Show lazy
  * @tsplus location "./lib.js" */
@@ -124,6 +134,8 @@ export const result=Derive<Show<Tree>>().show({value:1,children:[{value:2,childr
 }
 
 func TestTsPlusLocalEvidenceHygiene(t *testing.T) {
+	t.Parallel()
+
 	source := `export interface Evidence { value:number }
 /** @tsplus implicit */
 export const global:Evidence={value:1};
@@ -156,6 +168,8 @@ export const result=[parameter({value:9}),locals()];`
 }
 
 func TestTsPlusLazyConversion(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 let calls=0;

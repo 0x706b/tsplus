@@ -12,6 +12,8 @@ import (
 )
 
 func TestTsPlusMembersRejectReferencePositions(t *testing.T) {
+	t.Parallel()
+
 	for _, member := range []string{"box.content", "box.version", "Box.empty"} {
 		for _, target := range []string{
 			"%s = 1;", "%s += 1;", "%s ||= 1;", "%s &&= 1;", "%s ??= 1;", "++%s;", "%s--;", "delete %s;", "delete (%s);",
@@ -20,6 +22,8 @@ func TestTsPlusMembersRejectReferencePositions(t *testing.T) {
 		} {
 			statement := fmt.Sprintf(target, member)
 			t.Run(statement, func(t *testing.T) {
+				t.Parallel()
+
 				p := newProgram(t, map[string]string{"/src/main.ts": membersBox + "\ndeclare let box: Box<number>;\n" + statement}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 				ds := diagnostics(t.Context(), p)
 				found := false
@@ -52,6 +56,8 @@ func TestTsPlusMembersRejectReferencePositions(t *testing.T) {
 }
 
 func TestTsPlusMembersNativeReferencePositions(t *testing.T) {
+	t.Parallel()
+
 	source := membersBox + `
 declare let box: Box<number> & { content: number; version?: number };
 box.content = 1; box.content += 1; box.content ||= 1; box.content++; --box.content;
@@ -67,11 +73,15 @@ delete box.version;
 }
 
 func TestTsPlusMembersRejectOptionalChains(t *testing.T) {
+	t.Parallel()
+
 	for _, expression := range []string{
 		"maybe?.content", "maybe?.version", "maybe?.identity(1)", "box.identity?.(1)", "(box.identity)?.(1)", "outer?.box.content", "outer?.box.version", "(outer?.box).content",
 		"maybe?.((n: number) => n)", "box?.((n: number) => n)", "outer?.box((n: number) => n)",
 	} {
 		t.Run(expression, func(t *testing.T) {
+			t.Parallel()
+
 			source := membersBox + `
 /** @tsplus fluent Box __call */
 export declare function apply<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
@@ -100,6 +110,8 @@ declare const outer: { box: Box<number> } | undefined;
 }
 
 func TestTsPlusMembersGetterArityAndTrace(t *testing.T) {
+	t.Parallel()
+
 	source := membersBox + `
 /** @tsplus getter Box traced */
 export declare const traced: <A>(self: Box<A>, __tsplusTrace: string) => A;
@@ -136,6 +148,8 @@ export const rest: string = box.tuple;
 }
 
 func TestTsPlusMembersGetterInvalidDeclarations(t *testing.T) {
+	t.Parallel()
+
 	for _, signature := range []string{
 		"(self: Box<number>, required: number): number",
 		"(self: Box<number>, __tsplusTrace: string, extra: number): number",
@@ -145,6 +159,8 @@ func TestTsPlusMembersGetterInvalidDeclarations(t *testing.T) {
 		"(): number",
 	} {
 		t.Run(signature, func(t *testing.T) {
+			t.Parallel()
+
 			source := membersBox + "\n/** @tsplus getter Box invalid */\nexport declare function invalid" + signature + ";"
 			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 			ds := diagnostics(t.Context(), p)
@@ -162,6 +178,8 @@ func TestTsPlusMembersGetterInvalidDeclarations(t *testing.T) {
 }
 
 func TestTsPlusMembersSyntheticAndRuntimeCompanions(t *testing.T) {
+	t.Parallel()
+
 	source := membersBox + `
 /** @tsplus companion ClassOps */
 export class Runtime { static make(value: number): "native" { return "native"; } }
@@ -216,6 +234,8 @@ export const collision: "static" = Collision.value;
 }
 
 func TestTsPlusMembersNativeCallsKeepOrdinaryNarrowing(t *testing.T) {
+	t.Parallel()
+
 	for _, disabled := range []bool{false, true} {
 		options := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}}
 		if disabled {

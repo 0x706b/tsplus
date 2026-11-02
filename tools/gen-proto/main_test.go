@@ -79,6 +79,10 @@ export interface RawCompilerOptions`,
     rootFiles: readonly DocumentIdentifier[] | null;
     compilerOptions: RawCompilerOptions;`,
 		`export interface RawCompilerOptions {
+    transformers?: PluginImport[] | undefined;
+    tsPlusConfig?: string | undefined;
+    tsPlusTypes?: string[] | undefined;
+    tsPlusEnabled?: boolean | undefined;
     allowJs?: boolean | undefined;`,
 		`declarationDir?: string | undefined;`,
 		`rootDirs?: string[] | undefined;`,

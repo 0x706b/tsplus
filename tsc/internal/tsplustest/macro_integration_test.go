@@ -10,6 +10,8 @@ import (
 )
 
 func TestTsPlusPipeDataFirstOptimization(t *testing.T) {
+	t.Parallel()
+
 	source := `export const log:string[]=[];
 /** @tsplus fluent Number add */
 export function add(self:number,n:number,__tsplusTrace?:string){log.push("run:"+n+":"+__tsplusTrace);return self+n}
@@ -39,6 +41,8 @@ export const result=run("trace");`
 }
 
 func TestTsPlusUnappliedPipeableNeedsNoBackingImport(t *testing.T) {
+	t.Parallel()
+
 	library := `/** @tsplus fluent Number add */
 export function add(self:number,n:number){return self+n}
 export const addP=Pipeable(add);`
@@ -52,6 +56,8 @@ export const addP=Pipeable(add);`
 }
 
 func TestTsPlusDoTraces(t *testing.T) {
+	t.Parallel()
+
 	library := strings.ReplaceAll(doLibrary, "f:(a:A)=>B):Box<B>", "f:(a:A)=>B,__tsplusTrace?:string):Box<B>")
 	library = strings.ReplaceAll(library, "f:(a:A)=>Box<B>):Box<B>", "f:(a:A)=>Box<B>,__tsplusTrace?:string):Box<B>")
 	library = strings.ReplaceAll(library, "return {run:()=>f(self.run())}", "events.push(__tsplusTrace!);return {run:()=>f(self.run())}")
@@ -71,6 +77,8 @@ export const result=[program("outer").run(),events];`
 }
 
 func TestTsPlusPipeableDefaultsReferenceSelf(t *testing.T) {
+	t.Parallel()
+
 	source := `export const events:string[]=[];
 function f(self:{value:number},{n}={n:(events.push("default"),self.value)}){events.push("call");return self.value+n}
 const p=Pipeable(f);
@@ -86,9 +94,13 @@ export const result=[before,stage({value:3}),p({n:5})({value:2}),events];`
 }
 
 func TestTsPlusMacroInvalidEmit(t *testing.T) {
+	t.Parallel()
+
 	for _, source := range []string{`const invalid=Pipeable((self:number,...args:number[])=>self);export const result=1;`, `export const result=Do($=>{const n=$(1);return n});`} {
 		for _, noEmit := range []bool{false, true} {
 			t.Run(fmt.Sprintf("noEmit=%v/%s", noEmit, source[:10]), func(t *testing.T) {
+				t.Parallel()
+
 				p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, NoEmitOnError: core.IfElse(noEmit, core.TSTrue, core.TSFalse)})
 				if len(diagnostics(t.Context(), p)) == 0 {
 					t.Fatal("missing diagnostic")

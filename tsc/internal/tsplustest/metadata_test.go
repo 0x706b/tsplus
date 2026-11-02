@@ -2,6 +2,7 @@ package tsplustest
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -70,11 +71,9 @@ func newCachedParseHost() *cachedParseHost {
 func newIndexedProgram(t *testing.T, host *annotationHost, options *core.CompilerOptions) *compiler.Program {
 	t.Helper()
 	program, err := compiler.NewProgram(t.Context(), compiler.ProgramOptions{
-		ProgramConfig: compiler.ProgramConfig{
-			Config:         tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/src/a.ts", "/src/b.ts"}, nil, "/src", tspath.CaseSensitive),
-			SingleThreaded: core.TSFalse,
-		},
-		ProgramHosts: compiler.ProgramHosts{Host: host},
+		Config:         tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/src/a.ts", "/src/b.ts"}, nil, "/src", tspath.CaseSensitive),
+		SingleThreaded: core.TSFalse,
+		Host:           host,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -83,6 +82,8 @@ func newIndexedProgram(t *testing.T, host *annotationHost, options *core.Compile
 }
 
 func TestTsPlusProgramAndCheckerOwnership(t *testing.T) {
+	t.Parallel()
+
 	count := 2
 	cache := newCachedParseHost()
 	firstHost := &annotationHost{CompilerHost: cache, options: "enabled", external: "one"}
@@ -138,6 +139,8 @@ func TestTsPlusProgramAndCheckerOwnership(t *testing.T) {
 }
 
 func TestTsPlusIndexProgramUpdate(t *testing.T) {
+	t.Parallel()
+
 	cache := newCachedParseHost()
 	oldHost := &annotationHost{CompilerHost: cache, options: "same", external: "old"}
 	oldProgram := newIndexedProgram(t, oldHost, &core.CompilerOptions{})
@@ -155,6 +158,8 @@ func TestTsPlusIndexProgramUpdate(t *testing.T) {
 }
 
 func TestTsPlusCanceledEmitPreparation(t *testing.T) {
+	t.Parallel()
+
 	host := &annotationHost{CompilerHost: newCachedParseHost(), options: "same", external: "v1"}
 	p := newIndexedProgram(t, host, &core.CompilerOptions{})
 	a := p.GetSourceFile("/src/a.ts")
@@ -165,7 +170,7 @@ func TestTsPlusCanceledEmitPreparation(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	for _, kind := range []tsplus.EmitKind{tsplus.EmitJavaScript, tsplus.EmitDeclaration} {
-		if err := resolver.PrepareTsPlusEmit(ctx, a, kind); err != context.Canceled || resolver.TsPlusEmitPlan(a, kind) != nil {
+		if err := resolver.PrepareTsPlusEmit(ctx, a, kind); !errors.Is(err, context.Canceled) || resolver.TsPlusEmitPlan(a, kind) != nil {
 			t.Fatalf("canceled preparation published a plan: %v", err)
 		}
 		if err := resolver.PrepareTsPlusEmit(t.Context(), a, kind); err != nil {
@@ -175,8 +180,12 @@ func TestTsPlusCanceledEmitPreparation(t *testing.T) {
 }
 
 func TestTsPlusEmitPreparation(t *testing.T) {
+	t.Parallel()
+
 	for _, declarationOnly := range []bool{false, true} {
 		t.Run(map[bool]string{false: "direct-noCheck", true: "declaration-only-noCheck"}[declarationOnly], func(t *testing.T) {
+			t.Parallel()
+
 			host := &annotationHost{CompilerHost: newCachedParseHost(), options: "noCheck", external: "v1"}
 			p := newIndexedProgram(t, host, &core.CompilerOptions{NoCheck: core.TSTrue, Declaration: core.TSTrue, EmitDeclarationOnly: core.IfElse(declarationOnly, core.TSTrue, core.TSFalse)})
 			a := p.GetSourceFile("/src/a.ts")

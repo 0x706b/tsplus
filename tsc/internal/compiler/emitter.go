@@ -226,7 +226,7 @@ func (e *emitter) emitJSFile(emitResolver printer.EmitResolver, sourceFile *ast.
 		return
 	}
 	sourceFile = e.lowerTsPlus(emitResolver, sourceFile)
-	if e.emitResult.EmitSkipped {
+	if sourceFile == nil {
 		return
 	}
 	sourceFile = e.runScriptTransformers(emitResolver, sourceFile)
@@ -270,8 +270,8 @@ func (e *emitter) emitDeclarationFile(emitResolver printer.EmitResolver, sourceF
 		e.emitResult.EmitSkipped = true
 		return
 	}
-	metadata := e.prepareTsPlusDeclarations(emitResolver, sourceFile)
-	if e.emitResult.EmitSkipped {
+	metadata, prepared := e.prepareTsPlusDeclarations(emitResolver, sourceFile)
+	if !prepared {
 		return
 	}
 	sourceFile, diags := e.runDeclarationTransformers(emitResolver, sourceFile, declarationFilePath, declarationMapPath)
@@ -279,10 +279,6 @@ func (e *emitter) emitDeclarationFile(emitResolver printer.EmitResolver, sourceF
 		sourceFile = metadata.TransformSourceFile(sourceFile)
 		diags = append(diags, metadata.GetDiagnostics()...)
 	}
-	if e.emitResult.EmitSkipped {
-		return
-	}
-
 	for _, elem := range diags {
 		// Add declaration transform diagnostics to emit diagnostics
 		e.emitterDiagnostics.Add(elem)

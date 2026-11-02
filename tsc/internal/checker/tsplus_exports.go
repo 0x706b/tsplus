@@ -6,8 +6,8 @@ import (
 )
 
 type tsPlusImportLocationProgram interface {
-	TsPlusImportLocation(string) (string, *ast.Diagnostic)
-	TsPlusResolveEmitModule(*ast.SourceFile, string) *ast.SourceFile
+	TsPlusImportLocation(path string) (string, *ast.Diagnostic)
+	TsPlusResolveEmitModule(file *ast.SourceFile, location string) *ast.SourceFile
 }
 
 // A location may name a public barrel rather than the defining module. Prefer

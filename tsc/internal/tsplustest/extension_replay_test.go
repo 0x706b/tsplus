@@ -10,8 +10,12 @@ import (
 )
 
 func TestTsPlusOperationBlockedInferencePreparation(t *testing.T) {
+	t.Parallel()
+
 	for _, expression := range []string{"(box + 1)", "(box[0])"} {
 		t.Run(expression, func(t *testing.T) {
+			t.Parallel()
+
 			source := fluentBox + `
 /** @tsplus operator Box + */
 export declare function add(self:Box<number>,n:number):number;
@@ -52,9 +56,13 @@ export const result=use(` + expression + `,"label");`
 }
 
 func TestTsPlusOperationCachedWrapperReplay(t *testing.T) {
+	t.Parallel()
+
 	for _, operation := range []string{"box+box", "box[\"key\"]", "box.content", "box.current", "box.f(1)", "box(1)"} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "signatureHelp"} {
 			t.Run(operation+"/"+mode, func(t *testing.T) {
+				t.Parallel()
+
 				source := `/** @tsplus type Box */
 export interface Box {n:number}
 /** @tsplus operator Box + */
@@ -119,6 +127,8 @@ export const result=pick(wrap(` + operation + `),"b");`
 }
 
 func TestTsPlusUnionUnifierResolvedBeforeUnion(t *testing.T) {
+	t.Parallel()
+
 	source := unificationTypes + `export type Named=A|B; export const first=unify(a); export const inferred=Math.random()?a:b; const check:Unified<Named>=inferred;`
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))

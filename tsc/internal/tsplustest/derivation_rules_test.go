@@ -10,6 +10,8 @@ import (
 )
 
 func TestTsPlusRecursiveDerivation(t *testing.T) {
+	t.Parallel()
+
 	source := evidenceLibrary + `
 /** @tsplus derive Show lazy */
 export function lazy<A>(...args:[f:(self:Show<A>)=>Show<A>]):Show<A> {
@@ -33,6 +35,8 @@ export const result=recursive.show({value:1,children:[{value:2,children:[]}]});`
 }
 
 func TestTsPlusDerivationActionsAndPriority(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Evidence
  * @tsplus derive nominal
  */
@@ -57,6 +61,8 @@ export const result=[Derive<Evidence<["a",2]>>(),Derive<Evidence<"a"|"b">>(),Der
 }
 
 func TestTsPlusDerivationFailures(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name, source string
 		code         int32
@@ -98,6 +104,8 @@ export const x=Derive<Show<{a:number}>>();`, 50100},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
 			for _, noEmit := range []bool{false, true} {
 				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, NoEmitOnError: core.IfElse(noEmit, core.TSTrue, core.TSFalse)}
 				p := newProgram(t, map[string]string{"/src/main.ts": test.source}, []string{"/src/main.ts"}, options)
@@ -131,6 +139,8 @@ export const x=Derive<Show<{a:number}>>();`, 50100},
 }
 
 func TestTsPlusDerivationRuleSpecialization(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Evidence */
 export interface Evidence<A>{value:A;kind:string}
 /** @tsplus type Tagged */
@@ -149,6 +159,8 @@ export const result=[Derive<Evidence<Tagged>>(),Derive<Evidence<"text">>()];`
 }
 
 func TestTsPlusDeriveUsesDeclarationIdentity(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus macro Derive */
 declare function construct<A>():A;
 function Derive(){return "ordinary"}
@@ -164,6 +176,8 @@ export const result=[construct<{a:"tagged"}>(),Derive(),context];`
 
 // Ensure diagnosis is stable when the same checker prepares either emit path.
 func TestTsPlusDerivationRepeatedResolution(t *testing.T) {
+	t.Parallel()
+
 	p := newProgram(t, map[string]string{"/src/main.ts": `export const x=Derive<{x:123}>();`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 	first := emit(t, p)["/out/main.js"]

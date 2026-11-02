@@ -16,7 +16,13 @@ func (c *Checker) tsPlusCallMacro(node *ast.Node, signature *Signature, name str
 	if !ast.IsCallExpression(node) {
 		return false
 	}
-	symbol := c.getSymbolAtLocation(node.Expression(), true)
+	// Call resolution has already checked the callee. Rechecking a property
+	// expression here can re-enter the flow analysis that requested this call.
+	expression := ast.SkipParentheses(node.Expression())
+	symbol := c.getResolvedSymbolOrNil(expression)
+	if symbol == nil && ast.IsIdentifier(expression) {
+		symbol = c.tsPlusPreparedIdentifierSymbol(expression)
+	}
 	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = c.resolveAlias(symbol)
 	}

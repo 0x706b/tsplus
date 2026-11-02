@@ -174,7 +174,7 @@ func (c *Checker) tsPlusPipeableBacking(declaration *ast.Node, dataFirst *Signat
 // selectTsPlusPipeableBacking publishes stage provenance; both f(args)(self)
 // and the pipe macro consume this same detached operation.
 func (c *Checker) selectTsPlusPipeableBacking(node *ast.Node, signature *Signature, mode CheckMode) {
-	if !ast.IsCallExpression(node) || signature.flags&SignatureFlagsIsSignatureCandidateForOverloadFailure != 0 {
+	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || !ast.IsCallExpression(node) || signature.flags&SignatureFlagsIsSignatureCandidateForOverloadFailure != 0 {
 		return
 	}
 	var operation tsplus.Operation
@@ -185,7 +185,7 @@ func (c *Checker) selectTsPlusPipeableBacking(node *ast.Node, signature *Signatu
 		}
 	}
 	if !found {
-		symbol := c.getSymbolAtLocation(node.Expression(), true)
+		symbol := c.getResolvedSymbolOrNil(ast.SkipParentheses(node.Expression()))
 		if symbol == nil {
 			return
 		}

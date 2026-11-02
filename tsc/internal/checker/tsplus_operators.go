@@ -120,15 +120,16 @@ func tsPlusBinaryOperator(kind ast.Kind) bool {
 	return false
 }
 
-func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) *Type {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || !tsPlusBinaryOperator(node.AsBinaryExpression().OperatorToken.Kind) {
-		return nil
+func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, leftType, rightType *Type) {
+	operator := node.AsBinaryExpression().OperatorToken.Kind
+	if c.tsPlus.index == nil || !tsPlusBinaryOperator(operator) || !c.tsPlus.index.HasOperator(scanner.TokenToString(operator)) {
+		return nil, nil, nil
 	}
 	if c.tsPlus.resolvingOperators == nil {
 		c.tsPlus.resolvingOperators = make(map[*ast.Node]bool)
 	}
 	if c.tsPlus.resolvingOperators[node] {
-		return nil
+		return nil, nil, nil
 	}
 	c.tsPlus.resolvingOperators[node] = true
 	defer delete(c.tsPlus.resolvingOperators, node)
@@ -136,8 +137,8 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) *Type {
 	args := []*ast.Node{binary.Left, binary.Right}
 	// Discovery must not commit an implicit-any context to a callback before a
 	// custom signature has supplied its operand context.
-	leftType := c.checkExpressionEx(binary.Left, mode|CheckModeSkipContextSensitive)
-	rightType := c.checkExpressionEx(binary.Right, mode|CheckModeSkipContextSensitive)
+	leftType = c.checkExpressionEx(binary.Left, mode|CheckModeSkipContextSensitive)
+	rightType = c.checkExpressionEx(binary.Right, mode|CheckModeSkipContextSensitive)
 	seen := make(map[*Signature]bool)
 	var last *Signature
 	for _, operandType := range []*Type{leftType, rightType} {
@@ -165,7 +166,7 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) *Type {
 					c.deriveTsPlusAuto(node, args, signature)
 					c.selectTsPlusOperation(node, registration, original, signature, binary.Left, mode)
 					candidate.finish(true)
-					return c.getReturnTypeOfSignature(signature)
+					return c.getReturnTypeOfSignature(signature), nil, nil
 				}
 			}
 		}
@@ -180,7 +181,7 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) *Type {
 			defer recovery.finish(false)
 			c.isSignatureApplicable(node, args, last, c.assignableRelation, mode, true, nil)
 		}
-		return c.errorType
+		return c.errorType, nil, nil
 	}
-	return nil
+	return nil, leftType, rightType
 }

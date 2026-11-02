@@ -8,6 +8,7 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/bundled"
+	"github.com/microsoft/TypeScript/tsc/internal/collections"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
@@ -18,7 +19,7 @@ import (
 
 func tsPlusInputProgram(t *testing.T, fs vfs.FS, options *core.CompilerOptions, roots ...tspath.RootedFilePath) *Program {
 	t.Helper()
-	return newTsPlusTestProgram(t, ProgramOptions{ProgramConfig: ProgramConfig{Config: tsoptions.NewParsedCommandLine(options, roots, nil, "/", fs.CaseSensitivity()), SingleThreaded: core.TSFalse}, ProgramHosts: ProgramHosts{Host: NewCompilerHost(fs, "/", nil, nil, nil)}})
+	return newTsPlusTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, roots, nil, "/", fs.CaseSensitivity()), SingleThreaded: core.TSFalse, Host: NewCompilerHost(fs, "/", nil, nil, nil)})
 }
 
 func tsPlusExternalRecords(p *Program) []tsplus.Annotation {
@@ -32,6 +33,8 @@ func tsPlusExternalRecords(p *Program) []tsplus.Annotation {
 }
 
 func TestTsPlusLibraries(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name            string
 		lib             []string
@@ -48,6 +51,8 @@ func TestTsPlusLibraries(t *testing.T) {
 		{name: "disabled empty", disabled: true, lib: []string{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			options := &core.CompilerOptions{Lib: tc.lib}
 			if tc.noLib {
 				options.NoLib = core.TSTrue
@@ -56,7 +61,7 @@ func TestTsPlusLibraries(t *testing.T) {
 				options.TsPlusEnabled = core.TSFalse
 			}
 			fs := bundled.WrapFS(vfstest.FromMap(map[string]string{"/a.ts": "const x=1"}, tspath.CaseSensitive))
-			p := newTsPlusTestProgram(t, ProgramOptions{ProgramConfig: ProgramConfig{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/a.ts"}, nil, "/", fs.CaseSensitivity())}, ProgramHosts: ProgramHosts{Host: NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)}})
+			p := newTsPlusTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/a.ts"}, nil, "/", fs.CaseSensitivity()), Host: NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)})
 			count := 0
 			for _, file := range p.GetSourceFiles() {
 				if strings.HasSuffix(file.FileName().AsString(), "/lib.tsplus.d.ts") {
@@ -85,6 +90,8 @@ func TestTsPlusLibraries(t *testing.T) {
 const tsPlusMetadata = `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"external/Box"}]},{"definitionName":"__map","definitionKind":"function","extensions":[{"kind":"fluent","typeName":"external/Box","name":"map","priority":"2junk"}]}]}`
 
 func TestTsPlusExternalOverlay(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{
 		"/model.ts": `export interface Box {} export function __map() {} export const unmatched=1;
 /** @tsplus unknown */ export interface SourceWins {}
@@ -144,7 +151,9 @@ func TestTsPlusExternalOverlay(t *testing.T) {
 }
 
 func TestTsPlusExternalValidation(t *testing.T) {
-	for _, text := range []string{`{`, `[]`, `{"./model":{}}`, `{"./model":[{}]}`, `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":3}]}]}`, `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":""}]}]}`} {
+	t.Parallel()
+
+	for _, text := range []string{`{`, `{"./model":[]} trailing`, `{"./model":[],}`, `{"./model":/* comment */[]}`, `[]`, `{"./model":{}}`, `{"./model":[{}]}`, `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":3}]}]}`, `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":""}]}]}`} {
 		fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {}", "/bad.json": text}, tspath.CaseSensitive)
 		p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./bad.json"}}, "/model.ts")
 		ds := p.GetProgramDiagnostics()
@@ -154,11 +163,36 @@ func TestTsPlusExternalValidation(t *testing.T) {
 	}
 }
 
+func TestTsPlusExternalJSONUnicodeCompatibility(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, value string }{
+		{name: "lone surrogate", value: `"\ud800"`},
+		{name: "invalid UTF-8", value: "\"\xff\""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			metadata := strings.Replace(tsPlusMetadata, `"definitionName":"Box"`, `"extra":`+tc.value+`,"definitionName":"Box"`, 1)
+			fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {} export function __map() {}", "/annotations.json": metadata}, tspath.CaseSensitive)
+			p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json"}}, "/model.ts")
+			if ds := p.GetProgramDiagnostics(); len(ds) != 0 {
+				t.Fatal(ds)
+			}
+			if records := tsPlusExternalRecords(p); !slices.ContainsFunc(records, func(record tsplus.Annotation) bool {
+				return record.Kind == tsplus.AnnotationType && record.Target == "external/Box"
+			}) {
+				t.Fatal("permissive Unicode validation dropped external metadata")
+			}
+		})
+	}
+}
+
 func TestTsPlusInputIsolationAndChanges(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {}", "/annotations.json": tsPlusMetadata}, tspath.CaseSensitive)
 	host := &tsPlusSharedSourceHost{CompilerHost: NewCompilerHost(fs, "/", nil, nil, nil), files: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
 	makeProgram := func(options *core.CompilerOptions) *Program {
-		return newTsPlusTestProgram(t, ProgramOptions{ProgramConfig: ProgramConfig{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/model.ts"}, nil, "/", tspath.CaseSensitive), SingleThreaded: core.TSFalse}, ProgramHosts: ProgramHosts{Host: host}})
+		return newTsPlusTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/model.ts"}, nil, "/", tspath.CaseSensitive), SingleThreaded: core.TSFalse, Host: host})
 	}
 	first := makeProgram(&core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json"}})
 	before := tsPlusExternalRecords(first)
@@ -184,6 +218,8 @@ func TestTsPlusInputIsolationAndChanges(t *testing.T) {
 }
 
 func TestTsPlusProjectOptionsIsolation(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{
 		"/model.ts":       "export interface Box {}",
 		"/one/types.json": `{"../model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"one/Box"}]}]}`,
@@ -192,8 +228,8 @@ func TestTsPlusProjectOptionsIsolation(t *testing.T) {
 	host := &tsPlusSharedSourceHost{CompilerHost: NewCompilerHost(fs, "/", nil, nil, nil), files: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
 	var original *ast.SourceFile
 	for _, project := range []string{"one", "two", "one"} {
-		options := &core.CompilerOptions{NoLib: core.TSTrue, ConfigFilePath: tspath.RootedFilePath("/" + project + "/tsconfig.json"), TsPlusTypes: []string{"./types.json"}}
-		p := newTsPlusTestProgram(t, ProgramOptions{ProgramConfig: ProgramConfig{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/model.ts"}, nil, "/", tspath.CaseSensitive)}, ProgramHosts: ProgramHosts{Host: host}})
+		options := &core.CompilerOptions{NoLib: core.TSTrue, ConfigFilePath: tspath.RootedFilePathFromNormalized("/" + project + "/tsconfig.json"), TsPlusTypes: []string{"./types.json"}}
+		p := newTsPlusTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/model.ts"}, nil, "/", tspath.CaseSensitive), Host: host})
 		source := p.GetSourceFile("/model.ts")
 		if original != nil && source != original {
 			t.Fatal("must share parsed source")
@@ -207,6 +243,8 @@ func TestTsPlusProjectOptionsIsolation(t *testing.T) {
 }
 
 func TestTsPlusJSONOrderingAndLocalOverlays(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{
 		"/model.ts":         `export function map() {} export function outer() { function map() {} }`,
 		"/annotations.json": `{"./model":[],"./model":[{"definitionName":"ignored","definitionName":"map","definitionKind":"function","extensions":[{"kind":"fluent","typeName":"Box","name":"map"}]}]}`,
@@ -237,7 +275,36 @@ func TestTsPlusJSONOrderingAndLocalOverlays(t *testing.T) {
 	}
 }
 
+func TestTsPlusOptionsVersionStable(t *testing.T) {
+	t.Parallel()
+	fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {}"}, tspath.CaseSensitive)
+	var want string
+	for range 32 {
+		paths := &collections.OrderedMap[string, []string]{}
+		for _, name := range []string{"z", "a", "m"} {
+			paths.Set(name, []string{"./" + name + ".ts"})
+		}
+		p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, Paths: paths}, "/model.ts")
+		var version string
+		for _, input := range p.TsPlusInputs() {
+			if input.Kind == "options" {
+				version = input.Version
+			}
+		}
+		if version == "" {
+			t.Fatal("missing compiler options fingerprint")
+		}
+		if want == "" {
+			want = version
+		} else if version != want {
+			t.Fatalf("identical map-valued options changed fingerprint: %s != %s", version, want)
+		}
+	}
+}
+
 func TestTsPlusMappings(t *testing.T) {
+	t.Parallel()
+
 	fs := vfstest.FromMap(map[string]string{
 		"/src/a.ts":           "export const a=1",
 		"/maps.json":          `{"importMap":{"^/src/(.*)\\.ts$":"pkg/$1","src":"wrong"},"traceMap":{"src":"$$&/$&"}}`,

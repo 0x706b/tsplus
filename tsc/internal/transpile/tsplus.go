@@ -7,6 +7,9 @@ import (
 )
 
 func validateTsPlusTranspileOptions(options *core.CompilerOptions) *ast.Diagnostic {
+	if options != nil && len(options.Transformers) != 0 {
+		return ast.NewCompilerDiagnostic(diagnostics.Configured_Node_js_transformers_are_not_supported_by_this_compiler_Remove_transformers_from_compilerOptions_TypeScript_Program_and_AST_plugins_cannot_run_in_the_Go_compiler)
+	}
 	if options != nil && options.TsPlusEnabled == core.TSFalse {
 		return nil
 	}

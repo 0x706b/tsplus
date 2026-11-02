@@ -8,6 +8,8 @@ import (
 )
 
 func TestTsPlusFluentCyclicESMNamespace(t *testing.T) {
+	t.Parallel()
+
 	files := map[string]string{"/src/lib.ts": fluentLibrary + `
 import {run} from "./main.js";
 export const duringInit=run();`, "/src/main.ts": `import * as operations from "./lib.js";
@@ -24,9 +26,13 @@ export const result=operations.duringInit;
 }
 
 func TestTsPlusFluentLateNamespaceImport(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, hoisted := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%v/hoisted=%v", module, hoisted), func(t *testing.T) {
+				t.Parallel()
+
 				call := `({value:2} as Box<number>).map(n=>n+1)`
 				first := call
 				if hoisted {

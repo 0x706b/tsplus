@@ -48,6 +48,8 @@ func (r *tsPlusRecordingResolver) TsPlusEmitPlan(file *ast.SourceFile, kind tspl
 }
 
 func TestTsPlusEmitPreparationBoundaries(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name string
 		only EmitOnly
@@ -59,13 +61,13 @@ func TestTsPlusEmitPreparationBoundaries(t *testing.T) {
 		{"builder-signature", EmitOnlyBuilderSignature, []tsplus.EmitKind{tsplus.EmitDeclaration}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			fs := vfstest.FromMap(map[string]string{"/src/index.ts": `export const value = 1;`}, tspath.CaseSensitive)
 			options := &core.CompilerOptions{NoLib: core.TSTrue, NoCheck: core.TSTrue, Declaration: core.TSTrue}
 			p := newTsPlusTestProgram(t, ProgramOptions{
-				ProgramConfig: ProgramConfig{
-					Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/src/index.ts"}, nil, "/src", tspath.CaseSensitive),
-				},
-				ProgramHosts: ProgramHosts{Host: NewCompilerHost(fs, "/", nil, nil, nil)},
+				Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/src/index.ts"}, nil, "/src", tspath.CaseSensitive),
+				Host:   NewCompilerHost(fs, "/", nil, nil, nil),
 			})
 			file := p.GetSourceFile("/src/index.ts")
 			host, release := newEmitHost(t.Context(), p, file)

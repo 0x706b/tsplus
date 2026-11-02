@@ -1,6 +1,8 @@
 package tsplustransforms
 
 import (
+	"slices"
+
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
@@ -30,8 +32,7 @@ func (tx *FluentTransformer) lowerDo(node *ast.Node, steps []tsplus.DoStep) *ast
 	arrow := func(parameters []*ast.Node, result *ast.Node) *ast.Node {
 		return tx.Factory().NewArrowFunction(nil, nil, tx.Factory().NewNodeList(parameters), nil, nil, tx.Factory().NewToken(ast.KindEqualsGreaterThanToken), result)
 	}
-	for i := len(statements) - 1; i >= 0; i-- {
-		statement := statements[i]
+	for _, statement := range slices.Backward(statements) {
 		if step, ok := byStatement[statement]; ok {
 			effect := tx.Visitor().VisitNode(step.Effect)
 			expression := effect

@@ -12,7 +12,7 @@ func (c *Checker) prepareTsPlusDeclarations(file *ast.SourceFile) *tsplus.Prepar
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
 		if ast.IsIdentifier(node) {
-			c.getSymbolAtLocation(node, true)
+			c.tsPlusPreparedIdentifierSymbol(node)
 		}
 		result, selected := c.tsPlus.results[node]
 		plan := result.Plan.Clone()

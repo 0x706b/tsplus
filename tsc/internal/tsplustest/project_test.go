@@ -3,6 +3,7 @@ package tsplustest
 import (
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
@@ -14,9 +15,26 @@ import (
 
 func TestProjectMatchesFreshProgram(t *testing.T) {
 	t.Parallel()
+
+	for _, enabled := range []string{"unset", "false", "true"} {
+		t.Run(enabled, func(t *testing.T) {
+			t.Parallel()
+			testProjectMatchesFreshProgram(t, enabled)
+		})
+	}
+}
+
+func testProjectMatchesFreshProgram(t *testing.T, enabled string) {
+	t.Helper()
+	config := func(text string) string {
+		if enabled == "unset" {
+			return text
+		}
+		return strings.Replace(text, `"strict":true`, `"strict":true,"tsPlusEnabled":`+enabled, 1)
+	}
 	ctx := t.Context()
 	files := map[string]any{
-		"/src/tsconfig.json": `{"compilerOptions":{"strict":true,"target":"es2020","module":"commonjs","declaration":true,"outDir":"/out","types":[]}}`,
+		"/src/tsconfig.json": config(`{"compilerOptions":{"strict":true,"target":"es2020","module":"commonjs","declaration":true,"outDir":"/out","types":[]}}`),
 		"/src/lib.ts":        `export const value = 1;`,
 		"/src/main.ts":       `import { value } from "./lib.js"; const unused = 1; export const result: number = value;`,
 	}
@@ -48,7 +66,12 @@ func TestProjectMatchesFreshProgram(t *testing.T) {
 		{"restore dependency", "/src/lib.ts", `export const value = 2;`, nil},
 		{"option only", "/src/tsconfig.json", `{"compilerOptions":{"strict":true,"noUnusedLocals":true,"target":"es2020","module":"commonjs","declaration":true,"outDir":"/out","types":[]}}`, []int32{6133}},
 	} {
-		t.Run(change.name, func(t *testing.T) {
+		// Changes are ordered stages against one session, not independent subtests.
+		func(t *testing.T) {
+			t.Helper()
+			if change.path == "/src/tsconfig.json" {
+				change.text = config(change.text)
+			}
 			files[change.path] = change.text
 			if err := utils.FS().WriteFile(tspath.RootedFilePathFromNormalized(change.path), change.text); err != nil {
 				t.Fatal(err)
@@ -68,6 +91,6 @@ func TestProjectMatchesFreshProgram(t *testing.T) {
 			if !maps.Equal(emit(t, reused), emit(t, fresh)) {
 				t.Fatal("reused and fresh JavaScript/declarations differ")
 			}
-		})
+		}(t)
 	}
 }

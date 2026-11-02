@@ -3,6 +3,8 @@ package tsplus
 import "testing"
 
 func TestMappings(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct{ pattern, replacement, input, want string }{
 		{`(a)`, `$1$1`, "aba", "aabaa"},
 		{`(a)`, `$$|$&|$1|$2|$10|$01|$0`, "a", "$|a|a|$2|a0|a|$0"},

@@ -2,6 +2,21 @@ package checker
 
 import "github.com/microsoft/TypeScript/tsc/internal/ast"
 
+// Resolve metadata-only identifier uses without marking writes as reads or
+// rechecking property expressions during active flow analysis.
+func (c *Checker) tsPlusPreparedIdentifierSymbol(node *ast.Node) *ast.Symbol {
+	if symbol := c.getResolvedSymbolOrNil(node); symbol != nil {
+		return symbol
+	}
+	if ast.IsDeclarationNameOrImportPropertyName(node) {
+		return c.getSymbolOfDeclaration(node.Parent)
+	}
+	if ast.IsRightSideOfQualifiedNameOrPropertyAccess(node) {
+		return c.getResolvedSymbolOrNil(node.Parent)
+	}
+	return c.resolveName(node, node.Text(), ast.SymbolFlagsAll, nil, false /*isUse*/, false /*excludeGlobals*/)
+}
+
 // Retain alias identity for transform-time liveness. This is metadata only: it
 // does not mark an alias referenced or change ordinary name resolution.
 func (c *Checker) tsPlusImportBinding(node *ast.Node) *ast.Node {
@@ -21,7 +36,7 @@ func (c *Checker) tsPlusImportBinding(node *ast.Node) *ast.Node {
 		}
 		symbol = c.GetExportSpecifierLocalTargetSymbol(node.Parent)
 	} else {
-		symbol = c.getSymbolAtLocation(node, true)
+		symbol = c.tsPlusPreparedIdentifierSymbol(node)
 	}
 	if symbol == nil || symbol.Flags()&ast.SymbolFlagsAlias == 0 {
 		return nil

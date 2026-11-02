@@ -27,17 +27,39 @@ func (tx *FluentTransformer) localEvidenceName(declaration *ast.Node) *ast.Node 
 	return name
 }
 
+// DerivationLocal.Expression is the binding name selected by the checker.
+// Index its declaration and parameter-property ownership before visiting any
+// expressions, so references preceding their binding's visit work as well.
+func (tx *FluentTransformer) collectEvidenceBindings(source *ast.Node) {
+	tx.evidenceDeclarations = map[*ast.Node]*ast.Node{}
+	tx.parameterProperties = map[*ast.Node]bool{}
+	var collect func(*ast.Node, *ast.Node)
+	collect = func(node, owner *ast.Node) {
+		if ast.IsVariableDeclaration(node) || ast.IsParameterDeclaration(node) {
+			tx.evidenceDeclarations[node.Name()] = node
+			if ast.IsParameterPropertyDeclaration(node, owner) {
+				tx.parameterProperties[node] = true
+			}
+		}
+		node.ForEachChild(func(child *ast.Node) bool {
+			collect(child, node)
+			return false
+		})
+	}
+	collect(source, nil)
+}
+
 func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
 	switch d.Kind {
 	case tsplus.DerivationEmptyObject:
 		return tx.Factory().NewObjectLiteralExpression(tx.Factory().NewNodeList(nil), false)
 	case tsplus.DerivationLocal:
-		declaration := d.Expression.Parent
+		declaration := tx.evidenceDeclarations[d.Expression]
 		if ast.IsVariableDeclaration(declaration) && tsplus.PreserveEvidenceBinding(declaration) {
 			return tx.implementation(tsplus.Operation{Declaration: declaration, Source: tx.source})
 		}
 		name := tx.localEvidenceName(declaration)
-		if ast.IsParameterPropertyDeclaration(declaration, declaration.Parent) {
+		if tx.parameterProperties[declaration] {
 			return tx.call(name, nil)
 		}
 		return name

@@ -40,10 +40,14 @@ export function index<A>(self: Cell<A>, key: number): A { return self.value }
 `
 
 func TestTsPlusExtensionEmitAndDeclarationRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "declarationOnly"} {
 			for _, remove := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%v/%s/remove=%v", module, mode, remove), func(t *testing.T) {
+					t.Parallel()
+
 					options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Declaration: core.TSTrue, OutDir: "/out", Types: []string{}, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse)}
 					if mode == "noCheck" {
 						options.NoCheck = core.TSTrue
@@ -94,8 +98,12 @@ export const calls=count;
 }
 
 func TestTsPlusPipeableEvaluationOrder(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			source := `/** @tsplus type Box */
 export interface Box { value:number }
 const events:string[]=[];
@@ -122,9 +130,13 @@ export const order=events;
 }
 
 func TestTsPlusPipeableCaptureExecutionScope(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, target := range []core.ScriptTarget{core.ScriptTargetES2020, core.ScriptTargetES2022} {
 			t.Run(fmt.Sprintf("%v/%v", module, target), func(t *testing.T) {
+				t.Parallel()
+
 				source := `/** @tsplus type Box */
 export interface Box {value:number}
 /** @tsplus pipeable Box plus */
@@ -153,6 +165,8 @@ export const evaluated=directEval();
 }
 
 func TestTsPlusPipeableDoesNotAddIteration(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box {value:number}
 /** @tsplus pipeable Box plus */
@@ -176,8 +190,12 @@ Array.prototype[Symbol.iterator]=original;
 }
 
 func TestTsPlusPipeableExternalCallBinding(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			library := `/** @tsplus type Box */
 export interface Box {value:number}
 /** @tsplus pipeable Box plus
@@ -197,6 +215,8 @@ export const local=({value:1} as Box).plus(2);
 }
 
 func TestTsPlusGetterFinalTrace(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box {value:number}
 /** @tsplus getter Box traced */
@@ -212,6 +232,8 @@ export const result=({value:1} as Box).traced;
 }
 
 func TestTsPlusOverloadedLogicalOperandsAreEvaluated(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box {value:number}
 const events:string[]=[];
@@ -232,6 +254,8 @@ export const order=events;
 }
 
 func TestTsPlusStaticCallableEvaluatesReceiver(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Callable */
 export interface Callable {readonly tag:"callable"}
 /** @tsplus static Callable __call */
@@ -251,6 +275,8 @@ export const order=events;
 }
 
 func TestTsPlusPipeableCallable(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box {value:number}
 /** @tsplus pipeable Box __call */
@@ -266,6 +292,8 @@ export const result=({value:2} as Box)(3);
 }
 
 func TestTsPlusPipeableConditionalAndYieldBoundaries(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box {value:number}
 const events:string[]=[];
@@ -289,6 +317,8 @@ export const order=events;
 }
 
 func TestTsPlusStaticValueLiveLocalAndReceiver(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box {value:number}
 /** @tsplus static Box current */

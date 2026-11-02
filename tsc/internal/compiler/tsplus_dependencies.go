@@ -43,7 +43,7 @@ func RetainTsPlusInputAliases(inputs, previous []TsPlusInput) []TsPlusInput {
 	}
 	for _, input := range previous {
 		if input.Kind == "realpath" && input.Version != "" && missing[input.Path] {
-			for _, retained := range []TsPlusInput{input, {Kind: "file", Path: tspath.RootedPath(input.Version), Context: input.Context}} {
+			for _, retained := range []TsPlusInput{input, {Kind: "file", Path: tspath.RootedPathFromNormalized(input.Version), Context: input.Context}} {
 				if !seen[retained] {
 					inputs = append(inputs, retained)
 					seen[retained] = true
@@ -67,8 +67,8 @@ func TsPlusInputAffectsPath(inputs []TsPlusInput, path tspath.PathKey, sensitivi
 			return true
 		}
 		if input.Kind == "realpath" && input.Version != "" {
-			real := sensitivity.PathKey(tspath.RootedPath(input.Version)).RemoveTrailingDirectorySeparator()
-			if path == real || path.ContainsPath(real) {
+			resolved := sensitivity.PathKey(tspath.RootedPathFromNormalized(input.Version)).RemoveTrailingDirectorySeparator()
+			if path == resolved || path.ContainsPath(resolved) {
 				return true
 			}
 		}

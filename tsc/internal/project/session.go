@@ -466,9 +466,9 @@ func (s *Session) DidChangeWatchedFiles(ctx context.Context, changes []*lsproto.
 					hasRelevantChange = s.fs.DirectoryExists(tspath.RootedDirectoryPathFromPath(filePath))
 				} else {
 					s.snapshotMu.RLock()
-					snapshot := s.snapshot
+					currentSnapshot := s.snapshot
 					s.snapshotMu.RUnlock()
-					if _, ok := snapshot.fs.cacheDirectories[path]; ok || snapshot.hasOverlayWithin(path) || isNodeModulesPath(path) {
+					if _, ok := currentSnapshot.fs.cacheDirectories[path]; ok || currentSnapshot.hasOverlayWithin(path) || isNodeModulesPath(path) {
 						hasRelevantChange = true
 					}
 				}

@@ -13,7 +13,7 @@ func ApplyTsPlusDefaultForTesting(testing CommandLineTesting, config *tsoptions.
 		injected := config != nil && config.CompilerOptions().TsPlusEnabled == core.TSUnknown && value != core.TSUnknown
 		config.ApplyTsPlusDefault(value)
 		if observer, ok := testing.(interface {
-			OnTsPlusConfig(*tsoptions.ParsedCommandLine, bool)
+			OnTsPlusConfig(config *tsoptions.ParsedCommandLine, injected bool)
 		}); ok && config != nil {
 			observer.OnTsPlusConfig(config, injected)
 		}

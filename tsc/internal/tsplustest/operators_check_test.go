@@ -24,6 +24,8 @@ func tsPlusNodes(file *ast.SourceFile, kind ast.Kind) []*ast.Node {
 }
 
 func TestTsPlusOperatorsGenericContextAndPlans(t *testing.T) {
+	t.Parallel()
+
 	source := fluentBox + `
 /** @tsplus operator Box + */
 export declare function mapOp<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
@@ -61,6 +63,8 @@ const rightCheck: number = fromRight;
 }
 
 func TestTsPlusOperatorsLocalPrioritiesAndNoSwap(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Left */
 export interface Left { l: 1 }
 /** @tsplus type Right */
@@ -93,6 +97,8 @@ l - 1;
 }
 
 func TestTsPlusOperatorsAttemptSuppressesNativeFallback(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box { n: number }
 /** @tsplus operator Box + */

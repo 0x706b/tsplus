@@ -1,13 +1,13 @@
 package tsplustest
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/json"
 	"github.com/microsoft/TypeScript/tsc/internal/sourcemap"
 )
 
@@ -54,6 +54,8 @@ func requireFluentSourceMap(t *testing.T, javascript, sourceMap string) {
 }
 
 func TestTsPlusFluentRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "declarationOnly"} {
 			for _, remove := range []bool{false, true} {
@@ -120,8 +122,12 @@ const n: number = result.value;
 }
 
 func TestTsPlusFluentLocalHygiene(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			files := map[string]string{"/src/main.ts": fluentLibrary + `
 export const early = ({value:1} as Box<number>).map(n=>n+1);
 function run(transform: number, tsplus_transform_1 = 99) { return ({value:2} as Box<number>).map(n=>n+transform) }
@@ -139,8 +145,12 @@ function publicUse() { return transform({value:5},n=>n+1) }
 }
 
 func TestTsPlusFluentNamespaceReuse(t *testing.T) {
+	t.Parallel()
+
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
+			t.Parallel()
+
 			files := map[string]string{"/src/lib.ts": fluentLibrary, "/src/main.ts": `import * as operations from "./lib.js";
 import { Box } from "./lib.js";
 export const direct = operations.transform({value:1},n=>n+1);
@@ -161,6 +171,8 @@ export const result = use("abc");
 }
 
 func TestTsPlusFluentMissingImportMapping(t *testing.T) {
+	t.Parallel()
+
 	files := map[string]string{"/src/lib.ts": strings.ReplaceAll(fluentLibrary, ` * @tsplus location "./lib.js"`+"\n", ""), "/src/main.ts": `import {Box} from "./lib.js"; export const result=({value:1} as Box<number>).map(n=>n+1)`}
 	p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))

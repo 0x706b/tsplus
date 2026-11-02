@@ -9187,5 +9187,13 @@
     "Enable ts-plus annotations and language features.": {
         "category": "Message",
         "code": 50025
+    },
+    "Specify Node.js transformers (unsupported by this compiler).": {
+        "category": "Message",
+        "code": 50103
+    },
+    "Configured Node.js transformers are not supported by this compiler. Remove 'transformers' from compilerOptions; TypeScript Program and AST plugins cannot run in the Go compiler.": {
+        "category": "Error",
+        "code": 50104
     }
 }

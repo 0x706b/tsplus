@@ -24,6 +24,8 @@ func TestTsPlusStateBaselineProjection(t *testing.T) {
 		{name: "explicit directive false", directive: true, visible: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
 			options := map[string]string{}
 			if test.directive {
 				options["tsplusenabled"] = "false"
@@ -43,7 +45,7 @@ func TestTsPlusStateBaselineProjection(t *testing.T) {
 			state := newStateBaseline(fs, projection)
 			assert.Equal(t, strings.Contains(state.baseline.String(), raw), test.visible, state.baseline.String())
 			assert.Equal(t, state.fsDiffer.SerializedDiff().Snap[path].Content, raw)
-			actual, _ := fs.ReadFile(tspath.RootedFilePath(path))
+			actual, _ := fs.ReadFile(tspath.RootedFilePathFromNormalized(path))
 			assert.Equal(t, actual, raw)
 			assert.Equal(t, len(state.fsDiffer.ChangedPaths()), 0)
 		})

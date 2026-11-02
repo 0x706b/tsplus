@@ -2,11 +2,10 @@ package project
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -15,6 +14,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/bundled"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
+	"github.com/microsoft/TypeScript/tsc/internal/json"
 	"github.com/microsoft/TypeScript/tsc/internal/ls"
 	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
@@ -24,13 +24,46 @@ import (
 	"gotest.tools/v3/assert"
 )
 
-const tsPlusProjectConfig = `{"compilerOptions":{"tsPlusEnabled":true,"singleThreaded":false,"strict":true,"target":"es2020","module":"esnext","moduleResolution":"bundler","declaration":true},"files":["main.ts","model.ts","extensions.ts"]}`
-const tsPlusProjectModel = `/** @tsplus type Box */
+const (
+	tsPlusProjectConfig = `{"compilerOptions":{"tsPlusEnabled":true,"singleThreaded":false,"strict":true,"target":"es2020","module":"esnext","moduleResolution":"bundler","declaration":true},"files":["main.ts","model.ts","extensions.ts"]}`
+	tsPlusProjectModel  = `/** @tsplus type Box */
 export interface Box { readonly value: number }
 `
+)
+
 const tsPlusProjectExtension = `/** @tsplus fluent Box read 2 */
 export function read(self: import("./model").Box): "first" { return "first"; }
 `
+
+const tsPlusProjectAllExtensions = `/** @tsplus getter Box read */
+export function read(self: import("./model").Box): number { return self.value; }
+/** @tsplus static Box answer */
+export function answer(): "static" { return "static"; }
+/** @tsplus fluent Box __call */
+export function call(self: import("./model").Box, n: number): number { return self.value + n; }
+/** @tsplus index Box */
+export function index(self: import("./model").Box, n: number): number { return self.value + n; }
+/** @tsplus operator Box + */
+export function plus(self: import("./model").Box, other: import("./model").Box): number { return self.value + other.value; }
+/** @tsplus pipeable Box add */
+export function add(n: number): (self: import("./model").Box) => number { return self => self.value + n; }
+/** @tsplus unify Left */
+export function unify<T extends import("./model").Left | import("./model").Right>(self: T): {unified:T} { return {unified:self}; }
+`
+
+const tsPlusProjectMacros = `/** @tsplus type Effect */
+export interface Effect<A> {run:()=>A}
+export function box<A>(a:A):Effect<A> {return {run:()=>a}}
+/** @tsplus fluent Effect map */
+export function map<A,B>(self:Effect<A>,f:(a:A)=>B):Effect<B> {return {run:()=>f(self.run())}}
+/** @tsplus fluent Effect flatMap */
+export function flatMap<A,B>(self:Effect<A>,f:(a:A)=>Effect<B>):Effect<B> {return {run:()=>f(self.run()).run()}}
+/** @tsplus macro identity */
+export function identity<A>(a:A):A {return a}
+/** @tsplus tailRec */
+export function countdown(n:number):number {if(n===0)return n;return countdown(n-1)}
+`
+
 const tsPlusProjectMain = `import { Box } from "./model";
 export const result = ({ value: 1 } as Box).read();
 `
@@ -152,6 +185,26 @@ func TestTsPlusProjectMutationsMatchFresh(t *testing.T) {
 export function preferred(self: import("./model").Box): "second" { return "second"; }`, false},
 			{"/p/extensions.ts", "export {};", false},
 		}},
+		{name: "all extension families", files: map[string]any{
+			"/p/model.ts": tsPlusProjectModel + `/** @tsplus type Left */
+export interface Left { kind: "left" }
+export interface Right { kind: "right" }`,
+			"/p/main.ts": `import {Box,Left,Right} from "./model";
+declare const box:Box,left:Left,right:Right;
+export const result = [box.read,box.answer(),box(2),box[0],box+box,box.add(2),Math.random()?left:right];`,
+		}, mutations: []mutation{
+			{"/p/extensions.ts", tsPlusProjectAllExtensions, false},
+			{"/p/extensions.ts", strings.ReplaceAll(tsPlusProjectAllExtensions, "@tsplus", "ordinary"), false},
+			{"/p/extensions.ts", tsPlusProjectAllExtensions, false},
+		}},
+		{name: "macro Do and tail recursion annotations", files: map[string]any{
+			"/p/main.ts": `import {box,identity,countdown} from "./extensions";
+export const result = [identity(1), Do($=>{const a=$(box(1));return a+1}), countdown(3)];`,
+		}, mutations: []mutation{
+			{"/p/extensions.ts", tsPlusProjectMacros, false},
+			{"/p/extensions.ts", strings.ReplaceAll(tsPlusProjectMacros, "@tsplus", "ordinary"), false},
+			{"/p/extensions.ts", tsPlusProjectMacros, false},
+		}},
 		{name: "external metadata creation deletion", files: map[string]any{
 			"/p/tsconfig.json": strings.Replace(tsPlusProjectConfig, `"strict":true`, `"strict":true,"tsPlusTypes":["../shared/types.data"]`, 1),
 			"/p/model.ts":      "export interface Box { readonly value: number }",
@@ -261,7 +314,7 @@ export const evidence: import("./model").Evidence = {value:"one"};`, false},
 			service := tsPlusProjectService(t, session)
 			observeTsPlusProject(t, service)
 			for index, change := range test.mutations {
-				t.Run(fmt.Sprint(index), func(t *testing.T) {
+				t.Run(strconv.Itoa(index), func(t *testing.T) {
 					oldSnapshot := session.Snapshot()
 					oldSnapshot.ref()
 					defer oldSnapshot.Deref()
@@ -278,14 +331,14 @@ export const evidence: import("./model").Evidence = {value:"one"};`, false},
 								delete(files, path)
 							}
 						}
-						assert.NilError(t, fs.Remove(tspath.RootedPath(change.path)))
+						assert.NilError(t, fs.Remove(tspath.RootedPathFromNormalized(change.path)))
 						kind = lsproto.FileChangeTypeDeleted
 					} else {
-						if !fs.FileExists(tspath.RootedFilePath(change.path)) {
+						if !fs.FileExists(tspath.RootedFilePathFromNormalized(change.path)) {
 							kind = lsproto.FileChangeTypeCreated
 						}
 						files[change.path] = change.text
-						assert.NilError(t, fs.WriteFile(tspath.RootedFilePath(change.path), change.text))
+						assert.NilError(t, fs.WriteFile(tspath.RootedFilePathFromNormalized(change.path), change.text))
 					}
 					session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{{Uri: lsproto.DocumentUri("file://" + change.path), Type: kind}})
 					service = tsPlusProjectService(t, session)
@@ -294,6 +347,12 @@ export const evidence: import("./model").Evidence = {value:"one"};`, false},
 					got := observeTsPlusProject(t, service)
 					if index == 0 {
 						switch test.name {
+						case "macro Do and tail recursion annotations":
+							assert.Equal(t, len(got.Diagnostics), 0)
+							assert.Assert(t, strings.Contains(got.Output["/p/extensions.js"], "while (true)"), got.Output["/p/extensions.js"])
+						case "all extension families":
+							assert.Equal(t, len(got.Diagnostics), 0)
+							assert.Assert(t, strings.Contains(got.Output["/p/main.js"], ".plus("), got.Output["/p/main.js"])
 						case "new family and priorities":
 							assert.Assert(t, strings.Contains(got.Hover, "first"), got.Hover)
 							assert.Equal(t, len(got.Diagnostics), 0)
@@ -327,6 +386,8 @@ export const evidence: import("./model").Evidence = {value:"one"};`, false},
 }
 
 func TestTsPlusDependencyPathMatching(t *testing.T) {
+	t.Parallel()
+
 	inputs := []compiler.TsPlusInput{
 		{Kind: "read", Path: "/shared/metadata.data", Exists: true},
 		{Kind: "directory", Path: "/p/node_modules/@tsplus-types/pkg", Exists: false},

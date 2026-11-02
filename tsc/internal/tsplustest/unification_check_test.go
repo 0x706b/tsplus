@@ -18,6 +18,8 @@ declare const b: B;
 `
 
 func TestTsPlusUnionUnificationAndAliasEligibility(t *testing.T) {
+	t.Parallel()
+
 	source := unificationTypes + `
 export const inferred = Math.random() ? a : b;
 export type Named = A | B;
@@ -39,6 +41,8 @@ export const singleton = a;
 }
 
 func TestTsPlusUnionUnifierFirstConstituentOnly(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type A */
 export interface A { kind: "a" }
 /** @tsplus type B */
@@ -61,6 +65,8 @@ const check: A | B = inferred;
 }
 
 func TestTsPlusUnionUnificationGrowthAndRecursionGuards(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type A */
 export interface A { kind: "a" }
 export interface B { kind: "b" }
@@ -83,6 +89,8 @@ const check: A | B = inferred;
 }
 
 func TestTsPlusUnionUnificationDisabled(t *testing.T) {
+	t.Parallel()
+
 	source := unificationTypes + `export const inferred = Math.random() ? a : b; const check: A | B = inferred;`
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: core.TSFalse})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))

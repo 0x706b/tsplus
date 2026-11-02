@@ -9,6 +9,8 @@ import (
 )
 
 func TestTsPlusMacroDispatchAndOrder(t *testing.T) {
+	t.Parallel()
+
 	library := `/** @tsplus macro pipe */
 export function flow<A,B,C>(a:A,f:(a:A)=>B,g:(b:B)=>C):C {throw new Error("macro ran")}
 /** @tsplus macro identity */
@@ -28,6 +30,8 @@ export const result=[piped,kept,identity(2),log];`
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck"} {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
+				t.Parallel()
+
 				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}}
 				if mode == "noCheck" {
 					options.NoCheck = core.TSTrue
@@ -46,6 +50,8 @@ export const result=[piped,kept,identity(2),log];`
 }
 
 func TestTsPlusMacroExtensionForms(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box {value:number}
 /** @tsplus fluent Box pipe
@@ -70,6 +76,8 @@ export const result=[box().pipe(stage()),box() >> stage(),box().identity.value,l
 }
 
 func TestTsPlusTraceInjectionAndPropagation(t *testing.T) {
+	t.Parallel()
+
 	source := `export function leaf(__tsplusTrace?:string){return __tsplusTrace}
 function outer(__tsplusTrace?:string){
  const shadow=(__tsplusTrace:string)=>leaf();
@@ -102,6 +110,8 @@ export const result=[leaf(),outer(),outer("provided"),arrowScope(),wrong()];`
 }
 
 func TestTsPlusTraceAutoLazyAndExtensions(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Box */
 export interface Box {value:number}
 /** @tsplus type tsplus/LazyArgument */

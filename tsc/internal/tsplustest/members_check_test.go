@@ -42,8 +42,12 @@ func memberNodes(file *ast.SourceFile, kind ast.Kind) []*ast.Node {
 }
 
 func TestTsPlusMembersSelectionAndPreparation(t *testing.T) {
+	t.Parallel()
+
 	for _, mode := range []string{"checked", "direct", "noCheck", "declaration"} {
 		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+
 			options := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}}
 			if mode == "noCheck" {
 				options.NoCheck = core.TSTrue
@@ -114,6 +118,8 @@ export const g: boolean = extracted(true);
 }
 
 func TestTsPlusMembersCallableInferenceAndPrecedence(t *testing.T) {
+	t.Parallel()
+
 	source := membersBox + `
 /** @tsplus fluent Box __call */
 export declare function apply<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
@@ -154,6 +160,8 @@ export const staticResult: number = callable("hello");
 }
 
 func TestTsPlusMembersPrecedence(t *testing.T) {
+	t.Parallel()
+
 	source := membersBox + `
 /** @tsplus fluent Box collide */
 export declare function fluent(self: Box<number>): "fluent";
@@ -173,6 +181,8 @@ export const c: () => "getter" = box.collide;
 }
 
 func TestTsPlusMembersRejectedFluentStopsLookup(t *testing.T) {
+	t.Parallel()
+
 	source := membersBox + `
 /** @tsplus fluent Box collide */
 export declare function invalid(self: Box<string>): "fluent";
@@ -202,6 +212,8 @@ box.collide();
 }
 
 func TestTsPlusMembersCallablePredicates(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Check */
 export interface Check { value: unknown }
 /** @tsplus fluent Check __call */
@@ -229,6 +241,8 @@ export function assertion(assert: Assert) {
 }
 
 func TestTsPlusMembersSignatureHelpDoesNotSelect(t *testing.T) {
+	t.Parallel()
+
 	p := newProgram(t, map[string]string{"/src/main.ts": membersBox + `declare const box: Box<number>; export const x = Box(1); export const y = box.identity(1);`}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 	file := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)

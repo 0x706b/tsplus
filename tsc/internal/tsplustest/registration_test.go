@@ -41,6 +41,8 @@ func registrationNames(entries []checker.TsPlusRegistration) []string {
 }
 
 func TestTsPlusRegistrationOrder(t *testing.T) {
+	t.Parallel()
+
 	files := map[string]string{
 		"/src/a.ts": `/** @tsplus type Box */ export interface Box { value: number }
 /** @tsplus pipeable Box map 0 */ export declare function curried(x: number): (self: Box) => Box;
@@ -73,7 +75,7 @@ func TestTsPlusRegistrationOrder(t *testing.T) {
 			mu.Lock()
 			identities = append(identities, c)
 			mu.Unlock()
-			for repeat := 0; repeat < 2; repeat++ {
+			for range 2 {
 				expected := []string{"first", "second", "late"}
 				getter, index, unifier := "getB", "indexB", "unifyB"
 				if reverse {
@@ -117,6 +119,8 @@ func TestTsPlusRegistrationOrder(t *testing.T) {
 }
 
 func TestTsPlusRelevantTags(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Base */ export interface Base { base: number }
 /** @tsplus type Extra */ export interface Extra { extra: number }
 export interface Left extends Base { left: number }
@@ -163,11 +167,6 @@ export declare const readonlyTuple: readonly [number];
 export declare const array: number[];
 export declare const nil: null;
 `
-	p := newProgram(t, map[string]string{"/src/a.ts": source, "/src/b.ts": "export {};"}, []string{"/src/a.ts", "/src/b.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Target: core.ScriptTargetESNext})
-	requireNoDiagnostics(t, diagnostics(t.Context(), p))
-	file := p.GetSourceFile("/src/a.ts")
-	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-	defer release()
 	tests := map[string][]string{
 		"Common":             {"Tagged", "Both", "Base"},
 		"Combined":           {"Both", "Base", "Extra"},
@@ -185,6 +184,14 @@ export declare const nil: null;
 	}
 	for name, want := range tests {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			// Checkers carry mutable query caches, so each parallel case owns its program.
+			p := newProgram(t, map[string]string{"/src/a.ts": source, "/src/b.ts": "export {};"}, []string{"/src/a.ts", "/src/b.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Target: core.ScriptTargetESNext})
+			requireNoDiagnostics(t, diagnostics(t.Context(), p))
+			file := p.GetSourceFile("/src/a.ts")
+			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+			defer release()
 			node := tsPlusNamedNode(t, file, name)
 			got := c.TsPlusRelevantTags(c.GetTypeAtLocation(node))
 			if !slices.Equal(got, want) {
@@ -195,6 +202,8 @@ export declare const nil: null;
 }
 
 func TestTsPlusNames(t *testing.T) {
+	t.Parallel()
+
 	for _, disabled := range []bool{false, true} {
 		options := &core.CompilerOptions{Strict: core.TSTrue, ModuleResolution: core.ModuleResolutionKindNodeNext, Module: core.ModuleKindNodeNext}
 		if disabled {
@@ -275,6 +284,8 @@ export const notCompanion = GlobalType.value;`,
 }
 
 func TestTsPlusGlobalsPrepareAfterSilentQueries(t *testing.T) {
+	t.Parallel()
+
 	p := newProgram(t, map[string]string{
 		"/src/a.ts":                        `/** @tsplus global */ import { value as GlobalValue, Type as GlobalType } from "pkg"; export {};`,
 		"/src/b.ts":                        `export const result: GlobalType = GlobalValue;`,
@@ -301,13 +312,19 @@ func TestTsPlusGlobalsPrepareAfterSilentQueries(t *testing.T) {
 			}
 		}
 		slices.Sort(names)
-		if !slices.Equal(names, []string{"Type", "value"}) {
+		want := []string{"Type", "value"}
+		if kind == tsplus.EmitJavaScript {
+			want = []string{"value"}
+		}
+		if !slices.Equal(names, want) {
 			t.Errorf("kind %v lost cached fallback provenance: %v", kind, names)
 		}
 	}
 }
 
 func TestTsPlusRelativeGlobalImport(t *testing.T) {
+	t.Parallel()
+
 	p := newProgram(t, map[string]string{
 		"/src/a.ts":   `/** @tsplus global */ import { value } from "./b"; export {};`,
 		"/src/b.ts":   `export const value = 1;`,

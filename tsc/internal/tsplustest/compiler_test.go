@@ -21,18 +21,16 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
-func newProgram(t *testing.T, files map[string]string, roots []string, options *core.CompilerOptions) *compiler.Program {
+func newProgram(t testing.TB, files map[string]string, roots []string, options *core.CompilerOptions) *compiler.Program {
 	t.Helper()
 	if !bundled.Embedded {
 		t.Fatal("ts-plus tests require embedded libraries; omit the noembed build tag")
 	}
 	fs := bundled.WrapFS(vfstest.FromMap(files, tspath.CaseSensitive))
 	p, err := compiler.NewProgram(t.Context(), compiler.ProgramOptions{
-		ProgramConfig: compiler.ProgramConfig{
-			Config:         tsoptions.NewParsedCommandLine(options, core.Map(roots, tspath.RootedFilePathFromNormalized), nil, "/src", fs.CaseSensitivity()),
-			SingleThreaded: core.TSFalse,
-		},
-		ProgramHosts: compiler.ProgramHosts{Host: compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)},
+		Config:         tsoptions.NewParsedCommandLine(options, core.Map(roots, tspath.RootedFilePathFromNormalized), nil, "/src", fs.CaseSensitivity()),
+		SingleThreaded: core.TSFalse,
+		Host:           compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -67,10 +65,13 @@ func emit(t *testing.T, p *compiler.Program) map[string]string {
 		outputs[name.AsString()] = text
 		return nil
 	}})
-	if r == nil || r.EmitSkipped {
-		t.Fatal("emit was skipped")
+	if r == nil {
+		t.Fatal("emit returned no result")
 	}
 	requireNoDiagnostics(t, r.Diagnostics)
+	if r.EmitSkipped {
+		t.Fatal("emit was skipped")
+	}
 	return outputs
 }
 
@@ -82,22 +83,22 @@ func execute(t *testing.T, outputs map[string]string, module core.ModuleKind, ex
 	}
 	dir := t.TempDir()
 	for name, text := range outputs {
-		rel, err := filepath.Rel("/out", name)
-		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		rel, relErr := filepath.Rel("/out", name)
+		if relErr != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			t.Fatalf("output outside /out: %q", name)
 		}
 		path := filepath.Join(dir, rel)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
+		if mkdirErr := os.MkdirAll(filepath.Dir(path), 0o755); mkdirErr != nil {
+			t.Fatal(mkdirErr)
 		}
-		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-			t.Fatal(err)
+		if writeErr := os.WriteFile(path, []byte(text), 0o644); writeErr != nil {
+			t.Fatal(writeErr)
 		}
 	}
 	script := `const m = require('./main.js'); console.log(JSON.stringify(` + expression + `));`
 	if module == core.ModuleKindESNext {
-		if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"type":"module"}`), 0o644); err != nil {
-			t.Fatal(err)
+		if writeErr := os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"type":"module"}`), 0o644); writeErr != nil {
+			t.Fatal(writeErr)
 		}
 		script = `import * as m from './main.js'; console.log(JSON.stringify(` + expression + `));`
 	}
@@ -117,6 +118,18 @@ func execute(t *testing.T, outputs map[string]string, module core.ModuleKind, ex
 
 func TestOrdinaryRoundTrip(t *testing.T) {
 	t.Parallel()
+
+	for _, enabled := range []core.Tristate{core.TSUnknown, core.TSFalse, core.TSTrue} {
+		t.Run(fmt.Sprintf("enabled=%v", enabled), func(t *testing.T) {
+			t.Parallel()
+
+			testOrdinaryRoundTrip(t, enabled)
+		})
+	}
+}
+
+func testOrdinaryRoundTrip(t *testing.T, enabled core.Tristate) {
+	t.Helper()
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "declarationOnly"} {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
@@ -135,7 +148,7 @@ export const count = calls;
 				}
 				opts := &core.CompilerOptions{
 					Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue,
-					Declaration: core.TSTrue, OutDir: "/out", Types: []string{},
+					Declaration: core.TSTrue, OutDir: "/out", Types: []string{}, TsPlusEnabled: enabled,
 				}
 				if mode == "noCheck" {
 					opts.NoCheck = core.TSTrue
@@ -171,7 +184,7 @@ const s: string = result.value;
 				}
 				cp := newProgram(t, consumer, []string{"/src/consumer.ts"}, &core.CompilerOptions{
 					Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue,
-					NoEmit: core.TSTrue, Types: []string{},
+					NoEmit: core.TSTrue, Types: []string{}, TsPlusEnabled: enabled,
 				})
 				requireNoDiagnostics(t, diagnostics(t.Context(), cp))
 			})

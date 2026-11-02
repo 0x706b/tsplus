@@ -16,6 +16,8 @@ declare const box: Box<boolean>;
 `
 
 func TestTsPlusIndexerBeforeNativeAndFallback(t *testing.T) {
+	t.Parallel()
+
 	source := indexBox + `
 export const custom: boolean = box["hello"];
 export const native: number = box[0];
@@ -45,6 +47,8 @@ delete box[0];
 }
 
 func TestTsPlusIndexerNativeWritesDespiteReadOverride(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type Indexed */
 export interface Indexed { [key: number]: number }
 /** @tsplus index Indexed */
@@ -76,6 +80,8 @@ for (value[0] of [1]) {}
 }
 
 func TestTsPlusIndexerFirstSlotFailureDoesNotSearchOthers(t *testing.T) {
+	t.Parallel()
+
 	source := `/** @tsplus type First */
 export interface First { [key: string]: number }
 /** @tsplus type Second */
@@ -100,6 +106,8 @@ export const native: number = value["key"];
 }
 
 func TestTsPlusIndexerRejectsReferenceTargetsAndOptionalChains(t *testing.T) {
+	t.Parallel()
+
 	source := indexBox + `
 box["a"] = true;
 box["a"] += 1;
