@@ -2,7 +2,6 @@ package tsplustest
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"os"
 	"os/exec"
@@ -21,8 +20,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
-
-var runRegressions = flag.Bool("tsplus-regressions", false, "run ts-plus semantic regression contracts")
 
 func newProgram(t *testing.T, files map[string]string, roots []string, options *core.CompilerOptions) *compiler.Program {
 	t.Helper()
@@ -198,9 +195,6 @@ func TestSemanticRegressions(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			if !*runRegressions && strings.HasPrefix(c.name, "tailrec-") {
-				t.Skip("use -tsplus-regressions to run tail-recursion contracts")
-			}
 			text, err := os.ReadFile(filepath.Join("testdata", c.name+".ts"))
 			if err != nil {
 				t.Fatal(err)

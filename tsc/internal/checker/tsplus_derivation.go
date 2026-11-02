@@ -54,26 +54,33 @@ func (c *Checker) stageTsPlusDiagnostic(node *ast.Node, diagnostic *ast.Diagnost
 	candidate.finish(true)
 }
 
+func (c *Checker) tsPlusMacroAnnotationOwner(declaration *ast.Node, payload string) *ast.Node {
+	for declaration != nil {
+		if c.hasTsPlusAnnotation(declaration, tsplus.AnnotationMacro, payload) {
+			return declaration
+		}
+		if ast.IsArrowFunction(declaration) || ast.IsFunctionExpression(declaration) {
+			if declaration.Parent != nil && ast.IsVariableDeclaration(declaration.Parent) {
+				declaration = declaration.Parent
+				continue
+			}
+		}
+		if ast.IsTypeNode(declaration) || ast.IsCallSignatureDeclaration(declaration) {
+			declaration = declaration.Parent
+			continue
+		}
+		break
+	}
+	return nil
+}
+
 func (c *Checker) tsPlusMacro(signature *Signature, name string) bool {
 	if signature == nil {
 		return false
 	}
 	for s := signature; s != nil; s = s.target {
-		for declaration := s.declaration; declaration != nil; {
-			if c.hasTsPlusAnnotation(declaration, tsplus.AnnotationMacro, "macro "+name) {
-				return true
-			}
-			if ast.IsArrowFunction(declaration) || ast.IsFunctionExpression(declaration) {
-				if declaration.Parent != nil && ast.IsVariableDeclaration(declaration.Parent) {
-					declaration = declaration.Parent
-					continue
-				}
-			}
-			if ast.IsTypeNode(declaration) || ast.IsCallSignatureDeclaration(declaration) {
-				declaration = declaration.Parent
-				continue
-			}
-			break
+		if c.tsPlusMacroAnnotationOwner(s.declaration, "macro "+name) != nil {
+			return true
 		}
 		if info, ok := c.tsPlus.fluentSignatures[s]; ok && c.hasTsPlusAnnotation(info.registration.Operation.Declaration, tsplus.AnnotationMacro, "macro "+name) {
 			return true

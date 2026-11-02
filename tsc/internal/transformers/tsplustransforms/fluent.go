@@ -4,7 +4,9 @@ import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
+	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/transformers"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
@@ -105,6 +107,9 @@ func (tx *FluentTransformer) implementation(op tsplus.Operation) *ast.Node {
 	reference := tx.namespace(path)
 	for _, name := range namespacePath(op.Declaration) {
 		reference = tx.Factory().NewPropertyAccessExpression(reference, nil, tx.Factory().NewIdentifier(name.Text()), ast.NodeFlagsNone)
+	}
+	if !scanner.IsIdentifierText(op.ExportName, core.LanguageVariantStandard) {
+		return tx.Factory().NewElementAccessExpression(reference, nil, tx.Factory().NewStringLiteral(op.ExportName, ast.TokenFlagsNone), ast.NodeFlagsNone)
 	}
 	return tx.Factory().NewPropertyAccessExpression(reference, nil, tx.Factory().NewIdentifier(op.ExportName), ast.NodeFlagsNone)
 }

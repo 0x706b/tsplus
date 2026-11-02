@@ -149,9 +149,11 @@ type NodePlan struct {
 	Traces            []Trace
 	Globals           []Global
 	TailCalls         []TailCall
+	TailRecursion     *TailRecursion
 }
 
 func (p NodePlan) Clone() NodePlan {
+	p.TailRecursion = p.TailRecursion.Clone()
 	p.Operations = slices.Clone(p.Operations)
 	if p.Pipeable != nil {
 		generation := *p.Pipeable

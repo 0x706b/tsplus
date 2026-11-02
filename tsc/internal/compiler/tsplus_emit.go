@@ -29,6 +29,16 @@ type tsPlusEmitHost interface {
 	TsPlusTraceLocation(string) string
 }
 
+// TsPlusResolveEmitModule resolves an emit location without adding source files
+// to the program. Only existing program members can supply export identities.
+func (p *Program) TsPlusResolveEmitModule(file *ast.SourceFile, location string) *ast.SourceFile {
+	resolved, _, err := p.newResolver().ResolveModuleName(location, file.FileName(), p.GetDefaultResolutionModeForFile(file), nil)
+	if err != nil || !resolved.IsResolved() {
+		return nil
+	}
+	return p.GetSourceFileForResolvedModule(resolved)
+}
+
 func (host *emitHost) TsPlusAnnotations() *tsplus.Index { return host.program.TsPlusAnnotations() }
 func (host *emitHost) TsPlusImportLocation(path string) (string, *ast.Diagnostic) {
 	return host.program.TsPlusImportLocation(path)
@@ -92,27 +102,30 @@ func (e *emitter) lowerTsPlus(emitResolver printer.EmitResolver, file *ast.Sourc
 		plan = tsplus.NewPreparedFile(file, tsplus.EmitJavaScript, nodes)
 	}
 	opts := &transformers.TransformOptions{Context: emitResolver.EmitContext(), CompilerOptions: e.host.Options(), EmitResolver: emitResolver}
-	return tsplustransforms.NewFluentTransformer(opts, plan, locations).TransformSourceFile(file)
+	file = tsplustransforms.NewFluentTransformer(opts, plan, locations).TransformSourceFile(file)
+	return tsplustransforms.NewTailRecTransformer(opts, plan).TransformSourceFile(file)
 }
 
-func (e *emitter) tsPlusDeclarationMetadata(emitResolver printer.EmitResolver, original, output *ast.SourceFile) *ast.SourceFile {
+func (e *emitter) prepareTsPlusDeclarations(emitResolver printer.EmitResolver, original *ast.SourceFile) *tsplustransforms.DeclarationMetadataTransformer {
 	host, ok := e.host.(tsPlusEmitHost)
 	if !ok {
-		return output
+		return nil
 	}
 	var records []tsplus.Annotation
+	var globals []tsplus.Global
 	locations := map[*ast.Node]string{}
 	for record := range host.TsPlusAnnotations().Declarations() {
-		if record.ID.File.Source != original || record.Declaration == nil {
+		if record.Declaration == nil || record.ID.File.Source != original && record.Kind != tsplus.AnnotationAuto && record.Kind != tsplus.AnnotationMacro {
 			continue
 		}
-		if !tsPlusRuntimeReference(record.Kind) && record.Kind != tsplus.AnnotationAuto && record.Kind != tsplus.AnnotationMacro && record.Kind != tsplus.AnnotationUnifier && record.Kind != tsplus.AnnotationType && record.Kind != tsplus.AnnotationCompanion && record.Kind != tsplus.AnnotationNoInherit && record.Kind != tsplus.AnnotationLocation {
+		if !tsPlusRuntimeReference(record.Kind) && record.Kind != tsplus.AnnotationAuto && record.Kind != tsplus.AnnotationMacro && record.Kind != tsplus.AnnotationUnifier && record.Kind != tsplus.AnnotationType && record.Kind != tsplus.AnnotationCompanion && record.Kind != tsplus.AnnotationNoInherit && record.Kind != tsplus.AnnotationLocation && record.Kind != tsplus.AnnotationGlobalImport {
 			continue
 		}
 		records = append(records, record)
 	}
 	if plan := emitResolver.TsPlusEmitPlan(original, tsplus.EmitDeclaration); plan != nil {
 		for entry := range plan.Nodes() {
+			globals = append(globals, entry.Plan.Globals...)
 			if entry.Plan.Pipeable != nil {
 				records = append(records, entry.Plan.Pipeable.Annotations...)
 			}
@@ -150,13 +163,13 @@ func (e *emitter) tsPlusDeclarationMetadata(emitResolver printer.EmitResolver, o
 			if diagnostic != nil {
 				e.emitterDiagnostics.Add(diagnostic)
 				e.emitResult.EmitSkipped = true
-				return output
+				return nil
 			}
 		}
 		locations[declaration] = location
 	}
-	if len(records) == 0 {
-		return output
+	if len(records) == 0 && len(globals) == 0 {
+		return nil
 	}
-	return tsplustransforms.NewDeclarationMetadataTransformer(emitResolver.EmitContext(), slices.Clone(records), locations, e.host.Options().RemoveComments.IsTrue()).TransformSourceFile(output)
+	return tsplustransforms.NewDeclarationMetadataTransformer(emitResolver.EmitContext(), original, slices.Clone(records), locations, globals, ast.IsEffectiveExternalModule(original, e.host.Options()), e.host.Options().RemoveComments.IsTrue())
 }

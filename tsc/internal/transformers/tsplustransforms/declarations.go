@@ -16,13 +16,28 @@ type DeclarationMetadataTransformer struct {
 	transformers.Transformer
 	records        map[*ast.Node][]tsplus.Annotation
 	locations      map[*ast.Node]string
+	source         *ast.SourceFile
 	removeComments bool
+	globals        []tsplus.Global
+	globalImports  []*ast.Node
+	externalModule bool
+	globalUses     map[*ast.Node]tsplus.Operation
+	diagnostics    []*ast.Diagnostic
+	inHeritage     bool
 }
 
-func NewDeclarationMetadataTransformer(context *printer.EmitContext, records []tsplus.Annotation, locations map[*ast.Node]string, removeComments bool) *DeclarationMetadataTransformer {
-	tx := &DeclarationMetadataTransformer{records: map[*ast.Node][]tsplus.Annotation{}, locations: locations, removeComments: removeComments}
+func NewDeclarationMetadataTransformer(context *printer.EmitContext, source *ast.SourceFile, records []tsplus.Annotation, locations map[*ast.Node]string, globals []tsplus.Global, externalModule, removeComments bool) *DeclarationMetadataTransformer {
+	tx := &DeclarationMetadataTransformer{records: map[*ast.Node][]tsplus.Annotation{}, source: source, locations: locations, globals: globals, externalModule: externalModule, globalUses: map[*ast.Node]tsplus.Operation{}, removeComments: removeComments}
+	for _, global := range globals {
+		tx.globalUses[global.Identifier] = global.Operation
+	}
+	globalImports := map[*ast.Node]bool{}
 	for _, record := range records {
 		node := record.Declaration
+		if record.Kind == tsplus.AnnotationGlobalImport && !globalImports[node] {
+			globalImports[node] = true
+			tx.globalImports = append(tx.globalImports, node)
+		}
 		if ast.IsVariableDeclaration(node) && node.Parent != nil && node.Parent.Parent != nil {
 			node = node.Parent.Parent
 		}
@@ -32,12 +47,18 @@ func NewDeclarationMetadataTransformer(context *printer.EmitContext, records []t
 	return tx
 }
 
-func (tx *DeclarationMetadataTransformer) GetDiagnostics() []*ast.Diagnostic { return nil }
+func (tx *DeclarationMetadataTransformer) GetDiagnostics() []*ast.Diagnostic { return tx.diagnostics }
 
 func (tx *DeclarationMetadataTransformer) visit(node *ast.Node) *ast.Node {
 	original := tx.EmitContext().MostOriginal(node)
 	records := tx.records[original]
+	wasInHeritage := tx.inHeritage
+	tx.inHeritage = tx.inHeritage || ast.IsHeritageClause(node)
 	node = tx.Visitor().VisitEachChild(node)
+	if !tx.externalModule && !tx.inHeritage {
+		node = tx.inlineGlobalType(node)
+	}
+	tx.inHeritage = wasInHeritage
 	if len(records) == 0 {
 		return node
 	}
@@ -47,7 +68,7 @@ func (tx *DeclarationMetadataTransformer) visit(node *ast.Node) *ast.Node {
 		if record.Kind == tsplus.AnnotationLocation && record.ID.Origin == tsplus.OriginSource {
 			hasSourceLocation = true
 		}
-		if record.Kind != tsplus.AnnotationLocation && (tx.removeComments || record.ID.Origin == tsplus.OriginExternal) {
+		if (record.Kind != tsplus.AnnotationLocation || tx.locations[original] == "") && (tx.removeComments || record.ID.Origin == tsplus.OriginExternal || record.ID.File.Source != tx.source) {
 			text += "\n * @tsplus " + record.Payload
 		}
 	}

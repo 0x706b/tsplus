@@ -86,14 +86,15 @@ func TestAnnotationInputIdentity(t *testing.T) {
 func TestPreparedFileOwnsPlans(t *testing.T) {
 	argument := &ast.Node{}
 	plan := NodePlan{
-		Operations: []Operation{{ExportName: "map"}},
-		Evidence:   []Derivation{{Kind: DerivationRule, Inputs: []Derivation{{Name: "evidence"}}}},
-		Auto:       []AutoArgument{{Position: 2, Evidence: Derivation{Inputs: []Derivation{{Name: "auto"}}}}},
-		Lazy:       []LazyConversion{{Expression: argument}},
-		Do:         []DoStep{{Operation: Operation{ExportName: "flatMap"}}},
-		Traces:     []Trace{{File: "original.ts"}},
-		Globals:    []Global{{Operation: Operation{ExportName: "global"}}},
-		TailCalls:  []TailCall{{Arguments: []*ast.Node{argument}}},
+		Operations:    []Operation{{ExportName: "map"}},
+		Evidence:      []Derivation{{Kind: DerivationRule, Inputs: []Derivation{{Name: "evidence"}}}},
+		Auto:          []AutoArgument{{Position: 2, Evidence: Derivation{Inputs: []Derivation{{Name: "auto"}}}}},
+		Lazy:          []LazyConversion{{Expression: argument}},
+		Do:            []DoStep{{Operation: Operation{ExportName: "flatMap"}}},
+		Traces:        []Trace{{File: "original.ts"}},
+		Globals:       []Global{{Operation: Operation{ExportName: "global"}}},
+		TailCalls:     []TailCall{{Arguments: []*ast.Node{argument}}},
+		TailRecursion: &TailRecursion{Declaration: argument, Parameters: []*ast.Node{argument}, References: []TailReference{{Node: argument}}},
 	}
 	prepared := NewPreparedFile(nil, EmitDeclaration, []PreparedNode{{Node: argument, Plan: plan}})
 	mutate := func(p NodePlan) {
@@ -105,12 +106,18 @@ func TestPreparedFileOwnsPlans(t *testing.T) {
 		p.Traces[0].File = "changed"
 		p.Globals[0].Operation.ExportName = "changed"
 		p.TailCalls[0].Arguments[0] = nil
+		p.TailRecursion.Parameters[0] = nil
+		p.TailRecursion.References[0].Node = nil
+		p.TailRecursion.Declaration = nil
 	}
 	mutate(plan)
 	mutate(slices.Collect(prepared.Nodes())[0].Plan)
 	got := slices.Collect(prepared.Nodes())[0].Plan
 	if got.Operations[0].ExportName != "map" || got.Evidence[0].Inputs[0].Name != "evidence" || got.Auto[0].Evidence.Inputs[0].Name != "auto" || got.Lazy[0].Expression != argument || got.Do[0].Operation.ExportName != "flatMap" || got.Traces[0].File != "original.ts" || got.Globals[0].Operation.ExportName != "global" || got.TailCalls[0].Arguments[0] != argument {
 		t.Fatalf("prepared plan shares mutable storage: %+v", got)
+	}
+	if got.TailRecursion.Declaration != argument || got.TailRecursion.Parameters[0] != argument || got.TailRecursion.References[0].Node != argument {
+		t.Fatalf("prepared tail-recursion plan shares mutable storage: %+v", got.TailRecursion)
 	}
 	if prepared.Kind() != EmitDeclaration {
 		t.Fatal("lost declaration preparation kind")

@@ -352,6 +352,7 @@ func (b *NodeBuilderImpl) pseudoParameterToNode(p *pseudochecker.PseudoParameter
 	)
 	if original := p.Name.Parent; ast.IsParameterDeclaration(original) {
 		b.setCommentRange(parameter, original)
+		b.tsPlusDeclarationOrigin(parameter, original)
 	}
 	return parameter
 }

@@ -206,6 +206,9 @@ func (c *Checker) PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFile, k
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if kind == tsplus.EmitDeclaration {
+		return c.prepareTsPlusDeclarations(file), nil
+	}
 	localEvidence := map[*ast.Symbol]*ast.Node{}
 	var collect func(tsplus.Derivation)
 	collect = func(d tsplus.Derivation) {
@@ -270,6 +273,7 @@ func (c *Checker) PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFile, k
 			plan.Globals = []tsplus.Global{{Identifier: node, Operation: global.Operation}}
 		}
 		if selected || resolved {
+			c.prepareTsPlusExportReferences(&plan, file)
 			nodes = append(nodes, tsplus.PreparedNode{Node: node, Plan: plan})
 		}
 		if plan.Macro == "remove" || plan.Macro == "invalid" || len(plan.Evidence) != 0 {

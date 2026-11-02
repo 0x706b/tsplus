@@ -1792,6 +1792,7 @@ func (b *NodeBuilderImpl) symbolToParameterDeclaration(parameterSymbol *ast.Symb
 		parameterTypeNode,
 		/*initializer*/ nil,
 	)
+	b.tsPlusDeclarationOrigin(parameterNode, parameterDeclaration)
 	b.ctx.approximateLength += len(parameterSymbol.Name()) + 3
 	return parameterNode
 }
@@ -2014,6 +2015,7 @@ func (b *NodeBuilderImpl) signatureToSignatureDeclarationHelper(signature *Signa
 		b.e.SetDisplayTypeArguments(node, b.f.NewNodeList(typeArguments))
 	}
 
+	b.tsPlusDeclarationOrigin(node, signature.declaration)
 	cleanup()
 	return node
 }
@@ -2840,6 +2842,9 @@ func (b *NodeBuilderImpl) createTypeNodeFromObjectType(t *Type) *ast.TypeNode {
 
 		if len(callSigs) == 1 && len(ctorSigs) == 0 {
 			signature := callSigs[0]
+			if b.tsPlusMacroCallSignature(signature) {
+				return b.f.NewTypeLiteralNode(b.f.NewNodeList([]*ast.Node{b.signatureToSignatureDeclarationHelper(signature, ast.KindCallSignature, nil)}))
+			}
 			signatureNode := b.signatureToSignatureDeclarationHelper(signature, ast.KindFunctionType, nil)
 			return signatureNode
 		}
