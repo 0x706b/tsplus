@@ -62,6 +62,22 @@ const rightCheck: number = fromRight;
 	}
 }
 
+func TestTsPlusOperatorContextualGenericCall(t *testing.T) {
+	t.Parallel()
+
+	source := `/** @tsplus type Box */
+export interface Box<T> { readonly value: T }
+/** @tsplus operator Box >>> */
+export declare function compose<T>(left: Box<T>, right: Box<T>): Box<T>;
+declare function empty<T>(): Box<T>;
+declare const left: Box<never>;
+const direct: Box<never> = compose(left, empty());
+export const result: Box<never> = left >>> empty();
+`
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+}
+
 func TestTsPlusOperatorsLocalPrioritiesAndNoSwap(t *testing.T) {
 	t.Parallel()
 

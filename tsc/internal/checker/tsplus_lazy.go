@@ -42,7 +42,7 @@ func (c *Checker) tsPlusLazyReceiverTarget(signature *Signature, expression *ast
 
 func (c *Checker) tsPlusLazyContext(t *Type) *Type {
 	if value := c.tsPlusLazyValue(t); value != nil {
-		return c.getUnionType([]*Type{t, value})
+		return c.getUnionTypeEx([]*Type{t, value}, UnionReductionNone, nil, nil)
 	}
 	return t
 }

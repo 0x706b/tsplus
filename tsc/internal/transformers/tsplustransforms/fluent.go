@@ -65,7 +65,7 @@ func (tx *FluentTransformer) namespace(path string) *ast.Node {
 	if binding := tx.imports[path]; binding != nil {
 		return tx.namespaceReference(path, binding.Name())
 	}
-	name := tx.Factory().NewUniqueNameEx("tsplus_module", printer.AutoGenerateOptions{Flags: printer.GeneratedIdentifierFlagsFileLevel | printer.GeneratedIdentifierFlagsAllowNameSubstitution})
+	name := tx.Factory().NewUniqueNameEx("tsplus_module", printer.AutoGenerateOptions{Flags: printer.GeneratedIdentifierFlagsAllowNameSubstitution})
 	binding := tx.Factory().NewNamespaceImport(name)
 	if tx.reused[path] == nil {
 		tx.resolver.SetReferencedImportDeclaration(name, binding)
@@ -108,7 +108,7 @@ func (tx *FluentTransformer) implementation(op tsplus.Operation) *ast.Node {
 		if name := tx.locals[op.Declaration]; name != nil {
 			return tx.Factory().NewCallExpression(name, nil, nil, tx.Factory().NewNodeList(nil), ast.NodeFlagsNone)
 		}
-		name := tx.Factory().NewUniqueNameEx("tsplus_"+op.Declaration.Name().Text(), printer.AutoGenerateOptions{Flags: printer.GeneratedIdentifierFlagsFileLevel})
+		name := tx.Factory().NewUniqueName("tsplus_" + op.Declaration.Name().Text())
 		tx.locals[op.Declaration] = name
 		tx.localOrder = append(tx.localOrder, op)
 		return tx.Factory().NewCallExpression(name, nil, nil, tx.Factory().NewNodeList(nil), ast.NodeFlagsNone)

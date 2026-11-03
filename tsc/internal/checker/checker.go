@@ -7745,6 +7745,8 @@ func (c *Checker) checkExpressionCached(node *ast.Node) *Type {
 }
 
 func (c *Checker) checkExpressionCachedEx(node *ast.Node, checkMode CheckMode) *Type {
+	finishTsPlus := c.beginTsPlusExpressionRequest(node, checkMode)
+	defer finishTsPlus()
 	if checkMode != CheckModeNormal {
 		return c.checkExpressionEx(node, checkMode)
 	}

@@ -133,15 +133,32 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 	}
 	c.tsPlus.resolvingOperators[node] = true
 	defer delete(c.tsPlus.resolvingOperators, node)
+	c.checkNotCanceled()
+	var resolved *Signature
+	cached, finish := c.beginTsPlusOperatorRequest(node, mode)
+	if finish != nil {
+		defer func() { finish(resolved) }()
+	}
+	if cached != nil {
+		resolved = cached
+		return c.getReturnTypeOfSignature(cached), nil, nil
+	}
 	binary := node.AsBinaryExpression()
 	args := []*ast.Node{binary.Left, binary.Right}
+	// Contextual and inferential modes belong to the enclosing expression.
+	// Operand checks below supply their own contextual type and inference context.
+	operandMode := mode &^ (CheckModeContextual | CheckModeInferential)
 	// Discovery must not commit an implicit-any context to a callback before a
 	// custom signature has supplied its operand context.
-	leftType = c.checkExpressionEx(binary.Left, mode|CheckModeSkipContextSensitive)
-	rightType = c.checkExpressionEx(binary.Right, mode|CheckModeSkipContextSensitive)
+	leftType = c.checkExpressionEx(binary.Left, operandMode|CheckModeSkipContextSensitive)
 	seen := make(map[*Signature]bool)
 	var last *Signature
-	for _, operandType := range []*Type{leftType, rightType} {
+	for i := range 2 {
+		operandType := leftType
+		if i == 1 {
+			rightType = c.checkExpressionEx(binary.Right, operandMode|CheckModeSkipContextSensitive)
+			operandType = rightType
+		}
 		for _, tag := range c.TsPlusRelevantTags(operandType) {
 			for _, registration := range c.TsPlusRegistrations(tsplus.AnnotationOperator, tag, scanner.TokenToString(binary.OperatorToken.Kind)) {
 				for _, original := range c.tsPlusOperationSignatures(registration) {
@@ -150,23 +167,33 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 					}
 					seen[original] = true
 					candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-					signature := c.instantiateTsPlusOperation(node, args, original, mode|CheckModeSkipContextSensitive)
+					signature := c.instantiateTsPlusOperation(node, args, original, operandMode|CheckModeSkipContextSensitive)
 					last = signature
-					if !c.tsPlusOperationHasArity(signature, 2) || !c.isSignatureApplicable(node, args, signature, c.assignableRelation, mode|CheckModeSkipContextSensitive, false, nil) {
+					if !c.tsPlusOperationHasArity(signature, 2) || !c.isSignatureApplicable(node, args, signature, c.assignableRelation, operandMode|CheckModeSkipContextSensitive, false, nil) {
 						candidate.finish(false)
 						continue
 					}
-					// Recheck context-sensitive operands only after applicability succeeds.
-					signature = c.instantiateTsPlusOperation(node, args, original, mode)
+					// A retained winner must include complete argument checks, just as
+					// ordinary call resolution does, even during operand discovery.
+					argumentMode := operandMode
+					complete := finish != nil && (mode&CheckModeSkipGenericFunctions == 0 || !c.isGenericFunctionReturningFunction(original))
+					if complete {
+						argumentMode = CheckModeNormal
+					}
+					signature = c.instantiateTsPlusOperation(node, args, original, argumentMode)
 					last = signature
-					if !c.isSignatureApplicable(node, args, signature, c.assignableRelation, mode, false, nil) {
+					if !c.isSignatureApplicable(node, args, signature, c.assignableRelation, argumentMode, false, nil) {
 						candidate.finish(false)
 						continue
 					}
 					c.deriveTsPlusAuto(node, args, signature)
 					c.selectTsPlusOperation(node, registration, original, signature, binary.Left, mode)
 					candidate.finish(true)
-					return c.getReturnTypeOfSignature(signature), nil, nil
+					result = c.getReturnTypeOfSignature(signature)
+					if complete && result != c.errorType && result != c.silentNeverType {
+						resolved = signature
+					}
+					return result, nil, nil
 				}
 			}
 		}
@@ -179,7 +206,7 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 			// failed candidate, including conversions of an earlier valid operand.
 			recovery := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
 			defer recovery.finish(false)
-			c.isSignatureApplicable(node, args, last, c.assignableRelation, mode, true, nil)
+			c.isSignatureApplicable(node, args, last, c.assignableRelation, operandMode, true, nil)
 		}
 		return c.errorType, nil, nil
 	}

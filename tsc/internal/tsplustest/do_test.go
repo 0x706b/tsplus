@@ -86,6 +86,48 @@ export const result={before,n,events,bound:bound.run(),terminal:terminal.run()};
 	}
 }
 
+func TestTsPlusDoContextualOperatorCallback(t *testing.T) {
+	t.Parallel()
+
+	main := `/** @tsplus type Effect */
+export interface Effect<R,E,A> { readonly r:R; readonly e:E; readonly a:A }
+/** @tsplus companion EffectOps */
+export interface EffectOps {}
+/** @tsplus type tsplus/LazyArgument */
+export interface Lazy<A> {():A}
+/** @tsplus fluent Effect map */
+export declare function map<R,E,A,B>(self:Effect<R,E,A>, f:(a:A)=>B):Effect<R,E,B>;
+/** @tsplus fluent Effect flatMap */
+export declare function flatMap<R,E,A,R1,E1,B>(self:Effect<R,E,A>, f:(a:A)=>Effect<R1,E1,B>):Effect<R|R1,E|E1,B>;
+/** @tsplus pipeable-operator Effect > */
+export function zip<R1,E1,B>(fb:Effect<R1,E1,B>) {return <R,E,A>(self:Effect<R,E,A>):Effect<R|R1,E|E1,B>=>null as any}
+/** @tsplus static EffectOps bracket */
+export declare function bracket<R,E,A,E1,R1,A1,R2,E2>(acquire:Lazy<Effect<R,E,A>>,use:(a:A)=>Effect<R1,E1,A1>,release:(a:A)=>Effect<R2,E2,unknown>):Effect<R|R1|R2,E|E1|E2,A1>;
+/** @tsplus getter Effect fork */
+export declare function fork<R,E,A>(self:Effect<R,E,A>):Effect<R,never,A>;
+declare const unit:Effect<never,never,void>;
+declare const forever:Effect<never,never,never>;
+declare function latch<R,E,A>(f:(release:Effect<never,never,void>)=>Effect<R,E,A>):Effect<R,E,A>;
+declare function expect(x:Effect<"env",never,string>):void;
+declare const env:Effect<"env",never,number>;
+expect(Do($=>{const x=$(env);const n=$(latch(release=>EffectOps.bracket(unit,()=>release > forever,()=>unit).fork));return "ok"}));
+`
+	p := newProgram(t, map[string]string{"/src/main.ts": main}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	file := p.GetSourceFile("/src/main.ts")
+	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+	defer release()
+	for _, node := range tsPlusNodes(file, ast.KindBinaryExpression) {
+		if node.AsBinaryExpression().OperatorToken.Kind == ast.KindGreaterThanToken {
+			if result, ok := c.TsPlusResult(node); !ok || len(result.Plan.Operations) != 1 {
+				t.Fatalf("missing operator selection: %+v", result)
+			}
+			return
+		}
+	}
+	t.Fatal("operator expression not found")
+}
+
 func TestTsPlusDoDiagnostics(t *testing.T) {
 	t.Parallel()
 

@@ -47,23 +47,26 @@ type tsPlusDeclaration struct {
 }
 
 type tsPlusState struct {
-	index              *tsplus.Index
-	declarations       []tsPlusDeclaration
-	results            map[*ast.Node]TsPlusResult
-	candidate          *tsPlusCandidate
-	registry           tsPlusRegistry
-	fluentAdapted      map[tsPlusFluentSignature]*Signature
-	fluentSignatures   map[*Signature]tsPlusFluentSignature
-	fluentWinners      map[*ast.Node]map[*Signature]struct{}
-	resolvingOperators map[*ast.Node]bool
-	registryReady      bool
-	unifying           bool
-	pipeable           tsPlusPipeableState
-	callReceivers      map[*ast.Node]*ast.Node
-	callFluent         map[*ast.Node]bool
-	signaturePlans     map[*ast.Node]tsPlusSignaturePlans
-	annotations        map[*ast.Node][]tsplus.Annotation
-	doCalls            map[*ast.Node]bool
+	index                  *tsplus.Index
+	declarations           []tsPlusDeclaration
+	results                map[*ast.Node]TsPlusResult
+	candidate              *tsPlusCandidate
+	provenanceIndexEntries int
+	registry               tsPlusRegistry
+	fluentAdapted          map[tsPlusFluentSignature]*Signature
+	fluentSignatures       map[*Signature]tsPlusFluentSignature
+	fluentWinners          map[*ast.Node]map[*Signature]struct{}
+	resolvingOperators     map[*ast.Node]bool
+	registryReady          bool
+	unifying               bool
+	pipeable               tsPlusPipeableState
+	callReceivers          map[*ast.Node]*ast.Node
+	callFluent             map[*ast.Node]bool
+	signaturePlans         map[*ast.Node]tsPlusSignaturePlans
+	operatorPlans          map[*ast.Node]tsPlusOperatorPlans
+	expressionPlans        map[*ast.Node]tsPlusExpressionPlans
+	annotations            map[*ast.Node][]tsplus.Annotation
+	doCalls                map[*ast.Node]bool
 }
 
 // tsPlusProgram is separate from the ordinary checker host contract so hosts
@@ -116,12 +119,179 @@ func (c *Checker) GetTsPlusResultAtLocation(ctx context.Context, node *ast.Node)
 // Nested successful work merges into its parent, never directly into node links.
 // A request or containing expression can therefore discard the entire subtree.
 type tsPlusCandidate struct {
-	checker *Checker
-	parent  *tsPlusCandidate
-	ctx     context.Context
-	mode    CheckMode
-	pending map[*ast.Node]TsPlusResult
-	closed  bool
+	checker      *Checker
+	parent       *tsPlusCandidate
+	ctx          context.Context
+	mode         CheckMode
+	pending      *tsPlusProvenance
+	indexedRoot  *tsPlusProvenance
+	declinedRoot *tsPlusProvenance
+	index        map[*ast.Node]TsPlusResult
+	closed       bool
+}
+
+// Provenance is an immutable, ordered DAG. Joining transactions and retaining
+// cache snapshots share their descendants; later writes create new roots.
+type tsPlusProvenance struct {
+	left, right *tsPlusProvenance
+	node        *ast.Node
+	result      TsPlusResult
+}
+
+func joinTsPlusProvenance(left, right *tsPlusProvenance) *tsPlusProvenance {
+	if left == nil {
+		return right
+	}
+	if right == nil {
+		return left
+	}
+	return &tsPlusProvenance{left: left, right: right}
+}
+
+// visitTsPlusProvenance visits newest writes first, without recursion on deep chains.
+func visitTsPlusProvenance(root *tsPlusProvenance, visit func(*ast.Node, TsPlusResult) bool) {
+	visitTsPlusProvenanceWhile(root, nil, visit)
+}
+
+func visitTsPlusProvenanceWhile(root *tsPlusProvenance, active func() bool, visit func(*ast.Node, TsPlusResult) bool) {
+	stack := []*tsPlusProvenance{root}
+	steps := 0
+	seen := make(map[*tsPlusProvenance]struct{})
+	for len(stack) != 0 {
+		if steps%256 == 0 && active != nil && !active() {
+			return
+		}
+		steps++
+		p := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if p == nil {
+			continue
+		}
+		if _, ok := seen[p]; ok {
+			continue
+		}
+		seen[p] = struct{}{}
+		if p.node != nil {
+			if !visit(p.node, p.result) {
+				return
+			}
+		} else {
+			stack = append(stack, p.left, p.right)
+		}
+	}
+}
+
+// Bound the total number of result entries retained by active candidate indexes.
+const tsPlusProvenanceIndexLimit = 8192
+
+func (t *tsPlusCandidate) provenanceActive() bool {
+	return t.ctx == nil || t.ctx.Err() == nil
+}
+
+func (t *tsPlusCandidate) clearIndex() {
+	if t.checker != nil {
+		t.checker.tsPlus.provenanceIndexEntries -= len(t.index)
+	}
+	t.index = nil
+	t.indexedRoot = nil
+}
+
+func (t *tsPlusCandidate) indexProvenance(root *tsPlusProvenance) bool {
+	seen := make(map[*ast.Node]struct{})
+	complete := true
+	visitTsPlusProvenanceWhile(root, t.provenanceActive, func(node *ast.Node, result TsPlusResult) bool {
+		if _, ok := seen[node]; ok {
+			return true
+		}
+		seen[node] = struct{}{}
+		if _, ok := t.index[node]; !ok {
+			if t.checker.tsPlus.provenanceIndexEntries == tsPlusProvenanceIndexLimit {
+				complete = false
+				return false
+			}
+			t.checker.tsPlus.provenanceIndexEntries++
+		}
+		t.index[node] = result
+		return true
+	})
+	return complete && t.provenanceActive()
+}
+
+func (t *tsPlusCandidate) get(node *ast.Node) (TsPlusResult, bool) {
+	t.checker.checkNotCanceled()
+	if !t.provenanceActive() {
+		return TsPlusResult{}, false
+	}
+	if t.pending == nil {
+		return TsPlusResult{}, false
+	}
+	if t.declinedRoot != t.pending && (t.index == nil || t.indexedRoot != t.pending) {
+		if t.index == nil {
+			t.index = make(map[*ast.Node]TsPlusResult)
+		}
+		// Appends retain the previous root on the left spine. Apply the new
+		// right subtrees oldest first so each subtree overrides earlier writes.
+		var additions []*tsPlusProvenance
+		root := t.pending
+		for root != nil && root != t.indexedRoot && root.node == nil {
+			if len(additions)%256 == 0 && !t.provenanceActive() {
+				t.clearIndex()
+				return TsPlusResult{}, false
+			}
+			additions = append(additions, root.right)
+			root = root.left
+		}
+		if root != t.indexedRoot {
+			t.clearIndex()
+			t.index = make(map[*ast.Node]TsPlusResult)
+			additions = []*tsPlusProvenance{t.pending}
+		}
+		complete := true
+		for i := len(additions) - 1; i >= 0; i-- {
+			if !t.indexProvenance(additions[i]) {
+				complete = false
+				break
+			}
+		}
+		if complete {
+			t.indexedRoot = t.pending
+			t.declinedRoot = nil
+		} else {
+			t.clearIndex()
+			if !t.provenanceActive() {
+				return TsPlusResult{}, false
+			}
+			t.declinedRoot = t.pending
+		}
+	}
+	if t.index != nil && t.indexedRoot == t.pending {
+		result, found := t.index[node]
+		return result, found
+	}
+	var result TsPlusResult
+	found := false
+	visitTsPlusProvenanceWhile(t.pending, t.provenanceActive, func(n *ast.Node, r TsPlusResult) bool {
+		if n == node {
+			result, found = r, true
+			return false
+		}
+		return true
+	})
+	if !t.provenanceActive() {
+		return TsPlusResult{}, false
+	}
+	return result, found
+}
+
+func collectTsPlusProvenance(root *tsPlusProvenance, results map[*ast.Node]TsPlusResult) {
+	seen := make(map[*ast.Node]bool)
+	visitTsPlusProvenance(root, func(node *ast.Node, result TsPlusResult) bool {
+		if !seen[node] {
+			results[node] = result
+			seen[node] = true
+		}
+		return true
+	})
 }
 
 func (c *Checker) beginTsPlusCandidate(ctx context.Context, mode CheckMode) *tsPlusCandidate {
@@ -152,10 +322,7 @@ func (t *tsPlusCandidate) set(node *ast.Node, result TsPlusResult) {
 	if t.closed {
 		panic("cannot modify a closed ts-plus candidate")
 	}
-	if t.pending == nil {
-		t.pending = make(map[*ast.Node]TsPlusResult)
-	}
-	t.pending[node] = result.clone()
+	t.pending = joinTsPlusProvenance(t.pending, &tsPlusProvenance{node: node, result: result.clone()})
 }
 
 // finish must receive applicability success, not merely a non-nil signature:
@@ -169,19 +336,23 @@ func (t *tsPlusCandidate) finish(success bool) bool {
 	}
 	t.checker.tsPlus.candidate = t.parent
 	t.closed = true
-	defer func() { t.pending = nil }()
+	defer func() {
+		t.pending = nil
+		t.clearIndex()
+		t.declinedRoot = nil
+	}()
 	if !success || t.checker.wasCanceled || t.ctx.Err() != nil || t.mode != CheckModeNormal || t.parent != nil && t.parent.closed {
 		return false
 	}
 	if t.parent != nil {
-		for node, result := range t.pending {
-			t.parent.set(node, result)
-		}
-	} else if len(t.pending) != 0 {
+		t.parent.pending = joinTsPlusProvenance(t.parent.pending, t.pending)
+	} else if t.pending != nil {
 		if t.checker.tsPlus.results == nil {
 			t.checker.tsPlus.results = make(map[*ast.Node]TsPlusResult)
 		}
-		for node, result := range t.pending {
+		results := make(map[*ast.Node]TsPlusResult)
+		collectTsPlusProvenance(t.pending, results)
+		for node, result := range results {
 			t.checker.tsPlus.results[node] = result
 			for _, diagnostic := range result.Diagnostics {
 				t.checker.addDiagnostic(diagnostic)

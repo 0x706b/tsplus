@@ -136,7 +136,7 @@ func (c *Checker) stageTsPlusGlobal(node *ast.Node) {
 	if registration, ok := c.tsPlus.registry.globalUses[node]; ok && c.tsPlus.candidate != nil {
 		result := c.tsPlus.results[node].clone()
 		for candidate := c.tsPlus.candidate; candidate != nil; candidate = candidate.parent {
-			if pending, found := candidate.pending[node]; found {
+			if pending, found := candidate.get(node); found {
 				result = pending.clone()
 				break
 			}

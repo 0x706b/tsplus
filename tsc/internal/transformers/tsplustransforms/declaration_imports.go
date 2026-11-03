@@ -4,6 +4,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 )
 
@@ -114,7 +115,9 @@ func (tx *DeclarationMetadataTransformer) TransformSourceFile(file *ast.SourceFi
 		n := tx.Visitor().VisitNode(tx.Factory().DeepCloneNode(original))
 		if !tx.removeComments {
 			var comments []printer.SynthesizedComment
-			for _, doc := range original.JSDoc(tx.source) {
+			// JSDoc node positions include preceding trivia; comment ranges start
+			// at the opening delimiter needed when copying the comment body.
+			for _, doc := range parser.GetJSDocCommentRanges(tx.Factory().AsNodeFactory(), nil, original, tx.source.Text()) {
 				text := tx.source.Text()[doc.Pos()+2 : doc.End()-2]
 				comments = append(comments, printer.SynthesizedComment{Kind: ast.KindMultiLineCommentTrivia, Loc: core.NewTextRange(-1, -1), Text: text, HasTrailingNewLine: true})
 			}

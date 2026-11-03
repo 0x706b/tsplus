@@ -39,14 +39,22 @@ func (tx *TailRecTransformer) visit(node *ast.Node) *ast.Node {
 	tail := plan.TailRecursion
 	label := f.NewUniqueName("tailRec")
 	live := make([]*ast.Node, len(tail.Parameters))
-	var declarations []*ast.Node
+	current := make([]*ast.Node, len(tail.Parameters))
+	var declarations, iterationDeclarations []*ast.Node
 	for i, parameter := range tail.Parameters {
 		live[i] = f.NewUniqueName(parameter.Name().Text())
-		declarations = append(declarations, f.NewVariableDeclaration(live[i], nil, nil, parameter.Name()))
+		current[i] = f.NewUniqueName(parameter.Name().Text())
+		declarations = append(declarations, f.NewVariableDeclaration(live[i], nil, nil, node.Parameters()[i].Name()))
+		iterationDeclarations = append(iterationDeclarations, f.NewVariableDeclaration(current[i], nil, nil, live[i]))
 	}
 	references := map[*ast.Node]int{}
 	for _, reference := range tail.References {
 		references[reference.Node] = reference.Parameter
+	}
+	for i, parameter := range node.Parameters() {
+		// Earlier lowering may hygienically rename a trace parameter and all
+		// references to it using a shared generated identifier.
+		references[tx.EmitContext().MostOriginal(parameter.Name())] = i
 	}
 	calls := map[*ast.Node]bool{}
 	for _, call := range plan.TailCalls {
@@ -55,26 +63,41 @@ func (tx *TailRecTransformer) visit(node *ast.Node) *ast.Node {
 	var visitor *ast.NodeVisitor
 	rewrite := func(n *ast.Node) *ast.Node {
 		original := tx.EmitContext().MostOriginal(n)
+		if ast.IsFunctionLike(n) && tx.plans[original].TailRecursion != nil {
+			// Lower independent inner plans before redirecting their captures of
+			// the outer logical call's parameter bindings.
+			n = tx.visit(n)
+		}
 		if i, isReference := references[original]; isReference {
 			if ast.IsShorthandPropertyAssignment(n) {
-				value := live[i]
+				value := current[i]
 				if initializer := n.AsShorthandPropertyAssignment().ObjectAssignmentInitializer; initializer != nil {
 					value = f.NewBinaryExpression(nil, value, nil, f.NewToken(ast.KindEqualsToken), visitor.VisitNode(initializer))
 				}
 				return f.NewPropertyAssignment(nil, n.Name(), nil, nil, value)
 			}
-			return live[i]
+			return current[i]
 		}
 		if ast.IsReturnStatement(n) && n.Expression() != nil && calls[tx.EmitContext().MostOriginal(n.Expression())] {
 			var next, statements []*ast.Node
-			for _, argument := range n.Expression().Arguments() {
+			arguments := n.Expression().Arguments()
+			for i := range tail.Parameters {
+				argument := f.NewVoidZeroExpression()
+				if i < len(arguments) {
+					argument = visitor.VisitNode(arguments[i])
+				}
 				name := f.NewUniqueName("next")
 				next = append(next, name)
-				decl := f.NewVariableDeclaration(name, nil, nil, visitor.VisitNode(argument))
+				decl := f.NewVariableDeclaration(name, nil, nil, argument)
 				statements = append(statements, f.NewVariableStatement(nil, f.NewVariableDeclarationList(f.NewNodeList([]*ast.Node{decl}), ast.NodeFlagsConst)))
 			}
 			for i, name := range next {
-				assignment := f.NewBinaryExpression(nil, live[i], nil, f.NewToken(ast.KindEqualsToken), name)
+				value := name
+				if initializer := tail.Parameters[i].AsParameterDeclaration().Initializer; initializer != nil {
+					undefined := f.NewBinaryExpression(nil, name, nil, f.NewToken(ast.KindEqualsEqualsEqualsToken), f.NewVoidZeroExpression())
+					value = f.NewConditionalExpression(undefined, f.NewToken(ast.KindQuestionToken), initializer, f.NewToken(ast.KindColonToken), name)
+				}
+				assignment := f.NewBinaryExpression(nil, live[i], nil, f.NewToken(ast.KindEqualsToken), value)
 				statements = append(statements, f.NewExpressionStatement(assignment))
 			}
 			statements = append(statements, f.NewContinueStatement(label))
@@ -88,6 +111,12 @@ func (tx *TailRecTransformer) visit(node *ast.Node) *ast.Node {
 		body = f.NewBlock(f.NewNodeList([]*ast.Node{f.NewReturnStatement(body)}), true)
 	}
 	prologue, rest := f.SplitStandardPrologue(body.AsBlock().Statements.Nodes)
+	// Each logical call owns fresh mutable parameter bindings. Closures retain
+	// that iteration's bindings rather than observing the next tail-call update.
+	if len(iterationDeclarations) != 0 {
+		iteration := f.NewVariableStatement(nil, f.NewVariableDeclarationList(f.NewNodeList(iterationDeclarations), ast.NodeFlagsLet))
+		rest = append([]*ast.Node{iteration}, rest...)
+	}
 	loopBody := f.UpdateBlock(body.AsBlock(), f.NewNodeList(rest), true)
 	loop := f.NewLabeledStatement(label, f.NewWhileStatement(f.NewTrueExpression(), loopBody))
 	statements := slices.Clone(prologue)

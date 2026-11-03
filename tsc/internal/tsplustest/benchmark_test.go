@@ -22,8 +22,20 @@ export function map<A, B>(self: Box<A>, f: (a: A) => B): Box<B> { return {value:
 		source.WriteString(unrelatedOperator)
 		fmt.Fprintf(&source, "export const result=0%s;\n", strings.Repeat("+1", size))
 		return source.String()
+	case "operator-chain":
+		source.WriteString(operatorChainLibrary)
+		source.WriteString("export const result = ")
+		source.WriteString(operatorChainExpression(size))
+		source.WriteString(";\n")
+		return source.String()
 	case "fluent":
 		source.WriteString(fluentLibrary)
+	case "fluent-chain":
+		source.WriteString(fluentLibrary)
+		source.WriteString("export const result = ({value: 1} as Box<number>)")
+		source.WriteString(strings.Repeat(".map(n => n)", size))
+		source.WriteString(";\n")
+		return source.String()
 	case "derivation":
 		source.WriteString("export {};\n")
 	case "recursive":
@@ -58,7 +70,7 @@ export function array<A extends readonly unknown[]>(...args:[element:Show<A[numb
 }
 
 func BenchmarkTsPlusCheck(b *testing.B) {
-	for _, kind := range []string{"ordinary", "operator-fallback", "fluent", "derivation", "recursive", "union"} {
+	for _, kind := range []string{"ordinary", "operator-fallback", "operator-chain", "fluent", "fluent-chain", "derivation", "recursive", "union"} {
 		for _, size := range []int{10, 100} {
 			for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
 				if kind != "ordinary" && kind != "operator-fallback" && enabled == core.TSFalse {

@@ -277,7 +277,10 @@ func (c *Checker) validateTsPlusDoBody(owner, arrow *ast.Node) bool {
 	bindSymbol := c.getSymbolOfDeclaration(parameter)
 	var escapes func(*ast.Node) bool
 	escapes = func(node *ast.Node) bool {
-		if ast.IsIdentifier(node) && c.tsPlusDoReferenceSymbol(node) == bindSymbol {
+		// Resolving unrelated identifiers can force contextual checks while the
+		// surrounding Do is still being inferred. Compare symbols only for names
+		// that could refer to the Bind parameter.
+		if ast.IsIdentifier(node) && node.Text() == parameter.Name().Text() && c.tsPlusDoReferenceSymbol(node) == bindSymbol {
 			parent := node.Parent
 			if parent == nil || !ast.IsCallExpression(parent) || parent.Expression() != node || c.tsPlusDoOwner(parent) != owner {
 				c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "Bind cannot escape its direct Do statement")

@@ -26,7 +26,7 @@ func (c *Checker) hasTsPlusAnnotation(node *ast.Node, kind tsplus.AnnotationKind
 
 func (c *Checker) currentTsPlusResult(node *ast.Node) TsPlusResult {
 	for candidate := c.tsPlus.candidate; candidate != nil; candidate = candidate.parent {
-		if result, ok := candidate.pending[node]; ok {
+		if result, ok := candidate.get(node); ok {
 			return result.clone()
 		}
 	}
@@ -658,7 +658,7 @@ func (c *Checker) markTsPlusEvidenceReferences() {
 		pending = append(pending, candidate)
 	}
 	for _, candidate := range slices.Backward(pending) {
-		maps.Copy(results, candidate.pending)
+		collectTsPlusProvenance(candidate.pending, results)
 	}
 	var mark func(tsplus.Derivation)
 	mark = func(d tsplus.Derivation) {
