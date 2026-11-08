@@ -34,7 +34,7 @@ import { value as Magic } from "pkg";`,
 				}
 				found := false
 				for _, d := range result.Diagnostics {
-					found = found || strings.Contains(d.String(), "add export {}")
+					found = found || d.Code() == 50254 && strings.Contains(d.String(), "add export {}")
 				}
 				if !found {
 					t.Fatalf("missing module-opt-in diagnostic: %v", result.Diagnostics)

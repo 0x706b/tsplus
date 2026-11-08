@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -30,6 +31,58 @@ func tsPlusExternalRecords(p *Program) []tsplus.Annotation {
 		}
 	}
 	return records
+}
+
+func TestTsPlusNegativeInputRealpath(t *testing.T) {
+	t.Parallel()
+	for _, sensitivity := range []tspath.CaseSensitivity{tspath.CaseSensitive, tspath.CaseInsensitive} {
+		for _, test := range []struct {
+			name              string
+			logical, physical tspath.RootedPath
+		}{
+			{"missing leaf", "/p/link/maps.data", "/shared/maps.data"},
+			{"missing parents", "/p/link/one/two/maps.data", "/shared/one/two/maps.data"},
+			{"no symlink", "/p/absent/maps.data", "/p/absent/maps.data"},
+		} {
+			for _, kind := range []string{"read", "file", "directory"} {
+				t.Run(test.name+"/"+kind+"/"+strconv.Itoa(int(sensitivity)), func(t *testing.T) {
+					fs := vfstest.FromMap(map[string]any{
+						"/p/link":      vfstest.Symlink("/shared"),
+						"/shared/keep": "",
+					}, sensitivity)
+					loader := &tsPlusInputs{FS: fs, seen: make(map[string]bool)}
+					switch kind {
+					case "read":
+						loader.ReadFile(tspath.RootedFilePathFromPath(test.logical))
+					case "file":
+						loader.FileExists(tspath.RootedFilePathFromPath(test.logical))
+					case "directory":
+						loader.DirectoryExists(tspath.RootedDirectoryPathFromPath(test.logical))
+					}
+					for _, path := range []tspath.RootedPath{test.logical, test.physical} {
+						if !slices.ContainsFunc(loader.inputs, func(input TsPlusInput) bool {
+							return input.Kind == kind && input.Path == path && !input.Exists
+						}) {
+							t.Fatalf("missing negative %s dependency for %s: %+v", kind, path, loader.inputs)
+						}
+					}
+					if test.logical != test.physical && !slices.ContainsFunc(loader.inputs, func(input TsPlusInput) bool {
+						return input.Kind == "realpath" && input.Path == test.logical && input.Version == test.physical.AsString()
+					}) {
+						t.Fatalf("missing logical alias: %+v", loader.inputs)
+					}
+					for _, path := range []tspath.RootedPath{test.physical, test.physical.Directory().AsPath()} {
+						if !TsPlusInputAffectsPath(loader.inputs, sensitivity.PathKey(path), sensitivity) {
+							t.Fatalf("physical event %s must invalidate: %+v", path, loader.inputs)
+						}
+					}
+					if TsPlusInputAffectsPath(loader.inputs, sensitivity.PathKey("/shared/unrelated.data"), sensitivity) {
+						t.Fatal("parent probe made an unrelated sibling relevant")
+					}
+				})
+			}
+		}
+	}
 }
 
 func TestTsPlusLibraries(t *testing.T) {
@@ -88,6 +141,36 @@ func TestTsPlusLibraries(t *testing.T) {
 }
 
 const tsPlusMetadata = `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"external/Box"}]},{"definitionName":"__map","definitionKind":"function","extensions":[{"kind":"fluent","typeName":"external/Box","name":"map","priority":"2junk"}]}]}`
+
+func TestTsPlusPackageDiscoveryUnicode(t *testing.T) {
+	t.Parallel()
+
+	for _, parent := range []string{"/app/K", "/app/K"} {
+		t.Run(parent, func(t *testing.T) {
+			main := tspath.RootedFilePathFromNormalized(parent + "/main.ts")
+			pkg := parent + "/node_modules/@scope/pkg"
+			metadata := pkg + "/annotations.json"
+			fs := vfstest.FromMap(map[string]string{
+				main.AsString():       `import { Box } from "@scope/pkg"; export const result: 42 = ({} as Box).map(2);`,
+				pkg + "/package.json": `{"types":"model.d.ts","tsPlusTypes":"./annotations.json"}`,
+				pkg + "/model.d.ts":   `export interface Box {} export declare function __map(self: Box, n: number): 42;`,
+				metadata:              tsPlusMetadata,
+			}, tspath.CaseSensitive)
+			p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, Module: core.ModuleKindNodeNext}, main)
+			if p.GetSourceFile(tspath.RootedFilePathFromNormalized(pkg+"/model.d.ts")) == nil {
+				t.Error("package declaration not loaded")
+			}
+			if !slices.ContainsFunc(p.TsPlusInputs(), func(input TsPlusInput) bool {
+				return input.Kind == "read" && input.Exists && input.Path.AsString() == metadata
+			}) {
+				t.Errorf("missing package metadata input %s", metadata)
+			}
+			if ds := p.GetSemanticDiagnostics(t.Context(), p.GetSourceFile(main)); len(ds) != 0 {
+				t.Errorf("extension did not resolve: %v", ds)
+			}
+		})
+	}
+}
 
 func TestTsPlusExternalOverlay(t *testing.T) {
 	t.Parallel()
@@ -159,6 +242,36 @@ func TestTsPlusExternalValidation(t *testing.T) {
 		ds := p.GetProgramDiagnostics()
 		if len(ds) == 0 || ds[0].File() == nil || ds[0].File().FileName() != "/bad.json" || ds[0].Len() == 0 {
 			t.Fatalf("text=%s diagnostics=%v", text, ds)
+		}
+	}
+}
+
+func TestTsPlusExternalDefinitionListsAreReadOnce(t *testing.T) {
+	t.Parallel()
+
+	const metadata = `{
+		"./missing":"invalid before either match",
+		"./one":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"one/Box"}]}],
+		"./two":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"two/Box"}]}],
+		"./unreached":"invalid after both matches"
+	}`
+	fs := vfstest.FromMap(map[string]string{
+		"/src/one.ts":       "export interface Box {}",
+		"/src/two.ts":       "export interface Box {}",
+		"/annotations.json": metadata,
+	}, tspath.CaseSensitive)
+	p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json"}}, "/src/one.ts", "/src/two.ts")
+	records := tsPlusExternalRecords(p)
+	// GetProgramDiagnostics deduplicates these errors; check the loader output instead.
+	ds := p.tsPlusInputs.diagnostics
+	if len(ds) != 1 || ds[0].File() == nil || ds[0].File().FileName() != "/annotations.json" || ds[0].Pos() != strings.Index(metadata, `"invalid before either match"`) {
+		t.Fatalf("expected one error from the first list before deduplication, got %v", ds)
+	}
+	for file, target := range map[tspath.RootedFilePath]string{"/src/one.ts": "one/Box", "/src/two.ts": "two/Box"} {
+		if !slices.ContainsFunc(records, func(record tsplus.Annotation) bool {
+			return record.ID.File.Source.FileName() == file && record.Kind == tsplus.AnnotationType && record.Target == target
+		}) {
+			t.Errorf("missing %s for %s: %+v", target, file, records)
 		}
 	}
 }

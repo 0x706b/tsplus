@@ -38,9 +38,8 @@ func (c *Checker) registerTsPlusGlobal(a tsplus.Annotation) {
 }
 
 func (c *Checker) checkTsPlusGlobalImports(file *ast.SourceFile) {
-	for _, declaration := range c.tsPlus.declarations {
-		a := declaration.annotation
-		if a.Kind == tsplus.AnnotationGlobalImport && a.Declaration != nil && ast.GetSourceFileOfNode(a.Declaration) == file {
+	for a := range c.tsPlus.index.SourceAnnotations(file) {
+		if a.Kind == tsplus.AnnotationGlobalImport && a.Declaration != nil {
 			module := a.Declaration.AsImportDeclaration().ModuleSpecifier
 			if module != nil && tspath.IsExternalModuleNameRelative(module.Text()) {
 				c.error(module, diagnostics.Global_import_path_cannot_be_relative)

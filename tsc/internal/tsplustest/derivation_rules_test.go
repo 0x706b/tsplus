@@ -14,6 +14,8 @@ func TestTsPlusRecursiveDerivation(t *testing.T) {
 
 	source := evidenceLibrary + `
 /** @tsplus derive Show lazy */
+export declare function earlierLazy<A>(...args:[f:(self:Show<A>)=>Show<A>]):string;
+/** @tsplus derive Show lazy */
 export function lazy<A>(...args:[f:(self:Show<A>)=>Show<A>]):Show<A> {
  const result=args[0]({show:a=>result.show(a)});return result;
 }
@@ -47,9 +49,12 @@ export function tuple<A extends unknown[]>(...args:[A]):Evidence<A>{return {valu
 export function union<A extends unknown[]>(...args:[A]):Evidence<A[number]>{return {value:args[0][0],rule:"union"}}
 /** @tsplus derive Evidence<&> 2 */
 export function intersection<A extends unknown[]>(...args:[A]):Evidence<any>{return {value:Object.assign({},...args[0]),rule:"intersection"}}
+/** @tsplus derive Evidence[_]<_> 99 */
+export function specializedTie<A>(...args:[A]):Evidence<A>{return {value:args[0],rule:"wrong-key-order"}}
 /** @tsplus derive Evidence<_> 99 */
 export function fallback<A>(...args:[A]):Evidence<A>{return {value:args[0],rule:"fallback"}}
-/** @tsplus derive Evidence<_> 99 */
+/** @tsplus derive Evidence<_> 99
+ * @tsplus derive Evidence[_]<_> -1 */
 export function tied<A>(...args:[A]):Evidence<A>{return {value:args[0],rule:"wrong-tie"}}
 export const result=[Derive<Evidence<["a",2]>>(),Derive<Evidence<"a"|"b">>(),Derive<Evidence<{a:"a"}&{b:"b"}>>(),Derive<Evidence<"z">>()];`
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
@@ -76,7 +81,7 @@ func TestTsPlusDerivationFailures(t *testing.T) {
 export interface Evidence<A>{value:A}
 /** @tsplus derive Evidence<_> 0 */
 export function bad<A>(...args:[]):string{return "bad"}
-export const x=Derive<Evidence<"x">>();`, 50100},
+export const x=Derive<Evidence<"x">>();`, 50221},
 		{"no-recursion", evidenceLibrary + `
 /** @tsplus derive Show lazy */
 export declare function lazy<A>(...args:[f:(self:Show<A>)=>Show<A>]):Show<A>;
@@ -91,16 +96,18 @@ export const x=f("x");`, 60000},
 export const x:{n:number}=Derive<{n:number}>();`, 60001},
 		{"optional-spread-auto", `function f(a:number=0,/** @tsplus auto */ e:{n:7}){return [a,e.n]}
 const args:[number?]=[];
-export const x=f(...args);`, 50100},
-		{"tagged-template-auto", "export function tag(strings:TemplateStringsArray,/** @tsplus auto */ e:{n:7}){return e.n}\nexport const x=tag`x`;", 50100},
-		{"eval-local-evidence", `export function f(e:{n:number}){eval("e");return Derive<{n:number}>()}`, 50100},
-		{"parameter-property-initializer", `export class C {constructor(public e:{n:number},public derived=Derive<{n:number}>()){}}`, 50100},
+export const x=f(...args);`, 50217},
+		{"tagged-template-auto", "export function tag(strings:TemplateStringsArray,/** @tsplus auto */ e:{n:7}){return e.n}\nexport const x=tag`x`;", 50218},
+		{"eval-local-evidence", `export function f(e:{n:number}){eval("e");return Derive<{n:number}>()}`, 50219},
+		{"parenthesized-eval-local-evidence", `export function f(e:{n:number}){(eval)("e");return Derive<{n:number}>()}`, 50219},
+		{"asserted-eval-local-evidence", `export function f(e:{n:number}){(eval as typeof eval)("e");return Derive<{n:number}>()}`, 50219},
+		{"parameter-property-initializer", `export class C {constructor(public e:{n:number},public derived=Derive<{n:number}>()){}}`, 50220},
 		{"wrong-lazy-result", evidenceLibrary + `
 /** @tsplus derive Show lazy */
 export declare function badLazy<A>(...args:[f:(self:Show<A>)=>Show<A>]):string;
 /** @tsplus derive Show<_> 0 */
 export declare function cycle<A>(...args:[Show<A>]):Show<A>;
-export const x=Derive<Show<{a:number}>>();`, 50100},
+export const x=Derive<Show<{a:number}>>();`, 50222},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {

@@ -75,16 +75,10 @@ func (c *Checker) getTsPlusPipeableSignatures(registration TsPlusRegistration) [
 // Check declarations even when their data-first family suppresses pipeable
 // lookup, or when there are no uses of the extension in the program.
 func (c *Checker) checkTsPlusPipeables(file *ast.SourceFile) {
-	for _, registration := range c.tsPlus.registry.defining {
-		if registration.Operation.Source != file {
-			continue
-		}
-		switch registration.Annotation.Kind {
-		case tsplus.AnnotationPipeable, tsplus.AnnotationPipeableOperator, tsplus.AnnotationPipeableIndexer:
-			signatures := c.getTsPlusPipeableSignatures(registration)
-			if len(signatures) != 0 && registration.Annotation.Kind == tsplus.AnnotationPipeable {
-				c.checkTsPlusPipeableAgreement(registration, signatures)
-			}
+	for _, registration := range c.tsPlus.registry.pipeablesBySource[file] {
+		signatures := c.getTsPlusPipeableSignatures(registration)
+		if len(signatures) != 0 && registration.Annotation.Kind == tsplus.AnnotationPipeable {
+			c.checkTsPlusPipeableAgreement(registration, signatures)
 		}
 	}
 }

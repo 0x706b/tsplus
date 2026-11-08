@@ -5,7 +5,7 @@ import "github.com/microsoft/TypeScript/tsc/internal/tsplus"
 // Union unification is deliberately limited to newly constructed, reduced,
 // unaliased unions. It is not a general normalization pass over all types.
 func (c *Checker) unifyTsPlusUnion(union *Type) *Type {
-	if !c.tsPlus.registryReady || c.tsPlus.unifying || c.tsPlus.index == nil || c.tsPlus.index.Empty() {
+	if !c.tsPlus.registryReady || c.tsPlus.unifying || !c.tsPlus.registry.hasUnifier {
 		return union
 	}
 	first := union.Types()[0]

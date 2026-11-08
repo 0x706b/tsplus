@@ -91,6 +91,31 @@ const extra: number = chosen.extra;
 	}
 }
 
+func TestTsPlusPipeableBackingThroughImportAlias(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"/src/lib.ts": `/** @tsplus fluent Number first
+ * @tsplus location "./lib.js" */
+export function first(self: number, n: number): string { return "first:" + (self + n); }
+/** @tsplus fluent Number second
+ * @tsplus location "./lib.js" */
+export function second(self: number, n: number): string { return "second:" + (self + n); }
+/** @tsplus pipeable Number noBacking
+ * @tsplus pipeable Number first 10
+ * @tsplus pipeable Number second 0 */
+export function curried(n: number): (self: number) => string { return self => "curried:" + (self + n); }`,
+		"/src/main.ts": `import { curried as alias } from "./lib.js";
+export const result = alias(2)(1);`,
+	}
+	p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, OutDir: "/out"})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	out := emit(t, p)
+	if got := execute(t, out, core.ModuleKindCommonJS, "m.result"); got != `"first:3"` {
+		t.Fatalf("wrong pipeable backing for alias: %s\n%s", got, out["/out/main.js"])
+	}
+}
+
 func TestTsPlusPipeableDeclarationForms(t *testing.T) {
 	t.Parallel()
 

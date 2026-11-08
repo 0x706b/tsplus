@@ -306,7 +306,9 @@ func (t *BuildTask) compileAndEmit(ctx context.Context, orchestrator *Orchestrat
 		return
 	}
 	t.packageJsons = t.result.program.PackageJsonLookupPaths()
-	if (!program.Options().NoEmitOnError.IsTrue() || len(result.Diagnostics) == 0) &&
+	// Rejected transformers must not make stale build info appear current.
+	if len(program.Options().Transformers) == 0 &&
+		(!program.Options().NoEmitOnError.IsTrue() || len(result.Diagnostics) == 0) &&
 		(len(result.EmitResult.EmittedFiles) > 0 || t.status.kind != upToDateStatusTypeOutOfDateBuildInfoWithErrors) {
 		// Update time stamps for rest of the outputs
 		t.updateTimeStamps(ctx, orchestrator, result.EmitResult.EmittedFiles, diagnostics.Updating_unchanged_output_timestamps_of_project_0)

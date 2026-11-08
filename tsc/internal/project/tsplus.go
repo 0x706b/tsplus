@@ -11,23 +11,30 @@ import (
 func newTsPlusWatch(builder *ProjectCollectionBuilder, id ID) *WatchedFiles[[]compiler.TsPlusInput] {
 	workspace := builder.sessionOptions.CurrentDirectory
 	sensitivity := builder.fs.fs.CaseSensitivity()
+	useRelativePattern := lsproto.GetClientCapabilities(builder.ctx).Workspace.DidChangeWatchedFiles.RelativePatternSupport
 	return NewWatchedFiles("ts-plus inputs for "+string(id),
 		lsproto.WatchKindCreate|lsproto.WatchKindChange|lsproto.WatchKindDelete,
-		lsproto.GetClientCapabilities(builder.ctx).Workspace.DidChangeWatchedFiles.RelativePatternSupport,
+		useRelativePattern,
 		func(inputs []compiler.TsPlusInput) PatternsAndIgnored {
 			var result PatternsAndIgnored
 			for _, input := range inputs {
-				if input.Path == "" {
-					continue
-				}
 				path := input.Path
 				// Program watches cover workspace inputs. Exact external globs
-				// also cover shallow lookups without recursively watching a root
-				// just because a resolver probed /node_modules.
-				if !sensitivity.PathKey(workspace.AsPath()).ContainsPath(sensitivity.PathKey(path)) {
+				// cover shallow lookups without recursively watching a root.
+				if path == "" || sensitivity.PathKey(workspace.AsPath()).ContainsPath(sensitivity.PathKey(path)) {
+					continue
+				}
+				if useRelativePattern {
+					result.exactPathsOutsideWorkspace = append(result.exactPathsOutsideWorkspace, path, path.Directory().AsPath())
+				} else {
 					result.patternsInsideWorkspace = append(result.patternsInsideWorkspace, path.AsString(), path.Directory().AsString())
-					if input.Kind == "directory" && !input.Exists {
-						result.patternsInsideWorkspace = append(result.patternsInsideWorkspace, getRecursiveGlobPattern(tspath.RootedDirectoryPathFromPath(path)))
+				}
+				if input.Kind == "directory" && !input.Exists {
+					dir := tspath.RootedDirectoryPathFromPath(path)
+					if !useRelativePattern {
+						result.patternsInsideWorkspace = append(result.patternsInsideWorkspace, getRecursiveGlobPattern(dir))
+					} else if path != path.Directory().AsPath() {
+						result.directoriesOutsideWorkspace = append(result.directoriesOutsideWorkspace, dir)
 					}
 				}
 			}

@@ -116,6 +116,34 @@ b.choose(true);
 	}
 }
 
+func TestTsPlusPipeableChecksUnusedSuppressedDeclarations(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"/src/main.ts": pipeableBox + `
+/** @tsplus fluent Box choose */
+export function choose(self: Box<number>, n: number): number { return self.value + n; }
+export const value = ({ value: 1 } as Box<number>).choose(2);`,
+		"/src/other.ts": `import { Box } from "./main.js";
+/** @tsplus pipeable Box choose */
+export declare function mismatch(n: number): (self: Box<number>) => string;
+/** @tsplus pipeable-operator Box + */
+export declare function badOperator(n: number): () => number;
+/** @tsplus pipeable-index Box */
+export declare function badIndexer(n: number): () => number;`,
+	}
+	p := newProgram(t, files, []string{"/src/main.ts", "/src/other.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	requireNoDiagnostics(t, p.GetSemanticDiagnostics(t.Context(), p.GetSourceFile("/src/main.ts")))
+	ds := p.GetSemanticDiagnostics(t.Context(), p.GetSourceFile("/src/other.ts"))
+	var codes []int32
+	for _, d := range ds {
+		codes = append(codes, d.Code())
+	}
+	if !slices.Equal(codes, []int32{50018, 50016, 50016}) {
+		t.Fatalf("unused pipeable declaration diagnostics: %v", ds)
+	}
+}
+
 func TestTsPlusPipeableAgreementIsOneWay(t *testing.T) {
 	t.Parallel()
 

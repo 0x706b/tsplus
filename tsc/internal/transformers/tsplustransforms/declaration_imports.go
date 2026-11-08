@@ -6,6 +6,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 // Inline import types retain a script declaration file's global scope.
@@ -55,7 +56,7 @@ func (tx *DeclarationMetadataTransformer) TransformSourceFile(file *ast.SourceFi
 		var check func(*ast.Node) bool
 		check = func(node *ast.Node) bool {
 			if _, found := tx.globalUses[tx.EmitContext().MostOriginal(node)]; found {
-				tx.diagnostics = append(tx.diagnostics, ast.NewCompilerDiagnostic(diagnostics.Invalid_ts_plus_input_Colon_0, "a global import in this declaration position requires module scope; add export {} to the source file"))
+				tx.diagnostics = append(tx.diagnostics, ast.NewCompilerDiagnostic(diagnostics.A_global_import_in_this_declaration_position_requires_module_scope_add_export_to_the_source_file))
 				return false
 			}
 			node.ForEachChild(check)
@@ -69,11 +70,15 @@ func (tx *DeclarationMetadataTransformer) TransformSourceFile(file *ast.SourceFi
 		globalImports[original] = true
 	}
 	bindings := map[string]bool{}
-	names := map[string]bool{}
+	var usedGlobals []tsplus.Operation
 	var visit func(*ast.Node) bool
 	visit = func(n *ast.Node) bool {
 		if ast.IsIdentifier(n) {
-			names[n.Text()] = true
+			if op, found := tx.EmitContext().TsPlusDeclarationGlobal(n); found {
+				usedGlobals = append(usedGlobals, op)
+			} else if op, found := tx.globalUses[tx.EmitContext().MostOriginal(n)]; found {
+				usedGlobals = append(usedGlobals, op)
+			}
 		}
 		n.ForEachChild(visit)
 		return false
@@ -129,9 +134,8 @@ func (tx *DeclarationMetadataTransformer) TransformSourceFile(file *ast.SourceFi
 	}
 	modules := []string{}
 	specifiers := map[string][]*ast.Node{}
-	for _, global := range tx.globals {
-		op := global.Operation
-		if bindings[op.Name] || !names[op.Name] {
+	for _, op := range usedGlobals {
+		if bindings[op.Name] {
 			continue
 		}
 		bindings[op.Name] = true

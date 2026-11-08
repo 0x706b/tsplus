@@ -33,6 +33,11 @@ func (tx *FluentTransformer) generatePipeable(generation *tsplus.PipeableGenerat
 	argument := ast.SkipParentheses(generation.DataFirst)
 	if (ast.IsPropertyAccessExpression(argument) || ast.IsElementAccessExpression(argument)) && len(tx.plans[argument].Operations) == 0 {
 		owner := tx.Factory().NewUniqueName("owner")
+		if ast.IsSuperProperty(argument) {
+			captureParameters := []*ast.Node{parameter(implementation), parameter(owner)}
+			values := []*ast.Node{tx.Visitor().VisitNode(generation.DataFirst), tx.Factory().NewThisExpression()}
+			return tx.call(tx.arrow(captureParameters, build(owner)), values)
+		}
 		captureParameters := []*ast.Node{parameter(owner)}
 		values := []*ast.Node{tx.Visitor().VisitNode(argument.Expression())}
 		var member *ast.Node

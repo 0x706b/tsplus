@@ -10,9 +10,8 @@ func (c *Checker) checkTsPlusTailRecursions(file *ast.SourceFile) {
 	if file.IsDeclarationFile || c.compilerOptions.TsPlusEnabled.IsFalse() {
 		return
 	}
-	for _, entry := range c.tsPlus.declarations {
-		a := entry.annotation
-		if a.Kind == tsplus.AnnotationTailRec && a.ID.File.Source == file {
+	for a := range c.tsPlus.index.SourceAnnotations(file) {
+		if a.Kind == tsplus.AnnotationTailRec {
 			c.checkTsPlusTailRecursion(a.Declaration)
 		}
 	}
@@ -24,8 +23,8 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 		valid = false
 		c.stageTsPlusDiagnostic(declaration, NewDiagnosticForNode(node, message, args...))
 	}
-	unsupported := func(node *ast.Node, reason string) {
-		reject(node, diagnostics.Invalid_ts_plus_input_Colon_0, "tailRec: "+reason)
+	unsupported := func(node *ast.Node, message *diagnostics.Message) {
+		reject(node, message)
 	}
 	function := tsplus.TailRecFunction(declaration)
 	if function == nil {
@@ -33,7 +32,7 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 		return
 	}
 	if ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) || ast.IsFunctionDeclaration(function) && function.AsFunctionDeclaration().AsteriskToken != nil {
-		unsupported(function, "async and generator functions are not supported")
+		unsupported(function, diagnostics.TailRec_Colon_async_and_generator_functions_are_not_supported)
 		return
 	}
 	parameters := function.Parameters()
@@ -45,18 +44,18 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 		}
 		p := parameter.AsParameterDeclaration()
 		if p.DotDotDotToken != nil || parameter.Name().Text() == "this" || p.Initializer != nil && !tsPlusTailRecLiteralDefault(p.Initializer) {
-			unsupported(parameter, "parameters must be identifiers without rest or nonliteral defaults")
+			unsupported(parameter, diagnostics.TailRec_Colon_parameters_must_be_identifiers_without_rest_or_nonliteral_defaults)
 		}
 		parameterSymbols[c.getSymbolOfDeclaration(parameter)] = i
 	}
 	self := c.getSymbolOfDeclaration(declaration)
 	if self == nil || len(self.Declarations()) != 1 {
-		unsupported(declaration, "the recursive binding must have a single declaration")
+		unsupported(declaration, diagnostics.TailRec_Colon_the_recursive_binding_must_have_a_single_declaration)
 		return
 	}
 	file := ast.GetSourceFileOfNode(declaration)
 	if ast.IsFunctionDeclaration(declaration) && declaration.Parent == file.AsNode() && !ast.IsExternalOrCommonJSModule(file) {
-		unsupported(declaration, "script-global function bindings can be replaced through the global object; use a module or a const arrow")
+		unsupported(declaration, diagnostics.TailRec_Colon_script_global_function_bindings_can_be_replaced_through_the_global_object_use_a_module_or_a_const_arrow)
 		return
 	}
 	plan := &tsplus.TailRecursion{Declaration: declaration, Parameters: parameters}
@@ -72,41 +71,41 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 			return
 		}
 		if ast.IsClassLike(node) {
-			unsupported(node, "nested classes require separate capture validation")
+			unsupported(node, diagnostics.TailRec_Colon_nested_classes_require_separate_capture_validation)
 		}
 		if ast.IsFunctionLike(node) || ast.IsClassLike(node) {
 			nested++
 		}
 		if tsPlusTailRecOwnsFrame(node, function) {
 			if node.Kind == ast.KindThisKeyword && !ast.IsArrowFunction(function) {
-				unsupported(node, "dynamic this is not supported")
+				unsupported(node, diagnostics.TailRec_Colon_dynamic_this_is_not_supported)
 			}
 			if node.Kind == ast.KindSuperKeyword || node.Kind == ast.KindMetaProperty {
-				unsupported(node, "call-frame-sensitive expressions are not supported")
+				unsupported(node, diagnostics.TailRec_Colon_call_frame_sensitive_expressions_are_not_supported)
 			}
 		}
 		if nested == 0 {
 			switch node.Kind {
 			case ast.KindTryStatement, ast.KindWithStatement, ast.KindForOfStatement:
-				unsupported(node, "protected regions, iterator cleanup, and with statements are not supported")
+				unsupported(node, diagnostics.TailRec_Colon_protected_regions_iterator_cleanup_and_with_statements_are_not_supported)
 			case ast.KindAwaitExpression, ast.KindYieldExpression:
-				unsupported(node, "call-frame-sensitive and suspending expressions are not supported")
+				unsupported(node, diagnostics.TailRec_Colon_call_frame_sensitive_and_suspending_expressions_are_not_supported)
 			case ast.KindVariableDeclarationList:
 				if node.Flags&ast.NodeFlagsBlockScoped == 0 || node.Flags&ast.NodeFlagsUsing != 0 {
-					unsupported(node, "function-scoped var and resource-management locals are not supported")
+					unsupported(node, diagnostics.TailRec_Colon_function_scoped_var_and_resource_management_locals_are_not_supported)
 				}
 			}
 		}
-		if tsPlusTailRecDirectEval(node) {
-			unsupported(node, "direct eval is not supported")
+		if tsPlusIsDirectEval(node) {
+			unsupported(node, diagnostics.TailRec_Colon_direct_eval_is_not_supported)
 		}
 		result := c.currentTsPlusResult(node).Plan
 		if len(result.Evidence) != 0 || len(result.Auto) != 0 || len(result.Do) != 0 || result.Pipeable != nil {
-			unsupported(node, "evidence, Do, and generated pipeables require per-call capture validation")
+			unsupported(node, diagnostics.TailRec_Colon_evidence_Do_and_generated_pipeables_require_per_call_capture_validation)
 		}
 		if ast.IsShorthandPropertyAssignment(node) {
 			if node.Name().Text() == "arguments" {
-				unsupported(node, "arguments is not supported")
+				unsupported(node, diagnostics.TailRec_Colon_arguments_is_not_supported)
 			}
 			if c.GetShorthandAssignmentValueSymbol(node) == self {
 				reject(node, diagnostics.A_recursive_call_must_be_in_a_tail_position_of_a_tailRec_annotated_function)
@@ -117,7 +116,7 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 		}
 		if ast.IsIdentifier(node) && !ast.IsDeclarationName(node) && !(node.Parent != nil && ast.IsShorthandPropertyAssignment(node.Parent)) {
 			if node.Text() == "arguments" {
-				unsupported(node, "arguments is not supported")
+				unsupported(node, diagnostics.TailRec_Colon_arguments_is_not_supported)
 			}
 			symbol := c.getSymbolAtLocation(node, true)
 			if i, ok := parameterSymbols[symbol]; ok {
@@ -130,21 +129,21 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 				} else if !ast.IsCallExpression(call) || call.Expression() != node || call.Parent.Kind != ast.KindReturnStatement || call.Parent.Expression() != call {
 					reject(node, diagnostics.A_recursive_call_must_be_in_a_tail_position_of_a_tailRec_annotated_function)
 				} else if len(call.Arguments()) > len(parameters) || call.AsCallExpression().QuestionDotToken != nil {
-					unsupported(call, "recursive calls must be direct calls without extra arguments")
+					unsupported(call, diagnostics.TailRec_Colon_recursive_calls_must_be_direct_calls_without_extra_arguments)
 				} else {
 					for _, parameter := range parameters[len(call.Arguments()):] {
 						p := parameter.AsParameterDeclaration()
 						if p.QuestionToken == nil && p.Initializer == nil {
-							unsupported(call, "recursive calls must supply every required parameter")
+							unsupported(call, diagnostics.TailRec_Colon_recursive_calls_must_supply_every_required_parameter)
 						}
 					}
 					for _, arg := range call.Arguments() {
 						if ast.IsSpreadElement(arg) {
-							unsupported(arg, "spread recursive arguments are not supported")
+							unsupported(arg, diagnostics.TailRec_Colon_spread_recursive_arguments_are_not_supported)
 						}
 					}
 					if p := c.currentTsPlusResult(call).Plan; p.Macro != "" || len(p.Operations) != 0 {
-						unsupported(call, "recursive calls cannot also be macros or extensions")
+						unsupported(call, diagnostics.TailRec_Colon_recursive_calls_cannot_also_be_macros_or_extensions)
 					}
 					calls = append(calls, tsplus.TailCall{Call: call, Function: function, Arguments: call.Arguments()})
 				}
@@ -154,33 +153,79 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 	}
 	visit(function.Body(), 0)
 	if !c.tsPlusTailRecTerminates(function.Body()) {
-		unsupported(function.Body(), "the function must end with an unconditional return or throw")
+		unsupported(function.Body(), diagnostics.TailRec_Colon_the_function_must_end_with_an_unconditional_return_or_throw)
 	}
-	// A mutable self binding could select a different function on the next call.
-	// Eval in the same file can mutate bindings without an assignment AST node.
-	var checkWrites func(*ast.Node) bool
-	checkWrites = func(node *ast.Node) bool {
-		c.checkNotCanceled()
-		if ast.IsIdentifier(node) && ast.IsAssignmentTarget(node) && c.getSymbolAtLocation(node, true) == self {
-			unsupported(node, "the recursive function binding must not be reassigned")
-		}
-		if tsPlusTailRecDirectEval(node) && ast.GetSourceFileOfNode(node) == file {
-			unsupported(node, "direct eval in the containing file can mutate the recursive binding")
-		}
-		node.ForEachChild(checkWrites)
-		return false
+	if !valid || len(calls) == 0 {
+		return
 	}
-	for _, source := range c.program.SourceFiles() {
-		if !source.IsDeclarationFile {
-			checkWrites(source.AsNode())
-		}
+
+	safety := c.getTsPlusTailRecSafety()
+	if safety == nil {
+		return
 	}
-	if valid && len(calls) != 0 {
+	for _, node := range safety.writes[self] {
+		unsupported(node, diagnostics.TailRec_Colon_the_recursive_function_binding_must_not_be_reassigned)
+	}
+	for _, node := range safety.directEvals[file] {
+		unsupported(node, diagnostics.TailRec_Colon_direct_eval_in_the_containing_file_can_mutate_the_recursive_binding)
+	}
+	if valid {
 		c.stageTsPlusPlan(function, func(p *tsplus.NodePlan) {
 			p.TailRecursion = plan
 			p.TailCalls = calls
 		})
 	}
+}
+
+type tsPlusTailRecSafety struct {
+	writes      map[*ast.Symbol][]*ast.Node
+	directEvals map[*ast.SourceFile][]*ast.Node
+}
+
+func (c *Checker) getTsPlusTailRecSafety() *tsPlusTailRecSafety {
+	if c.tsPlus.tailRecSafety != nil {
+		return c.tsPlus.tailRecSafety
+	}
+	safety := &tsPlusTailRecSafety{
+		writes:      make(map[*ast.Symbol][]*ast.Node),
+		directEvals: make(map[*ast.SourceFile][]*ast.Node),
+	}
+	for _, source := range c.program.SourceFiles() {
+		if source.IsDeclarationFile {
+			continue
+		}
+		var visit func(*ast.Node) bool
+		visit = func(node *ast.Node) bool {
+			c.checkNotCanceled()
+			if c.isCanceled() {
+				return true
+			}
+			if ast.IsIdentifier(node) && ast.IsAssignmentTarget(node) {
+				var symbol *ast.Symbol
+				if ast.IsShorthandPropertyAssignment(node.Parent) {
+					// The shorthand name also declares a property; resolve its write to the lexical binding.
+					symbol = c.GetShorthandAssignmentValueSymbol(node.Parent)
+				} else {
+					symbol = c.getSymbolAtLocation(node, true)
+				}
+				if symbol != nil {
+					safety.writes[symbol] = append(safety.writes[symbol], node)
+				}
+			}
+			if tsPlusIsDirectEval(node) {
+				safety.directEvals[source] = append(safety.directEvals[source], node)
+			}
+			return node.ForEachChild(visit)
+		}
+		if visit(source.AsNode()) {
+			return nil
+		}
+	}
+	if c.isCanceled() {
+		return nil
+	}
+	c.tsPlus.tailRecSafety = safety
+	return safety
 }
 
 // Arrows retain their enclosing call frame; ordinary nested functions do not.
@@ -207,17 +252,8 @@ func tsPlusTailRecLiteralDefault(node *ast.Node) bool {
 	}
 }
 
-// Parentheses and runtime-erased wrappers preserve direct-eval semantics.
-func tsPlusTailRecDirectEval(node *ast.Node) bool {
-	if !ast.IsCallExpression(node) {
-		return false
-	}
-	callee := ast.SkipOuterExpressions(node.Expression(), ast.OEKAll)
-	return ast.IsIdentifier(callee) && callee.Text() == "eval"
-}
-
-// Prove that execution cannot fall off the function and restart the generated
-// loop. Switches require complete coverage and cannot contain escaping breaks.
+// Check that the function has no fallthrough path within its declared types.
+// Switches require complete coverage and cannot contain escaping breaks.
 func (c *Checker) tsPlusTailRecTerminates(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindReturnStatement, ast.KindThrowStatement:

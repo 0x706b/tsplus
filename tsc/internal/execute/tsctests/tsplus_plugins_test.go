@@ -3,6 +3,7 @@ package tsctests
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/execute"
@@ -10,6 +11,47 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
+
+func TestTsPlusUnsupportedTransformerBuildRetry(t *testing.T) {
+	t.Parallel()
+
+	const options = `"composite":true,"tsPlusEnabled":false`
+	args := []string{"--build", "--pretty", "false"}
+	sys, result := runTsPlusDefaults(t, tsPlusDefaultsFiles(options, ""), args, core.TSUnknown)
+	assert.Equal(t, result.Status, tsc.ExitStatusSuccess, sys.currentWrite.String())
+
+	type output struct {
+		text  string
+		mtime time.Time
+	}
+	readOutput := func(name tspath.RootedFilePath) output {
+		t.Helper()
+		text, ok := sys.FS().ReadFile(name)
+		assert.Assert(t, ok, "missing output %s", name)
+		return output{text, sys.FS().Stat(name.AsPath()).ModTime()}
+	}
+	outputs := make(map[tspath.RootedFilePath]output)
+	for _, file := range []string{"index.js", "index.d.ts", "tsconfig.tsbuildinfo"} {
+		name := sys.GetCurrentDirectory().ResolveFile(file)
+		outputs[name] = readOutput(name)
+	}
+
+	sys.Now()
+	sys.writeFileNoError("/home/src/workspaces/project/tsconfig.json", `{"compilerOptions":{`+options+`,"transformers":[{"name":"missing-plugin"}]}}`)
+	for _, attempt := range []string{"first build", "retry"} {
+		t.Run(attempt, func(t *testing.T) {
+			sys.currentWrite.Reset()
+			result := execute.CommandLine(t.Context(), sys, args, sys)
+			assert.Check(t, result.Status != tsc.ExitStatusSuccess, sys.currentWrite.String())
+			assert.Check(t, strings.Contains(sys.currentWrite.String(), "TS50104:"), sys.currentWrite.String())
+			for name, want := range outputs {
+				got := readOutput(name)
+				assert.Check(t, got.text == want.text, "%s contents changed", name)
+				assert.Check(t, got.mtime.Equal(want.mtime), "%s timestamp changed from %s to %s", name, want.mtime, got.mtime)
+			}
+		})
+	}
+}
 
 func TestTsPlusDeferredTransformerIncrementalRecovery(t *testing.T) {
 	t.Parallel()

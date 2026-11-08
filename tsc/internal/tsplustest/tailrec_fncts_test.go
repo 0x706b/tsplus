@@ -291,7 +291,9 @@ func TestTailRecFnctsRejectedForms(t *testing.T) {
 					p := newProgram(t, files, []string{"/src/main.ts"}, opts)
 					if mode == "checked" {
 						ds := diagnostics(t.Context(), p)
-						if !slices.ContainsFunc(ds, func(d *ast.Diagnostic) bool { return strings.Contains(d.String(), "tailRec") }) {
+						if !slices.ContainsFunc(ds, func(d *ast.Diagnostic) bool {
+							return d.Code() >= 50000 && d.Code() <= 50003 || d.Code() >= 50233 && d.Code() <= 50252
+						}) {
 							t.Fatalf("missing tail-recursion diagnostic: %v", ds)
 						}
 					}

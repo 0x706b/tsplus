@@ -57,6 +57,7 @@ type tsPlusState struct {
 	fluentSignatures       map[*Signature]tsPlusFluentSignature
 	fluentWinners          map[*ast.Node]map[*Signature]struct{}
 	resolvingOperators     map[*ast.Node]bool
+	operatorOperandContext map[*ast.Node]bool
 	registryReady          bool
 	unifying               bool
 	pipeable               tsPlusPipeableState
@@ -67,6 +68,7 @@ type tsPlusState struct {
 	expressionPlans        map[*ast.Node]tsPlusExpressionPlans
 	annotations            map[*ast.Node][]tsplus.Annotation
 	doCalls                map[*ast.Node]bool
+	tailRecSafety          *tsPlusTailRecSafety
 }
 
 // tsPlusProgram is separate from the ordinary checker host contract so hosts

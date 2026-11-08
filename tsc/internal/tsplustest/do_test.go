@@ -28,6 +28,13 @@ export function flatMap<A,B>(self:Box<A>,f:(a:A)=>Box<B>):Box<B> { return {run:(
 func TestTsPlusDoSequencing(t *testing.T) {
 	t.Parallel()
 
+	var group strings.Builder
+	var groupEvents []string
+	for i := range 128 {
+		event := fmt.Sprintf("group:%d", i)
+		fmt.Fprintf(&group, "events.push(%q);\n", event)
+		groupEvents = append(groupEvents, fmt.Sprintf("%q", event))
+	}
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "signatureHelp"} {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
@@ -44,7 +51,8 @@ const effectful:Box<number> = Do($=>{
  events.push("before");
  const {a,b:[b]}=$(effect("a",{a:2,b:[3]}));
  events.push("middle:"+a);
- const c=$(Do($=>{const n=$(effect("b",a+b));return n*2}));
+ const c=$(Do($=>{const n=$(effect("b",a+b));
+` + group.String() + ` return n*2}));
  $(effect("ignored",0));
  events.push("after:"+c);
  return c+1;
@@ -74,7 +82,7 @@ export const result={before,n,events,bound:bound.run(),terminal:terminal.run()};
 					requireNoDiagnostics(t, diagnostics(t.Context(), p))
 				}
 				out := emit(t, p)
-				want := `{"before":["before","make:a"],"n":11,"events":["before","make:a","run:a","middle:2","make:b","run:b","make:ignored","run:ignored","after:10"],"bound":5}`
+				want := `{"before":["before","make:a"],"n":11,"events":["before","make:a","run:a","middle:2","make:b","run:b",` + strings.Join(groupEvents, ",") + `,"make:ignored","run:ignored","after:10"],"bound":5}`
 				if got := execute(t, out, module, "m.result"); got != want {
 					t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
 				}
@@ -83,6 +91,69 @@ export const result={before,n,events,bound:bound.run(),terminal:terminal.run()};
 				}
 			})
 		}
+	}
+}
+
+func TestTsPlusDoResourceScopes(t *testing.T) {
+	t.Parallel()
+
+	const setup = `/// <reference lib="esnext.disposable" />
+import {box} from "./lib.js";
+const events: string[] = [];
+function resource(name: string) {
+    events.push("open:" + name);
+    return { [Symbol.dispose]() { events.push("close:" + name); } };
+}
+`
+	for _, test := range []struct{ name, source string }{
+		{"across-bind", `export const effect = Do($ => {
+    using crosses = resource("outer");
+    const n = $(box(1));
+    return n;
+});`},
+		{"contained", `const effect = Do($ => {
+    { using nested = resource("nested"); }
+    const n = $(box(1));
+    using final = resource("final");
+    return n;
+});
+const terminal = Do($ => {
+    using last = resource("last");
+    return $(box(2));
+});
+const before = events.slice();
+export const result = [before, effect.run(), terminal.run(), events];`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			source := setup + test.source
+			p := newProgram(t, map[string]string{"/src/lib.ts": doLibrary, "/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{
+				Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{},
+			})
+			ds := diagnostics(t.Context(), p)
+			if test.name == "across-bind" {
+				if len(ds) != 1 || ds[0].Code() != 50256 || ds[0].Pos() != strings.Index(source, "crosses") {
+					t.Errorf("expected diagnostic on the resource declaration, got %v", ds)
+				}
+				file := p.GetSourceFile("/src/main.ts")
+				c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+				defer release()
+				for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
+					if ast.IsIdentifier(call.Expression()) && call.Expression().Text() == "Do" {
+						if result, ok := c.TsPlusResult(call); ok && len(result.Plan.Do) != 0 {
+							t.Error("published a lowering plan for the rejected Do")
+						}
+						return
+					}
+				}
+				t.Fatal("Do call not found")
+			}
+			requireNoDiagnostics(t, ds)
+			want := `[["open:nested","close:nested","open:last","close:last"],1,2,["open:nested","close:nested","open:last","close:last","open:final","close:final"]]`
+			if got := execute(t, emit(t, p), core.ModuleKindCommonJS, "m.result"); got != want {
+				t.Fatalf("resource order = %s, want %s", got, want)
+			}
+		})
 	}
 }
 
@@ -154,9 +225,27 @@ bind(box(1))`,
 		"escape-shorthand":        `Do($=>{const bind={$}; const n=$(box(1));return bind})`,
 		"capture-later":           `Do($=>{const f=()=>x; const n=$(box(1));const x=n;return f()})`,
 		"direct-eval":             `Do($=>{const n=$(box(1));return eval("n")})`,
+		"parenthesized-eval":      `Do($=>{const n=$(box(1));return (eval)("n")})`,
+		"asserted-eval":           `Do($=>{const n=$(box(1));return (eval as typeof eval)("n")})`,
 		"async":                   `Do(async $=>{const n=$(box(1));return n})`,
 		"nonterminal-return-bind": `Do($=>{return $(box(1)); $(box(2))})`,
 		"spread-bind":             `Do($=>{const n=$(...[box(1)] as const);return n})`,
+	}
+	wantCodes := map[string]int32{
+		"optional-do":             50200,
+		"optional-bind":           50200,
+		"early-return":            50202,
+		"var":                     50208,
+		"function-declaration":    50207,
+		"escape":                  50206,
+		"escape-closure":          50206,
+		"escape-shorthand":        50206,
+		"capture-later":           50209,
+		"direct-eval":             50205,
+		"parenthesized-eval":      50205,
+		"asserted-eval":           50205,
+		"async":                   50201,
+		"nonterminal-return-bind": 50202,
 	}
 	for name, source := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -166,12 +255,15 @@ bind(box(1))`,
 			ds := diagnostics(t.Context(), p)
 			found := false
 			for _, d := range ds {
-				if d.Code() >= 51000 && d.Code() <= 51005 || d.Code() == 50100 {
+				if d.Code() == 50100 {
+					t.Fatalf("semantic failure used the external-input diagnostic: %v", d)
+				}
+				if want := wantCodes[name]; want != 0 && d.Code() == want || want == 0 && d.Code() >= 51000 && d.Code() <= 51005 {
 					found = true
 				}
 			}
 			if !found {
-				t.Fatalf("expected Do diagnostic, got %v", ds)
+				t.Fatalf("expected Do diagnostic %d, got %v", wantCodes[name], ds)
 			}
 		})
 	}

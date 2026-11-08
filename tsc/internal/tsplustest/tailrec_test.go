@@ -8,8 +8,10 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
 func TestTailRecRoundTrip(t *testing.T) {
@@ -107,6 +109,26 @@ const s: string = bare(1);`}
 	}
 }
 
+func TestTailRecSwitchFallthrough(t *testing.T) {
+	t.Parallel()
+
+	p := newProgram(t, map[string]string{"/src/main.ts": `/** @tsplus tailRec */
+export function sum(state: "step" | "done", n: number, total: number): number {
+    switch (state) {
+        case "step": return sum(n === 1 ? "done" : "step", n - 1, total + n);
+        case "done": return total;
+    }
+}`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	out := emit(t, p)
+	if !strings.Contains(out["/out/main.js"], "continue tailRec") {
+		t.Fatal("missing labeled tail loop")
+	}
+	if got := execute(t, out, core.ModuleKindCommonJS, `[m.sum("step", 100000, 0), m.sum("unexpected", 0, 0) === undefined]`); got != `[5000050000,true]` {
+		t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
+	}
+}
+
 func TestTailRecRejectedForms(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -118,30 +140,34 @@ func TestTailRecRejectedForms(t *testing.T) {
 		{"destructured", `function f({ n }: { n: number }): number { return f({n}); }`, 50002},
 		{"function-expression", `const f = function(n: number): number { return f(n); };`, 50003},
 		{"mutable-arrow", `let f = (n: number): number => { return f(n); };`, 50003},
-		{"nonliteral-default", `function f(n = Math.random()): number { return f(n); }`, 0},
-		{"rest", `function f(...n: number[]): number { return f(1); }`, 0},
-		{"missing", `function f(n: number): number { return f(); }`, 0},
-		{"spread", `function f(n: number): number { return f(...[n] as [number]); }`, 0},
-		{"async", `async function f(n: number): Promise<number> { return f(n); }`, 0},
-		{"generator", `function* f(n: number): Generator { return f(n); }`, 0},
-		{"fallthrough", `function f(n: number) { if (n) return f(n - 1); }`, 0},
-		{"ternary", `function f(n: number): number { return n ? f(n - 1) : n; }`, 0},
-		{"try", `function f(n: number): number { try { return f(n); } finally { n++; } }`, 0},
-		{"catch", `function f(n: number): number { try { return f(n); } catch { return 1; } }`, 0},
-		{"eval", `function f(n: number): number { eval("n = 1"); return f(n); }`, 0},
-		{"arguments", `function f(n: number): number { const a = arguments[0]; return f(a); }`, 0},
-		{"shorthand-arguments", `function f(n: number): number { const frame = { arguments }; if (n) return f(n - 1); return frame.arguments[0]; }`, 0},
-		{"parenthesized-eval", `function f(n: number): number { const x: number = (eval)("n"); if (!n) return x; return f(n - 1); }`, 0},
-		{"asserted-eval", `function f(n: number): number { const x: number = (eval as typeof eval)("n"); if (!n) return x; return f(n - 1); }`, 0},
-		{"iterator-cleanup", `function f(n: number): number { if (!n) return n; for (const x of [1]) { return f(n - 1); } return -1; }`, 0},
-		{"this", `function f(n: number): number { this; return f(n); }`, 0},
-		{"new-target", `function f(n: number): number { new.target; return f(n); }`, 0},
-		{"arrow-new-target", `function f(n: number): unknown { const read = () => new.target; if (!n) return read(); return f(n - 1); }`, 0},
-		{"arrow-this", `function f(n: number): unknown { const read = () => this; if (!n) return read(); return f(n - 1); }`, 0},
-		{"var", `function f(n: number): number { var x; if (n) x = n; return f(n); }`, 0},
-		{"rebound", `function f(n: number): number { return f(n); } f = (n: number) => n;`, 0},
+		{"nonliteral-default", `function f(n = Math.random()): number { return f(n); }`, 50234},
+		{"rest", `function f(...n: number[]): number { return f(1); }`, 50234},
+		{"missing", `function f(n: number): number { return f(); }`, 50247},
+		{"spread", `function f(n: number): number { return f(...[n] as [number]); }`, 50248},
+		{"async", `async function f(n: number): Promise<number> { return f(n); }`, 50233},
+		{"generator", `function* f(n: number): Generator { return f(n); }`, 50233},
+		{"fallthrough", `function f(n: number) { if (n) return f(n - 1); }`, 50250},
+		{"ternary", `function f(n: number): number { return n ? f(n - 1) : n; }`, 50000},
+		{"try", `function f(n: number): number { try { return f(n); } finally { n++; } }`, 50240},
+		{"catch", `function f(n: number): number { try { return f(n); } catch { return 1; } }`, 50240},
+		{"eval", `function f(n: number): number { eval("n = 1"); return f(n); }`, 50243},
+		{"arguments", `function f(n: number): number { const a = arguments[0]; return f(a); }`, 50245},
+		{"shorthand-arguments", `function f(n: number): number { const frame = { arguments }; if (n) return f(n - 1); return frame.arguments[0]; }`, 50245},
+		{"parenthesized-eval", `function f(n: number): number { const x: number = (eval)("n"); if (!n) return x; return f(n - 1); }`, 50243},
+		{"asserted-eval", `function f(n: number): number { const x: number = (eval as typeof eval)("n"); if (!n) return x; return f(n - 1); }`, 50243},
+		{"iterator-cleanup", `function f(n: number): number { if (!n) return n; for (const x of [1]) { return f(n - 1); } return -1; }`, 50240},
+		{"this", `function f(n: number): number { this; return f(n); }`, 50238},
+		{"new-target", `function f(n: number): number { new.target; return f(n); }`, 50239},
+		{"arrow-new-target", `function f(n: number): unknown { const read = () => new.target; if (!n) return read(); return f(n - 1); }`, 50239},
+		{"arrow-this", `function f(n: number): unknown { const read = () => this; if (!n) return read(); return f(n - 1); }`, 50238},
+		{"var", `function f(n: number): number { var x; if (n) x = n; return f(n); }`, 50242},
+		{"rebound", `function f(n: number): number { return f(n); } f = (n: number) => n;`, 50251},
+		{"nested-rebound", `function f(n: number): number { return f(n); } function replace() { f = n => n; }`, 50251},
+		{"array-assignment", `function f(n: number): number { return f(n); } function replace() { [f] = [(n: number) => n]; }`, 50251},
+		{"shorthand-object-assignment", `function f(n: number): number { return f(n); } function replace() { ({ f } = { f: (n: number) => n }); }`, 50251},
+		{"containing-file-eval", `function f(n: number): number { return f(n); } (eval)("f = n => n");`, 50252},
 		{"self-alias", `function f(n: number): number { const g = f; return g(n); }`, 50000},
-		{"break-fallthrough", `function f(n: number): number { label: { if (n) break label; return f(n); } }`, 0},
+		{"break-fallthrough", `function f(n: number): number { label: { if (n) break label; return f(n); } }`, 50250},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -149,19 +175,104 @@ func TestTailRecRejectedForms(t *testing.T) {
 			p := newProgram(t, map[string]string{"/src/main.ts": "/** @tsplus tailRec */\n" + tc.source + "\nexport {};"}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 			ds := diagnostics(t.Context(), p)
 			if !slices.ContainsFunc(ds, func(d *ast.Diagnostic) bool {
-				return tc.code != 0 && d.Code() == tc.code || tc.code == 0 && strings.Contains(d.String(), "tailRec")
+				return d.Code() == tc.code
 			}) {
 				t.Fatalf("missing tail-recursion diagnostic: %v", ds)
 			}
 			out := emit(t, p)["/out/main.js"]
-			if strings.Contains(out, "continue tailRec") {
-				t.Fatalf("invalid function was transformed:\n%s", out)
+			if out == "" || strings.Contains(out, "continue tailRec") {
+				t.Fatalf("checked emit did not preserve invalid function:\n%s", out)
 			}
 			unchecked := newProgram(t, map[string]string{"/src/main.ts": "/** @tsplus tailRec */\n" + tc.source + "\nexport {};"}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, NoCheck: core.TSTrue, OutDir: "/out", Types: []string{}})
-			if out := emit(t, unchecked)["/out/main.js"]; strings.Contains(out, "continue tailRec") {
-				t.Fatalf("direct noCheck emit transformed invalid function:\n%s", out)
+			if out := emit(t, unchecked)["/out/main.js"]; out == "" || strings.Contains(out, "continue tailRec") {
+				t.Fatalf("direct noCheck emit did not preserve invalid function:\n%s", out)
 			}
 		})
+	}
+}
+
+type tailRecScanProgram struct {
+	*compiler.Program
+	sourceFilesCalls int
+}
+
+func (p *tailRecScanProgram) SourceFiles() []*ast.SourceFile {
+	p.sourceFilesCalls++
+	return p.Program.SourceFiles()
+}
+
+func TestTailRecSafetyScan(t *testing.T) {
+	t.Parallel()
+	p := &tailRecScanProgram{Program: newProgram(t, map[string]string{
+		"/src/skipped.ts": `/** @tsplus tailRec */
+export function rejected(n: number): number { eval("n"); if (n) return rejected(n - 1); return n; }
+/** @tsplus tailRec */
+export function noTailCall(n: number): number { return n; }
+(eval)("void 0");`,
+		"/src/eligible.ts": `/** @tsplus tailRec */
+export function first(n: number): number { if (n) return first(n - 1); return n; }
+/** @tsplus tailRec */
+export function second(n: number): number { if (n) return second(n - 1); return n; }
+function replaceShadow() { let first = (n: number) => n; ({ first } = { first: n => n + 1 }); }
+eval?.("void 0");
+const evaluate = eval;
+evaluate("void 0");`,
+		"/src/another.ts": `/** @tsplus tailRec */
+export function third(n: number): number { if (n) return third(n - 1); return n; }`,
+	}, []string{"/src/skipped.ts", "/src/eligible.ts", "/src/another.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, Types: []string{}})}
+	c, _ := checker.NewChecker(p, nil)
+	p.sourceFilesCalls = 0
+	ds := c.GetDiagnostics(t.Context(), p.GetSourceFile("/src/skipped.ts"))
+	if len(ds) != 1 || ds[0].Code() != 50243 {
+		t.Fatalf("expected only the function-body eval diagnostic, got %v", ds)
+	}
+	if p.sourceFilesCalls != 0 {
+		t.Fatalf("rejected and nonrecursive functions requested %d program scans", p.sourceFilesCalls)
+	}
+	for _, path := range []tspath.RootedFilePath{"/src/eligible.ts", "/src/another.ts"} {
+		file := p.GetSourceFile(path)
+		requireNoDiagnostics(t, c.GetDiagnostics(t.Context(), file))
+		for _, declaration := range file.Statements.Nodes {
+			if ast.IsFunctionDeclaration(declaration) && ast.HasSyntacticModifier(declaration, ast.ModifierFlagsExport) {
+				if result, ok := c.TsPlusResult(declaration); !ok || result.Plan.TailRecursion == nil {
+					t.Errorf("missing tail recursion plan for %s", declaration.Name().Text())
+				}
+			}
+		}
+		if p.sourceFilesCalls != 1 {
+			t.Fatalf("after checking %s: got %d program scans, want 1", path, p.sourceFilesCalls)
+		}
+	}
+}
+
+func TestTailRecCrossFileWrite(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{
+		"/src/main.ts": `/** @tsplus tailRec */
+const f = (n: number): number => { if (n) return f(n - 1); return n; };
+/** @tsplus tailRec */
+function scriptGlobal(n: number): number { if (n) return scriptGlobal(n - 1); return n; }`,
+		"/src/write.ts": `function replace() { [f] = [(n: number) => n]; }`,
+	}
+	roots := []string{"/src/main.ts", "/src/write.ts"}
+	opts := core.CompilerOptions{Target: core.ScriptTargetES2020, Strict: core.TSTrue, OutDir: "/out", Types: []string{}}
+	p := newProgram(t, files, roots, &opts)
+	c, _ := checker.NewChecker(p, nil)
+	main, write := p.GetSourceFile("/src/main.ts"), p.GetSourceFile("/src/write.ts")
+	mainDiagnostics := c.GetDiagnostics(t.Context(), main)
+	if !slices.ContainsFunc(mainDiagnostics, func(d *ast.Diagnostic) bool { return d.Code() == 50236 }) {
+		t.Fatalf("missing script-global diagnostic: %v", mainDiagnostics)
+	}
+	writeDiagnostics := c.GetDiagnostics(t.Context(), write)
+	if !slices.ContainsFunc(writeDiagnostics, func(d *ast.Diagnostic) bool {
+		return d.Code() == 50251 && d.File() == write && d.Pos() == strings.Index(write.Text(), "[f]")+1 && d.End() == d.Pos()+1
+	}) {
+		t.Fatalf("missing tail recursion diagnostic at the cross-file assignment: %v", writeDiagnostics)
+	}
+	unchecked := opts
+	unchecked.NoCheck = core.TSTrue
+	if out := emit(t, newProgram(t, files, roots, &unchecked))["/out/main.js"]; out == "" || strings.Contains(out, "continue tailRec") {
+		t.Fatalf("direct noCheck emit did not preserve rejected functions:\n%s", out)
 	}
 }
 
@@ -217,7 +328,7 @@ func TestTailRecNoEmitOnError(t *testing.T) {
 	p := newProgram(t, map[string]string{"/src/main.ts": `/** @tsplus tailRec */
 export function f(n: number): number { var x = n; if (!n) return x; return f(n - 1); }`}, []string{"/src/main.ts"}, &core.CompilerOptions{NoEmitOnError: core.TSTrue, Module: core.ModuleKindCommonJS, OutDir: "/out", Types: []string{}})
 	result := p.Emit(t.Context(), compiler.EmitOptions{})
-	if result == nil || !result.EmitSkipped || !slices.ContainsFunc(result.Diagnostics, func(d *ast.Diagnostic) bool { return strings.Contains(d.String(), "tailRec") }) {
+	if result == nil || !result.EmitSkipped || !slices.ContainsFunc(result.Diagnostics, func(d *ast.Diagnostic) bool { return d.Code() == 50242 }) {
 		t.Fatalf("noEmitOnError did not block invalid tail recursion: %+v", result)
 	}
 }

@@ -117,6 +117,7 @@ func (tx *TailRecTransformer) visit(node *ast.Node) *ast.Node {
 		iteration := f.NewVariableStatement(nil, f.NewVariableDeclarationList(f.NewNodeList(iterationDeclarations), ast.NodeFlagsLet))
 		rest = append([]*ast.Node{iteration}, rest...)
 	}
+	rest = append(slices.Clip(rest), f.NewReturnStatement(nil))
 	loopBody := f.UpdateBlock(body.AsBlock(), f.NewNodeList(rest), true)
 	loop := f.NewLabeledStatement(label, f.NewWhileStatement(f.NewTrueExpression(), loopBody))
 	statements := slices.Clone(prologue)

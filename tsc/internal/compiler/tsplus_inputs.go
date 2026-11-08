@@ -37,19 +37,27 @@ type tsPlusInputData struct {
 type tsPlusInputs struct {
 	vfs.FS
 	tsPlusInputData
-	program        *Program
-	seen           map[string]bool
-	json           map[tspath.PathKey]*ast.SourceFile
-	resolver       *module.DefaultResolver
-	jsonResolver   *module.DefaultResolver
-	optionsVersion string
-	context        string
-	packagePaths   map[tspath.PathKey]tspath.RootedFilePath
-	packageRoots   []tsPlusPackageRoot
+	program         *Program
+	seen            map[string]bool
+	json            map[tspath.PathKey]*ast.SourceFile
+	externalModules map[tspath.PathKey][]tsPlusExternalModule
+	resolver        *module.DefaultResolver
+	jsonResolver    *module.DefaultResolver
+	optionsVersion  string
+	context         string
+	packagePaths    map[tspath.PathKey]tspath.RootedFilePath
+	packageRoots    []tsPlusPackageRoot
 }
 
 type tsPlusPackageRoot struct {
 	physical, logical tspath.RootedDirectoryPath
+}
+
+type tsPlusExternalModule struct {
+	name              string
+	nameSpan          core.TextRange
+	unreadDefinitions *ast.Node
+	definitions       []tsplus.ExternalDefinition
 }
 
 func newTsPlusInputs(p *Program) *tsPlusInputs {
@@ -57,7 +65,14 @@ func newTsPlusInputs(p *Program) *tsPlusInputs {
 	if err != nil {
 		panic(err)
 	}
-	l := &tsPlusInputs{FS: p.Host().FS(), program: p, seen: make(map[string]bool), json: make(map[tspath.PathKey]*ast.SourceFile), optionsVersion: fmt.Sprintf("%x", sha256.Sum256(options))}
+	l := &tsPlusInputs{
+		FS:              p.Host().FS(),
+		program:         p,
+		seen:            make(map[string]bool),
+		json:            make(map[tspath.PathKey]*ast.SourceFile),
+		externalModules: make(map[tspath.PathKey][]tsPlusExternalModule),
+		optionsVersion:  fmt.Sprintf("%x", sha256.Sum256(options)),
+	}
 	l.inputs = append(l.inputs, TsPlusInput{Kind: "options", Version: l.optionsVersion, Exists: true})
 	if p.Options().ConfigFilePath != "" {
 		if config := p.CommandLine().ConfigFile; config != nil {
@@ -116,10 +131,32 @@ func (l *tsPlusInputs) record(kind string, path tspath.RootedPath, exists bool, 
 	l.seen[key] = true
 	l.inputs = append(l.inputs, TsPlusInput{kind, path, exists, version, l.context})
 	if kind != "realpath" {
-		if resolved := l.FS.Realpath(path); resolved != path {
+		if resolved := l.inputRealpath(path, exists); resolved != path {
 			l.record("realpath", path, true, resolved.AsString())
 			l.record(kind, resolved, exists, version)
 		}
+	}
+}
+
+// Missing leaves cannot always be realpathed. Resolve their nearest existing
+// parent instead, preserving the unresolved suffix as an exact dependency.
+// Probe through the underlying FS so positive parents do not become dependencies.
+func (l *tsPlusInputs) inputRealpath(path tspath.RootedPath, exists bool) tspath.RootedPath {
+	resolved := l.FS.Realpath(path)
+	if exists || resolved != path {
+		return resolved
+	}
+	for directory := path.Directory(); ; {
+		if l.FS.DirectoryExists(directory) {
+			parent := l.FS.Realpath(directory.AsPath())
+			suffix := strings.TrimPrefix(path.AsString()[len(directory.AsString()):], "/")
+			return tspath.RootedPathFromNormalized(tspath.CombinePaths(parent.AsString(), suffix))
+		}
+		parent := directory.AsPath().Directory()
+		if parent == directory {
+			return path
+		}
+		directory = parent
 	}
 }
 
@@ -323,14 +360,15 @@ func (l *tsPlusInputs) externalPaths(file *ast.SourceFile) []tspath.RootedFilePa
 }
 
 func tsPlusPackageDirectory(path tspath.RootedFilePath) (tspath.RootedDirectoryPath, string) {
-	physical := path.AsString()
-	i := strings.LastIndex(strings.ToLower(physical), "/node_modules/")
-	parts := strings.Split(physical[i+len("/node_modules/"):], "/")
+	const marker = "/node_modules/"
+	text := path.AsString()
+	start := strings.LastIndex(text, marker) + len(marker)
+	parts := strings.Split(text[start:], "/")
 	name := parts[0]
 	if strings.HasPrefix(name, "@") && len(parts) > 1 {
 		name += "/" + parts[1]
 	}
-	return tspath.RootedDirectoryPathFromNormalized(physical[:i+len("/node_modules/")] + name), name
+	return tspath.RootedDirectoryPathFromNormalized(text[:start] + name), name
 }
 
 func (l *tsPlusInputs) packagePath(file *ast.SourceFile) tspath.RootedFilePath {
@@ -359,20 +397,36 @@ func (l *tsPlusInputs) external(file *ast.SourceFile) ([]tsplus.Annotation, stri
 		if metadata == nil {
 			return nil, ""
 		}
-		root := tsPlusJSONRoot(metadata)
-		if root == nil || root.Kind != ast.KindObjectLiteralExpression {
-			l.report(metadata, core.NewTextRange(0, len(metadata.Text())), "annotations must be an object")
-			return nil, ""
+		modules, ok := l.externalModules[metadata.PathKey()]
+		if !ok {
+			root := tsPlusJSONRoot(metadata)
+			if root == nil || root.Kind != ast.KindObjectLiteralExpression {
+				l.report(metadata, core.NewTextRange(0, len(metadata.Text())), "annotations must be an object")
+				return nil, ""
+			}
+			properties := tsPlusJSONProperties(root)
+			modules = make([]tsPlusExternalModule, len(properties))
+			for i, property := range properties {
+				modules[i] = tsPlusExternalModule{
+					name:              property.Name().Text(),
+					nameSpan:          property.Name().Loc,
+					unreadDefinitions: property.AsPropertyAssignment().Initializer,
+				}
+			}
+			l.externalModules[metadata.PathKey()] = modules
 		}
-		for _, property := range tsPlusJSONProperties(root) {
-			name := property.Name().Text()
-			definitions := l.definitions(metadata, property.AsPropertyAssignment().Initializer)
-			resolved := l.resolve(name, path, file, false)
+		for i := range modules {
+			entry := &modules[i]
+			if entry.unreadDefinitions != nil {
+				entry.definitions = l.definitions(metadata, entry.unreadDefinitions)
+				entry.unreadDefinitions = nil
+			}
+			resolved := l.resolve(entry.name, path, file, false)
 			if !resolved.IsResolved() {
-				resolved = l.resolve(name, file.FileName(), file, false)
+				resolved = l.resolve(entry.name, file.FileName(), file, false)
 			}
 			if resolved.IsResolved() && l.sameFile(resolved.ResolvedFileName, file.FileName()) {
-				records, ds := parser.ExtractTsPlusExternalAnnotations(file, metadata, name, property.Name().Loc, definitions)
+				records, ds := parser.ExtractTsPlusExternalAnnotations(file, metadata, entry.name, entry.nameSpan, entry.definitions)
 				l.diagnostics = append(l.diagnostics, ds...)
 				return records, fmt.Sprintf("%s:%x", path, sha256.Sum256([]byte(metadata.Text())))
 			}

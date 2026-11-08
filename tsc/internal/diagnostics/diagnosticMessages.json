@@ -9195,5 +9195,233 @@
     "Configured Node.js transformers are not supported by this compiler. Remove 'transformers' from compilerOptions; TypeScript Program and AST plugins cannot run in the Go compiler.": {
         "category": "Error",
         "code": 50104
+    },
+    "Optional-chain Do and Bind macros are not supported.": {
+        "category": "Error",
+        "code": 50200
+    },
+    "Do requires a synchronous arrow with one Bind parameter.": {
+        "category": "Error",
+        "code": 50201
+    },
+    "Do only supports a terminal direct return.": {
+        "category": "Error",
+        "code": 50202
+    },
+    "Do continuations cannot contain await or yield.": {
+        "category": "Error",
+        "code": 50203
+    },
+    "Do requires a simple Bind parameter.": {
+        "category": "Error",
+        "code": 50204
+    },
+    "Do continuations do not support direct eval.": {
+        "category": "Error",
+        "code": 50205
+    },
+    "Bind cannot escape its direct Do statement.": {
+        "category": "Error",
+        "code": 50206
+    },
+    "Do continuations do not support hoisted function declarations.": {
+        "category": "Error",
+        "code": 50207
+    },
+    "Do continuations do not support var declarations.": {
+        "category": "Error",
+        "code": 50208
+    },
+    "Do cannot capture a later declaration across a Bind continuation.": {
+        "category": "Error",
+        "code": 50209
+    },
+    "Optional-chain index extensions are not supported.": {
+        "category": "Error",
+        "code": 50210
+    },
+    "Index extensions cannot be assignment, update, or delete targets.": {
+        "category": "Error",
+        "code": 50211
+    },
+    "Operator extensions must accept both operands.": {
+        "category": "Error",
+        "code": 50212
+    },
+    "Optional-chain identity macros are not supported.": {
+        "category": "Error",
+        "code": 50213
+    },
+    "Pipe requires a starting value and non-spread stages without optional chaining.": {
+        "category": "Error",
+        "code": 50214
+    },
+    "Trace propagation cannot be hygienically renamed in a scope containing direct eval.": {
+        "category": "Error",
+        "code": 50215
+    },
+    "Trace insertion after a spread requires a fixed-length tuple.": {
+        "category": "Error",
+        "code": 50216
+    },
+    "Omitted auto arguments require fixed-length tuple spreads without optional elements.": {
+        "category": "Error",
+        "code": 50217
+    },
+    "Omitted auto arguments are not supported for this invocation form; supply them explicitly.": {
+        "category": "Error",
+        "code": 50218
+    },
+    "Local evidence cannot be hygienically renamed in a scope containing direct eval.": {
+        "category": "Error",
+        "code": 50219
+    },
+    "Parameter-property evidence is not available in constructor parameter initializers.": {
+        "category": "Error",
+        "code": 50220
+    },
+    "The instantiated derivation rule result is not assignable to the requested type.": {
+        "category": "Error",
+        "code": 50221
+    },
+    "The lazy derivation rule must accept a fixed-point callback and return the requested type.": {
+        "category": "Error",
+        "code": 50222
+    },
+    "Lazy conversion of spread elements is not supported; pass explicit thunks in the iterable.": {
+        "category": "Error",
+        "code": 50223
+    },
+    "Lazy conversion cannot capture await or yield; pass an explicit thunk.": {
+        "category": "Error",
+        "code": 50224
+    },
+    "Pipeable: optional calls are not supported.": {
+        "category": "Error",
+        "code": 50225
+    },
+    "Pipeable: requires an identifier variable initializer.": {
+        "category": "Error",
+        "code": 50226
+    },
+    "Pipeable: requires a single variable declaration per statement.": {
+        "category": "Error",
+        "code": 50227
+    },
+    "Pipeable: requires one non-spread data-first function.": {
+        "category": "Error",
+        "code": 50228
+    },
+    "Pipeable: requires one data-first signature.": {
+        "category": "Error",
+        "code": 50229
+    },
+    "Pipeable: requires a discoverable function with a self parameter and no explicit this.": {
+        "category": "Error",
+        "code": 50230
+    },
+    "Pipeable: rest parameters are not supported.": {
+        "category": "Error",
+        "code": 50231
+    },
+    "Pipeable: type predicates are not supported.": {
+        "category": "Error",
+        "code": 50232
+    },
+    "TailRec: async and generator functions are not supported.": {
+        "category": "Error",
+        "code": 50233
+    },
+    "TailRec: parameters must be identifiers without rest or nonliteral defaults.": {
+        "category": "Error",
+        "code": 50234
+    },
+    "TailRec: the recursive binding must have a single declaration.": {
+        "category": "Error",
+        "code": 50235
+    },
+    "TailRec: script-global function bindings can be replaced through the global object; use a module or a const arrow.": {
+        "category": "Error",
+        "code": 50236
+    },
+    "TailRec: nested classes require separate capture validation.": {
+        "category": "Error",
+        "code": 50237
+    },
+    "TailRec: dynamic this is not supported.": {
+        "category": "Error",
+        "code": 50238
+    },
+    "TailRec: call-frame-sensitive expressions are not supported.": {
+        "category": "Error",
+        "code": 50239
+    },
+    "TailRec: protected regions, iterator cleanup, and with statements are not supported.": {
+        "category": "Error",
+        "code": 50240
+    },
+    "TailRec: call-frame-sensitive and suspending expressions are not supported.": {
+        "category": "Error",
+        "code": 50241
+    },
+    "TailRec: function-scoped var and resource-management locals are not supported.": {
+        "category": "Error",
+        "code": 50242
+    },
+    "TailRec: direct eval is not supported.": {
+        "category": "Error",
+        "code": 50243
+    },
+    "TailRec: evidence, Do, and generated pipeables require per-call capture validation.": {
+        "category": "Error",
+        "code": 50244
+    },
+    "TailRec: arguments is not supported.": {
+        "category": "Error",
+        "code": 50245
+    },
+    "TailRec: recursive calls must be direct calls without extra arguments.": {
+        "category": "Error",
+        "code": 50246
+    },
+    "TailRec: recursive calls must supply every required parameter.": {
+        "category": "Error",
+        "code": 50247
+    },
+    "TailRec: spread recursive arguments are not supported.": {
+        "category": "Error",
+        "code": 50248
+    },
+    "TailRec: recursive calls cannot also be macros or extensions.": {
+        "category": "Error",
+        "code": 50249
+    },
+    "TailRec: the function must end with an unconditional return or throw.": {
+        "category": "Error",
+        "code": 50250
+    },
+    "TailRec: the recursive function binding must not be reassigned.": {
+        "category": "Error",
+        "code": 50251
+    },
+    "TailRec: direct eval in the containing file can mutate the recursive binding.": {
+        "category": "Error",
+        "code": 50252
+    },
+    "Single-file transpilation requires tsPlusEnabled: false; use full-program emit for ts-plus semantics.": {
+        "category": "Error",
+        "code": 50253
+    },
+    "An extension requiring an import cannot be lowered in a script without changing its global scope; add export {} to make the consumer a module.": {
+        "category": "Error",
+        "code": 50254
+    },
+    "A global import in this declaration position requires module scope; add export {} to the source file.": {
+        "category": "Error",
+        "code": 50255
+    },
+    "A 'using' declaration cannot span a Bind continuation.": {
+        "category": "Error",
+        "code": 50256
     }
 }

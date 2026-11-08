@@ -8,6 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
+	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
@@ -174,6 +175,28 @@ func TestTsPlusMembersGetterInvalidDeclarations(t *testing.T) {
 				t.Fatalf("wrong diagnostic: %s", ds[0].String())
 			}
 		})
+	}
+}
+
+func TestTsPlusMembersGetterChecksUnusedReplacedDeclarations(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"/src/main.ts": membersBox + `
+/** @tsplus getter Box unused */
+export declare function bad(self: Box<number>, extra: number): number;`,
+		"/src/other.ts": `import { Box } from "./main.js";
+/** @tsplus getter Box unused */
+export declare function replacement(self: Box<number>): number;
+/** @tsplus getter Box missing */
+export declare const notCallable: number;`,
+	}
+	p := newProgram(t, files, []string{"/src/main.ts", "/src/other.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	for path, code := range map[string]int32{"/src/main.ts": 2554, "/src/other.ts": 2349} {
+		file := p.GetSourceFile(tspath.RootedFilePathFromNormalized(path))
+		if ds := p.GetSemanticDiagnostics(t.Context(), file); len(ds) != 1 || ds[0].Code() != code {
+			t.Fatalf("%s: expected one TS%d from its unused getter, got %v", path, code, ds)
+		}
 	}
 }
 

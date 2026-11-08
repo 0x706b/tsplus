@@ -16,6 +16,24 @@ type TsPlusAnnotationHost interface {
 	LoadTsPlusAnnotations(program *Program) *tsplus.Index
 }
 
+type tsPlusSourceAnnotations struct {
+	records     []tsplus.Annotation
+	diagnostics []*ast.Diagnostic
+}
+
+// getTsPlusSourceAnnotations extracts each file once, independently of external
+// inputs. Both syntax diagnostics and the program index reuse these records.
+func (p *Program) getTsPlusSourceAnnotations(file *ast.SourceFile) *tsPlusSourceAnnotations {
+	entry, ok := p.tsPlusSourceAnnotations.Load(file)
+	if !ok {
+		entry, _ = p.tsPlusSourceAnnotations.LoadOrStore(file, &lazyValue[tsPlusSourceAnnotations]{})
+	}
+	return entry.getValue(func() *tsPlusSourceAnnotations {
+		records, diagnostics := parser.ExtractTsPlusAnnotations(file, true)
+		return &tsPlusSourceAnnotations{records: records, diagnostics: diagnostics}
+	})
+}
+
 // TsPlusAnnotations returns the program-owned immutable declaration index.
 // It is deliberately not reused from another Program: identical parsed files
 // can have different effective options and external metadata overlays.
@@ -28,12 +46,10 @@ func (p *Program) TsPlusAnnotations() *tsplus.Index {
 		inputs := newTsPlusInputs(p)
 		inputs.loadMaps()
 		files := make([]tsplus.FileAnnotations, 0, len(p.GetSourceFiles()))
-		p.tsPlusDiagnostics = make(map[*ast.SourceFile][]*ast.Diagnostic)
 		for _, file := range p.GetSourceFiles() {
-			records, diagnostics := parser.ExtractTsPlusAnnotations(file, true)
+			source := p.getTsPlusSourceAnnotations(file)
 			external, version := inputs.external(file)
-			files = append(files, tsplus.NewFileAnnotations(tsplus.FileKey{Source: file, Options: inputs.optionsVersion, External: version}, records, external))
-			p.tsPlusDiagnostics[file] = diagnostics
+			files = append(files, tsplus.NewFileAnnotations(tsplus.FileKey{Source: file, Options: inputs.optionsVersion, External: version}, source.records, external))
 		}
 		version := inputs.version()
 		for i, file := range files {
@@ -54,6 +70,8 @@ func (p *Program) TsPlusAnnotations() *tsplus.Index {
 }
 
 func (p *Program) tsPlusSyntacticDiagnostics(file *ast.SourceFile) []*ast.Diagnostic {
-	p.TsPlusAnnotations()
-	return p.tsPlusDiagnostics[file]
+	if p.Options().TsPlusEnabled == core.TSFalse {
+		return nil
+	}
+	return p.getTsPlusSourceAnnotations(file).diagnostics
 }

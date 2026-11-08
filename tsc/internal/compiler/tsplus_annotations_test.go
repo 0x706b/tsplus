@@ -10,6 +10,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/vfs/trackingvfs"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
@@ -72,6 +73,105 @@ func TestTsPlusSourceAnnotationIndexAndDiagnostics(t *testing.T) {
 	}
 }
 
+func TestTsPlusSingleFileSyntaxIsDemandDriven(t *testing.T) {
+	t.Parallel()
+
+	fs := &trackingvfs.FS{Inner: vfstest.FromMap(map[string]string{
+		"/a.ts": `/** @tsplus type Box */ export interface Box {}
+/** @tsplus getter */ export const bad = 1;
+export interface External {}`,
+		"/b.ts":             `/** @tsplus fluent Box hidden */ function hidden() {}`,
+		"/maps.json":        `{"importMap":{"box":"./a"}}`,
+		"/annotations.json": `{"./a":[{"definitionName":"External","definitionKind":"interface","extensions":[{"kind":"type","typeName":"ExternalBox"}]}]}`,
+	}, tspath.CaseSensitive)}
+	p := newTsPlusTestProgram(t, ProgramOptions{
+		Config: tsoptions.NewParsedCommandLine(&core.CompilerOptions{
+			NoLib: core.TSTrue, TsPlusConfig: "./maps.json", TsPlusTypes: []string{"./annotations.json"},
+		}, []tspath.RootedFilePath{"/a.ts", "/b.ts"}, nil, "/", tspath.CaseSensitive),
+		SingleThreaded: core.TSFalse,
+		Host:           NewCompilerHost(fs, "/", nil, nil, nil),
+	})
+	a, b := p.GetSourceFile("/a.ts"), p.GetSourceFile("/b.ts")
+	for path := range fs.SeenFiles.Keys() {
+		fs.SeenFiles.Delete(path)
+	}
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			ds := p.GetSyntacticDiagnostics(t.Context(), a)
+			if len(ds) != 1 || ds[0].Code() != 50008 || ds[0].File() != a {
+				t.Errorf("single-file diagnostics=%v", ds)
+			}
+		})
+	}
+	wg.Wait()
+	if paths := slices.Collect(fs.SeenFiles.Keys()); len(paths) != 0 {
+		t.Fatalf("single-file syntax accessed filesystem: %v", paths)
+	}
+	if p.tsPlusAnnotations != nil || p.tsPlusInputs != nil {
+		t.Fatal("single-file syntax initialized the program annotation world")
+	}
+	entry, ok := p.tsPlusSourceAnnotations.Load(a)
+	if !ok || !entry.initialized.Load() || p.tsPlusSourceAnnotations.Size() != 1 {
+		t.Fatal("single-file syntax must extract only the requested file")
+	}
+	if _, ok := p.tsPlusSourceAnnotations.Load(b); ok {
+		t.Fatal("single-file syntax extracted an unrelated file")
+	}
+	source := p.getTsPlusSourceAnnotations(a)
+	if len(source.records) != 1 || source.records[0].Target != "Box" {
+		t.Fatalf("source records=%+v", source.records)
+	}
+
+	// All-file syntax remains source-only and reuses the first file's extraction.
+	if ds := p.GetSyntacticDiagnostics(t.Context(), nil); len(ds) != 2 {
+		t.Fatalf("all-file diagnostics=%v", ds)
+	}
+	if paths := slices.Collect(fs.SeenFiles.Keys()); len(paths) != 0 || p.tsPlusAnnotations != nil || p.tsPlusInputs != nil {
+		t.Fatalf("all-file syntax initialized external inputs: %v", paths)
+	}
+	index := p.TsPlusAnnotations()
+	if p.getTsPlusSourceAnnotations(a) != source {
+		t.Fatal("program index replaced the cached source extraction")
+	}
+	if !fs.SeenFiles.Has("/maps.json") || !fs.SeenFiles.Has("/annotations.json") {
+		t.Fatal("program index did not load deferred external inputs")
+	}
+	if ds := p.GetProgramDiagnostics(); len(ds) != 0 {
+		t.Fatalf("external-input diagnostics=%v", ds)
+	}
+	if records := slices.Collect(index.Declarations()); len(records) != 4 || records[1].Target != "ExternalBox" || records[1].ID.Origin != tsplus.OriginExternal {
+		t.Fatalf("combined source and external records=%+v", records)
+	}
+	if ds := p.GetSyntacticDiagnostics(t.Context(), a); len(ds) != 1 || ds[0] != source.diagnostics[0] {
+		t.Fatal("index initialization changed cached source diagnostics")
+	}
+}
+
+func TestTsPlusSyntaxDefersInputDiagnostics(t *testing.T) {
+	t.Parallel()
+
+	fs := vfstest.FromMap(map[string]string{
+		"/a.ts": `/** @tsplus getter */ export const bad = 1;`,
+	}, tspath.CaseSensitive)
+	p := tsPlusInputProgram(t, fs, &core.CompilerOptions{
+		NoLib: core.TSTrue, TsPlusConfig: "./missing-maps.json", TsPlusTypes: []string{"./missing-types.json"},
+	}, "/a.ts")
+	a := p.GetSourceFile("/a.ts")
+	if ds := p.GetSyntacticDiagnostics(t.Context(), a); len(ds) != 1 || ds[0].Code() != 50008 {
+		t.Fatalf("source syntax diagnostics=%v", ds)
+	}
+	if p.tsPlusInputs != nil {
+		t.Fatal("syntax request loaded invalid external inputs")
+	}
+	if ds := p.GetProgramDiagnostics(); len(ds) != 2 || ds[0].Code() != 50100 || ds[1].Code() != 50100 {
+		t.Fatalf("deferred input diagnostics=%v", ds)
+	}
+	if ds := p.GetSyntacticDiagnostics(t.Context(), a); len(ds) != 1 || ds[0].Code() != 50008 {
+		t.Fatalf("external errors leaked into source syntax diagnostics=%v", ds)
+	}
+}
+
 type tsPlusSharedSourceHost struct {
 	CompilerHost
 	mu    sync.Mutex
@@ -106,8 +206,11 @@ func TestTsPlusDisabledSourceReuse(t *testing.T) {
 	if len(enabled.GetSyntacticDiagnostics(t.Context(), nil)) != 2 || len(explicit.GetSyntacticDiagnostics(t.Context(), nil)) != 2 {
 		t.Fatal("omitted and true must enable validation")
 	}
-	if !disabled.TsPlusAnnotations().Empty() || len(disabled.GetSyntacticDiagnostics(t.Context(), nil)) != 0 {
-		t.Fatal("disabled ts-plus retained metadata/diagnostics")
+	if len(disabled.GetSyntacticDiagnostics(t.Context(), nil)) != 0 || disabled.tsPlusSourceAnnotations.Size() != 0 || disabled.tsPlusAnnotations != nil {
+		t.Fatal("disabled syntax request extracted source annotations or initialized the index")
+	}
+	if !disabled.TsPlusAnnotations().Empty() {
+		t.Fatal("disabled ts-plus retained metadata")
 	}
 	if len(enabled.GetSyntacticDiagnostics(t.Context(), nil)) != 2 {
 		t.Fatal("disabled program mutated enabled diagnostics")

@@ -32,6 +32,12 @@ type tsPlusRegistry struct {
 	globals      map[string]TsPlusRegistration
 	globalUses   map[*ast.Node]TsPlusRegistration
 	defining     []TsPlusRegistration
+
+	pipeablesBySymbol   map[*ast.Symbol][]TsPlusRegistration
+	pipeablesBySource   map[*ast.SourceFile][]TsPlusRegistration
+	gettersBySource     map[*ast.SourceFile][]TsPlusRegistration
+	deriveRulesByTarget map[string][]tsPlusRule
+	hasUnifier          bool
 }
 
 func appendTsPlusUnique[T comparable](items []T, item T) []T {
@@ -56,25 +62,20 @@ func (c *Checker) initializeTsPlusRegistry() {
 	if c.tsPlus.index.Empty() {
 		return
 	}
+	r.pipeablesBySymbol = make(map[*ast.Symbol][]TsPlusRegistration)
+	r.pipeablesBySource = make(map[*ast.SourceFile][]TsPlusRegistration)
+	r.gettersBySource = make(map[*ast.SourceFile][]TsPlusRegistration)
+	r.deriveRulesByTarget = make(map[string][]tsPlusRule)
 	for i := range r.primitives {
 		r.primitives[i] = c.newSymbol(ast.SymbolFlagsTransient, "tsplus")
 	}
 	var types, companions []TsPlusRegistration
 	var staticValues, pipeableOperators []TsPlusRegistration
-	locations := make(map[*ast.Node]string)
-	for _, entry := range c.tsPlus.declarations {
-		if entry.annotation.Kind == tsplus.AnnotationLocation && entry.annotation.Location != "" {
-			locations[entry.annotation.Declaration] = entry.annotation.Location
-		}
-	}
 	for i := range c.tsPlus.declarations {
 		entry := &c.tsPlus.declarations[i]
 		a := entry.annotation
 		if a.Declaration == nil {
 			continue
-		}
-		if location := locations[a.Declaration]; location != "" {
-			a.Location = location
 		}
 		if a.Kind == tsplus.AnnotationNoInherit {
 			r.exclusions[a.Declaration] = appendTsPlusUnique(r.exclusions[a.Declaration], a.Target)
@@ -91,12 +92,26 @@ func (c *Checker) initializeTsPlusRegistry() {
 		if symbol == nil {
 			continue
 		}
+		a.Location = c.tsPlus.index.DeclarationLocation(a)
 		registration := TsPlusRegistration{Annotation: a, Symbol: symbol, Operation: tsplus.Operation{
 			Kind: a.Kind, Name: a.Name, Annotation: a.ID, Declaration: a.Declaration,
 			Source: ast.GetSourceFileOfNode(a.Declaration), ExportName: symbol.Name(), Location: a.Location,
 		}}
-		if a.Kind == tsplus.AnnotationPipeable || a.Kind == tsplus.AnnotationPipeableOperator || a.Kind == tsplus.AnnotationPipeableIndexer {
+		switch a.Kind {
+		case tsplus.AnnotationPipeable, tsplus.AnnotationPipeableOperator, tsplus.AnnotationPipeableIndexer:
 			registration.Operation.Pipeable = tsplus.PipeableCurried
+			source := registration.Operation.Source
+			r.pipeablesBySource[source] = append(r.pipeablesBySource[source], registration)
+			if a.Kind == tsplus.AnnotationPipeable {
+				r.pipeablesBySymbol[symbol] = append(r.pipeablesBySymbol[symbol], registration)
+			}
+		case tsplus.AnnotationGetter:
+			source := registration.Operation.Source
+			r.gettersBySource[source] = append(r.gettersBySource[source], registration)
+		case tsplus.AnnotationDerive:
+			c.registerTsPlusDeriveRule(registration)
+		case tsplus.AnnotationUnifier:
+			r.hasUnifier = true
 		}
 		r.defining = append(r.defining, registration)
 		switch a.Kind {

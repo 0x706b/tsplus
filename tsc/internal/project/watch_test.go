@@ -1,12 +1,18 @@
 package project
 
 import (
+	"context"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/microsoft/TypeScript/tsc/internal/bundled"
 	"github.com/microsoft/TypeScript/tsc/internal/collections"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/ls/lsconv"
 	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 	"gotest.tools/v3/assert"
 )
 
@@ -91,6 +97,87 @@ func TestWatchedFilesOmitsNetworkPaths(t *testing.T) {
 		watchers := w.Watchers()
 		globs := core.Map(append(watchers.WorkspaceWatchers, watchers.OutsideWorkspaceWatchers...), fileSystemWatcherGlobString)
 		assert.DeepEqual(t, globs, test.expected)
+	}
+}
+
+type tsPlusWatchClient struct {
+	noopClient
+	watchers []*lsproto.FileSystemWatcher
+}
+
+func (c *tsPlusWatchClient) WatchFiles(_ context.Context, _ WatcherID, watchers []*lsproto.FileSystemWatcher) error {
+	c.watchers = append(c.watchers, watchers...)
+	return nil
+}
+
+func TestTsPlusExternalInputWatch(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name, file, pattern string
+		relative            bool
+	}{
+		{"relative", "maps.data", "maps.data", true},
+		{"relative literal", "maps[dev].data", "maps[[]dev[]].data", true},
+		{"absolute fallback", "maps.data", "/maps.data", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			path := tspath.RootedFilePath("/" + test.file)
+			files := map[string]any{
+				"/p/tsconfig.json": strings.Replace(tsPlusProjectConfig, `"strict":true`, `"strict":true,"tsPlusConfig":"../`+test.file+`"`, 1),
+				"/p/main.ts":       tsPlusProjectMain,
+				"/p/model.ts":      tsPlusProjectModel,
+				"/p/extensions.ts": tsPlusProjectExtension,
+				path.AsString():    `{"importMap":{"^/p/extensions.ts$":"before-module"}}`,
+			}
+			fs := bundled.WrapFS(vfstest.FromMap(files, tspath.CaseSensitive))
+			client := &tsPlusWatchClient{}
+			caps := &lsproto.ResolvedClientCapabilities{}
+			caps.Workspace.DidChangeWatchedFiles.RelativePatternSupport = test.relative
+			ctx := lsproto.WithClientCapabilities(t.Context(), caps)
+			s := NewSession(&SessionInit{BackgroundCtx: ctx, FS: fs, Client: client, Options: &SessionOptions{
+				CurrentDirectory: "/p", DefaultLibraryPath: bundled.LibPath(), PositionEncoding: lsproto.PositionEncodingKindUTF8,
+				CheckerPoolOptions: CheckerPoolOptions{MaxCheckers: 4}, DebounceDelay: time.Hour, WatchEnabled: true,
+			}})
+			t.Cleanup(s.Close)
+			s.DidOpenFile(ctx, "file:///p/main.ts", 1, tsPlusProjectMain, lsproto.LanguageKindTypeScript)
+			service := tsPlusProjectService(t, s)
+			s.WaitForBackgroundTasks()
+			base := lsproto.URI("file:///")
+			want := lsproto.PatternOrRelativePattern{Pattern: &test.pattern}
+			if test.relative {
+				want = lsproto.PatternOrRelativePattern{RelativePattern: &lsproto.RelativePattern{
+					BaseUri: lsproto.WorkspaceFolderOrURI{URI: &base}, Pattern: test.pattern,
+				}}
+			}
+			kind := lsproto.WatchKindCreate | lsproto.WatchKindChange | lsproto.WatchKindDelete
+			var matches int
+			for _, watcher := range client.watchers {
+				glob := watcher.GlobPattern
+				if relative := glob.RelativePattern; relative != nil && relative.BaseUri.URI != nil && *relative.BaseUri.URI == base {
+					assert.Assert(t, relative.Pattern != "**/*", "unexpected recursive root watch")
+				} else if glob.Pattern != nil {
+					assert.Assert(t, *glob.Pattern != "/**/*", "unexpected recursive root watch")
+				}
+				if fileSystemWatcherGlobString(watcher) == fileSystemWatcherGlobString(&lsproto.FileSystemWatcher{GlobPattern: want}) {
+					assert.DeepEqual(t, glob, want)
+					assert.DeepEqual(t, watcher.Kind, &kind)
+					matches++
+				}
+			}
+			assert.Equal(t, matches, 1, "expected one exact watch for "+test.file)
+
+			before := observeTsPlusProject(t, service)
+			assert.Assert(t, strings.Contains(before.Output["/p/main.js"], `"before-module"`))
+			const afterMap = `{"importMap":{"^/p/extensions.ts$":"after-module"}}`
+			files[path.AsString()] = afterMap
+			assert.NilError(t, fs.WriteFile(path, afterMap))
+			s.DidChangeWatchedFiles(ctx, []*lsproto.FileEvent{{Uri: lsconv.FileNameToDocumentURI(path), Type: lsproto.FileChangeTypeChanged}})
+			after := observeTsPlusProject(t, tsPlusProjectService(t, s))
+			assert.Assert(t, strings.Contains(after.Output["/p/main.js"], `"after-module"`))
+			fresh, _ := newTsPlusProjectSession(t, files)
+			assert.DeepEqual(t, after, observeTsPlusProject(t, tsPlusProjectService(t, fresh)))
+		})
 	}
 }
 

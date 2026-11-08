@@ -225,6 +225,7 @@ func (e *tsPlusExtractor) extract(node *ast.Node) {
 }
 
 func (e *tsPlusExtractor) valueTags(declaration, owner *ast.Node) {
+	first := len(e.records)
 	e.tags(owner, func(tag *ast.Node, payload string) {
 		if strings.HasPrefix(payload, "location") {
 			e.location(declaration, tag, payload)
@@ -302,6 +303,11 @@ func (e *tsPlusExtractor) valueTags(declaration, owner *ast.Node) {
 		}
 		e.add(declaration, tag, kind, payload, target, name, priority)
 	})
+	if ast.IsVariableStatement(owner) {
+		for i := first; i < len(e.records); i++ {
+			e.records[i].VariableStatement = owner
+		}
+	}
 }
 
 func (e *tsPlusExtractor) typeTags(node *ast.Node) {

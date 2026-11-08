@@ -211,10 +211,7 @@ func (c *Checker) checkTsPlusGetter(node *ast.Node, receiverType *Type, registra
 }
 
 func (c *Checker) checkTsPlusGetterDeclarations(file *ast.SourceFile) {
-	for _, registration := range c.tsPlus.registry.defining {
-		if registration.Annotation.Kind != tsplus.AnnotationGetter || registration.Operation.Source != file {
-			continue
-		}
+	for _, registration := range c.tsPlus.registry.gettersBySource[file] {
 		signatures := c.getSignaturesOfType(c.getTypeOfSymbol(registration.Symbol), SignatureKindCall)
 		if len(signatures) == 0 {
 			c.error(registration.Annotation.Declaration, diagnostics.This_expression_is_not_callable)

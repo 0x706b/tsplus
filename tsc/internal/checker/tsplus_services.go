@@ -5,8 +5,6 @@ import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/astnav"
-	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
@@ -61,6 +59,10 @@ func (c *Checker) PrepareTsPlusLocation(ctx context.Context, node *ast.Node) err
 		if binary != nil {
 			c.checkExpression(binary)
 		}
+		if call := tsPlusUnnamedCallAtOpeningParen(node); call != nil {
+			c.checkExpression(call)
+			return ctx.Err()
+		}
 		owner := node
 		if parent := node.Parent; parent != nil && (ast.IsPropertyAccessExpression(parent) && parent.Name() == node || node.Kind == ast.KindOpenBracketToken && ast.IsElementAccessExpression(parent)) {
 			owner = parent
@@ -80,11 +82,24 @@ func (c *Checker) PrepareTsPlusLocation(ctx context.Context, node *ast.Node) err
 	return ctx.Err()
 }
 
+func tsPlusUnnamedCallAtOpeningParen(node *ast.Node) *ast.Node {
+	if node.Kind == ast.KindOpenParenToken && ast.IsCallExpression(node.Parent) {
+		callee := ast.SkipOuterExpressions(node.Parent.Expression(), ast.OEKParentheses|ast.OEKTypeAssertions|ast.OEKNonNullAssertions|ast.OEKSatisfies)
+		if !ast.IsIdentifier(callee) && !ast.IsPropertyAccessExpression(callee) {
+			return node.Parent
+		}
+	}
+	return nil
+}
+
 // TsPlusSelectionAtLocation maps only the operation's source token to its
 // committed selection, not arbitrary descendants of an enclosing call.
 func (c *Checker) TsPlusSelectionAtLocation(node *ast.Node) (TsPlusSelection, bool) {
 	if node == nil {
 		return TsPlusSelection{}, false
+	}
+	if call := tsPlusUnnamedCallAtOpeningParen(node); call != nil {
+		return c.tsPlusExplicitSelection(call)
 	}
 	owner := node
 	if parent := node.Parent; parent != nil {
@@ -183,13 +198,22 @@ func (c *Checker) TsPlusReferenceAnnotations(node *ast.Node) []tsplus.Annotation
 	return ids
 }
 
-// TsPlusReferenceNodes returns the declarations and selected uses in stable
-// source order. All files are checked by this checker, never by reacquiring its
-// pool while it is held. The result contains only immutable source nodes.
-func (c *Checker) TsPlusReferenceNodes(ctx context.Context, node *ast.Node, files []*ast.SourceFile) ([]*ast.Node, error) {
-	if err := c.PrepareTsPlusLocation(ctx, node); err != nil {
-		return nil, err
-	}
+// TsPlusReferenceSearch describes syntactic candidates for a semantic reference
+// family. It belongs to the checker that created it; only candidate discovery is
+// delegated to the language service.
+type TsPlusReferenceSearch struct {
+	Names        []string
+	Operators    []string
+	Indexers     bool
+	Calls        bool
+	Declarations []*ast.Node
+	annotations  []tsplus.AnnotationID
+	globals      map[*ast.Node]bool
+}
+
+// TsPlusReferencesAtLocation identifies the family without checking other files.
+// The caller prepares the query location before constructing the search.
+func (c *Checker) TsPlusReferencesAtLocation(node *ast.Node) *TsPlusReferenceSearch {
 	ids := c.TsPlusReferenceAnnotations(node)
 	globals := make(map[*ast.Node]bool)
 	if registration, ok := c.TsPlusGlobalAtLocation(node); ok {
@@ -202,53 +226,54 @@ func (c *Checker) TsPlusReferenceNodes(ctx context.Context, node *ast.Node, file
 		}
 	}
 	if len(ids) == 0 && len(globals) == 0 {
-		return nil, nil
+		return nil
 	}
-	declarations := make(map[*ast.Node]bool)
-	for declaration := range globals {
-		declarations[declaration.Name()] = true
+	search := &TsPlusReferenceSearch{annotations: ids, globals: globals}
+	for name, registration := range c.tsPlus.registry.globals {
+		if globals[registration.Operation.Declaration] {
+			search.Names = appendTsPlusUnique(search.Names, name)
+			if name := registration.Operation.Declaration.Name(); name != nil {
+				search.Declarations = appendTsPlusUnique(search.Declarations, name)
+			}
+		}
 	}
 	for _, registration := range c.tsPlus.registry.defining {
-		if slices.Contains(ids, registration.Annotation.ID) && registration.Annotation.Declaration.Name() != nil {
-			declarations[registration.Annotation.Declaration.Name()] = true
+		a := registration.Annotation
+		if !slices.Contains(ids, a.ID) {
+			continue
+		}
+		if name := a.Declaration.Name(); name != nil {
+			search.Declarations = appendTsPlusUnique(search.Declarations, name)
+		}
+		switch a.Kind {
+		case tsplus.AnnotationOperator, tsplus.AnnotationPipeableOperator:
+			search.Operators = appendTsPlusUnique(search.Operators, a.Name)
+		case tsplus.AnnotationIndexer, tsplus.AnnotationPipeableIndexer:
+			search.Indexers = true
+		default:
+			search.Names = appendTsPlusUnique(search.Names, a.Name)
+			if a.Name == "__call" {
+				search.Calls = true
+			}
 		}
 	}
-	var nodes []*ast.Node
-	for _, file := range files {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		c.checkSourceFile(ctx, file, false)
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		var visit func(*ast.Node) bool
-		visit = func(current *ast.Node) bool {
-			if ctx.Err() != nil {
-				return true
-			}
-			if declarations[current] {
-				nodes = append(nodes, current)
-			} else if registration, ok := c.TsPlusGlobalAtLocation(current); ok && globals[registration.Operation.Declaration] {
-				nodes = append(nodes, current)
-			} else if selection, ok := c.TsPlusSelectionAtLocation(current); ok && slices.Contains(ids, selection.Operation.Annotation) {
-				// Brackets are navigation tokens in the source file's token cache;
-				// the index argument retains its ordinary identifier meaning.
-				if ast.IsElementAccessExpression(current) {
-					pos := scanner.SkipTrivia(file.Text(), current.Expression().End())
-					nodes = append(nodes, astnav.GetTokenAtPosition(file, pos))
-				} else if ast.IsIdentifier(current) || current.Parent != nil && ast.IsBinaryExpression(current.Parent) && current.Parent.AsBinaryExpression().OperatorToken == current {
-					nodes = append(nodes, current)
-				}
-			}
-			return current.ForEachChild(visit)
-		}
-		visit(file.AsNode())
-		if err := ctx.Err(); err != nil {
-			return nil, err
+	return search
+}
+
+// TsPlusReferenceMatches verifies one source token using annotation identity,
+// not its spelling. Preparation checks only the candidate's contextual owner.
+func (c *Checker) TsPlusReferenceMatches(ctx context.Context, search *TsPlusReferenceSearch, node *ast.Node) (bool, error) {
+	if err := c.PrepareTsPlusLocation(ctx, node); err != nil {
+		return false, err
+	}
+	if len(search.globals) != 0 && ast.IsIdentifier(node) {
+		c.GetSymbolAtLocation(node)
+		if registration, ok := c.TsPlusGlobalAtLocation(node); ok && search.globals[registration.Operation.Declaration] {
+			return true, ctx.Err()
 		}
 	}
-	return nodes, nil
+	selection, ok := c.TsPlusSelectionAtLocation(node)
+	return ok && slices.Contains(search.annotations, selection.Operation.Annotation), ctx.Err()
 }
 
 // TsPlusRenameUnsafe rejects edits that would require rewriting annotation or

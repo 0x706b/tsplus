@@ -100,10 +100,10 @@ type packageNamesInfo struct {
 }
 
 type Program struct {
-	tsPlusAnnotationsOnce sync.Once
-	tsPlusAnnotations     *tsplus.Index
-	tsPlusDiagnostics     map[*ast.SourceFile][]*ast.Diagnostic
-	tsPlusInputs          *tsPlusInputData
+	tsPlusAnnotationsOnce   sync.Once
+	tsPlusAnnotations       *tsplus.Index
+	tsPlusSourceAnnotations collections.SyncMap[*ast.SourceFile, *lazyValue[tsPlusSourceAnnotations]]
+	tsPlusInputs            *tsPlusInputData
 
 	opts                  ProgramConfig
 	hosts                 ProgramHosts

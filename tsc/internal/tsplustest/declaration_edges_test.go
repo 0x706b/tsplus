@@ -139,6 +139,50 @@ declare const scriptValue:ScriptPublic;`,
 	}
 }
 
+func TestTsPlusDeclarationGlobalReferences(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"/src/node_modules/world/index.d.ts": `export interface World { value: number }
+export function useWorld(): World;`,
+		"/src/globals.ts": `/** @tsplus global */
+import {World as GlobalWorld, useWorld} from "world";`,
+		"/src/body.ts": `export function publicFunction(): number { return useWorld().value }
+export function unrelated(useWorld: string): string { return useWorld }`,
+		"/src/explicit.ts": `export function explicit(value: GlobalWorld): GlobalWorld { return value }
+export function makeInferred() { return { validate: (value: GlobalWorld) => value }; }`,
+		"/src/inferred.ts": `import {explicit, makeInferred} from "./explicit.js";
+export const inferred = explicit({value: 1});
+export const inferredObject = makeInferred();`,
+	}
+	options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, OutDir: "/out", Types: []string{}}
+	p := newProgram(t, files, []string{"/src/globals.ts", "/src/body.ts", "/src/inferred.ts"}, options)
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	out := emit(t, p)
+	if declaration := out["/out/body.d.ts"]; strings.Contains(declaration, `"world"`) {
+		t.Errorf("body-only use imported a global:\n%s", declaration)
+	}
+	if declaration := out["/out/explicit.d.ts"]; !strings.Contains(declaration, `import { World as GlobalWorld } from "world";`) {
+		t.Errorf("explicit reference lost its import:\n%s", declaration)
+	}
+	if declaration := out["/out/inferred.d.ts"]; !strings.Contains(declaration, `import("world").World`) {
+		t.Errorf("inferred type lost its module and export:\n%s", declaration)
+	}
+	consumer := newProgram(t, map[string]string{
+		"/src/node_modules/world/index.d.ts": files["/src/node_modules/world/index.d.ts"],
+		"/src/body.d.ts":                     out["/out/body.d.ts"], "/src/explicit.d.ts": out["/out/explicit.d.ts"], "/src/inferred.d.ts": out["/out/inferred.d.ts"],
+		"/src/main.ts": `import {publicFunction, unrelated} from "./body.js";
+import {explicit} from "./explicit.js";
+import {inferred, inferredObject} from "./inferred.js";
+const value: number = explicit(inferred).value + publicFunction();
+const text: string = unrelated("value");
+const validated: number = inferredObject.validate(inferred).value;
+// @ts-expect-error inferred parameter remains World
+inferredObject.validate({value: "wrong"});`,
+	}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: core.TSFalse})
+	requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
+}
+
 func TestTsPlusDeclarationParallelEmit(t *testing.T) {
 	t.Parallel()
 
@@ -207,7 +251,7 @@ func TestTsPlusDeclarationUnsupportedScriptHeritage(t *testing.T) {
 	p := newProgram(t, map[string]string{"/src/node_modules/model/index.d.ts": `export interface Model {value:number}`, "/src/globals.ts": `/** @tsplus global */
 import {Model as GlobalModel} from "model";`, "/src/lib.ts": `interface Public extends GlobalModel {}`}, []string{"/src/globals.ts", "/src/lib.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, Types: []string{}, OutDir: "/out"})
 	result := p.Emit(t.Context(), compiler.EmitOptions{})
-	if result == nil || !result.EmitSkipped || len(result.Diagnostics) == 0 {
-		t.Fatalf("expected safe script-scope diagnostic: %v", result)
+	if result == nil || !result.EmitSkipped || len(result.Diagnostics) != 1 || result.Diagnostics[0].Code() != 50255 {
+		t.Fatalf("expected safe script-scope diagnostic 50255: %v", result)
 	}
 }

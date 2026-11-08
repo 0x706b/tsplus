@@ -270,11 +270,11 @@ func (e *emitter) emitDeclarationFile(emitResolver printer.EmitResolver, sourceF
 		e.emitResult.EmitSkipped = true
 		return
 	}
-	metadata, prepared := e.prepareTsPlusDeclarations(emitResolver, sourceFile)
+	sourceFile, diags := e.runDeclarationTransformers(emitResolver, sourceFile, declarationFilePath, declarationMapPath)
+	metadata, prepared := e.prepareTsPlusDeclarations(emitResolver, contentMappedSource)
 	if !prepared {
 		return
 	}
-	sourceFile, diags := e.runDeclarationTransformers(emitResolver, sourceFile, declarationFilePath, declarationMapPath)
 	if metadata != nil {
 		sourceFile = metadata.TransformSourceFile(sourceFile)
 		diags = append(diags, metadata.GetDiagnostics()...)

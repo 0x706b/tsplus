@@ -21,6 +21,7 @@ func (tx *FluentTransformer) lowerDo(node *ast.Node, steps []tsplus.DoStep) *ast
 	statements := node.Arguments()[0].Body().Statements()
 	var continuation []*ast.Node
 	body := func(statements []*ast.Node) *ast.Node {
+		slices.Reverse(statements)
 		if len(statements) == 0 {
 			return tx.Factory().NewVoidZeroExpression()
 		}
@@ -47,7 +48,7 @@ func (tx *FluentTransformer) lowerDo(node *ast.Node, steps []tsplus.DoStep) *ast
 			}
 			continuation = []*ast.Node{tx.Factory().NewReturnStatement(expression)}
 		} else {
-			continuation = append([]*ast.Node{tx.Visitor().VisitNode(statement)}, continuation...)
+			continuation = append(continuation, tx.Visitor().VisitNode(statement))
 		}
 	}
 	result := body(continuation)

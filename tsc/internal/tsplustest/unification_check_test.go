@@ -88,6 +88,26 @@ const check: A | B = inferred;
 	}
 }
 
+func TestTsPlusUnionWithoutRegisteredUnifier(t *testing.T) {
+	t.Parallel()
+
+	source := `/** @tsplus type A */
+export interface A { kind: "a" }
+/** @tsplus type B */
+export interface B { kind: "b" }
+declare const a: A;
+declare const b: B;
+export const inferred = Math.random() ? a : b;`
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	file := p.GetSourceFile("/src/main.ts")
+	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+	defer release()
+	if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, "inferred"))); got != "A | B" {
+		t.Fatalf("union without a unifier = %s", got)
+	}
+}
+
 func TestTsPlusUnionUnificationDisabled(t *testing.T) {
 	t.Parallel()
 

@@ -289,14 +289,24 @@ export interface Lazy<A>{():A}
 				if len(ds) == 0 {
 					t.Fatal("expected diagnostic")
 				}
-				if test.name == "any" || test.name == "never" {
-					found := false
-					for _, d := range ds {
-						found = found || strings.Contains(d.String(), "any' or 'never") || strings.Contains(d.String(), "any or never")
+				var wantCode int32
+				switch test.name {
+				case "any", "never":
+					wantCode = 50004
+				case "spread-value", "spread-array-value":
+					wantCode = 50223
+				case "await-value":
+					wantCode = 50224
+				}
+				found := wantCode == 0
+				for _, d := range ds {
+					if d.Code() == 50100 {
+						t.Fatalf("semantic failure used the external-input diagnostic: %v", d)
 					}
-					if !found {
-						t.Fatalf("wrong diagnostics: %v", ds)
-					}
+					found = found || d.Code() == wantCode
+				}
+				if !found {
+					t.Fatalf("missing lazy diagnostic %d: %v", wantCode, ds)
 				}
 			} else {
 				requireNoDiagnostics(t, ds)

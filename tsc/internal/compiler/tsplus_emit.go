@@ -1,8 +1,6 @@
 package compiler
 
 import (
-	"slices"
-
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
@@ -57,7 +55,7 @@ func (e *emitter) lowerTsPlus(emitResolver printer.EmitResolver, file *ast.Sourc
 		for entry := range plan.Nodes() {
 			for op := range entry.Plan.ReferencedOperations() {
 				if (tsPlusRuntimeReference(op.Kind) || op.Kind == tsplus.AnnotationGlobalImport) && op.Source != file {
-					e.emitterDiagnostics.Add(ast.NewCompilerDiagnostic(diagnostics.Invalid_ts_plus_input_Colon_0, "an extension requiring an import cannot be lowered in a script without changing its global scope; add export {} to make the consumer a module"))
+					e.emitterDiagnostics.Add(ast.NewCompilerDiagnostic(diagnostics.An_extension_requiring_an_import_cannot_be_lowered_in_a_script_without_changing_its_global_scope_add_export_to_make_the_consumer_a_module))
 					e.emitResult.EmitSkipped = true
 					return nil
 				}
@@ -113,26 +111,30 @@ func (e *emitter) prepareTsPlusDeclarations(emitResolver printer.EmitResolver, o
 	if !ok {
 		return nil, true
 	}
-	var records []tsplus.Annotation
+	index := host.TsPlusAnnotations()
+	var records, additional []tsplus.Annotation
 	var globals []tsplus.Global
 	locations := map[*ast.Node]string{}
-	for record := range host.TsPlusAnnotations().Declarations() {
-		if record.Declaration == nil || record.ID.File.Source != original && record.Kind != tsplus.AnnotationAuto && record.Kind != tsplus.AnnotationMacro {
-			continue
+	for record := range index.SourceAnnotations(original) {
+		if record.Kind.IsDeclarationMetadata() {
+			records = append(records, record)
 		}
-		if !tsPlusRuntimeReference(record.Kind) && record.Kind != tsplus.AnnotationAuto && record.Kind != tsplus.AnnotationMacro && record.Kind != tsplus.AnnotationUnifier && record.Kind != tsplus.AnnotationType && record.Kind != tsplus.AnnotationCompanion && record.Kind != tsplus.AnnotationNoInherit && record.Kind != tsplus.AnnotationLocation && record.Kind != tsplus.AnnotationGlobalImport {
-			continue
-		}
-		records = append(records, record)
 	}
 	if plan := emitResolver.TsPlusEmitPlan(original, tsplus.EmitDeclaration); plan != nil {
 		for entry := range plan.Nodes() {
 			globals = append(globals, entry.Plan.Globals...)
 			if entry.Plan.Pipeable != nil {
-				records = append(records, entry.Plan.Pipeable.Annotations...)
+				for _, record := range entry.Plan.Pipeable.Annotations {
+					// Unlike parsed records, generated records have a bound declaration.
+					if list := record.Declaration.Parent; list != nil && list.Parent != nil && ast.IsVariableStatement(list.Parent) {
+						record.VariableStatement = list.Parent
+					}
+					additional = append(additional, record)
+				}
 			}
 		}
 	}
+	records = append(records, additional...)
 	for _, record := range records {
 		if !tsPlusRuntimeReference(record.Kind) && record.Kind != tsplus.AnnotationUnifier {
 			continue
@@ -141,24 +143,11 @@ func (e *emitter) prepareTsPlusDeclarations(emitResolver printer.EmitResolver, o
 		if record.Kind == tsplus.AnnotationDerive && (ast.IsClassDeclaration(declaration) || ast.IsInterfaceDeclaration(declaration)) {
 			continue
 		}
-		if ast.IsVariableDeclaration(declaration) {
-			declaration = declaration.Parent.Parent
-		}
+		declaration = record.DeclarationOwner()
 		if _, found := locations[declaration]; found {
 			continue
 		}
-		location := record.Location
-		if location == "" {
-			for _, r := range records {
-				if r.Kind == tsplus.AnnotationLocation && r.Declaration == record.Declaration {
-					location = r.Target
-					if location == "" {
-						location = r.Location
-					}
-					break
-				}
-			}
-		}
+		location := index.DeclarationLocation(record)
 		if location == "" {
 			var diagnostic *ast.Diagnostic
 			location, diagnostic = host.TsPlusImportLocation(original.FileName().AsString())
@@ -170,8 +159,10 @@ func (e *emitter) prepareTsPlusDeclarations(emitResolver printer.EmitResolver, o
 		}
 		locations[declaration] = location
 	}
-	if len(records) == 0 && len(globals) == 0 {
+	context := emitResolver.EmitContext()
+	externalModule := ast.IsEffectiveExternalModule(original, e.host.Options())
+	if len(records) == 0 && len(globals) == 0 && !index.HasSignatureMetadata() && !(externalModule && context.HasTsPlusDeclarationGlobals()) {
 		return nil, true
 	}
-	return tsplustransforms.NewDeclarationMetadataTransformer(emitResolver.EmitContext(), original, slices.Clone(records), locations, globals, ast.IsEffectiveExternalModule(original, e.host.Options()), e.host.Options().RemoveComments.IsTrue()), true
+	return tsplustransforms.NewDeclarationMetadataTransformer(context, original, index, additional, locations, globals, externalModule, e.host.Options().RemoveComments.IsTrue()), true
 }

@@ -73,9 +73,9 @@ func (c *Checker) tsPlusLazyTarget(expression *ast.Node, argument, parameter *Ty
 		return parameter, true
 	}
 	if expression != nil && c.isTypeAssignableTo(argument, value) {
-		unsupported := ""
+		var unsupported *diagnostics.Message
 		if ast.IsSyntheticExpression(expression) || ast.IsSpreadElement(expression) {
-			unsupported = "lazy conversion of spread elements is not supported; pass explicit thunks in the iterable"
+			unsupported = diagnostics.Lazy_conversion_of_spread_elements_is_not_supported_pass_explicit_thunks_in_the_iterable
 		} else {
 			var visit func(*ast.Node) bool
 			visit = func(node *ast.Node) bool {
@@ -83,16 +83,16 @@ func (c *Checker) tsPlusLazyTarget(expression *ast.Node, argument, parameter *Ty
 					return false
 				}
 				if node.Kind == ast.KindAwaitExpression || node.Kind == ast.KindYieldExpression {
-					unsupported = "lazy conversion cannot capture await or yield; pass an explicit thunk"
+					unsupported = diagnostics.Lazy_conversion_cannot_capture_await_or_yield_pass_an_explicit_thunk
 					return true
 				}
 				return node.ForEachChild(visit)
 			}
 			visit(expression)
 		}
-		if unsupported != "" {
+		if unsupported != nil {
 			if report {
-				diagnostic := NewDiagnosticForNode(expression, diagnostics.Invalid_ts_plus_input_Colon_0, unsupported)
+				diagnostic := NewDiagnosticForNode(expression, unsupported)
 				if output != nil {
 					*output = append(*output, diagnostic)
 				} else {

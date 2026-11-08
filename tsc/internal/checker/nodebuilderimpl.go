@@ -3742,6 +3742,11 @@ func (b *NodeBuilderImpl) newIdentifier(text string, symbol *ast.Symbol) *ast.No
 	id := b.f.NewIdentifier(text)
 	if symbol != nil {
 		b.idToSymbol[id] = symbol
+		if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+			if registration, ok := b.ch.tsPlus.registry.globals[text]; ok && registration.Symbol == symbol {
+				b.e.SetTsPlusDeclarationGlobal(id, registration.Operation)
+			}
+		}
 	}
 	return id
 }

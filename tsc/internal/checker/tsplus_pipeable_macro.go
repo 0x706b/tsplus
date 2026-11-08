@@ -16,13 +16,13 @@ func (c *Checker) generateTsPlusPipeable(node *ast.Node, signature *Signature, m
 	}
 	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
 	defer candidate.finish(true)
-	invalid := func(reason string) *Type {
-		c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Invalid_ts_plus_input_Colon_0, "Pipeable: "+reason))
+	invalid := func(message *diagnostics.Message) *Type {
+		c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, message))
 		c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Evidence = []tsplus.Derivation{{Kind: tsplus.DerivationInvalid}} })
 		return c.errorType
 	}
 	if ast.IsOptionalChain(node) {
-		return invalid("optional calls are not supported")
+		return invalid(diagnostics.Pipeable_Colon_optional_calls_are_not_supported)
 	}
 	declaration := node.Parent
 	if !ast.IsVariableDeclaration(declaration) || declaration.Initializer() != node {
@@ -31,28 +31,28 @@ func (c *Checker) generateTsPlusPipeable(node *ast.Node, signature *Signature, m
 		return c.errorType
 	}
 	if !ast.IsIdentifier(declaration.Name()) {
-		return invalid("requires an identifier variable initializer")
+		return invalid(diagnostics.Pipeable_Colon_requires_an_identifier_variable_initializer)
 	}
 	if len(declaration.Parent.AsVariableDeclarationList().Declarations.Nodes) != 1 {
-		return invalid("requires a single variable declaration per statement")
+		return invalid(diagnostics.Pipeable_Colon_requires_a_single_variable_declaration_per_statement)
 	}
 	if len(node.Arguments()) != 1 || ast.IsSpreadElement(node.Arguments()[0]) {
-		return invalid("requires one non-spread data-first function")
+		return invalid(diagnostics.Pipeable_Colon_requires_one_non_spread_data_first_function)
 	}
 	argument := node.Arguments()[0]
 	signatures := c.getSignaturesOfType(c.checkExpression(argument), SignatureKindCall)
 	if len(signatures) != 1 {
-		return invalid("requires one data-first signature")
+		return invalid(diagnostics.Pipeable_Colon_requires_one_data_first_signature)
 	}
 	original := signatures[0]
 	if original.declaration == nil || len(original.parameters) == 0 || original.ThisParameter() != nil {
-		return invalid("requires a discoverable function with a self parameter and no explicit this")
+		return invalid(diagnostics.Pipeable_Colon_requires_a_discoverable_function_with_a_self_parameter_and_no_explicit_this)
 	}
 	if original.HasRestParameter() {
-		return invalid("rest parameters are not supported")
+		return invalid(diagnostics.Pipeable_Colon_rest_parameters_are_not_supported)
 	}
 	if c.getTypePredicateOfSignature(original) != nil {
-		return invalid("type predicates are not supported")
+		return invalid(diagnostics.Pipeable_Colon_type_predicates_are_not_supported)
 	}
 	// Partition by non-self parameter syntax, not return usage. Resolve identifier
 	// symbols rather than matching text, so nested/shadowed type parameters do not
@@ -133,6 +133,7 @@ func (c *Checker) generateTsPlusPipeable(node *ast.Node, signature *Signature, m
 		}
 		a.Kind = tsplus.AnnotationPipeable
 		a.Declaration = declaration
+		a.VariableStatement = nil
 		a.Payload = "pipeable" + strings.TrimPrefix(a.Payload, "fluent")
 		a.ID.Origin = tsplus.OriginExternal // generated semantic metadata must be printed
 		a.ID.File.Source = ast.GetSourceFileOfNode(declaration)
@@ -192,10 +193,7 @@ func (c *Checker) selectTsPlusPipeableBacking(node *ast.Node, signature *Signatu
 		if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = c.resolveAlias(symbol)
 		}
-		for _, registration := range c.tsPlus.registry.defining {
-			if registration.Symbol != symbol || registration.Annotation.Kind != tsplus.AnnotationPipeable {
-				continue
-			}
+		for _, registration := range c.tsPlus.registry.pipeablesBySymbol[symbol] {
 			flattened := c.getTsPlusPipeableSignatures(registration)
 			if len(flattened) == 0 {
 				return

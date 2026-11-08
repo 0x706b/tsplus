@@ -225,6 +225,69 @@ func TestTsPlusNavigationReferenceSymmetry(t *testing.T) {
 	}
 }
 
+func TestTsPlusNavigationUnnamedCallReferences(t *testing.T) {
+	t.Parallel()
+
+	f := newTsPlusNavigationFixture(t, map[string]string{"/use.ts": `/** @tsplus type NavBox */
+export interface Box { value: number }
+/** @tsplus type NavResult */
+export interface Result { done: boolean }
+/** @tsplus fluent NavBox __call */
+export declare function /*callBox*/callBox(self: Box, n: number): Result;
+/** @tsplus fluent NavResult __call */
+export declare function /*callResult*/callResult(self: Result): number;
+declare function makeBox(): Box;
+declare function makeNative(): (n: number) => number;
+declare const box: Box, holder: { box: Box };
+makeBox()/*unnamed*/(1);
+makeBox()/*nested*/(1)/*result*/();
+makeNative()(1);
+/*named*/box(1);
+holder./*property*/box(1);
+(/*wrapped*/box!)(1);
+`}, false)
+	boxReferences := []string{"callBox", "unnamed", "nested", "named", "property", "wrapped"}
+	widths := map[string]int{
+		"callBox": len("callBox"), "callResult": len("callResult"),
+		"named": len("box"), "property": len("box"), "wrapped": len("box"),
+		"unnamed": 1, "nested": 1, "result": 1,
+	}
+	for _, test := range []struct {
+		query string
+		want  []string
+	}{
+		{"callBox", boxReferences},
+		{"unnamed", boxReferences},
+		{"nested", boxReferences},
+		{"result", []string{"callResult", "result"}},
+	} {
+		t.Run(test.query, func(t *testing.T) {
+			marker := f.markers[test.query]
+			uri := lsconv.FileNameToDocumentURI(marker.file.FileName())
+			position, _ := f.l.converters.ToLSPPosition(marker.file, core.TextPos(marker.pos))
+			response, err := f.l.ProvideReferences(t.Context(), &lsproto.ReferenceParams{
+				TextDocument: lsproto.TextDocumentIdentifier{Uri: uri}, Position: position,
+				Context: &lsproto.ReferenceContext{IncludeDeclaration: true},
+			}, nil)
+			if err != nil || response.Locations == nil {
+				t.Fatalf("references: %+v, %v", response, err)
+			}
+			if len(*response.Locations) != len(test.want) {
+				t.Fatalf("got %v, want references at %v", *response.Locations, test.want)
+			}
+			for _, name := range test.want {
+				want := f.markers[name]
+				start, _ := f.l.converters.ToLSPPosition(want.file, core.TextPos(want.pos))
+				end, _ := f.l.converters.ToLSPPosition(want.file, core.TextPos(want.pos+widths[name]))
+				location := lsproto.Location{Uri: uri, Range: lsproto.Range{Start: start, End: end}}
+				if !slices.Contains(*response.Locations, location) {
+					t.Errorf("missing %s at %v in %v", name, location, *response.Locations)
+				}
+			}
+		})
+	}
+}
+
 func TestTsPlusNavigationReferenceOptionsAndHighlights(t *testing.T) {
 	t.Parallel()
 

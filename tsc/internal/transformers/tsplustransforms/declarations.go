@@ -1,6 +1,7 @@
 package tsplustransforms
 
 import (
+	"iter"
 	"strconv"
 	"strings"
 
@@ -15,11 +16,11 @@ import (
 // declaration serialization, independently of JavaScript lowering.
 type DeclarationMetadataTransformer struct {
 	transformers.Transformer
+	index          *tsplus.Index
 	records        map[*ast.Node][]tsplus.Annotation
 	locations      map[*ast.Node]string
 	source         *ast.SourceFile
 	removeComments bool
-	globals        []tsplus.Global
 	globalImports  []*ast.Node
 	externalModule bool
 	globalUses     map[*ast.Node]tsplus.Operation
@@ -27,45 +28,26 @@ type DeclarationMetadataTransformer struct {
 	inHeritage     bool
 }
 
-func NewDeclarationMetadataTransformer(context *printer.EmitContext, source *ast.SourceFile, records []tsplus.Annotation, locations map[*ast.Node]string, globals []tsplus.Global, externalModule, removeComments bool) *DeclarationMetadataTransformer {
-	tx := &DeclarationMetadataTransformer{records: map[*ast.Node][]tsplus.Annotation{}, source: source, locations: locations, globals: globals, externalModule: externalModule, globalUses: map[*ast.Node]tsplus.Operation{}, removeComments: removeComments}
+func NewDeclarationMetadataTransformer(context *printer.EmitContext, source *ast.SourceFile, index *tsplus.Index, additional []tsplus.Annotation, locations map[*ast.Node]string, globals []tsplus.Global, externalModule, removeComments bool) *DeclarationMetadataTransformer {
+	tx := &DeclarationMetadataTransformer{index: index, records: map[*ast.Node][]tsplus.Annotation{}, source: source, locations: locations, externalModule: externalModule, globalUses: map[*ast.Node]tsplus.Operation{}, removeComments: removeComments}
 	for _, global := range globals {
 		tx.globalUses[global.Identifier] = global.Operation
 	}
-	// Metadata addresses parsed declarations, but is attached to serialized
-	// statements. Record variable ownership from each annotation's source tree
-	// rather than relying on parents on original or emit-local nodes. Serialized
-	// signatures can carry metadata from other files, so include those sources.
-	variableStatements := map[*ast.Node]*ast.Node{}
-	collectedSources := map[*ast.SourceFile]bool{}
-	var collect func(*ast.Node) bool
-	collect = func(node *ast.Node) bool {
-		if ast.IsVariableStatement(node) {
-			for _, declaration := range node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
-				variableStatements[declaration] = node
-			}
-		}
-		node.ForEachChild(collect)
-		return false
-	}
 	globalImports := map[*ast.Node]bool{}
-	for _, record := range records {
-		node := record.Declaration
-		if record.Kind == tsplus.AnnotationGlobalImport && !globalImports[node] {
-			globalImports[node] = true
-			tx.globalImports = append(tx.globalImports, node)
+	addGlobalImport := func(record tsplus.Annotation) {
+		if record.Kind == tsplus.AnnotationGlobalImport && !globalImports[record.Declaration] {
+			globalImports[record.Declaration] = true
+			tx.globalImports = append(tx.globalImports, record.Declaration)
 		}
-		if ast.IsVariableDeclaration(node) {
-			ownerSource := record.ID.File.Source
-			if !collectedSources[ownerSource] {
-				collect(ownerSource.AsNode())
-				collectedSources[ownerSource] = true
-			}
-		}
-		if statement := variableStatements[node]; statement != nil {
-			node = statement
-		}
-		tx.records[node] = append(tx.records[node], record)
+	}
+	for record := range index.SourceAnnotations(source) {
+		addGlobalImport(record)
+	}
+	// Generated pipeable metadata belongs to this emission, not the program index.
+	for _, record := range additional {
+		addGlobalImport(record)
+		owner := record.DeclarationOwner()
+		tx.records[owner] = append(tx.records[owner], record)
 	}
 	tx.NewTransformer(tx.visit, context)
 	return tx
@@ -73,9 +55,27 @@ func NewDeclarationMetadataTransformer(context *printer.EmitContext, source *ast
 
 func (tx *DeclarationMetadataTransformer) GetDiagnostics() []*ast.Diagnostic { return tx.diagnostics }
 
+func (tx *DeclarationMetadataTransformer) declarationRecords(original *ast.Node) iter.Seq[tsplus.Annotation] {
+	return func(yield func(tsplus.Annotation) bool) {
+		// Inferred signatures can retain original declarations from another source.
+		// Only auto/macro metadata follows those identities across file boundaries.
+		for record := range tx.index.DeclarationAnnotations(original) {
+			if record.Kind.IsDeclarationMetadata() && (record.ID.File.Source == tx.source || record.Kind == tsplus.AnnotationAuto || record.Kind == tsplus.AnnotationMacro) {
+				if !yield(record) {
+					return
+				}
+			}
+		}
+		for _, record := range tx.records[original] {
+			if !yield(record) {
+				return
+			}
+		}
+	}
+}
+
 func (tx *DeclarationMetadataTransformer) visit(node *ast.Node) *ast.Node {
 	original := tx.EmitContext().MostOriginal(node)
-	records := tx.records[original]
 	wasInHeritage := tx.inHeritage
 	tx.inHeritage = tx.inHeritage || ast.IsHeritageClause(node)
 	node = tx.Visitor().VisitEachChild(node)
@@ -83,12 +83,9 @@ func (tx *DeclarationMetadataTransformer) visit(node *ast.Node) *ast.Node {
 		node = tx.inlineGlobalType(node)
 	}
 	tx.inHeritage = wasInHeritage
-	if len(records) == 0 {
-		return node
-	}
 	var text strings.Builder
 	hasSourceLocation := false
-	for _, record := range records {
+	for record := range tx.declarationRecords(original) {
 		if record.Kind == tsplus.AnnotationLocation && record.ID.Origin == tsplus.OriginSource {
 			hasSourceLocation = true
 		}

@@ -12679,17 +12679,26 @@ func (c *Checker) checkAssertionDeferred(node *ast.Node) {
 }
 
 func (c *Checker) checkBinaryExpression(node *ast.Node, checkMode CheckMode) *Type {
+	if c.tsPlus.operatorOperandContext == nil && c.tsPlus.index != nil && c.tsPlus.index.HasOperator(scanner.TokenToString(node.AsBinaryExpression().OperatorToken.Kind)) {
+		// Share syntax classification through discovery and native fallback only.
+		c.tsPlus.operatorOperandContext = make(map[*ast.Node]bool)
+		defer func() { c.tsPlus.operatorOperandContext = nil }()
+	}
 	extensionType, leftType, rightType := c.checkTsPlusBinary(node, checkMode)
 	if extensionType != nil {
 		return extensionType
 	}
 	binary := node.AsBinaryExpression()
-	// Reuse discovery operands only when their checking mode is unchanged.
-	// Normal checking must still visit callbacks skipped during discovery.
-	if leftType != nil && checkMode&CheckModeSkipContextSensitive != 0 {
-		return c.checkBinaryLikeExpressionWorker(binary.Left, binary.OperatorToken, binary.Right, leftType, rightType, checkMode, node)
+	if leftType == nil && rightType == nil {
+		return c.checkBinaryLikeExpression(binary.Left, binary.OperatorToken, binary.Right, checkMode, node)
 	}
-	return c.checkBinaryLikeExpression(binary.Left, binary.OperatorToken, binary.Right, checkMode, node)
+	if leftType == nil {
+		leftType = c.checkExpressionEx(binary.Left, checkMode)
+	}
+	if rightType == nil {
+		rightType = c.checkExpressionEx(binary.Right, checkMode)
+	}
+	return c.checkBinaryLikeExpressionWorker(binary.Left, binary.OperatorToken, binary.Right, leftType, rightType, checkMode, node)
 }
 
 func (c *Checker) checkBinaryLikeExpression(left *ast.Node, operatorToken *ast.Node, right *ast.Node, checkMode CheckMode, errorNode *ast.Node) *Type {

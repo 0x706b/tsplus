@@ -2,6 +2,7 @@ package checker
 
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
@@ -84,12 +85,12 @@ func (c *Checker) checkTsPlusIndexer(node *ast.Node, receiverType *Type, mode Ch
 			return nil
 		}
 		if ast.IsOptionalChain(node) {
-			c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "optional-chain index extensions are not supported")
+			c.error(node, diagnostics.Optional_chain_index_extensions_are_not_supported)
 			candidate.finish(false)
 			return c.errorType
 		}
 		if isTarget {
-			c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "index extensions cannot be assignment, update, or delete targets")
+			c.error(node, diagnostics.Index_extensions_cannot_be_assignment_update_or_delete_targets)
 			candidate.finish(false)
 			return c.errorType
 		}
@@ -148,15 +149,16 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 	// Contextual and inferential modes belong to the enclosing expression.
 	// Operand checks below supply their own contextual type and inference context.
 	operandMode := mode &^ (CheckModeContextual | CheckModeInferential)
-	// Discovery must not commit an implicit-any context to a callback before a
-	// custom signature has supplied its operand context.
-	leftType = c.checkExpressionEx(binary.Left, operandMode|CheckModeSkipContextSensitive)
+	// Only context-sensitive operands need a deferred check. Check independent
+	// operands in their final mode so native binary prefixes are traversed once,
+	// while callbacks still wait for the selected signature's contextual type.
+	leftType = c.checkTsPlusOperatorOperand(binary.Left, operandMode)
 	seen := make(map[*Signature]bool)
 	var last *Signature
 	for i := range 2 {
 		operandType := leftType
 		if i == 1 {
-			rightType = c.checkExpressionEx(binary.Right, operandMode|CheckModeSkipContextSensitive)
+			rightType = c.checkTsPlusOperatorOperand(binary.Right, operandMode)
 			operandType = rightType
 		}
 		for _, tag := range c.TsPlusRelevantTags(operandType) {
@@ -200,7 +202,7 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 	}
 	if last != nil {
 		if !c.tsPlusOperationHasArity(last, 2) {
-			c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "operator extensions must accept both operands")
+			c.error(node, diagnostics.Operator_extensions_must_accept_both_operands)
 		} else {
 			// Recovery reports diagnostics without publishing conversions from the
 			// failed candidate, including conversions of an earlier valid operand.
@@ -210,5 +212,66 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 		}
 		return c.errorType, nil, nil
 	}
+	// A nil operand asks native fallback to complete a deferred contextual check.
+	// Inferential checks must also replay their effects (such as marking skipped
+	// generic functions for higher-order inference), not merely reuse their types.
+	if mode&CheckModeInferential != 0 || mode&CheckModeSkipContextSensitive == 0 && c.tsPlusOperatorOperandNeedsContext(binary.Left) {
+		leftType = nil
+	}
+	if mode&CheckModeInferential != 0 || mode&CheckModeSkipContextSensitive == 0 && c.tsPlusOperatorOperandNeedsContext(binary.Right) {
+		rightType = nil
+	}
 	return nil, leftType, rightType
+}
+
+func (c *Checker) checkTsPlusOperatorOperand(node *ast.Node, mode CheckMode) *Type {
+	if mode&CheckModeSkipContextSensitive == 0 && c.tsPlusOperatorOperandNeedsContext(node) {
+		mode |= CheckModeSkipContextSensitive
+	}
+	return c.checkExpressionEx(node, mode)
+}
+
+// tsPlusOperatorOperandNeedsContext classifies syntax, not types. Logical
+// operators can forward an enclosing operand context, including && (which is
+// not context-sensitive for ordinary overload inference). Calls and arithmetic
+// binaries check their arguments under their own contexts; they do not forward
+// an operand context to nested callbacks. Containers must use this same predicate
+// recursively so forwarding expressions nested inside them remain deferred.
+func (c *Checker) tsPlusOperatorOperandNeedsContext(node *ast.Node) bool {
+	if sensitive, ok := c.tsPlus.operatorOperandContext[node]; ok {
+		return sensitive
+	}
+	var sensitive bool
+	switch node.Kind {
+	case ast.KindBinaryExpression:
+		binary := node.AsBinaryExpression()
+		if ast.IsLogicalOrCoalescingBinaryOperator(binary.OperatorToken.Kind) {
+			sensitive = c.tsPlusOperatorOperandNeedsContext(binary.Left) || c.tsPlusOperatorOperandNeedsContext(binary.Right)
+		} else if binary.OperatorToken.Kind == ast.KindCommaToken {
+			sensitive = c.tsPlusOperatorOperandNeedsContext(binary.Right)
+		}
+	case ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration, ast.KindFunctionDeclaration:
+		sensitive = true
+	case ast.KindObjectLiteralExpression, ast.KindJsxAttributes:
+		sensitive = core.Some(node.Properties(), c.tsPlusOperatorOperandNeedsContext)
+		if node.Kind == ast.KindJsxAttributes && ast.IsJsxOpeningElement(node.Parent) {
+			sensitive = sensitive || core.Some(node.Parent.Parent.Children().Nodes, c.tsPlusOperatorOperandNeedsContext)
+		}
+	case ast.KindArrayLiteralExpression:
+		sensitive = core.Some(node.Elements(), c.tsPlusOperatorOperandNeedsContext)
+	case ast.KindPropertyAssignment, ast.KindJsxAttribute:
+		sensitive = node.Initializer() != nil && c.tsPlusOperatorOperandNeedsContext(node.Initializer())
+	case ast.KindYieldExpression, ast.KindJsxExpression, ast.KindSpreadAssignment, ast.KindSpreadElement:
+		sensitive = node.Expression() != nil && c.tsPlusOperatorOperandNeedsContext(node.Expression())
+	case ast.KindAsExpression, ast.KindTypeAssertionExpression:
+		sensitive = ast.IsConstAssertion(node) && c.tsPlusOperatorOperandNeedsContext(node.Expression())
+	case ast.KindParenthesizedExpression:
+		sensitive = c.tsPlusOperatorOperandNeedsContext(node.Expression())
+	case ast.KindConditionalExpression:
+		sensitive = c.tsPlusOperatorOperandNeedsContext(node.AsConditionalExpression().WhenTrue) || c.tsPlusOperatorOperandNeedsContext(node.AsConditionalExpression().WhenFalse)
+	default:
+		sensitive = c.isContextSensitive(node)
+	}
+	c.tsPlus.operatorOperandContext[node] = sensitive
+	return sensitive
 }

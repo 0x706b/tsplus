@@ -52,7 +52,7 @@ func (c *Checker) selectTsPlusMacro(node *ast.Node, signature *Signature, mode C
 	defer candidate.finish(true)
 	if name == "identity" && ast.IsCallExpression(node) {
 		if ast.IsOptionalChain(node) {
-			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Invalid_ts_plus_input_Colon_0, "optional-chain identity macros are not supported"))
+			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Optional_chain_identity_macros_are_not_supported))
 			c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Macro = "invalid" })
 			return
 		}
@@ -74,7 +74,7 @@ func (c *Checker) selectTsPlusMacro(node *ast.Node, signature *Signature, mode C
 			invalid = invalid || ast.IsSpreadElement(arg)
 		}
 		if invalid {
-			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Invalid_ts_plus_input_Colon_0, "pipe requires a starting value and non-spread stages without optional chaining"))
+			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Pipe_requires_a_starting_value_and_non_spread_stages_without_optional_chaining))
 			// Invalid macros must not leave an ambient runtime reference behind.
 			c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Macro = "invalid" })
 			return

@@ -110,7 +110,7 @@ func (c *Checker) checkTsPlusDoCall(node *ast.Node, signature *Signature, checke
 		}
 	}()
 	if (c.tsPlusCallMacro(node, signature, "Bind") || c.tsPlusCallMacro(node, signature, "Do")) && ast.IsOptionalChain(node) {
-		c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "optional-chain Do and Bind macros are not supported")
+		c.error(node, diagnostics.Optional_chain_Do_and_Bind_macros_are_not_supported)
 		return c.errorType
 	}
 	if c.tsPlusCallMacro(node, signature, "Bind") {
@@ -135,7 +135,7 @@ func (c *Checker) checkTsPlusDoCall(node *ast.Node, signature *Signature, checke
 	// Moving async/generator suspension or callback parameters into continuations
 	// would change the execution environment rather than merely sequence effects.
 	if len(arrow.Parameters()) != 1 || ast.GetCombinedModifierFlags(arrow)&ast.ModifierFlagsAsync != 0 {
-		c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "Do requires a synchronous arrow with one Bind parameter")
+		c.error(node, diagnostics.Do_requires_a_synchronous_arrow_with_one_Bind_parameter)
 		return c.errorType
 	}
 	var steps []tsplus.DoStep
@@ -170,11 +170,11 @@ func (c *Checker) checkTsPlusDoCall(node *ast.Node, signature *Signature, checke
 				return false
 			}
 			if ast.IsReturnStatement(child) && (child != statement || i != len(statements)-1) {
-				c.error(child, diagnostics.Invalid_ts_plus_input_Colon_0, "Do only supports a terminal direct return")
+				c.error(child, diagnostics.Do_only_supports_a_terminal_direct_return)
 				valid = false
 			}
 			if child.Kind == ast.KindAwaitExpression || child.Kind == ast.KindYieldExpression {
-				c.error(child, diagnostics.Invalid_ts_plus_input_Colon_0, "Do continuations cannot contain await or yield")
+				c.error(child, diagnostics.Do_continuations_cannot_contain_await_or_yield)
 				valid = false
 			}
 			child.ForEachChild(scan)
@@ -267,11 +267,11 @@ func (c *Checker) validateTsPlusDoBody(owner, arrow *ast.Node) bool {
 	valid := true
 	parameter := arrow.Parameters()[0]
 	if !ast.IsIdentifier(parameter.Name()) || parameter.Initializer() != nil || parameter.AsParameterDeclaration().DotDotDotToken != nil {
-		c.error(parameter, diagnostics.Invalid_ts_plus_input_Colon_0, "Do requires a simple Bind parameter")
+		c.error(parameter, diagnostics.Do_requires_a_simple_Bind_parameter)
 		return false
 	}
 	if tsPlusScopeHasDirectEval(arrow.Body()) {
-		c.error(arrow, diagnostics.Invalid_ts_plus_input_Colon_0, "Do continuations do not support direct eval")
+		c.error(arrow, diagnostics.Do_continuations_do_not_support_direct_eval)
 		valid = false
 	}
 	bindSymbol := c.getSymbolOfDeclaration(parameter)
@@ -283,7 +283,7 @@ func (c *Checker) validateTsPlusDoBody(owner, arrow *ast.Node) bool {
 		if ast.IsIdentifier(node) && node.Text() == parameter.Name().Text() && c.tsPlusDoReferenceSymbol(node) == bindSymbol {
 			parent := node.Parent
 			if parent == nil || !ast.IsCallExpression(parent) || parent.Expression() != node || c.tsPlusDoOwner(parent) != owner {
-				c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "Bind cannot escape its direct Do statement")
+				c.error(node, diagnostics.Bind_cannot_escape_its_direct_Do_statement)
 				valid = false
 			}
 		}
@@ -294,7 +294,7 @@ func (c *Checker) validateTsPlusDoBody(owner, arrow *ast.Node) bool {
 	var hoisting func(*ast.Node) bool
 	hoisting = func(node *ast.Node) bool {
 		if ast.IsFunctionDeclaration(node) {
-			c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "Do continuations do not support hoisted function declarations")
+			c.error(node, diagnostics.Do_continuations_do_not_support_hoisted_function_declarations)
 			valid = false
 			return false
 		}
@@ -302,7 +302,7 @@ func (c *Checker) validateTsPlusDoBody(owner, arrow *ast.Node) bool {
 			return false
 		}
 		if ast.IsVariableDeclarationList(node) && node.Flags&ast.NodeFlagsBlockScoped == 0 {
-			c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "Do continuations do not support var declarations")
+			c.error(node, diagnostics.Do_continuations_do_not_support_var_declarations)
 			valid = false
 		}
 		node.ForEachChild(hoisting)
@@ -322,13 +322,31 @@ func (c *Checker) tsPlusDoReferenceSymbol(node *ast.Node) *ast.Symbol {
 func (c *Checker) validateTsPlusDoScopes(arrow *ast.Node, steps []tsplus.DoStep) bool {
 	boundaries := map[*ast.Node]bool{}
 	bindings := map[*ast.Node]*ast.Node{}
+	var lastSplit *ast.Node
 	for _, step := range steps {
 		boundaries[step.Statement] = true
 		bindings[step.Statement] = step.Binding
+		if !step.ReturnBound {
+			lastSplit = step.Statement
+		}
 	}
+	valid := true
 	declarations := map[*ast.Symbol]int{}
 	segment := 0
 	for _, statement := range arrow.Body().Statements() {
+		// Only resources declared directly in the Do body stay in scope until its end.
+		if statement == lastSplit {
+			lastSplit = nil
+		}
+		if lastSplit != nil && ast.IsVariableStatement(statement) {
+			list := statement.AsVariableStatement().DeclarationList
+			if list.Flags&ast.NodeFlagsUsing != 0 {
+				for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
+					c.error(decl, diagnostics.A_using_declaration_cannot_span_a_Bind_continuation)
+					valid = false
+				}
+			}
+		}
 		declarationSegment := segment
 		if boundaries[statement] {
 			declarationSegment++
@@ -349,7 +367,6 @@ func (c *Checker) validateTsPlusDoScopes(arrow *ast.Node, steps []tsplus.DoStep)
 			segment++
 		}
 	}
-	valid := true
 	segment = 0
 	for _, statement := range arrow.Body().Statements() {
 		var check func(*ast.Node) bool
@@ -362,7 +379,7 @@ func (c *Checker) validateTsPlusDoScopes(arrow *ast.Node, steps []tsplus.DoStep)
 			}
 			if ast.IsIdentifier(node) && !ast.IsDeclarationName(node) {
 				if declared, ok := declarations[c.tsPlusDoReferenceSymbol(node)]; ok && declared > segment {
-					c.error(node, diagnostics.Invalid_ts_plus_input_Colon_0, "Do cannot capture a later declaration across a Bind continuation")
+					c.error(node, diagnostics.Do_cannot_capture_a_later_declaration_across_a_Bind_continuation)
 					valid = false
 				}
 			}

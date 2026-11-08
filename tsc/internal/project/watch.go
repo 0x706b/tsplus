@@ -107,6 +107,7 @@ func (r *watchRegistry) IsPending(id WatcherID) bool {
 
 type PatternsAndIgnored struct {
 	directoriesOutsideWorkspace []tspath.RootedDirectoryPath
+	exactPathsOutsideWorkspace  []tspath.RootedPath
 	patternsInsideWorkspace     []string
 	ignored                     map[tspath.RootedDirectoryPath]struct{}
 }
@@ -221,6 +222,9 @@ func (w *WatchedFiles[T]) Watchers() Watchers {
 		result.directoriesOutsideWorkspace = slices.DeleteFunc(result.directoriesOutsideWorkspace, func(dir tspath.RootedDirectoryPath) bool {
 			return nativepath.IsNetworkPath(dir.AsString())
 		})
+		result.exactPathsOutsideWorkspace = slices.DeleteFunc(result.exactPathsOutsideWorkspace, func(path tspath.RootedPath) bool {
+			return path.BaseName() == "" || nativepath.IsNetworkPath(path.AsString())
+		})
 		globs := slices.Compact(slices.Sorted(slices.Values(result.patternsInsideWorkspace)))
 
 		ignored := result.ignored
@@ -245,12 +249,21 @@ func (w *WatchedFiles[T]) Watchers() Watchers {
 		}), func(a, b tspath.RootedDirectoryPath) bool {
 			return a == b
 		})
-		if !slices.EqualFunc(w.outsideWorkspaceWatchers, dirsOutside, func(a *lsproto.FileSystemWatcher, b tspath.RootedDirectoryPath) bool {
-			return fileSystemWatcherGlobString(a) == recursiveDirectoryGlobPattern(b, w.hasRelativePatternCapability)
-		}) {
+		pathsOutside := slices.Compact(slices.Sorted(slices.Values(result.exactPathsOutsideWorkspace)))
+		if len(w.outsideWorkspaceWatchers) != len(dirsOutside)+len(pathsOutside) ||
+			!slices.EqualFunc(w.outsideWorkspaceWatchers[:len(dirsOutside)], dirsOutside, func(a *lsproto.FileSystemWatcher, b tspath.RootedDirectoryPath) bool {
+				return fileSystemWatcherGlobString(a) == recursiveDirectoryGlobPattern(b, w.hasRelativePatternCapability)
+			}) ||
+			!slices.EqualFunc(w.outsideWorkspaceWatchers[len(dirsOutside):], pathsOutside, func(a *lsproto.FileSystemWatcher, b tspath.RootedPath) bool {
+				relative := a.GlobPattern.RelativePattern
+				return relative != nil && *relative.BaseUri.URI == watchDirectoryURI(b.Directory()) && relative.Pattern == literalWatchGlob.Replace(b.BaseName())
+			}) {
 			w.outsideWorkspaceWatchers = core.Map(dirsOutside, func(dir tspath.RootedDirectoryPath) *lsproto.FileSystemWatcher {
 				return newRecursiveDirectoryWatcher(dir, w.watchKind, w.hasRelativePatternCapability)
 			})
+			for _, path := range pathsOutside {
+				w.outsideWorkspaceWatchers = append(w.outsideWorkspaceWatchers, newRelativeWatcher(path.Directory(), literalWatchGlob.Replace(path.BaseName()), w.watchKind))
+			}
 			changed = true
 		}
 		if changed {
@@ -465,7 +478,7 @@ func getRecursiveGlobPattern(directory tspath.RootedDirectoryPath) string {
 // for the given directory that would be produced by newRecursiveDirectoryWatcher.
 func recursiveDirectoryGlobPattern(directory tspath.RootedDirectoryPath, useRelativePattern bool) string {
 	if useRelativePattern {
-		return string(lsconv.FileNameToDocumentURI(tspath.RootedFilePathFromPath(directory.AsPath()))) + "/**/*"
+		return string(watchDirectoryURI(directory)) + "/**/*"
 	}
 	return getRecursiveGlobPattern(directory)
 }
@@ -475,23 +488,28 @@ func recursiveDirectoryGlobPattern(directory tspath.RootedDirectoryPath, useRela
 // a file:// base URI is used; otherwise a plain glob Pattern is used.
 func newRecursiveDirectoryWatcher(directory tspath.RootedDirectoryPath, kind lsproto.WatchKind, useRelativePattern bool) *lsproto.FileSystemWatcher {
 	if useRelativePattern {
-		baseUri := lsproto.URI(lsconv.FileNameToDocumentURI(tspath.RootedFilePathFromPath(directory.AsPath())))
-		return &lsproto.FileSystemWatcher{
-			GlobPattern: lsproto.PatternOrRelativePattern{
-				RelativePattern: &lsproto.RelativePattern{
-					BaseUri: lsproto.WorkspaceFolderOrURI{
-						URI: &baseUri,
-					},
-					Pattern: "**/*",
-				},
-			},
-			Kind: &kind,
-		}
+		return newRelativeWatcher(directory, "**/*", kind)
 	}
 	glob := getRecursiveGlobPattern(directory)
 	return &lsproto.FileSystemWatcher{
 		GlobPattern: lsproto.PatternOrRelativePattern{
 			Pattern: &glob,
+		},
+		Kind: &kind,
+	}
+}
+
+var literalWatchGlob = strings.NewReplacer("[", "[[]", "]", "[]]", "*", "[*]", "?", "[?]", "{", "[{]", "}", "[}]")
+
+func watchDirectoryURI(directory tspath.RootedDirectoryPath) lsproto.URI {
+	return lsproto.URI(lsconv.PathToDocumentURI(directory.AsPath()))
+}
+
+func newRelativeWatcher(directory tspath.RootedDirectoryPath, pattern string, kind lsproto.WatchKind) *lsproto.FileSystemWatcher {
+	baseURI := watchDirectoryURI(directory)
+	return &lsproto.FileSystemWatcher{
+		GlobPattern: lsproto.PatternOrRelativePattern{
+			RelativePattern: &lsproto.RelativePattern{BaseUri: lsproto.WorkspaceFolderOrURI{URI: &baseURI}, Pattern: pattern},
 		},
 		Kind: &kind,
 	}

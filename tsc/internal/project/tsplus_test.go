@@ -237,6 +237,16 @@ export function read(self: import("./model").Box, __tsplusTrace?: string): strin
 			{"/shared", "", true},
 			{"/shared/maps.data", `{"importMap":{"^/p/extensions.ts$":"recreated-module"}}`, false},
 		}},
+		{name: "initially missing map under directory symlink", files: map[string]any{
+			"/p/tsconfig.json": strings.Replace(tsPlusProjectConfig, `"strict":true`, `"strict":true,"tsPlusConfig":"./link/nested/maps.data"`, 1),
+			"/p/link":          vfstest.Symlink("/shared"),
+			"/shared/keep":     "",
+			"/p/extensions.ts": tsPlusProjectExtension,
+		}, mutations: []mutation{
+			{"/shared/nested/maps.data", `{"importMap":{"^/p/extensions.ts$":"created-module"}}`, false},
+			{"/shared/nested/maps.data", "", true},
+			{"/shared/nested/maps.data", `{"importMap":{"^/p/extensions.ts$":"recreated-module"}}`, false},
+		}},
 		{name: "package metadata discovery", files: map[string]any{
 			"/p/main.ts": `import { Box } from "pkg";
 export const result = ({value: 1} as Box).read();`,
@@ -363,6 +373,8 @@ export const evidence: import("./model").Evidence = {value:"one"};`, false},
 							assert.Assert(t, strings.Contains(got.Output["/p/main.js"], "changed-module") && strings.Contains(got.Output["/p/main.js"], "after"))
 						case "symlinked map physical events":
 							assert.Assert(t, strings.Contains(got.Output["/p/main.js"], "after-module"))
+						case "initially missing map under directory symlink":
+							assert.Assert(t, strings.Contains(got.Output["/p/main.js"], "created-module"), got.Output["/p/main.js"])
 						case "derivation rules":
 							assert.Assert(t, strings.Contains(got.Output["/p/main.js"], ".rule("), got.Output["/p/main.js"])
 							assert.Equal(t, len(got.Diagnostics), 0)

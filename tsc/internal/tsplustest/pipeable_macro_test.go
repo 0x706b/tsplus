@@ -53,8 +53,7 @@ const pipeableMacroLibrary = `/** @tsplus type Box */
 export interface Box<A>{value:A}
 /** @tsplus fluent Box pair
  * @tsplus location "./lib.js" */
-export function pair<A,B>(self:Box<A>,b:B):[A,B]{return [self.value,b]}
-/** @tsplus location "./lib.js" */
+export const pair=<A,B>(self:Box<A>,b:B):[A,B] => [self.value,b];
 export const pairP=Pipeable(pair);
 /** @tsplus macro pipeable */
 export declare function renamed<F extends (self:any,...rest:any)=>any>(f:F):any;
@@ -71,7 +70,7 @@ func TestTsPlusPipeableMacroRoundTrip(t *testing.T) {
 				t.Run(fmt.Sprintf("%v/%s/remove=%v", module, mode, remove), func(t *testing.T) {
 					t.Parallel()
 
-					options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse)}
+					options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse), ConfigFilePath: "/src/tsconfig.json", TsPlusConfig: "./maps.json"}
 					if mode == "noCheck" {
 						options.NoCheck = core.TSTrue
 					}
@@ -80,7 +79,7 @@ func TestTsPlusPipeableMacroRoundTrip(t *testing.T) {
 					}
 					main := `import {Box,pairP,aliasP} from "./lib.js";
 export const result=[pairP("x")({value:1}),aliasP(true)({value:2}),({value:3} as Box<number>).pair("y")];`
-					p := newProgram(t, map[string]string{"/src/lib.ts": pipeableMacroLibrary, "/src/main.ts": main}, []string{"/src/main.ts"}, options)
+					p := newProgram(t, pipeableMacroFiles(main), []string{"/src/main.ts"}, options)
 					if mode == "checked" {
 						requireNoDiagnostics(t, diagnostics(t.Context(), p))
 					}
@@ -91,8 +90,13 @@ export const result=[pairP("x")({value:1}),aliasP(true)({value:2}),({value:3} as
 						}
 					}
 					declaration := out["/out/lib.d.ts"]
-					if !strings.Contains(declaration, "@tsplus pipeable Box pair") || !strings.Contains(declaration, "<B>(b: B) => <A>(self: Box<A>) => [A, B]") {
-						t.Fatalf("missing generated metadata/type:\n%s", declaration)
+					if strings.Count(declaration, "@tsplus pipeable Box pair") != 2 || strings.Count(declaration, `@tsplus location "./lib.js"`) != 3 {
+						t.Fatalf("missing or repeated generated metadata:\n%s", declaration)
+					}
+					for _, name := range []string{"pairP", "aliasP"} {
+						if !strings.Contains(declaration, "*/\nexport declare const "+name+": <B>(b: B) => <A>(self: Box<A>) => [A, B];") {
+							t.Fatalf("missing comment or type for %s:\n%s", name, declaration)
+						}
 					}
 					// Consumer sees only declarations. Remove the data-first fluent annotation
 					// to force lookup and execution through the generated pipeable surface.
@@ -115,6 +119,17 @@ export const result=[pairP("x")({value:1}),aliasP(true)({value:2}),({value:3} as
 func TestTsPlusPipeableMacroNegatives(t *testing.T) {
 	t.Parallel()
 
+	wantCodes := map[string]int32{
+		"rest-self":             50231,
+		"rest-extra":            50231,
+		"multiple-declarations": 50227,
+		"not-initializer":       50005,
+		"destructured-variable": 50226,
+		"optional-call":         50225,
+		"no-self":               50230,
+		"overloads":             50229,
+		"this":                  50230,
+	}
 	for name, source := range map[string]string{
 		"rest-self":             `function f(...self:number[]){return self} const p=Pipeable(f);`,
 		"rest-extra":            `function f(self:number,...extra:number[]){return extra} const p=Pipeable(f);`,
@@ -133,12 +148,15 @@ func TestTsPlusPipeableMacroNegatives(t *testing.T) {
 			ds := diagnostics(t.Context(), p)
 			found := false
 			for _, d := range ds {
-				if strings.Contains(d.String(), "Pipeable:") || d.Code() == 50005 {
+				if d.Code() == 50100 {
+					t.Fatalf("semantic failure used the external-input diagnostic: %v", d)
+				}
+				if d.Code() == wantCodes[name] {
 					found = true
 				}
 			}
 			if !found {
-				t.Fatalf("missing Pipeable diagnostic: %v", ds)
+				t.Fatalf("missing Pipeable diagnostic %d: %v", wantCodes[name], ds)
 			}
 		})
 	}
@@ -208,10 +226,48 @@ export const result=[p()({value:1}),p(2)({value:3})];`
 	}
 }
 
+func TestTsPlusPipeableMacroSuperReceiver(t *testing.T) {
+	t.Parallel()
+
+	for _, access := range []string{"super.combine", `super["combine"]`} {
+		t.Run(access, func(t *testing.T) {
+			source := fmt.Sprintf(`let captures = 0;
+class Base {
+    constructor(readonly offset: number) {}
+    add(self: number, extra: number) { return this.offset + self + extra; }
+    get combine() { captures++; return this.add; }
+}
+class Derived extends Base {
+    capture() {
+        const saved = Pipeable(%s);
+        return saved;
+    }
+}
+const saved = new Derived(7).capture();
+const atCapture = captures;
+export const result = [atCapture, saved(2)(3), saved(4)(5), captures];`, access)
+			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, OutDir: "/out"})
+			requireNoDiagnostics(t, diagnostics(t.Context(), p))
+			out := emit(t, p)
+			if got := execute(t, out, core.ModuleKindCommonJS, "m.result"); got != `[1,12,16,1]` {
+				t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
+			}
+		})
+	}
+}
+
+func pipeableMacroFiles(main string) map[string]string {
+	return map[string]string{
+		"/src/lib.ts":    pipeableMacroLibrary,
+		"/src/main.ts":   main,
+		"/src/maps.json": `{"importMap":{"^/src/lib\\.ts$":"./lib.js"}}`,
+	}
+}
+
 func TestTsPlusPipeableMacroRepeatedDeclarationEmit(t *testing.T) {
 	t.Parallel()
 
-	p := newProgram(t, map[string]string{"/src/lib.ts": pipeableMacroLibrary}, []string{"/src/lib.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, Target: core.ScriptTargetES2020, OutDir: "/out", Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, RemoveComments: core.TSTrue})
+	p := newProgram(t, pipeableMacroFiles(""), []string{"/src/lib.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, Target: core.ScriptTargetES2020, OutDir: "/out", Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, RemoveComments: core.TSTrue, ConfigFilePath: "/src/tsconfig.json", TsPlusConfig: "./maps.json"})
 	first := emit(t, p)
 	second := emit(t, p)
 	if first["/out/lib.d.ts"] != second["/out/lib.d.ts"] {

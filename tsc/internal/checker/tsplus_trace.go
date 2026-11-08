@@ -23,7 +23,7 @@ func (c *Checker) tsPlusTrace(node *ast.Node, position int) tsplus.Trace {
 			continue
 		}
 		if tsPlusScopeHasDirectEval(scope) {
-			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Invalid_ts_plus_input_Colon_0, "trace propagation cannot be hygienically renamed in a scope containing direct eval"))
+			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Trace_propagation_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval))
 			break
 		}
 		return tsplus.Trace{Position: position, Expression: parameter.Name()}
@@ -65,7 +65,7 @@ func (c *Checker) traceTsPlusCall(node *ast.Node, args []*ast.Node, signature *S
 		}
 		typ := c.checkExpressionCached(arg.Expression())
 		if !isTupleType(typ) || typ.TargetTupleType().combinedFlags&ElementFlagsNonRequired != 0 {
-			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Invalid_ts_plus_input_Colon_0, "trace insertion after a spread requires a fixed-length tuple"))
+			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Trace_insertion_after_a_spread_requires_a_fixed_length_tuple))
 			return
 		}
 	}

@@ -63,6 +63,8 @@ The existing physical-event regression begins with an existing symlink target (`
 
 **Validation needed:** Add a mutation test beginning with a missing input under a directory symlink. Deliver the physical-target creation event and compare the reused project with a fresh session. This scenario is source-traced; the review did not execute a new regression for it.
 
+**Follow-up:** Finding #3 is addressed by nearest-existing-parent canonicalization and negative-input mutation coverage; see [negative input dependencies beneath directory symlinks](implementation/negative-input-symlinks.md) for the implementation, validation, and remaining boundary.
+
 ## Architectural mismatches worth cleaning up
 
 ### 4. P2: Find References implements a second, eager search pipeline inside the checker
@@ -76,6 +78,8 @@ Ordinary reference search first filters files through their name tables and then
 **Recommended direction:** Keep candidate discovery in the language-service reference machinery. Use name/token filtering for named extensions and globals, specialized token enumeration for operators/indexers, and annotation identity as the final semantic check. The checker should answer semantic questions about candidates, not own a parallel whole-program search implementation.
 
 Retain pre-diagnostic navigation and operator/index reference-symmetry regressions when changing this boundary.
+
+**Follow-up:** Finding #4 is addressed by language-service candidate discovery and per-candidate checker verification; see [demand-driven ts-plus references](implementation/demand-driven-references.md) for the implementation, validation, and remaining boundaries.
 
 ### 5. P2: Single-file syntax diagnostics initialize the entire annotation world
 
@@ -93,6 +97,8 @@ This unnecessarily couples the cheap, per-file syntax boundary to program-wide f
 
 This finding concerns direct compiler API use. The project builder eagerly initializes the index, so it should not be described as repeated filesystem work on ordinary language-service syntax requests.
 
+**Follow-up:** Finding #5 is addressed by program-local per-file source extraction shared by syntax diagnostics and index construction; see [demand-driven source-annotation syntax diagnostics](implementation/demand-driven-syntax-diagnostics.md) for the implementation, instrumented regression coverage, validation, and remaining boundaries.
+
 ### 6. P2: Declaration emit repeatedly reconstructs program-wide metadata indexes
 
 **Files:** `tsc/internal/compiler/tsplus_emit.go:119–126`, `tsc/internal/transformers/tsplustransforms/declarations.go:39–68`.
@@ -104,6 +110,8 @@ That introduces `O(emitted files × annotations)` index examination, plus repeat
 **Recommended direction:** Put declaration/source/variable-owner lookup tables in the immutable program index. Let declaration serialization query metadata by original declaration identity. Foreign auto/macro metadata must remain available for inferred cross-file signatures; simply filtering it out would be incorrect. Keep synthesized comments and imports in per-emission mutable state.
 
 Retain inferred cross-file declaration-metadata and declaration round-trip regressions.
+
+**Follow-up:** Finding #6 is addressed by immutable program-index source/declaration/variable-owner lookups and per-node declaration serialization queries; see [indexed declaration metadata](implementation/indexed-declaration-metadata.md) for the implementation, regression coverage, lookup benchmark, and remaining boundaries.
 
 ### 7. P2: Operator discovery changes the complexity of unrelated native expressions
 
@@ -117,6 +125,8 @@ This is already acknowledged in the [P14 performance record](implementation/step
 
 **Recommended direction:** Establish one operand-discovery/checking protocol that preserves contextual callback checking without recursively rediscovering native prefixes. Avoid solving it with a context-insensitive global type cache.
 
+**Follow-up:** Finding #7 is addressed for normal/contextual native operands by coordinated discovery and native fallback, with request-scoped syntax classification rather than a persistent type cache; see [native operator operand discovery](implementation/native-operator-discovery.md) for regression coverage, before/after measurements, and the remaining contextual-completion and inferential boundaries.
+
 ## Stylistic inconsistency
 
 ### 8. P2: Distinct semantic errors use one generic diagnostic plus English strings
@@ -128,6 +138,8 @@ Many unrelated semantic restrictions use `Invalid_ts_plus_input_Colon_0` with ha
 A generic diagnostic is reasonable for some external-input failures. It fits less well for stable language errors such as unsupported `Do` shapes or illegal index-extension assignment targets.
 
 **Recommended direction:** Give stable semantic failures dedicated generated messages and codes. Retain the generic wrapper for genuinely dynamic input errors.
+
+**Follow-up:** Finding #8 is addressed with dedicated generated diagnostics TS50200–TS50255 for stable semantic and emit restrictions. TS50100 remains for external-input and import-map errors; see [dedicated semantic diagnostics](implementation/semantic-diagnostic-catalog.md) for code allocation, compatibility, and validation.
 
 ## Boundaries to preserve
 

@@ -122,19 +122,24 @@ box?.["a"];
 `
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 	ds := diagnostics(t.Context(), p)
-	custom := 0
+	targets, chains := 0, 0
 	for _, d := range ds {
-		if d.Code() == 50100 {
-			custom++
-		} else {
+		switch d.Code() {
+		case 50211:
+			targets++
+		case 50210:
+			chains++
+		case 50100:
+			t.Fatalf("semantic failure used the external-input diagnostic: %v", d)
+		default:
 			t.Log(d.String())
 		}
 	}
-	if custom != 10 {
+	if targets != 9 || chains != 1 {
 		for _, d := range ds {
 			t.Log(d.String())
 		}
-		t.Fatalf("got %d target/chain diagnostics, want 10", custom)
+		t.Fatalf("got %d target and %d chain diagnostics, want 9 and 1", targets, chains)
 	}
 	file := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)

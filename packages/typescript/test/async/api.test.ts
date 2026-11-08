@@ -848,7 +848,7 @@ describe("API", { concurrency }, () => {
         const rejectedDeclaration = await api.transpileDeclaration("export const x = 1;");
         for (const result of [rejectedModule, rejectedDeclaration]) {
             assert.equal(result.outputText, "");
-            assert.equal(result.diagnostics?.[0].code, 50100);
+            assert.equal(result.diagnostics?.[0].code, 50253);
         }
     });
 

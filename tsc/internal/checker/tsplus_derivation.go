@@ -127,8 +127,8 @@ func (c *Checker) deriveTsPlusAuto(node *ast.Node, args []*ast.Node, signature *
 		if !c.hasTsPlusAnnotation(parameter.ValueDeclaration(), tsplus.AnnotationAuto, "") {
 			continue
 		}
-		if reason := c.tsPlusUnsupportedAutoInvocation(node); reason != "" {
-			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Invalid_ts_plus_input_Colon_0, reason))
+		if message := c.tsPlusUnsupportedAutoInvocation(node); message != nil {
+			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, message))
 			if ast.IsCallExpression(node) || ast.IsNewExpression(node) || ast.IsTaggedTemplateExpression(node) {
 				c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Evidence = []tsplus.Derivation{{Kind: tsplus.DerivationInvalid}} })
 			}
@@ -153,7 +153,7 @@ func (c *Checker) deriveTsPlusAuto(node *ast.Node, args []*ast.Node, signature *
 	}
 }
 
-func (c *Checker) tsPlusUnsupportedAutoInvocation(node *ast.Node) string {
+func (c *Checker) tsPlusUnsupportedAutoInvocation(node *ast.Node) *diagnostics.Message {
 	switch node.Kind {
 	case ast.KindCallExpression, ast.KindNewExpression:
 		for _, arg := range node.Arguments() {
@@ -162,15 +162,15 @@ func (c *Checker) tsPlusUnsupportedAutoInvocation(node *ast.Node) string {
 			}
 			typ := c.checkExpressionCached(arg.Expression())
 			if !isTupleType(typ) || typ.TargetTupleType().combinedFlags&ElementFlagsNonRequired != 0 {
-				return "omitted auto arguments require fixed-length tuple spreads without optional elements"
+				return diagnostics.Omitted_auto_arguments_require_fixed_length_tuple_spreads_without_optional_elements
 			}
 		}
 	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindBinaryExpression:
-		return ""
+		return nil
 	default:
-		return "omitted auto arguments are not supported for this invocation form; supply them explicitly"
+		return diagnostics.Omitted_auto_arguments_are_not_supported_for_this_invocation_form_supply_them_explicitly
 	}
-	return ""
+	return nil
 }
 
 type tsPlusActiveDerivation struct {
@@ -304,7 +304,7 @@ func (d *tsPlusDeriver) evidence(t *Type) *tsplus.Derivation {
 				continue
 			}
 			if !tsplus.PreserveEvidenceBinding(decl) && tsPlusScopeHasDirectEval(scope) {
-				c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(d.location, diagnostics.Invalid_ts_plus_input_Colon_0, "local evidence cannot be hygienically renamed in a scope containing direct eval"))
+				c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(d.location, diagnostics.Local_evidence_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval))
 				failed := d.fail(t, nil, false)
 				return &failed
 			}
@@ -317,7 +317,7 @@ func (d *tsPlusDeriver) evidence(t *Type) *tsplus.Derivation {
 					}
 				}
 				if !inBody {
-					c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(d.location, diagnostics.Invalid_ts_plus_input_Colon_0, "parameter-property evidence is not available in constructor parameter initializers"))
+					c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(d.location, diagnostics.Parameter_property_evidence_is_not_available_in_constructor_parameter_initializers))
 					failed := d.fail(t, nil, false)
 					return &failed
 				}
@@ -338,15 +338,21 @@ func (d *tsPlusDeriver) evidence(t *Type) *tsplus.Derivation {
 	return nil
 }
 
+// Parentheses and runtime-erased wrappers preserve direct-eval semantics.
+func tsPlusIsDirectEval(node *ast.Node) bool {
+	if !ast.IsCallExpression(node) || ast.IsOptionalChain(node) {
+		return false
+	}
+	callee := ast.SkipOuterExpressions(node.Expression(), ast.OEKAll)
+	return ast.IsIdentifier(callee) && callee.Text() == "eval"
+}
+
 // Direct eval may refer to a binding by text, including from nested functions.
 // Such references cannot be redirected by the symbol-based emit renamer.
 func tsPlusScopeHasDirectEval(scope *ast.Node) bool {
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
-		if ast.IsCallExpression(node) && ast.IsIdentifier(node.Expression()) && node.Expression().Text() == "eval" {
-			return true
-		}
-		return node.ForEachChild(visit)
+		return tsPlusIsDirectEval(node) || node.ForEachChild(visit)
 	}
 	return visit(scope)
 }
@@ -371,6 +377,39 @@ type tsPlusRule struct {
 	actions      []string
 	priority     float64
 	noRecursion  bool
+	lazy         bool
+}
+
+func (c *Checker) registerTsPlusDeriveRule(registration TsPlusRegistration) {
+	decl := registration.Operation.Declaration
+	owner := decl.Parent
+	if ast.IsVariableDeclaration(decl) {
+		owner = decl.Parent.Parent.Parent
+	}
+	if owner == nil || owner.Kind != ast.KindSourceFile || c.hasTsPlusAnnotation(decl, tsplus.AnnotationImplicit, "") {
+		return
+	}
+	rules := c.tsPlus.registry.deriveRulesByTarget
+	text := registration.Annotation.Payload
+	if match := tsPlusLazyRulePattern.FindStringSubmatch(text); match != nil {
+		rules[match[1]] = append(rules[match[1]], tsPlusRule{registration: registration, lazy: true})
+		return
+	}
+	match := tsPlusRulePattern.FindStringSubmatch(text)
+	if match == nil {
+		return
+	}
+	options := strings.Split(match[3], " ")
+	actions := strings.Split(match[2], ",")
+	for i := range actions {
+		actions[i] = strings.TrimSpace(actions[i])
+	}
+	rules[match[1]] = append(rules[match[1]], tsPlusRule{
+		registration: registration,
+		actions:      actions,
+		priority:     tsPlusRulePriority(options[0]),
+		noRecursion:  slices.Contains(options[1:], "no-recursion"),
+	})
 }
 
 func (d *tsPlusDeriver) rules(t *Type, args []*Type) ([]tsPlusRule, *tsplus.Operation) {
@@ -401,36 +440,17 @@ func (d *tsPlusDeriver) rules(t *Type, args []*Type) ([]tsPlusRule, *tsplus.Oper
 	var lazy *tsplus.Operation
 	seen := map[*ast.Node]bool{}
 	for _, key := range keys {
-		for _, registration := range c.tsPlus.registry.defining {
-			if registration.Annotation.Kind != tsplus.AnnotationDerive {
-				continue
-			}
-			decl := registration.Operation.Declaration
-			owner := decl.Parent
-			if ast.IsVariableDeclaration(decl) {
-				owner = decl.Parent.Parent.Parent
-			}
-			if owner == nil || owner.Kind != ast.KindSourceFile || c.hasTsPlusAnnotation(decl, tsplus.AnnotationImplicit, "") {
-				continue
-			}
-			text := registration.Annotation.Payload
-			if match := tsPlusLazyRulePattern.FindStringSubmatch(text); match != nil && match[1] == key {
-				op := registration.Operation
+		for _, rule := range c.tsPlus.registry.deriveRulesByTarget[key] {
+			if rule.lazy {
+				op := rule.registration.Operation
 				lazy = &op
 				continue
 			}
-			match := tsPlusRulePattern.FindStringSubmatch(text)
-			if match == nil || match[1] != key || seen[decl] {
-				continue
+			decl := rule.registration.Operation.Declaration
+			if !seen[decl] {
+				seen[decl] = true
+				rules = append(rules, rule)
 			}
-			options := strings.Split(match[3], " ")
-			priority := tsPlusRulePriority(options[0])
-			seen[decl] = true
-			actions := strings.Split(match[2], ",")
-			for i := range actions {
-				actions[i] = strings.TrimSpace(actions[i])
-			}
-			rules = append(rules, tsPlusRule{registration: registration, actions: actions, priority: priority, noRecursion: slices.Contains(options[1:], "no-recursion")})
 		}
 	}
 	slices.SortStableFunc(rules, func(a, b tsPlusRule) int {
@@ -530,7 +550,7 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 					continue
 				}
 				if !c.isTypeAssignableTo(c.getReturnTypeOfSignature(instantiated), t) {
-					c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(rule.registration.Operation.Declaration, diagnostics.Invalid_ts_plus_input_Colon_0, "the instantiated derivation rule result is not assignable to the requested type"))
+					c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(rule.registration.Operation.Declaration, diagnostics.The_instantiated_derivation_rule_result_is_not_assignable_to_the_requested_type))
 					return d.fail(t, chain, false)
 				}
 				id := d.nextID
@@ -641,7 +661,7 @@ func (d *tsPlusDeriver) validLazyRule(operation *tsplus.Operation, arguments []*
 			return true
 		}
 	}
-	c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(operation.Declaration, diagnostics.Invalid_ts_plus_input_Colon_0, "the lazy derivation rule must accept a fixed-point callback and return the requested type"))
+	c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(operation.Declaration, diagnostics.The_lazy_derivation_rule_must_accept_a_fixed_point_callback_and_return_the_requested_type))
 	return false
 }
 

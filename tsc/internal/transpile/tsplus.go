@@ -13,5 +13,5 @@ func validateTsPlusTranspileOptions(options *core.CompilerOptions) *ast.Diagnost
 	if options != nil && options.TsPlusEnabled == core.TSFalse {
 		return nil
 	}
-	return ast.NewCompilerDiagnostic(diagnostics.Invalid_ts_plus_input_Colon_0, "single-file transpilation requires tsPlusEnabled: false; use full-program emit for ts-plus semantics")
+	return ast.NewCompilerDiagnostic(diagnostics.Single_file_transpilation_requires_tsPlusEnabled_Colon_false_use_full_program_emit_for_ts_plus_semantics)
 }

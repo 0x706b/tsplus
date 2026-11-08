@@ -4018,6 +4018,120 @@ var Specify_Node_js_transformers_unsupported_by_this_compiler = &Message{code: 5
 
 var Configured_Node_js_transformers_are_not_supported_by_this_compiler_Remove_transformers_from_compilerOptions_TypeScript_Program_and_AST_plugins_cannot_run_in_the_Go_compiler = &Message{code: 50104, category: CategoryError, key: "Configured_Node_js_transformers_are_not_supported_by_this_compiler_Remove_transformers_from_compiler_50104", text: "Configured Node.js transformers are not supported by this compiler. Remove 'transformers' from compilerOptions; TypeScript Program and AST plugins cannot run in the Go compiler."}
 
+var Optional_chain_Do_and_Bind_macros_are_not_supported = &Message{code: 50200, category: CategoryError, key: "Optional_chain_Do_and_Bind_macros_are_not_supported_50200", text: "Optional-chain Do and Bind macros are not supported."}
+
+var Do_requires_a_synchronous_arrow_with_one_Bind_parameter = &Message{code: 50201, category: CategoryError, key: "Do_requires_a_synchronous_arrow_with_one_Bind_parameter_50201", text: "Do requires a synchronous arrow with one Bind parameter."}
+
+var Do_only_supports_a_terminal_direct_return = &Message{code: 50202, category: CategoryError, key: "Do_only_supports_a_terminal_direct_return_50202", text: "Do only supports a terminal direct return."}
+
+var Do_continuations_cannot_contain_await_or_yield = &Message{code: 50203, category: CategoryError, key: "Do_continuations_cannot_contain_await_or_yield_50203", text: "Do continuations cannot contain await or yield."}
+
+var Do_requires_a_simple_Bind_parameter = &Message{code: 50204, category: CategoryError, key: "Do_requires_a_simple_Bind_parameter_50204", text: "Do requires a simple Bind parameter."}
+
+var Do_continuations_do_not_support_direct_eval = &Message{code: 50205, category: CategoryError, key: "Do_continuations_do_not_support_direct_eval_50205", text: "Do continuations do not support direct eval."}
+
+var Bind_cannot_escape_its_direct_Do_statement = &Message{code: 50206, category: CategoryError, key: "Bind_cannot_escape_its_direct_Do_statement_50206", text: "Bind cannot escape its direct Do statement."}
+
+var Do_continuations_do_not_support_hoisted_function_declarations = &Message{code: 50207, category: CategoryError, key: "Do_continuations_do_not_support_hoisted_function_declarations_50207", text: "Do continuations do not support hoisted function declarations."}
+
+var Do_continuations_do_not_support_var_declarations = &Message{code: 50208, category: CategoryError, key: "Do_continuations_do_not_support_var_declarations_50208", text: "Do continuations do not support var declarations."}
+
+var Do_cannot_capture_a_later_declaration_across_a_Bind_continuation = &Message{code: 50209, category: CategoryError, key: "Do_cannot_capture_a_later_declaration_across_a_Bind_continuation_50209", text: "Do cannot capture a later declaration across a Bind continuation."}
+
+var Optional_chain_index_extensions_are_not_supported = &Message{code: 50210, category: CategoryError, key: "Optional_chain_index_extensions_are_not_supported_50210", text: "Optional-chain index extensions are not supported."}
+
+var Index_extensions_cannot_be_assignment_update_or_delete_targets = &Message{code: 50211, category: CategoryError, key: "Index_extensions_cannot_be_assignment_update_or_delete_targets_50211", text: "Index extensions cannot be assignment, update, or delete targets."}
+
+var Operator_extensions_must_accept_both_operands = &Message{code: 50212, category: CategoryError, key: "Operator_extensions_must_accept_both_operands_50212", text: "Operator extensions must accept both operands."}
+
+var Optional_chain_identity_macros_are_not_supported = &Message{code: 50213, category: CategoryError, key: "Optional_chain_identity_macros_are_not_supported_50213", text: "Optional-chain identity macros are not supported."}
+
+var Pipe_requires_a_starting_value_and_non_spread_stages_without_optional_chaining = &Message{code: 50214, category: CategoryError, key: "Pipe_requires_a_starting_value_and_non_spread_stages_without_optional_chaining_50214", text: "Pipe requires a starting value and non-spread stages without optional chaining."}
+
+var Trace_propagation_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval = &Message{code: 50215, category: CategoryError, key: "Trace_propagation_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval_50215", text: "Trace propagation cannot be hygienically renamed in a scope containing direct eval."}
+
+var Trace_insertion_after_a_spread_requires_a_fixed_length_tuple = &Message{code: 50216, category: CategoryError, key: "Trace_insertion_after_a_spread_requires_a_fixed_length_tuple_50216", text: "Trace insertion after a spread requires a fixed-length tuple."}
+
+var Omitted_auto_arguments_require_fixed_length_tuple_spreads_without_optional_elements = &Message{code: 50217, category: CategoryError, key: "Omitted_auto_arguments_require_fixed_length_tuple_spreads_without_optional_elements_50217", text: "Omitted auto arguments require fixed-length tuple spreads without optional elements."}
+
+var Omitted_auto_arguments_are_not_supported_for_this_invocation_form_supply_them_explicitly = &Message{code: 50218, category: CategoryError, key: "Omitted_auto_arguments_are_not_supported_for_this_invocation_form_supply_them_explicitly_50218", text: "Omitted auto arguments are not supported for this invocation form; supply them explicitly."}
+
+var Local_evidence_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval = &Message{code: 50219, category: CategoryError, key: "Local_evidence_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval_50219", text: "Local evidence cannot be hygienically renamed in a scope containing direct eval."}
+
+var Parameter_property_evidence_is_not_available_in_constructor_parameter_initializers = &Message{code: 50220, category: CategoryError, key: "Parameter_property_evidence_is_not_available_in_constructor_parameter_initializers_50220", text: "Parameter-property evidence is not available in constructor parameter initializers."}
+
+var The_instantiated_derivation_rule_result_is_not_assignable_to_the_requested_type = &Message{code: 50221, category: CategoryError, key: "The_instantiated_derivation_rule_result_is_not_assignable_to_the_requested_type_50221", text: "The instantiated derivation rule result is not assignable to the requested type."}
+
+var The_lazy_derivation_rule_must_accept_a_fixed_point_callback_and_return_the_requested_type = &Message{code: 50222, category: CategoryError, key: "The_lazy_derivation_rule_must_accept_a_fixed_point_callback_and_return_the_requested_type_50222", text: "The lazy derivation rule must accept a fixed-point callback and return the requested type."}
+
+var Lazy_conversion_of_spread_elements_is_not_supported_pass_explicit_thunks_in_the_iterable = &Message{code: 50223, category: CategoryError, key: "Lazy_conversion_of_spread_elements_is_not_supported_pass_explicit_thunks_in_the_iterable_50223", text: "Lazy conversion of spread elements is not supported; pass explicit thunks in the iterable."}
+
+var Lazy_conversion_cannot_capture_await_or_yield_pass_an_explicit_thunk = &Message{code: 50224, category: CategoryError, key: "Lazy_conversion_cannot_capture_await_or_yield_pass_an_explicit_thunk_50224", text: "Lazy conversion cannot capture await or yield; pass an explicit thunk."}
+
+var Pipeable_Colon_optional_calls_are_not_supported = &Message{code: 50225, category: CategoryError, key: "Pipeable_Colon_optional_calls_are_not_supported_50225", text: "Pipeable: optional calls are not supported."}
+
+var Pipeable_Colon_requires_an_identifier_variable_initializer = &Message{code: 50226, category: CategoryError, key: "Pipeable_Colon_requires_an_identifier_variable_initializer_50226", text: "Pipeable: requires an identifier variable initializer."}
+
+var Pipeable_Colon_requires_a_single_variable_declaration_per_statement = &Message{code: 50227, category: CategoryError, key: "Pipeable_Colon_requires_a_single_variable_declaration_per_statement_50227", text: "Pipeable: requires a single variable declaration per statement."}
+
+var Pipeable_Colon_requires_one_non_spread_data_first_function = &Message{code: 50228, category: CategoryError, key: "Pipeable_Colon_requires_one_non_spread_data_first_function_50228", text: "Pipeable: requires one non-spread data-first function."}
+
+var Pipeable_Colon_requires_one_data_first_signature = &Message{code: 50229, category: CategoryError, key: "Pipeable_Colon_requires_one_data_first_signature_50229", text: "Pipeable: requires one data-first signature."}
+
+var Pipeable_Colon_requires_a_discoverable_function_with_a_self_parameter_and_no_explicit_this = &Message{code: 50230, category: CategoryError, key: "Pipeable_Colon_requires_a_discoverable_function_with_a_self_parameter_and_no_explicit_this_50230", text: "Pipeable: requires a discoverable function with a self parameter and no explicit this."}
+
+var Pipeable_Colon_rest_parameters_are_not_supported = &Message{code: 50231, category: CategoryError, key: "Pipeable_Colon_rest_parameters_are_not_supported_50231", text: "Pipeable: rest parameters are not supported."}
+
+var Pipeable_Colon_type_predicates_are_not_supported = &Message{code: 50232, category: CategoryError, key: "Pipeable_Colon_type_predicates_are_not_supported_50232", text: "Pipeable: type predicates are not supported."}
+
+var TailRec_Colon_async_and_generator_functions_are_not_supported = &Message{code: 50233, category: CategoryError, key: "TailRec_Colon_async_and_generator_functions_are_not_supported_50233", text: "TailRec: async and generator functions are not supported."}
+
+var TailRec_Colon_parameters_must_be_identifiers_without_rest_or_nonliteral_defaults = &Message{code: 50234, category: CategoryError, key: "TailRec_Colon_parameters_must_be_identifiers_without_rest_or_nonliteral_defaults_50234", text: "TailRec: parameters must be identifiers without rest or nonliteral defaults."}
+
+var TailRec_Colon_the_recursive_binding_must_have_a_single_declaration = &Message{code: 50235, category: CategoryError, key: "TailRec_Colon_the_recursive_binding_must_have_a_single_declaration_50235", text: "TailRec: the recursive binding must have a single declaration."}
+
+var TailRec_Colon_script_global_function_bindings_can_be_replaced_through_the_global_object_use_a_module_or_a_const_arrow = &Message{code: 50236, category: CategoryError, key: "TailRec_Colon_script_global_function_bindings_can_be_replaced_through_the_global_object_use_a_module_50236", text: "TailRec: script-global function bindings can be replaced through the global object; use a module or a const arrow."}
+
+var TailRec_Colon_nested_classes_require_separate_capture_validation = &Message{code: 50237, category: CategoryError, key: "TailRec_Colon_nested_classes_require_separate_capture_validation_50237", text: "TailRec: nested classes require separate capture validation."}
+
+var TailRec_Colon_dynamic_this_is_not_supported = &Message{code: 50238, category: CategoryError, key: "TailRec_Colon_dynamic_this_is_not_supported_50238", text: "TailRec: dynamic this is not supported."}
+
+var TailRec_Colon_call_frame_sensitive_expressions_are_not_supported = &Message{code: 50239, category: CategoryError, key: "TailRec_Colon_call_frame_sensitive_expressions_are_not_supported_50239", text: "TailRec: call-frame-sensitive expressions are not supported."}
+
+var TailRec_Colon_protected_regions_iterator_cleanup_and_with_statements_are_not_supported = &Message{code: 50240, category: CategoryError, key: "TailRec_Colon_protected_regions_iterator_cleanup_and_with_statements_are_not_supported_50240", text: "TailRec: protected regions, iterator cleanup, and with statements are not supported."}
+
+var TailRec_Colon_call_frame_sensitive_and_suspending_expressions_are_not_supported = &Message{code: 50241, category: CategoryError, key: "TailRec_Colon_call_frame_sensitive_and_suspending_expressions_are_not_supported_50241", text: "TailRec: call-frame-sensitive and suspending expressions are not supported."}
+
+var TailRec_Colon_function_scoped_var_and_resource_management_locals_are_not_supported = &Message{code: 50242, category: CategoryError, key: "TailRec_Colon_function_scoped_var_and_resource_management_locals_are_not_supported_50242", text: "TailRec: function-scoped var and resource-management locals are not supported."}
+
+var TailRec_Colon_direct_eval_is_not_supported = &Message{code: 50243, category: CategoryError, key: "TailRec_Colon_direct_eval_is_not_supported_50243", text: "TailRec: direct eval is not supported."}
+
+var TailRec_Colon_evidence_Do_and_generated_pipeables_require_per_call_capture_validation = &Message{code: 50244, category: CategoryError, key: "TailRec_Colon_evidence_Do_and_generated_pipeables_require_per_call_capture_validation_50244", text: "TailRec: evidence, Do, and generated pipeables require per-call capture validation."}
+
+var TailRec_Colon_arguments_is_not_supported = &Message{code: 50245, category: CategoryError, key: "TailRec_Colon_arguments_is_not_supported_50245", text: "TailRec: arguments is not supported."}
+
+var TailRec_Colon_recursive_calls_must_be_direct_calls_without_extra_arguments = &Message{code: 50246, category: CategoryError, key: "TailRec_Colon_recursive_calls_must_be_direct_calls_without_extra_arguments_50246", text: "TailRec: recursive calls must be direct calls without extra arguments."}
+
+var TailRec_Colon_recursive_calls_must_supply_every_required_parameter = &Message{code: 50247, category: CategoryError, key: "TailRec_Colon_recursive_calls_must_supply_every_required_parameter_50247", text: "TailRec: recursive calls must supply every required parameter."}
+
+var TailRec_Colon_spread_recursive_arguments_are_not_supported = &Message{code: 50248, category: CategoryError, key: "TailRec_Colon_spread_recursive_arguments_are_not_supported_50248", text: "TailRec: spread recursive arguments are not supported."}
+
+var TailRec_Colon_recursive_calls_cannot_also_be_macros_or_extensions = &Message{code: 50249, category: CategoryError, key: "TailRec_Colon_recursive_calls_cannot_also_be_macros_or_extensions_50249", text: "TailRec: recursive calls cannot also be macros or extensions."}
+
+var TailRec_Colon_the_function_must_end_with_an_unconditional_return_or_throw = &Message{code: 50250, category: CategoryError, key: "TailRec_Colon_the_function_must_end_with_an_unconditional_return_or_throw_50250", text: "TailRec: the function must end with an unconditional return or throw."}
+
+var TailRec_Colon_the_recursive_function_binding_must_not_be_reassigned = &Message{code: 50251, category: CategoryError, key: "TailRec_Colon_the_recursive_function_binding_must_not_be_reassigned_50251", text: "TailRec: the recursive function binding must not be reassigned."}
+
+var TailRec_Colon_direct_eval_in_the_containing_file_can_mutate_the_recursive_binding = &Message{code: 50252, category: CategoryError, key: "TailRec_Colon_direct_eval_in_the_containing_file_can_mutate_the_recursive_binding_50252", text: "TailRec: direct eval in the containing file can mutate the recursive binding."}
+
+var Single_file_transpilation_requires_tsPlusEnabled_Colon_false_use_full_program_emit_for_ts_plus_semantics = &Message{code: 50253, category: CategoryError, key: "Single_file_transpilation_requires_tsPlusEnabled_Colon_false_use_full_program_emit_for_ts_plus_seman_50253", text: "Single-file transpilation requires tsPlusEnabled: false; use full-program emit for ts-plus semantics."}
+
+var An_extension_requiring_an_import_cannot_be_lowered_in_a_script_without_changing_its_global_scope_add_export_to_make_the_consumer_a_module = &Message{code: 50254, category: CategoryError, key: "An_extension_requiring_an_import_cannot_be_lowered_in_a_script_without_changing_its_global_scope_add_50254", text: "An extension requiring an import cannot be lowered in a script without changing its global scope; add export {} to make the consumer a module."}
+
+var A_global_import_in_this_declaration_position_requires_module_scope_add_export_to_the_source_file = &Message{code: 50255, category: CategoryError, key: "A_global_import_in_this_declaration_position_requires_module_scope_add_export_to_the_source_file_50255", text: "A global import in this declaration position requires module scope; add export {} to the source file."}
+
+var A_using_declaration_cannot_span_a_Bind_continuation = &Message{code: 50256, category: CategoryError, key: "A_using_declaration_cannot_span_a_Bind_continuation_50256", text: "A 'using' declaration cannot span a Bind continuation."}
+
 var A_call_to_bind_is_only_allowed_in_the_context_of_a_Do = &Message{code: 51000, category: CategoryError, key: "A_call_to_bind_is_only_allowed_in_the_context_of_a_Do_51000", text: "A call to bind is only allowed in the context of a Do."}
 
 var Cannot_find_a_valid_flatMap_extension_for_type_0 = &Message{code: 51001, category: CategoryError, key: "Cannot_find_a_valid_flatMap_extension_for_type_0_51001", text: "Cannot find a valid flatMap extension for type '{0}'."}
@@ -6591,6 +6705,63 @@ var allMessages = [...]**Message{
 	&Specify_ts_plus_external_annotation_files_or_modules,
 	&Specify_Node_js_transformers_unsupported_by_this_compiler,
 	&Configured_Node_js_transformers_are_not_supported_by_this_compiler_Remove_transformers_from_compilerOptions_TypeScript_Program_and_AST_plugins_cannot_run_in_the_Go_compiler,
+	&Optional_chain_Do_and_Bind_macros_are_not_supported,
+	&Do_requires_a_synchronous_arrow_with_one_Bind_parameter,
+	&Do_only_supports_a_terminal_direct_return,
+	&Do_continuations_cannot_contain_await_or_yield,
+	&Do_requires_a_simple_Bind_parameter,
+	&Do_continuations_do_not_support_direct_eval,
+	&Bind_cannot_escape_its_direct_Do_statement,
+	&Do_continuations_do_not_support_hoisted_function_declarations,
+	&Do_continuations_do_not_support_var_declarations,
+	&Do_cannot_capture_a_later_declaration_across_a_Bind_continuation,
+	&Optional_chain_index_extensions_are_not_supported,
+	&Index_extensions_cannot_be_assignment_update_or_delete_targets,
+	&Operator_extensions_must_accept_both_operands,
+	&Optional_chain_identity_macros_are_not_supported,
+	&Pipe_requires_a_starting_value_and_non_spread_stages_without_optional_chaining,
+	&Trace_propagation_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval,
+	&Trace_insertion_after_a_spread_requires_a_fixed_length_tuple,
+	&Omitted_auto_arguments_require_fixed_length_tuple_spreads_without_optional_elements,
+	&Omitted_auto_arguments_are_not_supported_for_this_invocation_form_supply_them_explicitly,
+	&Local_evidence_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval,
+	&Parameter_property_evidence_is_not_available_in_constructor_parameter_initializers,
+	&The_instantiated_derivation_rule_result_is_not_assignable_to_the_requested_type,
+	&The_lazy_derivation_rule_must_accept_a_fixed_point_callback_and_return_the_requested_type,
+	&Lazy_conversion_of_spread_elements_is_not_supported_pass_explicit_thunks_in_the_iterable,
+	&Lazy_conversion_cannot_capture_await_or_yield_pass_an_explicit_thunk,
+	&Pipeable_Colon_optional_calls_are_not_supported,
+	&Pipeable_Colon_requires_an_identifier_variable_initializer,
+	&Pipeable_Colon_requires_a_single_variable_declaration_per_statement,
+	&Pipeable_Colon_requires_one_non_spread_data_first_function,
+	&Pipeable_Colon_requires_one_data_first_signature,
+	&Pipeable_Colon_requires_a_discoverable_function_with_a_self_parameter_and_no_explicit_this,
+	&Pipeable_Colon_rest_parameters_are_not_supported,
+	&Pipeable_Colon_type_predicates_are_not_supported,
+	&TailRec_Colon_async_and_generator_functions_are_not_supported,
+	&TailRec_Colon_parameters_must_be_identifiers_without_rest_or_nonliteral_defaults,
+	&TailRec_Colon_the_recursive_binding_must_have_a_single_declaration,
+	&TailRec_Colon_script_global_function_bindings_can_be_replaced_through_the_global_object_use_a_module_or_a_const_arrow,
+	&TailRec_Colon_nested_classes_require_separate_capture_validation,
+	&TailRec_Colon_dynamic_this_is_not_supported,
+	&TailRec_Colon_call_frame_sensitive_expressions_are_not_supported,
+	&TailRec_Colon_protected_regions_iterator_cleanup_and_with_statements_are_not_supported,
+	&TailRec_Colon_call_frame_sensitive_and_suspending_expressions_are_not_supported,
+	&TailRec_Colon_function_scoped_var_and_resource_management_locals_are_not_supported,
+	&TailRec_Colon_direct_eval_is_not_supported,
+	&TailRec_Colon_evidence_Do_and_generated_pipeables_require_per_call_capture_validation,
+	&TailRec_Colon_arguments_is_not_supported,
+	&TailRec_Colon_recursive_calls_must_be_direct_calls_without_extra_arguments,
+	&TailRec_Colon_recursive_calls_must_supply_every_required_parameter,
+	&TailRec_Colon_spread_recursive_arguments_are_not_supported,
+	&TailRec_Colon_recursive_calls_cannot_also_be_macros_or_extensions,
+	&TailRec_Colon_the_function_must_end_with_an_unconditional_return_or_throw,
+	&TailRec_Colon_the_recursive_function_binding_must_not_be_reassigned,
+	&TailRec_Colon_direct_eval_in_the_containing_file_can_mutate_the_recursive_binding,
+	&Single_file_transpilation_requires_tsPlusEnabled_Colon_false_use_full_program_emit_for_ts_plus_semantics,
+	&An_extension_requiring_an_import_cannot_be_lowered_in_a_script_without_changing_its_global_scope_add_export_to_make_the_consumer_a_module,
+	&A_global_import_in_this_declaration_position_requires_module_scope_add_export_to_the_source_file,
+	&A_using_declaration_cannot_span_a_Bind_continuation,
 	&A_call_to_bind_is_only_allowed_in_the_context_of_a_Do,
 	&Cannot_find_a_valid_flatMap_extension_for_type_0,
 	&Cannot_find_a_valid_map_extension_for_type_0,
