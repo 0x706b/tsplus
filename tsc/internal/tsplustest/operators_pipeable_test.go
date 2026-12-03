@@ -12,9 +12,9 @@ func TestTsPlusPipeableOperatorAndIndexerPlans(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
-/** @tsplus pipeable-operator Box + */
+/** @@ pipeable-operator Box + */
 export declare function mapOp<A, B>(f: (a: A) => B): (self: Box<A>) => Box<B>;
-/** @tsplus pipeable-index Box */
+/** @@ pipeable-index Box */
 export declare function lookup(key: string): <A>(self: Box<A>) => A;
 declare const box: Box<number>;
 export const mapped: Box<string> = box + (n => n.toFixed());

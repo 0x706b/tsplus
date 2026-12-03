@@ -39,17 +39,15 @@ func TestTsPlusUnsupportedTransformerBuildRetry(t *testing.T) {
 	sys.Now()
 	sys.writeFileNoError("/home/src/workspaces/project/tsconfig.json", `{"compilerOptions":{`+options+`,"transformers":[{"name":"missing-plugin"}]}}`)
 	for _, attempt := range []string{"first build", "retry"} {
-		t.Run(attempt, func(t *testing.T) {
-			sys.currentWrite.Reset()
-			result := execute.CommandLine(t.Context(), sys, args, sys)
-			assert.Check(t, result.Status != tsc.ExitStatusSuccess, sys.currentWrite.String())
-			assert.Check(t, strings.Contains(sys.currentWrite.String(), "TS50104:"), sys.currentWrite.String())
-			for name, want := range outputs {
-				got := readOutput(name)
-				assert.Check(t, got.text == want.text, "%s contents changed", name)
-				assert.Check(t, got.mtime.Equal(want.mtime), "%s timestamp changed from %s to %s", name, want.mtime, got.mtime)
-			}
-		})
+		sys.currentWrite.Reset()
+		result = execute.CommandLine(t.Context(), sys, args, sys)
+		assert.Check(t, result.Status != tsc.ExitStatusSuccess, "%s: %s", attempt, sys.currentWrite.String())
+		assert.Check(t, strings.Contains(sys.currentWrite.String(), "TS50104:"), "%s: %s", attempt, sys.currentWrite.String())
+		for name, want := range outputs {
+			got := readOutput(name)
+			assert.Check(t, got.text == want.text, "%s: %s contents changed", attempt, name)
+			assert.Check(t, got.mtime.Equal(want.mtime), "%s: %s timestamp changed from %s to %s", attempt, name, want.mtime, got.mtime)
+		}
 	}
 }
 

@@ -18,7 +18,7 @@ func TestTailRecFnctsRuntime(t *testing.T) {
 				t.Parallel()
 				files := map[string]string{
 					"/src/lib.ts": `type State = { _tag: "Done"; value: number } | { _tag: "Next"; remaining: number; total: number };
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function exhaustive(state: State): number {
     switch (state._tag) {
         case "Done":
@@ -29,7 +29,7 @@ export function exhaustive(state: State): number {
     }
 }
 export let fallthroughs = 0;
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function withDefault(n: number, total: number): number {
     switch (n % 4) {
         case 0:
@@ -48,7 +48,7 @@ export const savedCells: (() => number)[] = [];
 export const savedParameters: (() => number)[] = [];
 export const savedShorthands: (() => { n: number })[] = [];
 export const savedNested: (() => () => number)[] = [];
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function capture(n: number): number {
     const snapshot = n;
     let cell = n;
@@ -70,9 +70,9 @@ export function capture(n: number): number {
     if (snapshot === 0) return n;
     return capture(n);
 }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function outer(n: number): number {
-    /** @tsplus tailRec */
+    /** @@ tailRec */
     function inner(m: number): number {
         if (m === 0) return n;
         return inner(m - 1);
@@ -83,7 +83,7 @@ export function outer(n: number): number {
 export class Counter {
     constructor(readonly offset: number) {}
     run(n: number): number {
-        /** @tsplus tailRec */
+        /** @@ tailRec */
         const loop = (remaining: number, total: number): number => {
             if (remaining === 0) return total + this.offset;
             return loop(remaining - 1, total + this.offset);
@@ -133,7 +133,7 @@ export const result = [
 
 func TestTailRecFnctsLazyAndTraceRuntime(t *testing.T) {
 	t.Parallel()
-	source := `/** @tsplus type tsplus/LazyArgument */
+	source := `/** @@ type tsplus/LazyArgument */
 export interface LazyArgument<A> { (): A; }
 export const saved: LazyArgument<number>[] = [];
 export const traces: (string | undefined)[] = [];
@@ -141,7 +141,7 @@ function save(value: LazyArgument<number>, __tsplusTrace?: string): void {
     saved.push(value);
     traces.push(__tsplusTrace);
 }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function countdown(n: number): number {
     save(n);
     n--;
@@ -194,14 +194,14 @@ func TestTailRecFnctsDefaultsAndOptionalRuntime(t *testing.T) {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
 				t.Parallel()
 				files := map[string]string{
-					"/src/lib.ts": `/** @tsplus tailRec */
+					"/src/lib.ts": `/** @@ tailRec */
 export function resetDefault(n: number, omit: boolean, childModified = false): boolean {
     if (n === 0) return childModified;
     childModified = true;
     if (omit) return resetDefault(n - 1, omit);
     return resetDefault(n - 1, omit, undefined);
 }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function primitiveDefaults(n: number, childModified = false, amount = 7, label = "default", marker: number | null = null, big = 5n): number {
     if (childModified || amount !== 7 || label !== "default" || marker !== null || big !== 5n) throw new Error("default reset");
     if (n === 0) return amount;
@@ -212,14 +212,14 @@ export function primitiveDefaults(n: number, childModified = false, amount = 7, 
     big = 2n;
     return primitiveDefaults(n - 1, undefined, undefined, undefined, undefined, undefined);
 }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function resetOptional(n: number, value?: number): number | undefined {
     if (n === 0) return value;
     return resetOptional(n - 1);
 }
 export const traces: (string | undefined)[] = [];
 function record(__tsplusTrace?: string): void { traces.push(__tsplusTrace); }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function traced(n: number, __tsplusTrace?: string): string | undefined {
     record();
     if (n === 0) return __tsplusTrace;
@@ -283,7 +283,7 @@ func TestTailRecFnctsRejectedForms(t *testing.T) {
 			for _, mode := range []string{"checked", "direct", "noCheck"} {
 				t.Run(mode, func(t *testing.T) {
 					t.Parallel()
-					files := map[string]string{"/src/main.ts": "/** @tsplus tailRec */\n" + tc.source + "\nexport {};"}
+					files := map[string]string{"/src/main.ts": "/** @@ tailRec */\n" + tc.source + "\nexport {};"}
 					opts := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}}
 					if mode == "noCheck" {
 						opts.NoCheck = core.TSTrue

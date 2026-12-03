@@ -74,7 +74,6 @@ type Parser struct {
 	diagnostics      []*ast.Diagnostic
 	jsDiagnostics    []*ast.Diagnostic
 	jsdocDiagnostics []*ast.Diagnostic
-	tsPlusJSDoc      bool
 
 	token                       ast.Kind
 	sourceFlags                 ast.NodeFlags

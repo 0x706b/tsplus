@@ -11,11 +11,11 @@ import (
 func TestTsPlusAmbientMacroImportElision(t *testing.T) {
 	t.Parallel()
 
-	library := `/** @tsplus macro identity */
+	library := `/** @@ macro identity */
 export declare function same<A>(a:A):A;
-/** @tsplus macro remove */
+/** @@ macro remove */
 export declare function erase(...args:unknown[]):void;
-/** @tsplus macro pipe */
+/** @@ macro pipe */
 export declare function flow<A,B>(a:A,f:(a:A)=>B):B;
 export const kept=4;
 `
@@ -65,9 +65,9 @@ func TestTsPlusMacroShapeAndDisabled(t *testing.T) {
 	t.Parallel()
 
 	for _, disabled := range []bool{false, true} {
-		source := `/** @tsplus macro identity */
+		source := `/** @@ macro identity */
 function same(...args:number[]){return args.length}
-/** @tsplus macro remove */
+/** @@ macro remove */
 function erase(n:number){return n+1}
 export const result=[same(4),same(1,2),same(...[1,2]),erase(7)];`
 		p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, TsPlusEnabled: core.IfElse(disabled, core.TSFalse, core.TSTrue)})
@@ -91,7 +91,7 @@ export const result=[same(4),same(1,2),same(...[1,2]),erase(7)];`
 func TestTsPlusPipeSpreadDiagnostic(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus macro pipe */
+	source := `/** @@ macro pipe */
 declare function pipe(a:number,...steps:((a:number)=>number)[]):number;
 export const result=pipe(1,...[(n:number)=>n+1]);`
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})

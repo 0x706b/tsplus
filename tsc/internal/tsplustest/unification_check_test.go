@@ -6,12 +6,12 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-const unificationTypes = `/** @tsplus type A */
+const unificationTypes = `/** @@ type A */
 export interface A { kind: "a" }
-/** @tsplus type B */
+/** @@ type B */
 export interface B { kind: "b" }
 export interface Unified<T> { unified: T }
-/** @tsplus unify A */
+/** @@ unify A */
 export declare function unify<T extends A | B>(self: T): Unified<T>;
 declare const a: A;
 declare const b: B;
@@ -43,11 +43,11 @@ export const singleton = a;
 func TestTsPlusUnionUnifierFirstConstituentOnly(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type A */
+	source := `/** @@ type A */
 export interface A { kind: "a" }
-/** @tsplus type B */
+/** @@ type B */
 export interface B { kind: "b" }
-/** @tsplus unify B */
+/** @@ unify B */
 export declare function unify<T extends A | B>(self: T): "wrong";
 declare const a: A;
 declare const b: B;
@@ -67,11 +67,11 @@ const check: A | B = inferred;
 func TestTsPlusUnionUnificationGrowthAndRecursionGuards(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type A */
+	source := `/** @@ type A */
 export interface A { kind: "a" }
 export interface B { kind: "b" }
 export interface C { kind: "c" }
-/** @tsplus unify A */
+/** @@ unify A */
 export declare function unify<T>(self: T): A | B | C;
 declare const a: A;
 declare const b: B;
@@ -91,9 +91,9 @@ const check: A | B = inferred;
 func TestTsPlusUnionWithoutRegisteredUnifier(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type A */
+	source := `/** @@ type A */
 export interface A { kind: "a" }
-/** @tsplus type B */
+/** @@ type B */
 export interface B { kind: "b" }
 declare const a: A;
 declare const b: B;

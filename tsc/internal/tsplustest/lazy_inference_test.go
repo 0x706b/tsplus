@@ -8,18 +8,18 @@ import (
 
 func TestTsPlusLazyContextualInference(t *testing.T) {
 	t.Parallel()
-	source := `/** @tsplus type tsplus/LazyArgument */
+	source := `/** @@ type tsplus/LazyArgument */
 export interface Lazy<A> { (): A }
-/** @tsplus type Eval */
+/** @@ type Eval */
 export interface Eval<A> { readonly variance: { readonly value: (_: never) => A } }
-/** @tsplus type EvalOps */
+/** @@ type EvalOps */
 export interface EvalOps {}
 export const Eval: EvalOps = {};
-/** @tsplus unify Eval */
+/** @@ unify Eval */
 export declare function unifyEval<X extends Eval<any>>(self: X): Eval<[X] extends [Eval<infer A>] ? A : never>;
 declare const numberEval: Eval<number>;
 declare function ordinary<A>(check: () => boolean, body: () => Eval<A>, process: (a: A) => void): void;
-/** @tsplus static EvalOps whileLoop */
+/** @@ static EvalOps whileLoop */
 export declare function whileLoop<A>(check: Lazy<boolean>, body: Lazy<Eval<A>>, process: (a: A) => void): void;
 ordinary(() => true, () => numberEval, n => { const value: number = n; });
 whileLoop(() => true, () => numberEval, n => { const value: number = n; });
@@ -47,24 +47,24 @@ Eval.whileLoop(true, numberEval, (n: string) => {});
 
 func TestTsPlusLazyIOContextualInference(t *testing.T) {
 	t.Parallel()
-	source := `/** @tsplus type tsplus/LazyArgument */
+	source := `/** @@ type tsplus/LazyArgument */
 export interface Lazy<A> { (): A }
-/** @tsplus type IO
- * @tsplus companion IOOps */
+/** @@ type IO
+ * @@ companion IOOps */
 export abstract class IO<R, E, A> {
  readonly variance!: { readonly environment: () => R; readonly error: () => E; readonly value: () => A };
 }
-/** @tsplus unify IO */
+/** @@ unify IO */
 export declare function unifyIO<X extends IO<any, any, any>>(self: X): IO<
  [X] extends [IO<infer R, any, any>] ? R : never,
  [X] extends [IO<any, infer E, any>] ? E : never,
  [X] extends [IO<any, any, infer A>] ? A : never>;
-/** @tsplus static IOOps acquireRelease
- * @tsplus fluent IO acquireRelease */
+/** @@ static IOOps acquireRelease
+ * @@ fluent IO acquireRelease */
 export declare function acquireRelease<R, E, A, R1>(acquire: Lazy<IO<R, E, A>>, release: (a: A) => IO<R1, never, any>): IO<R | R1, E, A>;
-/** @tsplus static IOOps defer */
+/** @@ static IOOps defer */
 export declare function defer<R = never, E = never, A = never>(io: Lazy<IO<R, E, A>>): IO<R, E, A>;
-/** @tsplus pipeable IO tap */
+/** @@ pipeable IO tap */
 export declare function tap<A, R1, E1, B>(f: (a: A) => IO<R1, E1, B>): <R = never, E = never>(self: IO<R, E, A>) => IO<R | R1, E | E1, A>;
 export interface Fiber { interrupt: IO<never, never, void> }
 declare const acquire: IO<"env", "error", Fiber>;

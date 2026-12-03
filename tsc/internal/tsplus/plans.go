@@ -227,14 +227,14 @@ func (p NodePlan) ReferencedOperations() iter.Seq[Operation] {
 					return
 				}
 			}
+			for _, arg := range p.Auto {
+				if !visit(arg.Evidence) {
+					return
+				}
+			}
 		}
 		for _, d := range p.Evidence {
 			if !visit(d) {
-				return
-			}
-		}
-		for _, arg := range p.Auto {
-			if !visit(arg.Evidence) {
 				return
 			}
 		}

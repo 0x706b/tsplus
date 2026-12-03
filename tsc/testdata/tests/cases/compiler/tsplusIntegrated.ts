@@ -5,29 +5,29 @@
 // @tsPlusEnabled: true
 
 // @filename: lib.ts
-/** @tsplus type integration/Box */
+/** @@ type integration/Box */
 export interface Box<A> { readonly value: A }
 /**
- * @tsplus fluent integration/Box map
- * @tsplus location "./lib.js"
+ * @@ fluent integration/Box map
+ * @@ location "./lib.js"
  */
 export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
     return { value: f(self.value) };
 }
 /**
- * @tsplus getter integration/Box item
- * @tsplus location "./lib.js"
+ * @@ getter integration/Box item
+ * @@ location "./lib.js"
  */
 export function item<A>(self: Box<A>): A { return self.value; }
-/** @tsplus type tsplus/LazyArgument */
+/** @@ type tsplus/LazyArgument */
 export interface Lazy<A> { (): A }
 export function evaluate<A>(a: Lazy<A>): A { return a(); }
-export function evidence<A>(a: A, /** @tsplus auto */ label: "evidence"): [A, "evidence"] {
+export function evidence<A>(a: A, /** @@ auto */ label: "evidence"): [A, "evidence"] {
     return [a, label];
 }
-/** @tsplus macro identity */
+/** @@ macro identity */
 export declare function identity<A>(a: A): A;
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function countdown(n: number): number {
     const current = n;
     if (n === 0) return current;

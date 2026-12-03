@@ -9,9 +9,9 @@ import (
 func TestTsPlusOperatorCachedCallbacksInRejectedOverload(t *testing.T) {
 	t.Parallel()
 	source := `
-/** @tsplus type Box */
+/** @@ type Box */
 export interface Box<A> { readonly value: A }
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function map<A, B>(self: Box<A>, f: (a: A) => B): Box<B> { return {value: f(self.value)}; }
 function pick(value: Box<number>, label: "a"): Box<number>;
 function pick(value: Box<number>, label: "b"): Box<number>;
@@ -31,9 +31,9 @@ const check: Box<number> = result;
 func TestTsPlusOperatorGenericFunctionInference(t *testing.T) {
 	t.Parallel()
 	source := `
-/** @tsplus type Box */
+/** @@ type Box */
 export interface Box { readonly value: number }
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function identity(left: Box, right: Box): <T>(value: T) => T { return value => value; }
 function apply<T>(f: (value: T) => T, value: T): T { return f(value); }
 const box: Box = {value: 1};
@@ -50,9 +50,9 @@ export const result: 123 = apply(box + box, 123 as const);
 func TestTsPlusOperatorCachePreservesLoopFlow(t *testing.T) {
 	t.Parallel()
 	source := `
-/** @tsplus type Box */
+/** @@ type Box */
 export interface Box<A> { readonly value: A }
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function combine(left: Box<number> | Box<string>, right: Box<number> | Box<string>): Box<number> | Box<string> { return right; }
 const a: Box<number> = {value: 1};
 const b: Box<string> = {value: "b"};

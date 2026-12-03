@@ -1,13 +1,13 @@
 //// [tests/cases/compiler/tsplusIntegrated.ts] ////
 
 === lib.ts ===
-/** @tsplus type integration/Box */
+/** @@ type integration/Box */
 export interface Box<A> { readonly value: A }
 >value : A
 
 /**
- * @tsplus fluent integration/Box map
- * @tsplus location "./lib.js"
+ * @@ fluent integration/Box map
+ * @@ location "./lib.js"
  */
 export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
 >transform : <A, B>(self: Box<A>, f: (a: A) => B) => Box<B>
@@ -25,8 +25,8 @@ export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
 >value : A
 }
 /**
- * @tsplus getter integration/Box item
- * @tsplus location "./lib.js"
+ * @@ getter integration/Box item
+ * @@ location "./lib.js"
  */
 export function item<A>(self: Box<A>): A { return self.value; }
 >item : <A>(self: Box<A>) => A
@@ -35,7 +35,7 @@ export function item<A>(self: Box<A>): A { return self.value; }
 >self : Box<A>
 >value : A
 
-/** @tsplus type tsplus/LazyArgument */
+/** @@ type tsplus/LazyArgument */
 export interface Lazy<A> { (): A }
 export function evaluate<A>(a: Lazy<A>): A { return a(); }
 >evaluate : <A>(a: Lazy<A>) => A
@@ -43,7 +43,7 @@ export function evaluate<A>(a: Lazy<A>): A { return a(); }
 >a() : A
 >a : Lazy<A>
 
-export function evidence<A>(a: A, /** @tsplus auto */ label: "evidence"): [A, "evidence"] {
+export function evidence<A>(a: A, /** @@ auto */ label: "evidence"): [A, "evidence"] {
 >evidence : <A>(a: A, label: "evidence") => [A, "evidence"]
 >a : A
 >label : "evidence"
@@ -53,12 +53,12 @@ export function evidence<A>(a: A, /** @tsplus auto */ label: "evidence"): [A, "e
 >a : A
 >label : "evidence"
 }
-/** @tsplus macro identity */
+/** @@ macro identity */
 export declare function identity<A>(a: A): A;
 >identity : {    <A>(a: A): A;}
 >a : A
 
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function countdown(n: number): number {
 >countdown : (n: number) => number
 >n : number

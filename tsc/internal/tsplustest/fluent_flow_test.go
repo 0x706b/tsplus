@@ -52,9 +52,9 @@ export const result = use(box.map(n => n.toFixed()), "label");
 func TestTsPlusFluentAssertionNativePrecedence(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box { kind: "plain" | "native"; value: unknown }
-/** @tsplus fluent Box assertString */
+/** @@ fluent Box assertString */
 export declare function assertString(self: Box): asserts self is Box & {value:string};
 interface PlainBox extends Box {kind:"plain"}
 interface NativeBox extends Box {kind:"native"; assertString():void}

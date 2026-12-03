@@ -35,8 +35,23 @@ func (tx *FluentTransformer) lowerMacro(node *ast.Node, name string) *ast.Node {
 		if ast.IsPropertyAccessExpression(node) {
 			return tx.Visitor().VisitNode(node.Expression())
 		}
-		if ast.IsCallExpression(node) && len(node.Arguments()) == 1 && !ast.IsSpreadElement(node.Arguments()[0]) {
-			return tx.Visitor().VisitNode(node.Arguments()[0])
+		if ast.IsCallExpression(node) {
+			args := node.Arguments()
+			var before *ast.Node
+			if op, ok := tx.operations[node]; ok && op.Receiver != nil {
+				if op.Kind == tsplus.AnnotationStatic {
+					before = tx.Visitor().VisitNode(op.Receiver)
+				} else {
+					args = append([]*ast.Node{op.Receiver}, args...)
+				}
+			}
+			if len(args) == 1 && !ast.IsSpreadElement(args[0]) {
+				result := tx.Visitor().VisitNode(args[0])
+				if before != nil {
+					result = tx.sequence(before, result)
+				}
+				return result
+			}
 		}
 	case "pipe":
 		var args []*ast.Node

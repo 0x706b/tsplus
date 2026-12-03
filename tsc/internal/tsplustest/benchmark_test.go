@@ -40,11 +40,11 @@ export function map<A, B>(self: Box<A>, f: (a: A) => B): Box<B> { return {value:
 		source.WriteString("export {};\n")
 	case "recursive":
 		source.WriteString(evidenceLibrary + `
-/** @tsplus derive Show lazy */
+/** @@ derive Show lazy */
 export function lazy<A>(...args:[f:(self:Show<A>)=>Show<A>]):Show<A> {
  const result=args[0]({show:a=>result.show(a)});return result;
 }
-/** @tsplus derive Show<_> 0 */
+/** @@ derive Show<_> 0 */
 export function array<A extends readonly unknown[]>(...args:[element:Show<A[number]>]):Show<A> {
  return {show:values=>"["+values.map(args[0].show).join(";")+"]"};
 }

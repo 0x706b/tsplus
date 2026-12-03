@@ -26,41 +26,41 @@ import (
 
 const (
 	tsPlusProjectConfig = `{"compilerOptions":{"tsPlusEnabled":true,"singleThreaded":false,"strict":true,"target":"es2020","module":"esnext","moduleResolution":"bundler","declaration":true},"files":["main.ts","model.ts","extensions.ts"]}`
-	tsPlusProjectModel  = `/** @tsplus type Box */
+	tsPlusProjectModel  = `/** @@ type Box */
 export interface Box { readonly value: number }
 `
 )
 
-const tsPlusProjectExtension = `/** @tsplus fluent Box read 2 */
+const tsPlusProjectExtension = `/** @@ fluent Box read 2 */
 export function read(self: import("./model").Box): "first" { return "first"; }
 `
 
-const tsPlusProjectAllExtensions = `/** @tsplus getter Box read */
+const tsPlusProjectAllExtensions = `/** @@ getter Box read */
 export function read(self: import("./model").Box): number { return self.value; }
-/** @tsplus static Box answer */
+/** @@ static Box answer */
 export function answer(): "static" { return "static"; }
-/** @tsplus fluent Box __call */
+/** @@ fluent Box __call */
 export function call(self: import("./model").Box, n: number): number { return self.value + n; }
-/** @tsplus index Box */
+/** @@ index Box */
 export function index(self: import("./model").Box, n: number): number { return self.value + n; }
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function plus(self: import("./model").Box, other: import("./model").Box): number { return self.value + other.value; }
-/** @tsplus pipeable Box add */
+/** @@ pipeable Box add */
 export function add(n: number): (self: import("./model").Box) => number { return self => self.value + n; }
-/** @tsplus unify Left */
+/** @@ unify Left */
 export function unify<T extends import("./model").Left | import("./model").Right>(self: T): {unified:T} { return {unified:self}; }
 `
 
-const tsPlusProjectMacros = `/** @tsplus type Effect */
+const tsPlusProjectMacros = `/** @@ type Effect */
 export interface Effect<A> {run:()=>A}
 export function box<A>(a:A):Effect<A> {return {run:()=>a}}
-/** @tsplus fluent Effect map */
+/** @@ fluent Effect map */
 export function map<A,B>(self:Effect<A>,f:(a:A)=>B):Effect<B> {return {run:()=>f(self.run())}}
-/** @tsplus fluent Effect flatMap */
+/** @@ fluent Effect flatMap */
 export function flatMap<A,B>(self:Effect<A>,f:(a:A)=>Effect<B>):Effect<B> {return {run:()=>f(self.run()).run()}}
-/** @tsplus macro identity */
+/** @@ macro identity */
 export function identity<A>(a:A):A {return a}
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function countdown(n:number):number {if(n===0)return n;return countdown(n-1)}
 `
 
@@ -181,12 +181,12 @@ func TestTsPlusProjectMutationsMatchFresh(t *testing.T) {
 	}{
 		{name: "new family and priorities", mutations: []mutation{
 			{"/p/extensions.ts", tsPlusProjectExtension, false},
-			{"/p/extensions.ts", tsPlusProjectExtension + `/** @tsplus fluent Box read 0 */
+			{"/p/extensions.ts", tsPlusProjectExtension + `/** @@ fluent Box read 0 */
 export function preferred(self: import("./model").Box): "second" { return "second"; }`, false},
 			{"/p/extensions.ts", "export {};", false},
 		}},
 		{name: "all extension families", files: map[string]any{
-			"/p/model.ts": tsPlusProjectModel + `/** @tsplus type Left */
+			"/p/model.ts": tsPlusProjectModel + `/** @@ type Left */
 export interface Left { kind: "left" }
 export interface Right { kind: "right" }`,
 			"/p/main.ts": `import {Box,Left,Right} from "./model";
@@ -194,7 +194,7 @@ declare const box:Box,left:Left,right:Right;
 export const result = [box.read,box.answer(),box(2),box[0],box+box,box.add(2),Math.random()?left:right];`,
 		}, mutations: []mutation{
 			{"/p/extensions.ts", tsPlusProjectAllExtensions, false},
-			{"/p/extensions.ts", strings.ReplaceAll(tsPlusProjectAllExtensions, "@tsplus", "ordinary"), false},
+			{"/p/extensions.ts", strings.ReplaceAll(tsPlusProjectAllExtensions, "@@", "ordinary"), false},
 			{"/p/extensions.ts", tsPlusProjectAllExtensions, false},
 		}},
 		{name: "macro Do and tail recursion annotations", files: map[string]any{
@@ -202,7 +202,7 @@ export const result = [box.read,box.answer(),box(2),box[0],box+box,box.add(2),Ma
 export const result = [identity(1), Do($=>{const a=$(box(1));return a+1}), countdown(3)];`,
 		}, mutations: []mutation{
 			{"/p/extensions.ts", tsPlusProjectMacros, false},
-			{"/p/extensions.ts", strings.ReplaceAll(tsPlusProjectMacros, "@tsplus", "ordinary"), false},
+			{"/p/extensions.ts", strings.ReplaceAll(tsPlusProjectMacros, "@@", "ordinary"), false},
 			{"/p/extensions.ts", tsPlusProjectMacros, false},
 		}},
 		{name: "external metadata creation deletion", files: map[string]any{
@@ -217,7 +217,7 @@ export const result = [identity(1), Do($=>{const a=$(box(1));return a+1}), count
 		{name: "maps and inherited options", files: map[string]any{
 			"/p/tsconfig.json": strings.Replace(tsPlusProjectConfig, `"compilerOptions":`, `"extends":"../base.json","compilerOptions":`, 1),
 			"/base.json":       `{"compilerOptions":{"tsPlusConfig":"../shared/maps.data"}}`,
-			"/p/extensions.ts": `/** @tsplus fluent Box read */
+			"/p/extensions.ts": `/** @@ fluent Box read */
 export function read(self: import("./model").Box, __tsplusTrace?: string): string { return __tsplusTrace!; }`,
 			"/shared/maps.data": `{"importMap":{"^/p/extensions.ts$":"./extensions"},"traceMap":{"^/p/main.ts$":"before"}}`,
 		}, mutations: []mutation{
@@ -270,16 +270,16 @@ export const result = ({value: 1} as Box).read();`,
 		}},
 		{name: "derivation rules", files: map[string]any{
 			"/p/main.ts": `import { need } from "./model"; export const result = need();`,
-			"/p/model.ts": `/** @tsplus type Evidence
- * @tsplus derive nominal */
+			"/p/model.ts": `/** @@ type Evidence
+ * @@ derive nominal */
 export interface Evidence<A> { value: A }
-export function need(/** @tsplus auto */ e: Evidence<"rule">) { return e.value; }`,
+export function need(/** @@ auto */ e: Evidence<"rule">) { return e.value; }`,
 		}, mutations: []mutation{
-			{"/p/extensions.ts", `/** @tsplus derive Evidence<_> 2 */
+			{"/p/extensions.ts", `/** @@ derive Evidence<_> 2 */
 export function rule<A>(...args: []): import("./model").Evidence<A> { return null as any; }`, false},
-			{"/p/extensions.ts", `/** @tsplus derive Evidence<_> 0 */
+			{"/p/extensions.ts", `/** @@ derive Evidence<_> 0 */
 export function preferred<A>(...args: []): import("./model").Evidence<A> { return null as any; }
-/** @tsplus derive Evidence<_> 2 */
+/** @@ derive Evidence<_> 2 */
 export function rule<A>(...args: []): import("./model").Evidence<A> { return null as any; }`, false},
 			{"/p/extensions.ts", "export {};", false},
 		}},
@@ -289,8 +289,8 @@ export function rule<A>(...args: []): import("./model").Evidence<A> { return nul
 			"/lib/tsconfig.json": `{"compilerOptions":{"composite":true,"declaration":true},"files":["model.ts"]}`,
 			"/lib/model.ts":      tsPlusProjectModel,
 		}, mutations: []mutation{
-			{"/lib/model.ts", tsPlusProjectModel + `/** @tsplus fluent Box read
- * @tsplus location "../lib/model" */
+			{"/lib/model.ts", tsPlusProjectModel + `/** @@ fluent Box read
+ * @@ location "../lib/model" */
 export function read(self: Box): "referenced" { return "referenced"; }`, false},
 			{"/lib/model.ts", tsPlusProjectModel, false},
 		}},
@@ -298,16 +298,16 @@ export function read(self: Box): "referenced" { return "referenced"; }`, false},
 			"/p/main.ts": `import { need } from "./model";
 export const result = [need(), Magic];`,
 			"/p/model.ts": `export interface Evidence { value: "one" | "two" }
-export function need(/** @tsplus auto */ e: Evidence) { return e.value; }`,
+export function need(/** @@ auto */ e: Evidence) { return e.value; }`,
 			"/p/node_modules/pkg/index.d.ts": `export const value: "global";`,
 		}, mutations: []mutation{
-			{"/p/extensions.ts", `/** @tsplus implicit */
+			{"/p/extensions.ts", `/** @@ implicit */
 export const evidence: import("./model").Evidence = {value:"one"};
-/** @tsplus global */
+/** @@ global */
 import { value as Magic } from "pkg";`, false},
-			{"/p/extensions.ts", `/** @tsplus implicit */
+			{"/p/extensions.ts", `/** @@ implicit */
 export const earlier: import("./model").Evidence = {value:"two"};
-/** @tsplus implicit */
+/** @@ implicit */
 export const evidence: import("./model").Evidence = {value:"one"};`, false},
 			{"/p/extensions.ts", "export {};", false},
 		}},

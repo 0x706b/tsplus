@@ -26,7 +26,7 @@ func TestTsPlusNavigationEscapedReferences(t *testing.T) {
 			t.Parallel()
 			f := newTsPlusNavigationFixture(t, map[string]string{
 				"/world.ts": `declare module "world" { export const first: number; }`,
-				"/registration.ts": `/** @tsplus global */
+				"/registration.ts": `/** @@ global */
 					import { first as /*alias*/WorldFirst } from "world"; export {};`,
 				"/use.ts": `export const plain = /*plain*/WorldFirst;
 					export const escaped = /*escaped*/World\u0046irst;`,
@@ -49,10 +49,10 @@ func TestTsPlusNavigationCallNamedMembers(t *testing.T) {
 					receiver = "Box"
 				}
 				f := newTsPlusNavigationFixture(t, map[string]string{
-					"/model.ts": `/** @tsplus type NavBox
-						* @tsplus companion NavBoxOps */
+					"/model.ts": `/** @@ type NavBox
+						* @@ companion NavBoxOps */
 						export interface Box { value: number }
-						/** @tsplus ` + kind + ` __call */
+						/** @@ ` + kind + ` __call */
 						export declare function /*decl*/callValue(self: Box): number;`,
 					"/use.ts": `import { Box } from "./model";
 						declare const box: Box;

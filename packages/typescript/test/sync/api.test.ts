@@ -816,9 +816,7 @@ describe("API", { concurrency }, () => {
         });
         assert.equal(isolatedDeclarationModuleOutput.diagnostics?.length ?? 0, 0);
 
-        const moduleFileOutput = api.transpileModuleFromFile({ uri: "file:///input.ts" }, {
-            compilerOptions: { module: ModuleKind.CommonJS, tsPlusEnabled: false },
-        });
+        const moduleFileOutput = api.transpileModuleFromFile({ uri: "file:///input.ts" }, { compilerOptions: { module: ModuleKind.CommonJS, tsPlusEnabled: false } });
         assert.match(moduleFileOutput.outputText, /exports\.x = 1/);
 
         const declarationOutput = api.transpileDeclaration("export const x: number = 1;", {
@@ -832,9 +830,7 @@ describe("API", { concurrency }, () => {
         });
         assert.equal(windowsDeclarationOutput.outputText, "export declare const x: number;\n");
 
-        const declarationFileOutput = api.transpileDeclarationFromFile({ uri: "file:///input.ts" }, {
-            compilerOptions: { tsPlusEnabled: false },
-        });
+        const declarationFileOutput = api.transpileDeclarationFromFile({ uri: "file:///input.ts" }, { compilerOptions: { tsPlusEnabled: false } });
         assert.equal(declarationFileOutput.outputText, "export declare const x: number;\n");
 
         const rejectedModule = api.transpileModule("export const x = 1;");

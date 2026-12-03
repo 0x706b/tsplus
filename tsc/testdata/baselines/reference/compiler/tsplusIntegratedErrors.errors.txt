@@ -6,11 +6,11 @@ tsplusIntegratedErrors.ts(15,16): error TS50000: A recursive call must be in a t
 
 
 ==== tsplusIntegratedErrors.ts (5 errors) ====
-    /** @tsplus type integration/Box */
+    /** @@ type integration/Box */
     export interface Box { readonly value: number }
-    /** @tsplus getter integration/Box item */
+    /** @@ getter integration/Box item */
     export function item(self: Box): number { return self.value; }
-    /** @tsplus pipeable integration/Box invalid */
+    /** @@ pipeable integration/Box invalid */
     export const invalid: { (n: number): (self: Box, extra: number) => number } =
                  ~~~~~~~
 !!! error TS50016: Invalid declaration annotated as 'pipeable'.
@@ -25,7 +25,7 @@ tsplusIntegratedErrors.ts(15,16): error TS50000: A recursive call must be in a t
     export const missing = Derive<number>();
                            ~~~~~~~~~~~~~~~~
 !!! error TS60000: Cannot derive type 'number' and no derivation rules are found.
-    /** @tsplus tailRec */
+    /** @@ tailRec */
     export function nonTail(n: number): number {
         if (n === 0) return n;
         return 1 + nonTail(n - 1);

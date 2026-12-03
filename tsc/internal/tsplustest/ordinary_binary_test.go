@@ -10,9 +10,9 @@ import (
 )
 
 const unrelatedOperator = `
-/** @tsplus type Box */
+/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function add(self:Box, other:Box):Box {return {value:self.value+other.value}}
 `
 

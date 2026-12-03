@@ -8,9 +8,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-const indexBox = `/** @tsplus type Box */
+const indexBox = `/** @@ type Box */
 export interface Box<A> { value: A; [key: number]: number }
-/** @tsplus index Box */
+/** @@ index Box */
 export declare function lookup<A>(self: Box<A>, key: string): A;
 declare const box: Box<boolean>;
 `
@@ -49,9 +49,9 @@ delete box[0];
 func TestTsPlusIndexerNativeWritesDespiteReadOverride(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Indexed */
+	source := `/** @@ type Indexed */
 export interface Indexed { [key: number]: number }
-/** @tsplus index Indexed */
+/** @@ index Indexed */
 export declare function lookup(self: Indexed, key: number): string;
 declare const value: Indexed;
 const read: string = value[0];
@@ -82,13 +82,13 @@ for (value[0] of [1]) {}
 func TestTsPlusIndexerFirstSlotFailureDoesNotSearchOthers(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type First */
+	source := `/** @@ type First */
 export interface First { [key: string]: number }
-/** @tsplus type Second */
+/** @@ type Second */
 export interface Second { second: boolean }
-/** @tsplus index First */
+/** @@ index First */
 export declare function first(self: First, index: boolean): "first";
-/** @tsplus index Second */
+/** @@ index Second */
 export declare function second(self: Second, index: string): "second";
 declare const value: First & Second;
 export const native: number = value["key"];

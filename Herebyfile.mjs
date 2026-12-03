@@ -3062,7 +3062,7 @@ async function testTypeScriptPackage(platforms) {
         const { stdout: disabledFiles } = await runOutput(process.execPath, [binPath, "--noEmit", "--listFiles", "--tsPlusEnabled", "false", sourceFile]);
         assert(!disabledFiles.includes("lib.tsplus.d.ts"), "Disabled compiler loaded ts-plus");
 
-        await fs.promises.writeFile(sourceFile, "/** @tsplus getter */ export const invalid = 1;\n");
+        await fs.promises.writeFile(sourceFile, "/** @@ getter */ export const invalid = 1;\n");
         const invalidAnnotation = await x(process.execPath, [binPath, "--noEmit", "--pretty", "false", sourceFile]);
         assert.notEqual(invalidAnnotation.exitCode, 0, "Malformed ts-plus annotation must fail");
         assert.match(invalidAnnotation.stdout, /TS50008:/, "Packaged compiler is missing ts-plus diagnostics");

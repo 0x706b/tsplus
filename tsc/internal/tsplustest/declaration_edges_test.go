@@ -31,13 +31,13 @@ export const untouched=1;
 				requireNoDiagnostics(t, diagnostics(t.Context(), p))
 				producer := emit(t, p)
 				declaration := producer["/out/lib.d.ts"]
-				for _, tag := range []string{"@tsplus type external/Box", "@tsplus fluent external/Box map", `@tsplus location "./lib.js"`} {
+				for _, tag := range []string{"@@ type external/Box", "@@ fluent external/Box map", `@@ location "./lib.js"`} {
 					if !strings.Contains(declaration, tag) {
 						t.Fatalf("missing %s:\n%s", tag, declaration)
 					}
 				}
 				// Eligible unmatched external declarations retain location metadata too.
-				if count := strings.Count(declaration, `@tsplus location "./lib.js"`); count != 3 {
+				if count := strings.Count(declaration, `@@ location "./lib.js"`); count != 3 {
 					t.Fatalf("locations=%d:\n%s", count, declaration)
 				}
 				consumer := newProgram(t, map[string]string{"/src/lib.d.ts": declaration, "/src/main.ts": `import {Box} from "./lib.js";
@@ -66,21 +66,21 @@ func TestTsPlusDeclarationPublicExportAliases(t *testing.T) {
 				t.Parallel()
 
 				files := map[string]string{
-					"/src/impl.ts": `/** @tsplus type Box */
+					"/src/impl.ts": `/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus fluent Box add
- * @tsplus location "./lib.js" */
+/** @@ fluent Box add
+ * @@ location "./lib.js" */
 export function addImpl(self:Box,n:number):Box {return {value:self.value+n}}
-/** @tsplus type Evidence
- * @tsplus derive nominal */
+/** @@ type Evidence
+ * @@ derive nominal */
 export interface Evidence<A> {value:A}
-/** @tsplus implicit
- * @tsplus location "./lib.js" */
+/** @@ implicit
+ * @@ location "./lib.js" */
 export const numberImpl:Evidence<number>={value:5};
-/** @tsplus derive Evidence<_> 0
- * @tsplus location "./lib.js" */
+/** @@ derive Evidence<_> 0
+ * @@ location "./lib.js" */
 export function ruleImpl<A>(...args:[fields:A extends object?{[K in keyof A]:Evidence<A[K]>}:never]):Evidence<A>{const value:any={};for(const k in args[0])value[k]=args[0][k].value;return {value}}
-export function use<A>(value:A,/** @tsplus auto */ evidence:Evidence<A>){return evidence.value}
+export function use<A>(value:A,/** @@ auto */ evidence:Evidence<A>){return evidence.value}
 `,
 					"/src/lib.ts": `export {Box,Evidence,use,addImpl as "public-add",numberImpl as "public-number",ruleImpl as "public-rule"} from "./impl.js";`,
 					"/src/main.ts": `import {Box,Evidence,use} from "./lib.js";
@@ -116,8 +116,8 @@ func TestTsPlusDeclarationGlobalRegistrationAndScript(t *testing.T) {
 			files := map[string]string{
 				"/src/node_modules/model/index.d.ts": `export interface Model {value:number} export const factory:(n:number)=>Model;`,
 				"/src/globals.ts": `/** Documentation.
- * @tsplus global */
-/** @tsplus global */
+ * @@ global */
+/** @@ global */
 import {Model as GlobalModel,factory as createModel} from "model";
 export interface Local {model:GlobalModel}
 `,
@@ -127,7 +127,7 @@ declare const scriptValue:ScriptPublic;`,
 			p := newProgram(t, files, []string{"/src/globals.ts", "/src/lib.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, OutDir: "/out", Types: []string{}, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse)})
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			out := emit(t, p)
-			if strings.Count(out["/out/globals.d.ts"], `from "model"`) != 1 || !strings.Contains(out["/out/globals.d.ts"], "@tsplus global") {
+			if strings.Count(out["/out/globals.d.ts"], `from "model"`) != 1 || !strings.Contains(out["/out/globals.d.ts"], "@@ global") {
 				t.Fatal(out["/out/globals.d.ts"])
 			}
 			consumer := newProgram(t, map[string]string{"/src/node_modules/model/index.d.ts": files["/src/node_modules/model/index.d.ts"], "/src/lib.d.ts": out["/out/lib.d.ts"], "/src/main.ts": `const model:number=scriptValue.factory(1).value; const p:ScriptPublic=scriptValue;`}, []string{"/src/lib.d.ts", "/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: core.TSFalse})
@@ -145,7 +145,7 @@ func TestTsPlusDeclarationGlobalReferences(t *testing.T) {
 	files := map[string]string{
 		"/src/node_modules/world/index.d.ts": `export interface World { value: number }
 export function useWorld(): World;`,
-		"/src/globals.ts": `/** @tsplus global */
+		"/src/globals.ts": `/** @@ global */
 import {World as GlobalWorld, useWorld} from "world";`,
 		"/src/body.ts": `export function publicFunction(): number { return useWorld().value }
 export function unrelated(useWorld: string): string { return useWorld }`,
@@ -213,12 +213,12 @@ func TestTsPlusDeclarationCrossFileSignatures(t *testing.T) {
 
 			p := newProgram(t, map[string]string{
 				"/src/library.ts": `export function factory(): {
- /** @tsplus macro identity */
+ /** @@ macro identity */
  <T>(value:T):T
 } {return value=>value}
-export function autoFactory(){return (x:number,/** @tsplus auto */ e:{value:1})=>x+e.value}
+export function autoFactory(){return (x:number,/** @@ auto */ e:{value:1})=>x+e.value}
 export function localFactory(){
- /** @tsplus macro identity */
+ /** @@ macro identity */
  const identity=<T>(value:T)=>value;
  return identity;
 }
@@ -232,7 +232,7 @@ export const local=localFactory();
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			out := emit(t, p)
 			declaration := out["/out/bridge.d.ts"]
-			if strings.Count(declaration, "@tsplus auto") != 1 || strings.Count(declaration, "@tsplus macro identity") != 2 {
+			if strings.Count(declaration, "@@ auto") != 1 || strings.Count(declaration, "@@ macro identity") != 2 {
 				t.Fatalf("lost or duplicated metadata:\n%s", declaration)
 			}
 			cp := newProgram(t, map[string]string{"/src/bridge.d.ts": declaration, "/src/library.d.ts": out["/out/library.d.ts"], "/src/main.ts": `import {identity,automatic,local} from "./bridge.js"; export const result=[identity(3),automatic(2),local(4)];`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
@@ -248,7 +248,7 @@ export const local=localFactory();
 func TestTsPlusDeclarationUnsupportedScriptHeritage(t *testing.T) {
 	t.Parallel()
 
-	p := newProgram(t, map[string]string{"/src/node_modules/model/index.d.ts": `export interface Model {value:number}`, "/src/globals.ts": `/** @tsplus global */
+	p := newProgram(t, map[string]string{"/src/node_modules/model/index.d.ts": `export interface Model {value:number}`, "/src/globals.ts": `/** @@ global */
 import {Model as GlobalModel} from "model";`, "/src/lib.ts": `interface Public extends GlobalModel {}`}, []string{"/src/globals.ts", "/src/lib.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, Types: []string{}, OutDir: "/out"})
 	result := p.Emit(t.Context(), compiler.EmitOptions{})
 	if result == nil || !result.EmitSkipped || len(result.Diagnostics) != 1 || result.Diagnostics[0].Code() != 50255 {

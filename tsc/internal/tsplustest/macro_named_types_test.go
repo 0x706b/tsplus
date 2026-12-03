@@ -11,20 +11,20 @@ func TestTsPlusMacroNamedCallableTypes(t *testing.T) {
 
 	library := `type Identity=<A>(a:A)=>A;
 export let count=0;
-/** @tsplus macro identity */
+/** @@ macro identity */
 export const typed:Identity=a=>{throw Error("macro ran")};
 export const ordinary:Identity=a=>{count++;return a};
 type Evidence=<A>()=>A;
-/** @tsplus macro Derive */
+/** @@ macro Derive */
 export declare const evidence:Evidence;
 type Curry=<F extends (self:any,...extra:any[])=>any>(f:F)=>any;
-/** @tsplus macro pipeable */
+/** @@ macro pipeable */
 export declare const curry:Curry;
 type Sequence=<A>(f:(_: {
- /** @tsplus macro Bind */
+ /** @@ macro Bind */
  <X>(a:X):X;
 })=>A)=>A;
-/** @tsplus macro Do */
+/** @@ macro Do */
 export declare const sequence:Sequence;
 `
 	main := `import {typed as alias,ordinary,count,evidence,curry,sequence} from "./macros.js";

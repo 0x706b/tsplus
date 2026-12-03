@@ -18,18 +18,18 @@ func TestTsPlusDeclarationGlobalCommentsRoundTrip(t *testing.T) {
 					t.Parallel()
 
 					globals := `/**
- * @tsplus global
+ * @@ global
  */
 import type {} from "model";
 
 /* Ordinary separator. */
 /** Collection documentation. */
 /**
- * @tsplus global
+ * @@ global
  */
 import { Conc, ConcBuilder } from "model/conc";
 /** Dictionary documentation.
- * @tsplus global
+ * @@ global
  */
 import { Dictionary as GlobalDictionary } from "model/dictionary";
 export interface Registered { conc: Conc<number>; dictionary: GlobalDictionary<string> }
@@ -44,7 +44,7 @@ export const ConcBuilder: { make<A>(value: A): Conc<A> };`,
 					producer := newProgram(t, files, []string{"/src/globals.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, OutDir: "/out", Types: []string{}, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse)})
 					requireNoDiagnostics(t, diagnostics(t.Context(), producer))
 					declaration := emit(t, producer)["/out/globals.d.ts"]
-					if strings.Contains(declaration, "/*/**") || strings.Contains(declaration, "/***") || strings.Count(declaration, "@tsplus global") != 3 {
+					if strings.Contains(declaration, "/*/**") || strings.Contains(declaration, "/***") || strings.Count(declaration, "@@ global") != 3 {
 						t.Fatalf("malformed or duplicated global annotations:\n%s", declaration)
 					}
 					for _, documentation := range []string{"Collection documentation.", "Dictionary documentation."} {

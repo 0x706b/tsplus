@@ -44,23 +44,23 @@ func TestTsPlusRegistrationOrder(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
-		"/src/a.ts": `/** @tsplus type Box */ export interface Box { value: number }
-/** @tsplus pipeable Box map 0 */ export declare function curried(x: number): (self: Box) => Box;
-/** @tsplus fluent Box map 2 */ export declare function late(self: Box): Box;
-/** @tsplus fluent Box map 0 */ export declare function first(self: Box): Box;
-/** @tsplus pipeable-operator Box + 0 */ export declare function curriedAdd(x: Box): (self: Box) => Box;
-/** @tsplus static Ops make */ export declare const value: number;
-/** @tsplus getter Box get */ export declare function getA(self: Box): number;
-/** @tsplus index Box */ export declare function indexA(self: Box, n: number): number;
-/** @tsplus unify Box */ export declare function unifyA<A>(self: A): A;
-/** @tsplus implicit */ export declare const evidence: Box;
-/** @tsplus derive Box<_> 0 */ export declare function rule<A>(...args: []): Box;`,
-		"/src/b.ts": `/** @tsplus fluent Box map 0 */ export declare function second(self: unknown): unknown;
-/** @tsplus operator Box + 0 */ export declare function add(self: unknown, x: unknown): unknown;
-/** @tsplus static Ops make */ export declare function factory(): number;
-/** @tsplus getter Box get */ export declare function getB(self: unknown): number;
-/** @tsplus pipeable-index Box */ export declare function indexB(n: number): (self: unknown) => number;
-/** @tsplus unify Box */ export declare function unifyB<A>(self: A): A;`,
+		"/src/a.ts": `/** @@ type Box */ export interface Box { value: number }
+/** @@ pipeable Box map 0 */ export declare function curried(x: number): (self: Box) => Box;
+/** @@ fluent Box map 2 */ export declare function late(self: Box): Box;
+/** @@ fluent Box map 0 */ export declare function first(self: Box): Box;
+/** @@ pipeable-operator Box + 0 */ export declare function curriedAdd(x: Box): (self: Box) => Box;
+/** @@ static Ops make */ export declare const value: number;
+/** @@ getter Box get */ export declare function getA(self: Box): number;
+/** @@ index Box */ export declare function indexA(self: Box, n: number): number;
+/** @@ unify Box */ export declare function unifyA<A>(self: A): A;
+/** @@ implicit */ export declare const evidence: Box;
+/** @@ derive Box<_> 0 */ export declare function rule<A>(...args: []): Box;`,
+		"/src/b.ts": `/** @@ fluent Box map 0 */ export declare function second(self: unknown): unknown;
+/** @@ operator Box + 0 */ export declare function add(self: unknown, x: unknown): unknown;
+/** @@ static Ops make */ export declare function factory(): number;
+/** @@ getter Box get */ export declare function getB(self: unknown): number;
+/** @@ pipeable-index Box */ export declare function indexB(n: number): (self: unknown) => number;
+/** @@ unify Box */ export declare function unifyB<A>(self: A): A;`,
 	}
 	for _, reverse := range []bool{false, true} {
 		roots := []string{"/src/a.ts", "/src/b.ts"}
@@ -121,25 +121,25 @@ func TestTsPlusRegistrationOrder(t *testing.T) {
 func TestTsPlusRelevantTags(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Base */ export interface Base { base: number }
-/** @tsplus type Extra */ export interface Extra { extra: number }
+	source := `/** @@ type Base */ export interface Base { base: number }
+/** @@ type Extra */ export interface Extra { extra: number }
 export interface Left extends Base { left: number }
 export interface Right extends Base { right: number }
 export type Common = Left | Right;
 export type Combined = Base & Extra;
-/** @tsplus no-inherit Base */ export interface Excluded extends Base, Extra { own: number }
-/** @tsplus type Tagged */ export type Tagged = Left | Right;
-/** @tsplus type Both */ export type Both = Base & Extra;
+/** @@ no-inherit Base */ export interface Excluded extends Base, Extra { own: number }
+/** @@ type Tagged */ export type Tagged = Left | Right;
+/** @@ type Both */ export type Both = Base & Extra;
 export interface Structural { base: number }
-/** @tsplus type Shared */ export interface DistinctA { a: number }
-/** @tsplus type Shared */ export interface DistinctB { b: number }
+/** @@ type Shared */ export interface DistinctA { a: number }
+/** @@ type Shared */ export interface DistinctB { b: number }
 export type DistinctUnion = DistinctA | DistinctB;
-/** @tsplus no-inherit Object */ export interface PrimitiveExclusion { own: number }
+/** @@ no-inherit Object */ export interface PrimitiveExclusion { own: number }
 export declare function generic<T extends Extra>(parameter: T): void;
-/** @tsplus type MultiA @tsplus type MultiB */ export interface Multi { multi: number }
-/** @tsplus no-inherit MultiA */ export interface SkipMulti extends Multi { own: number }
+/** @@ type MultiA @@ type MultiB */ export interface Multi { multi: number }
+/** @@ no-inherit MultiA */ export interface SkipMulti extends Multi { own: number }
 export class Parent { parent = 1 }
-/** @tsplus type Parent */ export interface Parent {}
+/** @@ type Parent */ export interface Parent {}
 export class Child extends Parent implements Extra { extra = 1 }
 export function mixin(base: typeof Parent) { class Result extends base implements Extra { extra = 1 }; return Result; }
 export class Mixed extends mixin(Parent) {}
@@ -148,14 +148,14 @@ export type Cycle = Left | Right;
 	// Type tags on the global declaration's nested interface follow the source's
 	// global-module collection rule.
 	source += `declare global {
-/** @tsplus type String */ interface String {}
-/** @tsplus type Number */ interface Number {}
-/** @tsplus type Boolean */ interface Boolean {}
-/** @tsplus type BigInt */ interface BigInt {}
-/** @tsplus type Function */ interface Function {}
-/** @tsplus type Object */ interface Object {}
-/** @tsplus type Array */ interface Array<T> {}
-/** @tsplus type ReadonlyArray */ interface ReadonlyArray<T> {}
+/** @@ type String */ interface String {}
+/** @@ type Number */ interface Number {}
+/** @@ type Boolean */ interface Boolean {}
+/** @@ type BigInt */ interface BigInt {}
+/** @@ type Function */ interface Function {}
+/** @@ type Object */ interface Object {}
+/** @@ type Array */ interface Array<T> {}
+/** @@ type ReadonlyArray */ interface ReadonlyArray<T> {}
 }
 export declare const text: "hi";
 export declare const number: 42;
@@ -210,9 +210,9 @@ func TestTsPlusNames(t *testing.T) {
 			options.TsPlusEnabled = core.TSFalse
 		}
 		p := newProgram(t, map[string]string{
-			"/src/a.ts": `/** @tsplus global */ import { first as Selected, first as GlobalValue, Type as GlobalType, Companion as GlobalCompanion } from "pkg-a";
-/** @tsplus global */ import type { Companion as TypeOnlyGlobal } from "pkg-a"; export {};`,
-			"/src/b.ts": `/** @tsplus global */ import { second as Selected } from "pkg-b"; export {};`,
+			"/src/a.ts": `/** @@ global */ import { first as Selected, first as GlobalValue, Type as GlobalType, Companion as GlobalCompanion } from "pkg-a";
+/** @@ global */ import type { Companion as TypeOnlyGlobal } from "pkg-a"; export {};`,
+			"/src/b.ts": `/** @@ global */ import { second as Selected } from "pkg-b"; export {};`,
 			"/src/use.ts": `import { Companion as ImportedCompanion } from "pkg-a";
 import type { Companion as TypeOnlyCompanion } from "pkg-a";
 export const selected: "b" = Selected;
@@ -224,15 +224,15 @@ export const typeOnlyImported = TypeOnlyCompanion.value;
 export const typeOnlyGlobal = TypeOnlyGlobal.value;
 export const missingGlobal = GlobalCompanion.missing;
 export const missingImported = ImportedCompanion.missing;
-/** @tsplus companion LocalOps */ export interface Local { value: number }
-/** @tsplus static LocalOps value */ export const localValue: number = 1;
+/** @@ companion LocalOps */ export interface Local { value: number }
+/** @@ static LocalOps value */ export const localValue: number = 1;
 export const localCompanion = Local.value;
 { const Selected = 1; const local: number = Selected; }
 { type GlobalValue = {}; const hidden = GlobalValue; }
 export const notCompanion = GlobalType.value;`,
 			"/src/node_modules/pkg-a/index.d.ts": `export declare const first: "a"; export interface Type { value: number }
-/** @tsplus companion Ops */ export interface Companion { value: number }
-/** @tsplus static Ops value */ export declare const companionValue: number;`,
+/** @@ companion Ops */ export interface Companion { value: number }
+/** @@ static Ops value */ export declare const companionValue: number;`,
 			"/src/node_modules/pkg-b/index.d.ts": `export declare const second: "b";`,
 		}, []string{"/src/a.ts", "/src/b.ts", "/src/use.ts"}, options)
 		file := p.GetSourceFile("/src/use.ts")
@@ -287,7 +287,7 @@ func TestTsPlusGlobalsPrepareAfterSilentQueries(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{
-		"/src/a.ts":                        `/** @tsplus global */ import { value as GlobalValue, Type as GlobalType } from "pkg"; export {};`,
+		"/src/a.ts":                        `/** @@ global */ import { value as GlobalValue, Type as GlobalType } from "pkg"; export {};`,
 		"/src/b.ts":                        `export const result: GlobalType = GlobalValue;`,
 		"/src/node_modules/pkg/index.d.ts": `export declare const value: number; export type Type = number;`,
 	}, []string{"/src/a.ts", "/src/b.ts"}, &core.CompilerOptions{NoCheck: core.TSTrue})
@@ -326,7 +326,7 @@ func TestTsPlusRelativeGlobalImport(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{
-		"/src/a.ts":   `/** @tsplus global */ import { value } from "./b"; export {};`,
+		"/src/a.ts":   `/** @@ global */ import { value } from "./b"; export {};`,
 		"/src/b.ts":   `export const value = 1;`,
 		"/src/use.ts": `export const result = value;`,
 	}, []string{"/src/a.ts", "/src/b.ts", "/src/use.ts"}, &core.CompilerOptions{})

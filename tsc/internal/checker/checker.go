@@ -12686,11 +12686,11 @@ func (c *Checker) checkBinaryExpression(node *ast.Node, checkMode CheckMode) *Ty
 	}
 	extensionType, leftType, rightType := c.checkTsPlusBinary(node, checkMode)
 	if extensionType != nil {
-		return extensionType
+		return extensionType //nolint:customlint // Operator resolution checks both operands or reuses a completed resolution.
 	}
 	binary := node.AsBinaryExpression()
 	if leftType == nil && rightType == nil {
-		return c.checkBinaryLikeExpression(binary.Left, binary.OperatorToken, binary.Right, checkMode, node)
+		return c.checkBinaryLikeExpression(binary.Left, binary.OperatorToken, binary.Right, checkMode, node) //nolint:customlint // checkBinaryLikeExpression checks both operands, including assignment targets.
 	}
 	if leftType == nil {
 		leftType = c.checkExpressionEx(binary.Left, checkMode)

@@ -1,4 +1,4 @@
-/** @tsplus type tsplus/LazyArgument */
+/** @@ type tsplus/LazyArgument */
 export interface LazyArgument<A> { (): A }
 function pick(a: LazyArgument<number>, flag: "lazy"): string;
 function pick(a: number, flag: "eager"): string;

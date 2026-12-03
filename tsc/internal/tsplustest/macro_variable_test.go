@@ -9,15 +9,15 @@ import (
 func TestTsPlusVariableMacroDeclarations(t *testing.T) {
 	t.Parallel()
 
-	library := `/** @tsplus macro identity */
+	library := `/** @@ macro identity */
 export const id=<A>(a:A):A=>{throw Error("macro called")};
-/** @tsplus macro remove */
+/** @@ macro remove */
 export declare const erased:{(...args:unknown[]):void};
-/** @tsplus macro pipeable */
+/** @@ macro pipeable */
 export declare const curry:<F extends (self:any,...extra:any[])=>any>(f:F)=>any;
-/** @tsplus macro Do */
+/** @@ macro Do */
 export declare const sequence:<A>(f:(_: {
- /** @tsplus macro Bind */
+ /** @@ macro Bind */
  <X>(a:X):X;
 })=>A)=>A;
 `

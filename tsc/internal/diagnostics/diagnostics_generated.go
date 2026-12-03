@@ -3968,29 +3968,29 @@ var Values_of_type_any_or_never_are_not_allowed_in_lazy_function_arguments_if_th
 
 var Pipeable_macro_is_only_allowed_in_variable_declarations = &Message{code: 50005, category: CategoryError, key: "Pipeable_macro_is_only_allowed_in_variable_declarations_50005", text: "'Pipeable' macro is only allowed in variable declarations."}
 
-var Annotation_of_a_static_extension_must_have_the_form_tsplus_static_typename_name = &Message{code: 50006, category: CategoryError, key: "Annotation_of_a_static_extension_must_have_the_form_tsplus_static_typename_name_50006", text: "Annotation of a static extension must have the form '@tsplus static [typename] [name]'."}
+var Annotation_of_a_static_extension_must_have_the_form_static_typename_name = &Message{code: 50006, category: CategoryError, key: "Annotation_of_a_static_extension_must_have_the_form_static_typename_name_50006", text: "Annotation of a static extension must have the form '@@ static [typename] [name]'."}
 
-var Annotation_of_a_fluent_extension_must_have_the_form_tsplus_fluent_typename_name_priority = &Message{code: 50007, category: CategoryError, key: "Annotation_of_a_fluent_extension_must_have_the_form_tsplus_fluent_typename_name_priority_50007", text: "Annotation of a fluent extension must have the form '@tsplus fluent [typename] [name] [priority?]'."}
+var Annotation_of_a_fluent_extension_must_have_the_form_fluent_typename_name_priority = &Message{code: 50007, category: CategoryError, key: "Annotation_of_a_fluent_extension_must_have_the_form_fluent_typename_name_priority_50007", text: "Annotation of a fluent extension must have the form '@@ fluent [typename] [name] [priority?]'."}
 
-var Annotation_of_a_getter_extension_must_have_the_form_tsplus_getter_typename_name = &Message{code: 50008, category: CategoryError, key: "Annotation_of_a_getter_extension_must_have_the_form_tsplus_getter_typename_name_50008", text: "Annotation of a getter extension must have the form '@tsplus getter [typename] [name]'."}
+var Annotation_of_a_getter_extension_must_have_the_form_getter_typename_name = &Message{code: 50008, category: CategoryError, key: "Annotation_of_a_getter_extension_must_have_the_form_getter_typename_name_50008", text: "Annotation of a getter extension must have the form '@@ getter [typename] [name]'."}
 
-var Annotation_of_an_operator_extension_must_have_the_form_tsplus_operator_typename_symbol_priority = &Message{code: 50009, category: CategoryError, key: "Annotation_of_an_operator_extension_must_have_the_form_tsplus_operator_typename_symbol_priority_50009", text: "Annotation of an operator extension must have the form '@tsplus operator [typename] [symbol] [priority?]'."}
+var Annotation_of_an_operator_extension_must_have_the_form_operator_typename_symbol_priority = &Message{code: 50009, category: CategoryError, key: "Annotation_of_an_operator_extension_must_have_the_form_operator_typename_symbol_priority_50009", text: "Annotation of an operator extension must have the form '@@ operator [typename] [symbol] [priority?]'."}
 
-var Annotation_of_a_type_extension_must_have_the_form_tsplus_type_typename = &Message{code: 50010, category: CategoryError, key: "Annotation_of_a_type_extension_must_have_the_form_tsplus_type_typename_50010", text: "Annotation of a type extension must have the form '@tsplus type [typename]'."}
+var Annotation_of_a_type_extension_must_have_the_form_type_typename = &Message{code: 50010, category: CategoryError, key: "Annotation_of_a_type_extension_must_have_the_form_type_typename_50010", text: "Annotation of a type extension must have the form '@@ type [typename]'."}
 
-var Annotation_of_a_unify_extension_must_have_the_form_tsplus_unify_typename = &Message{code: 50011, category: CategoryError, key: "Annotation_of_a_unify_extension_must_have_the_form_tsplus_unify_typename_50011", text: "Annotation of a unify extension must have the form '@tsplus unify [typename]'."}
+var Annotation_of_a_unify_extension_must_have_the_form_unify_typename = &Message{code: 50011, category: CategoryError, key: "Annotation_of_a_unify_extension_must_have_the_form_unify_typename_50011", text: "Annotation of a unify extension must have the form '@@ unify [typename]'."}
 
-var Annotation_of_an_index_extension_must_have_the_form_tsplus_index_typename = &Message{code: 50012, category: CategoryError, key: "Annotation_of_an_index_extension_must_have_the_form_tsplus_index_typename_50012", text: "Annotation of an index extension must have the form '@tsplus index [typename]'."}
+var Annotation_of_an_index_extension_must_have_the_form_index_typename = &Message{code: 50012, category: CategoryError, key: "Annotation_of_an_index_extension_must_have_the_form_index_typename_50012", text: "Annotation of an index extension must have the form '@@ index [typename]'."}
 
-var Annotation_of_a_companion_extension_must_have_the_form_tsplus_companion_typename = &Message{code: 50013, category: CategoryError, key: "Annotation_of_a_companion_extension_must_have_the_form_tsplus_companion_typename_50013", text: "Annotation of a companion extension must have the form '@tsplus companion [typename]'."}
+var Annotation_of_a_companion_extension_must_have_the_form_companion_typename = &Message{code: 50013, category: CategoryError, key: "Annotation_of_a_companion_extension_must_have_the_form_companion_typename_50013", text: "Annotation of a companion extension must have the form '@@ companion [typename]'."}
 
-var Annotation_of_a_macro_must_have_the_form_tsplus_macro_name = &Message{code: 50014, category: CategoryError, key: "Annotation_of_a_macro_must_have_the_form_tsplus_macro_name_50014", text: "Annotation of a macro must have the form '@tsplus macro [name]'."}
+var Annotation_of_a_macro_must_have_the_form_macro_name = &Message{code: 50014, category: CategoryError, key: "Annotation_of_a_macro_must_have_the_form_macro_name_50014", text: "Annotation of a macro must have the form '@@ macro [name]'."}
 
 var The_argument_of_an_identity_macro_must_not_be_a_spread_element = &Message{code: 50015, category: CategoryError, key: "The_argument_of_an_identity_macro_must_not_be_a_spread_element_50015", text: "The argument of an 'identity' macro must not be a spread element."}
 
 var Invalid_declaration_annotated_as_pipeable = &Message{code: 50016, category: CategoryError, key: "Invalid_declaration_annotated_as_pipeable_50016", text: "Invalid declaration annotated as 'pipeable'."}
 
-var Annotation_of_a_pipeable_extension_must_have_the_form_tsplus_pipeable_typename_name = &Message{code: 50017, category: CategoryError, key: "Annotation_of_a_pipeable_extension_must_have_the_form_tsplus_pipeable_typename_name_50017", text: "Annotation of a pipeable extension must have the form '@tsplus pipeable [typename] [name]'."}
+var Annotation_of_a_pipeable_extension_must_have_the_form_pipeable_typename_name = &Message{code: 50017, category: CategoryError, key: "Annotation_of_a_pipeable_extension_must_have_the_form_pipeable_typename_name_50017", text: "Annotation of a pipeable extension must have the form '@@ pipeable [typename] [name]'."}
 
 var Declaration_annotated_as_pipeable_is_not_assignable_to_its_corresponding_fluent_declaration = &Message{code: 50018, category: CategoryError, key: "Declaration_annotated_as_pipeable_is_not_assignable_to_its_corresponding_fluent_declaration_50018", text: "Declaration annotated as 'pipeable' is not assignable to its corresponding fluent declaration."}
 
@@ -4002,9 +4002,9 @@ var Declaration_of_an_extension_must_be_exported = &Message{code: 50021, categor
 
 var Global_import_path_cannot_be_relative = &Message{code: 50022, category: CategoryError, key: "Global_import_path_cannot_be_relative_50022", text: "Global import path cannot be relative."}
 
-var Annotation_of_a_derive_extension_on_a_type_must_have_the_form_tsplus_derive_nominal = &Message{code: 50023, category: CategoryError, key: "Annotation_of_a_derive_extension_on_a_type_must_have_the_form_tsplus_derive_nominal_50023", text: "Annotation of a derive extension on a type must have the form '@tsplus derive nominal'."}
+var Annotation_of_a_derive_extension_on_a_type_must_have_the_form_derive_nominal = &Message{code: 50023, category: CategoryError, key: "Annotation_of_a_derive_extension_on_a_type_must_have_the_form_derive_nominal_50023", text: "Annotation of a derive extension on a type must have the form '@@ derive nominal'."}
 
-var Annotation_of_a_no_inherit_extension_must_have_the_form_tsplus_no_inherit_typename = &Message{code: 50024, category: CategoryError, key: "Annotation_of_a_no_inherit_extension_must_have_the_form_tsplus_no_inherit_typename_50024", text: "Annotation of a no-inherit extension must have the form '@tsplus no-inherit [typename]"}
+var Annotation_of_a_no_inherit_extension_must_have_the_form_no_inherit_typename = &Message{code: 50024, category: CategoryError, key: "Annotation_of_a_no_inherit_extension_must_have_the_form_no_inherit_typename_50024", text: "Annotation of a no-inherit extension must have the form '@@ no-inherit [typename]"}
 
 var Enable_ts_plus_annotations_and_language_features = &Message{code: 50025, category: CategoryMessage, key: "Enable_ts_plus_annotations_and_language_features_50025", text: "Enable ts-plus annotations and language features."}
 
@@ -6680,25 +6680,25 @@ var allMessages = [...]**Message{
 	&Invalid_declaration_annotated_as_tailRec,
 	&Values_of_type_any_or_never_are_not_allowed_in_lazy_function_arguments_if_the_behaviour_is_intended_use_an_arrow_function,
 	&Pipeable_macro_is_only_allowed_in_variable_declarations,
-	&Annotation_of_a_static_extension_must_have_the_form_tsplus_static_typename_name,
-	&Annotation_of_a_fluent_extension_must_have_the_form_tsplus_fluent_typename_name_priority,
-	&Annotation_of_a_getter_extension_must_have_the_form_tsplus_getter_typename_name,
-	&Annotation_of_an_operator_extension_must_have_the_form_tsplus_operator_typename_symbol_priority,
-	&Annotation_of_a_type_extension_must_have_the_form_tsplus_type_typename,
-	&Annotation_of_a_unify_extension_must_have_the_form_tsplus_unify_typename,
-	&Annotation_of_an_index_extension_must_have_the_form_tsplus_index_typename,
-	&Annotation_of_a_companion_extension_must_have_the_form_tsplus_companion_typename,
-	&Annotation_of_a_macro_must_have_the_form_tsplus_macro_name,
+	&Annotation_of_a_static_extension_must_have_the_form_static_typename_name,
+	&Annotation_of_a_fluent_extension_must_have_the_form_fluent_typename_name_priority,
+	&Annotation_of_a_getter_extension_must_have_the_form_getter_typename_name,
+	&Annotation_of_an_operator_extension_must_have_the_form_operator_typename_symbol_priority,
+	&Annotation_of_a_type_extension_must_have_the_form_type_typename,
+	&Annotation_of_a_unify_extension_must_have_the_form_unify_typename,
+	&Annotation_of_an_index_extension_must_have_the_form_index_typename,
+	&Annotation_of_a_companion_extension_must_have_the_form_companion_typename,
+	&Annotation_of_a_macro_must_have_the_form_macro_name,
 	&The_argument_of_an_identity_macro_must_not_be_a_spread_element,
 	&Invalid_declaration_annotated_as_pipeable,
-	&Annotation_of_a_pipeable_extension_must_have_the_form_tsplus_pipeable_typename_name,
+	&Annotation_of_a_pipeable_extension_must_have_the_form_pipeable_typename_name,
 	&Declaration_annotated_as_pipeable_is_not_assignable_to_its_corresponding_fluent_declaration,
 	&The_first_parameter_of_a_fluent_function_cannot_be_a_rest_parameter,
 	&The_first_parameter_of_a_pipeable_annotated_function_cannot_be_a_rest_parameter,
 	&Declaration_of_an_extension_must_be_exported,
 	&Global_import_path_cannot_be_relative,
-	&Annotation_of_a_derive_extension_on_a_type_must_have_the_form_tsplus_derive_nominal,
-	&Annotation_of_a_no_inherit_extension_must_have_the_form_tsplus_no_inherit_typename,
+	&Annotation_of_a_derive_extension_on_a_type_must_have_the_form_derive_nominal,
+	&Annotation_of_a_no_inherit_extension_must_have_the_form_no_inherit_typename,
 	&Enable_ts_plus_annotations_and_language_features,
 	&Invalid_ts_plus_input_Colon_0,
 	&Specify_the_ts_plus_import_and_trace_mapping_file,

@@ -49,15 +49,15 @@ export const shadowed=shadowP(<X>(x:X)=>x)(1);
 	}
 }
 
-const pipeableMacroLibrary = `/** @tsplus type Box */
+const pipeableMacroLibrary = `/** @@ type Box */
 export interface Box<A>{value:A}
-/** @tsplus fluent Box pair
- * @tsplus location "./lib.js" */
+/** @@ fluent Box pair
+ * @@ location "./lib.js" */
 export const pair=<A,B>(self:Box<A>,b:B):[A,B] => [self.value,b];
 export const pairP=Pipeable(pair);
-/** @tsplus macro pipeable */
+/** @@ macro pipeable */
 export declare function renamed<F extends (self:any,...rest:any)=>any>(f:F):any;
-/** @tsplus location "./lib.js" */
+/** @@ location "./lib.js" */
 export const aliasP=renamed(pair);
 `
 
@@ -90,7 +90,7 @@ export const result=[pairP("x")({value:1}),aliasP(true)({value:2}),({value:3} as
 						}
 					}
 					declaration := out["/out/lib.d.ts"]
-					if strings.Count(declaration, "@tsplus pipeable Box pair") != 2 || strings.Count(declaration, `@tsplus location "./lib.js"`) != 3 {
+					if strings.Count(declaration, "@@ pipeable Box pair") != 2 || strings.Count(declaration, `@@ location "./lib.js"`) != 3 {
 						t.Fatalf("missing or repeated generated metadata:\n%s", declaration)
 					}
 					for _, name := range []string{"pairP", "aliasP"} {
@@ -100,7 +100,7 @@ export const result=[pairP("x")({value:1}),aliasP(true)({value:2}),({value:3} as
 					}
 					// Consumer sees only declarations. Remove the data-first fluent annotation
 					// to force lookup and execution through the generated pipeable surface.
-					declaration = strings.ReplaceAll(declaration, "@tsplus fluent Box pair", "ordinary documentation")
+					declaration = strings.ReplaceAll(declaration, "@@ fluent Box pair", "ordinary documentation")
 					consumer := newProgram(t, map[string]string{"/src/lib.d.ts": declaration, "/src/main.ts": main}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 					requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
 					consumerOut := emit(t, consumer)
@@ -166,7 +166,7 @@ func TestTsPlusPipeableMacroRuntimeOrderAndIdentity(t *testing.T) {
 	t.Parallel()
 
 	source := `const log:string[]=[];
-/** @tsplus fluent Number combine */
+/** @@ fluent Number combine */
 export function combine(self:number,n:number){log.push("call");return self+n}
 export const p=Pipeable(combine);
 export const result=p((log.push("extra"),2))((log.push("self"),1));
@@ -188,7 +188,7 @@ func TestTsPlusPipeableMacroDeclarationIdentity(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
-		"/src/macros.ts": `/** @tsplus macro pipeable */
+		"/src/macros.ts": `/** @@ macro pipeable */
 export declare function make<F extends (self:any,...rest:any)=>any>(f:F):any;`,
 		"/src/main.ts": `import {make as renamed} from "./macros.js";
 function Pipeable(f:number){return f+1}
@@ -231,6 +231,8 @@ func TestTsPlusPipeableMacroSuperReceiver(t *testing.T) {
 
 	for _, access := range []string{"super.combine", `super["combine"]`} {
 		t.Run(access, func(t *testing.T) {
+			t.Parallel()
+
 			source := fmt.Sprintf(`let captures = 0;
 class Base {
     constructor(readonly offset: number) {}

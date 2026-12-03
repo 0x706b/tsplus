@@ -14,16 +14,16 @@ func TestTsPlusDistinctGeneratedImports(t *testing.T) {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
 				t.Parallel()
 				files := map[string]string{
-					"/src/types.ts": `/** @tsplus type test/Box */
+					"/src/types.ts": `/** @@ type test/Box */
 export interface Box { value: number }`,
-					"/src/local.ts": `/** @tsplus type test/LocalBox */
+					"/src/local.ts": `/** @@ type test/LocalBox */
 export interface LocalBox { value: number }
 export namespace First {
-    /** @tsplus fluent test/LocalBox first */
+    /** @@ fluent test/LocalBox first */
     export function operation(self: LocalBox): number { return self.value + 1; }
 }
 export namespace Second {
-    /** @tsplus fluent test/LocalBox second */
+    /** @@ fluent test/LocalBox second */
     export function operation(self: LocalBox): number { return self.value + 2; }
 }
 const local: LocalBox = { value: 1 };
@@ -38,8 +38,8 @@ export const result = nested(10) + localResult;`,
 				for i, name := range []string{"one", "two", "three"} {
 					filename := "/src/" + name + ".ts"
 					files[filename] = fmt.Sprintf(`import type { Box } from "./types.js";
-/** @tsplus fluent test/Box %s
- * @tsplus location "./%s.js"
+/** @@ fluent test/Box %s
+ * @@ location "./%s.js"
  */
 export function operation(self: Box): number { return self.value + %d; }`, name, name, i)
 					roots = append(roots, filename)

@@ -13,25 +13,25 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-const lazyAutoExtensions = `/** @tsplus type tsplus/LazyArgument */
+const lazyAutoExtensions = `/** @@ type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
-/** @tsplus type Box */
+/** @@ type Box */
 export interface Box{n:number}
-/** @tsplus implicit */
+/** @@ implicit */
 export const evidence:{extra:number}={extra:10};
 let calls=0;
 function receiver():Box{calls++;return {n:2}}
 function operand():number{calls++;return 3}
-/** @tsplus fluent Box deferred */
-export function deferred(self:Lazy<Box>,n:Lazy<number>,/** @tsplus auto */ e:{extra:number}):()=>number{return ()=>self().n+n()+e.extra}
-/** @tsplus operator Box + */
-export function add(self:Lazy<Box>,n:Lazy<number>,/** @tsplus auto */ e:{extra:number}):()=>number{return ()=>self().n+n()+e.extra}
-/** @tsplus index Box */
-export function at(self:Lazy<Box>,n:Lazy<number>,/** @tsplus auto */ e:{extra:number}):()=>number{return ()=>self().n+n()+e.extra}
-/** @tsplus getter Box delayed */
-export function delayed(self:Lazy<Box>,/** @tsplus auto */ e:{extra:number}):()=>number{return ()=>self().n+e.extra}
-/** @tsplus pipeable Box curried */
-export function curried(n:Lazy<number>,/** @tsplus auto */ e:{extra:number}){return (self:Lazy<Box>):()=>number=>()=>self().n+n()+e.extra}
+/** @@ fluent Box deferred */
+export function deferred(self:Lazy<Box>,n:Lazy<number>,/** @@ auto */ e:{extra:number}):()=>number{return ()=>self().n+n()+e.extra}
+/** @@ operator Box + */
+export function add(self:Lazy<Box>,n:Lazy<number>,/** @@ auto */ e:{extra:number}):()=>number{return ()=>self().n+n()+e.extra}
+/** @@ index Box */
+export function at(self:Lazy<Box>,n:Lazy<number>,/** @@ auto */ e:{extra:number}):()=>number{return ()=>self().n+n()+e.extra}
+/** @@ getter Box delayed */
+export function delayed(self:Lazy<Box>,/** @@ auto */ e:{extra:number}):()=>number{return ()=>self().n+e.extra}
+/** @@ pipeable Box curried */
+export function curried(n:Lazy<number>,/** @@ auto */ e:{extra:number}){return (self:Lazy<Box>):()=>number=>()=>self().n+n()+e.extra}
 export function result(){
  calls=0;
  const fluent=receiver().deferred(operand());
@@ -87,13 +87,13 @@ func TestTsPlusLazyAutoExtensions(t *testing.T) {
 func TestTsPlusRejectedOperandLazyConversion(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type tsplus/LazyArgument */
+	source := `/** @@ type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
-/** @tsplus type Box */
+/** @@ type Box */
 export interface Box {n:number;[key:number]:number}
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function add(self:Lazy<Box>,right:string):number{return self().n+right.length}
-/** @tsplus index Box */
+/** @@ index Box */
 export function at(self:Lazy<Box>,key:string):number{return self().n+key.length}
 const box:Box={n:1,0:7};
 export const invalid=box+1;
@@ -132,11 +132,11 @@ func TestTsPlusEvidenceOrderAndCheckerIsolation(t *testing.T) {
 			want = "second"
 		}
 		files := map[string]string{
-			"/src/a.ts": `/** @tsplus implicit
- * @tsplus location "./a.js" */
+			"/src/a.ts": `/** @@ implicit
+ * @@ location "./a.js" */
 export const first:{n:number}={n:1};`,
-			"/src/b.ts": `/** @tsplus implicit
- * @tsplus location "./b.js" */
+			"/src/b.ts": `/** @@ implicit
+ * @@ location "./b.js" */
 export const second:{n:number}={n:2};`,
 			"/src/main.ts": `export const result=Derive<{n:number}>();`,
 		}
@@ -169,11 +169,11 @@ export const second:{n:number}={n:2};`,
 func TestTsPlusAutoTupleSpread(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box {n:number}
-function f(a:number,b:string,/** @tsplus auto */ e:{v:"ok"}) {return [a,b,e.v]}
-/** @tsplus fluent Box f */
-export function fluent(self:Box,a:number,b:string,/** @tsplus auto */ e:{v:"ok"}) {return [self.n,a,b,e.v]}
+function f(a:number,b:string,/** @@ auto */ e:{v:"ok"}) {return [a,b,e.v]}
+/** @@ fluent Box f */
+export function fluent(self:Box,a:number,b:string,/** @@ auto */ e:{v:"ok"}) {return [self.n,a,b,e.v]}
 const box:Box={n:2};const args=[1,"x"] as const;
 export const result=[f(...args),box.f(...args)];`
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
@@ -187,19 +187,19 @@ export const result=[f(...args),box.f(...args)];`
 func TestTsPlusEvidenceAliasInteractions(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type tsplus/LazyArgument */
+	source := `/** @@ type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 function use(e:Lazy<{value:number}>){return e().value}
 function f(e:{value:number}) {Derive<{value:number}>();return use(e)}
 let calls=0;
 function g(){
- /** @tsplus implicit local */
+ /** @@ implicit local */
  let e:{value:number}={value:1};
  ({e = (calls++,{value:2})}={} as {e?:{value:number}});
  return Derive<{value:number}>().value;
 }
 export class C {constructor(public e:{value:number}){this.derived=(()=>{const e="shadow";return [Derive<{value:number}>().value,e]})();this.direct=e.value} derived:unknown;direct:number}
-/** @tsplus implicit local */
+/** @@ implicit local */
 export const publicEvidence={public:"public" as const};
 export const publicDerived=Derive<{public:"public"}>();
 const c=new C({value:7});
@@ -229,8 +229,8 @@ export const result=[f({n:4}),new C({n:5}).result];`
 func TestTsPlusAutoMultipleAndConstructors(t *testing.T) {
 	t.Parallel()
 
-	source := `function f<A>(value:A,/** @tsplus auto */ a:{n:1},/** @tsplus auto */ b:{s:"b"}){return [value,a.n,b.s]}
-class C<A>{constructor(readonly value:A,/** @tsplus auto */ readonly evidence:{n:1}){}}
+	source := `function f<A>(value:A,/** @@ auto */ a:{n:1},/** @@ auto */ b:{s:"b"}){return [value,a.n,b.s]}
+class C<A>{constructor(readonly value:A,/** @@ auto */ readonly evidence:{n:1}){}}
 export const result=[f(2),f<string>("x"),f(3,{n:1}),f(4,{n:1},{s:"b"}),new C<string>("class")];`
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
@@ -245,7 +245,7 @@ func TestTsPlusEvidenceCountsAsUsed(t *testing.T) {
 
 	source := `export function f(e:{n:number}){return Derive<{n:number}>()}
 export function g(){
- /** @tsplus implicit local */
+ /** @@ implicit local */
  const e:{n:number}={n:2};
  return Derive<{n:number}>();
 }`
@@ -265,8 +265,8 @@ func TestTsPlusLazyContextualAndDiagnosticBoundaries(t *testing.T) {
 		{"any", `declare const a:any;function f(a:Lazy<number>){};f(a);`, true},
 		{"never", `declare const a:never;function f(a:Lazy<number>){};f(a);`, true},
 		{"assignability", `const a:Lazy<number>=1;`, true},
-		{"non-leading-tag", `/** @tsplus type Ordinary
- * @tsplus type tsplus/LazyArgument */
+		{"non-leading-tag", `/** @@ type Ordinary
+ * @@ type tsplus/LazyArgument */
 export interface NotLazy<A>{():A}
 function f(a:NotLazy<number>){};f(1);`, true},
 		{"plain-thunk", `function f(a:()=>number){};f(1);`, true},
@@ -280,7 +280,7 @@ function f(a:NotLazy<number>){};f(1);`, true},
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			source := `/** @tsplus type tsplus/LazyArgument */
+			source := `/** @@ type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 ` + test.source
 			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
@@ -326,10 +326,10 @@ func TestTsPlusAdaptationBlockedInferencePreparation(t *testing.T) {
 		t.Run(expression, func(t *testing.T) {
 			t.Parallel()
 
-			source := `/** @tsplus type tsplus/LazyArgument */
+			source := `/** @@ type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 function defer(a:Lazy<number>){return a}
-function auto(a:number,/** @tsplus auto */ e:{n:7}){return a+e.n-1}
+function auto(a:number,/** @@ auto */ e:{n:7}){return a+e.n-1}
 function use<A>(value:A,label:string):A{return value}
 export const result=use(` + expression + `,"label");`
 			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
@@ -361,11 +361,11 @@ func TestTsPlusAdaptationCachedWrapperReplay(t *testing.T) {
 			t.Run(expression+"/"+mode, func(t *testing.T) {
 				t.Parallel()
 
-				source := `/** @tsplus type tsplus/LazyArgument */
+				source := `/** @@ type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 let count=0;function value(){count++;return 7}
 function defer(a:Lazy<number>){return a}
-function auto(a:number,/** @tsplus auto */ e:{n:7}){return a+e.n-1}
+function auto(a:number,/** @@ auto */ e:{n:7}){return a+e.n-1}
 function wrap<T>(a:T):T{return a}
 function pick(a:number,flag:"a"):number;
 function pick(a:number,flag:"b"):number;

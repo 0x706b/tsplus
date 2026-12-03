@@ -46,6 +46,8 @@ func TestTsPlusNegativeInputRealpath(t *testing.T) {
 		} {
 			for _, kind := range []string{"read", "file", "directory"} {
 				t.Run(test.name+"/"+kind+"/"+strconv.Itoa(int(sensitivity)), func(t *testing.T) {
+					t.Parallel()
+
 					fs := vfstest.FromMap(map[string]any{
 						"/p/link":      vfstest.Symlink("/shared"),
 						"/shared/keep": "",
@@ -147,6 +149,8 @@ func TestTsPlusPackageDiscoveryUnicode(t *testing.T) {
 
 	for _, parent := range []string{"/app/K", "/app/K"} {
 		t.Run(parent, func(t *testing.T) {
+			t.Parallel()
+
 			main := tspath.RootedFilePathFromNormalized(parent + "/main.ts")
 			pkg := parent + "/node_modules/@scope/pkg"
 			metadata := pkg + "/annotations.json"
@@ -177,9 +181,9 @@ func TestTsPlusExternalOverlay(t *testing.T) {
 
 	fs := vfstest.FromMap(map[string]string{
 		"/model.ts": `export interface Box {} export function __map() {} export const unmatched=1;
-/** @tsplus unknown */ export interface SourceWins {}
-/** @\u0074splus unknown */ export interface EscapedWins {}
-/** ordinary */ /** @tsplus type Source */ export interface SecondBlock {}`,
+/** @@ unknown */ export interface SourceWins {}
+/** @\u0074splus unknown */ export interface LegacyTag {}
+/** ordinary */ /** @@ type Source */ export interface SecondBlock {}`,
 		"/annotations.json": tsPlusMetadata,
 		"/later.json":       `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"later"}]}]}`,
 	}, tspath.CaseSensitive)
@@ -205,7 +209,7 @@ func TestTsPlusExternalOverlay(t *testing.T) {
 		}
 		if record.Kind == tsplus.AnnotationLocation {
 			locations++
-			if record.Declaration.Name().Text() == "SourceWins" || record.Declaration.Name().Text() == "EscapedWins" {
+			if record.Declaration.Name().Text() == "SourceWins" {
 				t.Fatal("source first block must suppress location")
 			}
 		}
@@ -213,7 +217,7 @@ func TestTsPlusExternalOverlay(t *testing.T) {
 			t.Fatalf("provenance=%+v", record)
 		}
 	}
-	if typ != 1 || fluent != 1 || locations != 4 {
+	if typ != 1 || fluent != 1 || locations != 5 {
 		t.Fatalf("type=%d fluent=%d locations=%d records=%+v", typ, fluent, locations, records)
 	}
 	file := p.GetSourceFile("/model.ts")

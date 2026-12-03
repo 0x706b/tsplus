@@ -17,9 +17,9 @@ func TestTsPlusOperationBlockedInferencePreparation(t *testing.T) {
 			t.Parallel()
 
 			source := fluentBox + `
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export declare function add(self:Box<number>,n:number):number;
-/** @tsplus index Box */
+/** @@ index Box */
 export declare function at(self:Box<number>,n:number):number;
 declare const box:Box<number>;
 declare function use<A>(a:A,label:string):A;
@@ -63,18 +63,18 @@ func TestTsPlusOperationCachedWrapperReplay(t *testing.T) {
 			t.Run(operation+"/"+mode, func(t *testing.T) {
 				t.Parallel()
 
-				source := `/** @tsplus type Box */
+				source := `/** @@ type Box */
 export interface Box {n:number}
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function add(left:Box,right:Box):number { return left.n+right.n }
-/** @tsplus index Box */
+/** @@ index Box */
 export function lookup(self:Box,key:string):number { return self.n }
-/** @tsplus getter Box content */
+/** @@ getter Box content */
 export function content(self:Box):number { return self.n }
-/** @tsplus static Box current */
+/** @@ static Box current */
 export const current=2;
-/** @tsplus fluent Box f
- * @tsplus fluent Box __call
+/** @@ fluent Box f
+ * @@ fluent Box __call
  */
 export function f(self:Box,n:number):number { return self.n+n }
 function wrap<T>(value:T):T {return value}

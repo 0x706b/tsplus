@@ -69,9 +69,9 @@ func TestTsPlusFluentNestedNamespace(t *testing.T) {
 	t.Parallel()
 
 	const library = `export namespace Ops {
-/** @tsplus type Box */ export interface Box<A> {value:A}
-/** @tsplus fluent Box map
- * @tsplus location "./lib.js"
+/** @@ type Box */ export interface Box<A> {value:A}
+/** @@ fluent Box map
+ * @@ location "./lib.js"
  */
 export function transform<A,B>(self:Box<A>, f:(a:A)=>B):Box<B>{return {value:f(self.value)}}
 }

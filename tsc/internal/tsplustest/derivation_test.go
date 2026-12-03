@@ -34,25 +34,25 @@ func TestTsPlusStructuralDerivation(t *testing.T) {
 	}
 }
 
-const evidenceLibrary = `/** @tsplus type Show
- * @tsplus derive nominal
+const evidenceLibrary = `/** @@ type Show
+ * @@ derive nominal
  */
 export interface Show<A> { show:(value:A)=>string }
-/** @tsplus implicit
- * @tsplus location "./lib.js"
+/** @@ implicit
+ * @@ location "./lib.js"
  */
 export const showNumber:Show<number>={show:n=>"n"+n};
-/** @tsplus implicit
- * @tsplus location "./lib.js"
+/** @@ implicit
+ * @@ location "./lib.js"
  */
 export const showString:Show<string>={show:s=>"s"+s};
-/** @tsplus derive Show<_> 10
- * @tsplus location "./lib.js"
+/** @@ derive Show<_> 10
+ * @@ location "./lib.js"
  */
 export function showObject<A>(...args:[fields:A extends object ? {[K in keyof A]:Show<A[K]>}:never]):Show<A> {
  return {show:a=>Object.keys(args[0]).map(k=>(args[0] as any)[k].show((a as any)[k])).join(",")};
 }
-export function show<A>(a:A, /** @tsplus auto */ evidence:Show<A>):string { return evidence.show(a) }
+export function show<A>(a:A, /** @@ auto */ evidence:Show<A>):string { return evidence.show(a) }
 `
 
 func TestTsPlusEvidenceAutoRoundTrip(t *testing.T) {
@@ -85,7 +85,7 @@ export const result=[Derive<Show<{a:number;b:string}>>().show({a:2,b:"!"}),show(
 					}
 					declaration := out["/out/lib.d.ts"]
 					for _, tag := range []string{"derive nominal", "implicit", "derive Show<_> 10", "auto"} {
-						if !strings.Contains(declaration, "@tsplus "+tag) {
+						if !strings.Contains(declaration, "@@ "+tag) {
 							t.Fatalf("missing %s\n%s", tag, declaration)
 						}
 					}
@@ -108,11 +108,11 @@ func TestTsPlusRecursiveEvidenceDeclarationRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	library := evidenceLibrary + `
-/** @tsplus derive Show lazy
- * @tsplus location "./lib.js" */
+/** @@ derive Show lazy
+ * @@ location "./lib.js" */
 export function lazy<A>(...args:[f:(self:Show<A>)=>Show<A>]):Show<A>{const result=args[0]({show:a=>result.show(a)});return result}
-/** @tsplus derive Show<_> 0
- * @tsplus location "./lib.js" */
+/** @@ derive Show<_> 0
+ * @@ location "./lib.js" */
 export function array<A extends readonly unknown[]>(...args:[element:Show<A[number]>]):Show<A>{return {show:values=>"["+values.map(args[0].show).join(";")+"]"}}
 `
 	main := `import {Show} from "./lib.js";
@@ -137,7 +137,7 @@ func TestTsPlusLocalEvidenceHygiene(t *testing.T) {
 	t.Parallel()
 
 	source := `export interface Evidence { value:number }
-/** @tsplus implicit */
+/** @@ implicit */
 export const global:Evidence={value:1};
 function parameter(e:Evidence) {
  const original=e;
@@ -148,13 +148,13 @@ function parameter(e:Evidence) {
  return [nested(),original===e,{e}.e.value];
 }
 function locals() {
- /** @tsplus implicit local */
+ /** @@ implicit local */
  const first:Evidence={value:2};
- /** @tsplus implicit local */
+ /** @@ implicit local */
  const second:Evidence={value:3};
  const before=Derive<Evidence>().value;
  {
- /** @tsplus implicit local */
+ /** @@ implicit local */
  const inner:Evidence={value:4};
  return [before,Derive<Evidence>().value,first.value,second.value,inner.value]; }
 }
@@ -170,7 +170,7 @@ export const result=[parameter({value:9}),locals()];`
 func TestTsPlusLazyConversion(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type tsplus/LazyArgument */
+	source := `/** @@ type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 let calls=0;
 function value(){calls++;return 7}

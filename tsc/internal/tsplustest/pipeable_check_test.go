@@ -9,7 +9,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-const pipeableBox = `/** @tsplus type Box */
+const pipeableBox = `/** @@ type Box */
 export interface Box<A> { readonly value: A }
 `
 
@@ -26,13 +26,13 @@ func TestTsPlusPipeableGenericSelection(t *testing.T) {
 			}
 			p := newProgram(t, map[string]string{
 				"/src/lib.ts": pipeableBox + `
-/** @tsplus pipeable Box map */
+/** @@ pipeable Box map */
 export declare function map<A, B>(f: (a: A) => B): (self: Box<A>) => Box<B>;
-/** @tsplus pipeable Box choose */
+/** @@ pipeable Box choose */
 export declare function choose<B extends { label: string }>(seed: B): <A extends B>(self: Box<A>) => A;
-/** @tsplus pipeable Box optional */
+/** @@ pipeable Box optional */
 export declare const optional: <B = string>(fallback?: B) => <A>(self: Box<A>) => B;
-/** @tsplus pipeable Box rest */
+/** @@ pipeable Box rest */
 export declare const rest: <A>(...values: [A, A?]) => (self: Box<A>) => A;
 `,
 				"/src/main.ts": `import { Box } from "./lib.js";
@@ -95,15 +95,15 @@ func TestTsPlusPipeableBackingThroughImportAlias(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
-		"/src/lib.ts": `/** @tsplus fluent Number first
- * @tsplus location "./lib.js" */
+		"/src/lib.ts": `/** @@ fluent Number first
+ * @@ location "./lib.js" */
 export function first(self: number, n: number): string { return "first:" + (self + n); }
-/** @tsplus fluent Number second
- * @tsplus location "./lib.js" */
+/** @@ fluent Number second
+ * @@ location "./lib.js" */
 export function second(self: number, n: number): string { return "second:" + (self + n); }
-/** @tsplus pipeable Number noBacking
- * @tsplus pipeable Number first 10
- * @tsplus pipeable Number second 0 */
+/** @@ pipeable Number noBacking
+ * @@ pipeable Number first 10
+ * @@ pipeable Number second 0 */
 export function curried(n: number): (self: number) => string { return self => "curried:" + (self + n); }`,
 		"/src/main.ts": `import { curried as alias } from "./lib.js";
 export const result = alias(2)(1);`,
@@ -120,23 +120,23 @@ func TestTsPlusPipeableDeclarationForms(t *testing.T) {
 	t.Parallel()
 
 	source := pipeableBox + `
-/** @tsplus pipeable Box arrow */
+/** @@ pipeable Box arrow */
 export const arrow = (n: number) => <A>(self: Box<A>): A => self.value;
-/** @tsplus pipeable Box block */
+/** @@ pipeable Box block */
 export function block(n: number) { return <A>(self: Box<A>): A => self.value; }
-/** @tsplus pipeable Box expression */
+/** @@ pipeable Box expression */
 export const expression = function(n: number) { return function<A>(self: Box<A>): A { return self.value; }; };
-/** @tsplus pipeable Box typed */
+/** @@ pipeable Box typed */
 export declare const typed: { (n: number): <A>(self: Box<A>) => A };
-/** @tsplus pipeable Box overloaded */
+/** @@ pipeable Box overloaded */
 export declare const overloaded: { (n: number): (self: Box<number>) => number; (s: string): (self: Box<string>) => string };
-/** @tsplus pipeable Box innerOverloaded */
+/** @@ pipeable Box innerOverloaded */
 export declare function innerOverloaded(n: number): { (self: Box<number>): number; (self: Box<string>): string };
-/** @tsplus pipeable Box predicate */
+/** @@ pipeable Box predicate */
 export declare function predicate(): (self: Box<unknown>) => self is Box<string>;
-/** @tsplus pipeable Box assertion */
+/** @@ pipeable Box assertion */
 export declare function assertion(): (self: Box<unknown>) => asserts self is Box<string>;
-/** @tsplus pipeable Box isValue */
+/** @@ pipeable Box isValue */
 export declare function isValue(value: unknown): (self: Box<unknown>) => boolean;
 declare const n: Box<number>;
 declare const s: Box<string>;
@@ -162,7 +162,7 @@ func TestTsPlusPipeableConstraintsAndRejectedCalls(t *testing.T) {
 	t.Parallel()
 
 	source := pipeableBox + `
-/** @tsplus pipeable Box choose */
+/** @@ pipeable Box choose */
 export declare function choose<B extends { label: string }>(seed: B): <A extends B>(self: Box<A>) => A;
 declare const n: Box<number>;
 declare const rich: Box<{ label: string; extra: number }>;
@@ -196,7 +196,7 @@ func TestTsPlusPipeableCheckerIsolation(t *testing.T) {
 
 	count := 2
 	p := newProgram(t, map[string]string{
-		"/src/lib.ts": pipeableBox + `/** @tsplus pipeable Box unwrap */
+		"/src/lib.ts": pipeableBox + `/** @@ pipeable Box unwrap */
 export declare function unwrap(): <A>(self: Box<A>) => A;`,
 		"/src/main.ts": `import { Box } from "./lib.js";
 declare const box: Box<number>;

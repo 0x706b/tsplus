@@ -3,6 +3,7 @@ package checker
 import (
 	"context"
 	"math/rand"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -128,8 +129,8 @@ func TestTsPlusProvenanceIndexBudget(t *testing.T) {
 	if last.index == nil || last.declinedRoot != nil {
 		t.Fatal("changed root was not indexed after budget was reclaimed")
 	}
-	for i := len(candidates) - 1; i >= 0; i-- {
-		candidates[i].finish(false)
+	for _, candidate := range slices.Backward(candidates) {
+		candidate.finish(false)
 	}
 	if c.tsPlus.provenanceIndexEntries != 0 {
 		t.Fatalf("retained %d index entries after finish", c.tsPlus.provenanceIndexEntries)

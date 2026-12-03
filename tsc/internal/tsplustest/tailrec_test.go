@@ -21,31 +21,31 @@ func TestTailRecRoundTrip(t *testing.T) {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
 				t.Parallel()
 				files := map[string]string{
-					"/src/lib.ts": `/** @tsplus tailRec */
+					"/src/lib.ts": `/** @@ tailRec */
 export function bare(n: number): number {
     "use strict";
     const x = n;
     if (n) return bare(n - 1);
     return x;
 }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function swap(n: number, a: number, b: number): number[] {
     if (n === 0) return [a, b];
     return swap(n - 1, b, a);
 }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export const arrow = (n: number, sum: number): number => {
     if (n === 0) return sum;
     return arrow(n - 1, sum + n);
 };
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function nested(n: number, acc: number): number {
     for (let i = 0; i < 2; i++) {
         if (n > 0) return nested(n - 1, acc + 1);
     }
     return acc;
 }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function shadow(n: number): number {
     { const n = 100; if (n !== 100) throw new Error("shadow"); }
     const object = { n };
@@ -54,14 +54,14 @@ export function shadow(n: number): number {
 }
 export const order: number[] = [];
 function mark(n: number): number { order.push(n); return n; }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function ordered(n: number, a: number, b: number): number[] {
     if (n === 0) return [a, b];
     return ordered(n - 1, mark(b), mark(a));
 }
-/** @tsplus macro identity */
+/** @@ macro identity */
 export function identity(n: number): number { return n; }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function lowered(n: number): number {
     const x = identity(n);
     if (n === 0) return x;
@@ -112,7 +112,7 @@ const s: string = bare(1);`}
 func TestTailRecSwitchFallthrough(t *testing.T) {
 	t.Parallel()
 
-	p := newProgram(t, map[string]string{"/src/main.ts": `/** @tsplus tailRec */
+	p := newProgram(t, map[string]string{"/src/main.ts": `/** @@ tailRec */
 export function sum(state: "step" | "done", n: number, total: number): number {
     switch (state) {
         case "step": return sum(n === 1 ? "done" : "step", n - 1, total + n);
@@ -172,7 +172,7 @@ func TestTailRecRejectedForms(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			p := newProgram(t, map[string]string{"/src/main.ts": "/** @tsplus tailRec */\n" + tc.source + "\nexport {};"}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+			p := newProgram(t, map[string]string{"/src/main.ts": "/** @@ tailRec */\n" + tc.source + "\nexport {};"}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 			ds := diagnostics(t.Context(), p)
 			if !slices.ContainsFunc(ds, func(d *ast.Diagnostic) bool {
 				return d.Code() == tc.code
@@ -183,7 +183,7 @@ func TestTailRecRejectedForms(t *testing.T) {
 			if out == "" || strings.Contains(out, "continue tailRec") {
 				t.Fatalf("checked emit did not preserve invalid function:\n%s", out)
 			}
-			unchecked := newProgram(t, map[string]string{"/src/main.ts": "/** @tsplus tailRec */\n" + tc.source + "\nexport {};"}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, NoCheck: core.TSTrue, OutDir: "/out", Types: []string{}})
+			unchecked := newProgram(t, map[string]string{"/src/main.ts": "/** @@ tailRec */\n" + tc.source + "\nexport {};"}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, NoCheck: core.TSTrue, OutDir: "/out", Types: []string{}})
 			if out := emit(t, unchecked)["/out/main.js"]; out == "" || strings.Contains(out, "continue tailRec") {
 				t.Fatalf("direct noCheck emit did not preserve invalid function:\n%s", out)
 			}
@@ -204,20 +204,20 @@ func (p *tailRecScanProgram) SourceFiles() []*ast.SourceFile {
 func TestTailRecSafetyScan(t *testing.T) {
 	t.Parallel()
 	p := &tailRecScanProgram{Program: newProgram(t, map[string]string{
-		"/src/skipped.ts": `/** @tsplus tailRec */
+		"/src/skipped.ts": `/** @@ tailRec */
 export function rejected(n: number): number { eval("n"); if (n) return rejected(n - 1); return n; }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function noTailCall(n: number): number { return n; }
 (eval)("void 0");`,
-		"/src/eligible.ts": `/** @tsplus tailRec */
+		"/src/eligible.ts": `/** @@ tailRec */
 export function first(n: number): number { if (n) return first(n - 1); return n; }
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function second(n: number): number { if (n) return second(n - 1); return n; }
 function replaceShadow() { let first = (n: number) => n; ({ first } = { first: n => n + 1 }); }
 eval?.("void 0");
 const evaluate = eval;
 evaluate("void 0");`,
-		"/src/another.ts": `/** @tsplus tailRec */
+		"/src/another.ts": `/** @@ tailRec */
 export function third(n: number): number { if (n) return third(n - 1); return n; }`,
 	}, []string{"/src/skipped.ts", "/src/eligible.ts", "/src/another.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, Types: []string{}})}
 	c, _ := checker.NewChecker(p, nil)
@@ -248,9 +248,9 @@ export function third(n: number): number { if (n) return third(n - 1); return n;
 func TestTailRecCrossFileWrite(t *testing.T) {
 	t.Parallel()
 	files := map[string]string{
-		"/src/main.ts": `/** @tsplus tailRec */
+		"/src/main.ts": `/** @@ tailRec */
 const f = (n: number): number => { if (n) return f(n - 1); return n; };
-/** @tsplus tailRec */
+/** @@ tailRec */
 function scriptGlobal(n: number): number { if (n) return scriptGlobal(n - 1); return n; }`,
 		"/src/write.ts": `function replace() { [f] = [(n: number) => n]; }`,
 	}
@@ -269,16 +269,16 @@ function scriptGlobal(n: number): number { if (n) return scriptGlobal(n - 1); re
 	}) {
 		t.Fatalf("missing tail recursion diagnostic at the cross-file assignment: %v", writeDiagnostics)
 	}
-	unchecked := opts
+	unchecked := opts.Clone()
 	unchecked.NoCheck = core.TSTrue
-	if out := emit(t, newProgram(t, files, roots, &unchecked))["/out/main.js"]; out == "" || strings.Contains(out, "continue tailRec") {
+	if out := emit(t, newProgram(t, files, roots, unchecked))["/out/main.js"]; out == "" || strings.Contains(out, "continue tailRec") {
 		t.Fatalf("direct noCheck emit did not preserve rejected functions:\n%s", out)
 	}
 }
 
 func TestTailRecDownlevel(t *testing.T) {
 	t.Parallel()
-	p := newProgram(t, map[string]string{"/src/main.ts": `/** @tsplus tailRec */
+	p := newProgram(t, map[string]string{"/src/main.ts": `/** @@ tailRec */
 export const f = (n: number, a: number, b: number): number[] => {
     tailRec_1: for (let i = 0; i < 2; i++) {
         if (n > 0) return f(n - 1, b, a);
@@ -306,7 +306,7 @@ const iterable: Iterable<number> = {
         };
     }
 };
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function f(n: number): number {
     if (!n) return closes;
     for (const x of iterable) return f(n - 1);
@@ -325,7 +325,7 @@ export const count = closes;`}, []string{"/src/main.ts"}, &core.CompilerOptions{
 
 func TestTailRecNoEmitOnError(t *testing.T) {
 	t.Parallel()
-	p := newProgram(t, map[string]string{"/src/main.ts": `/** @tsplus tailRec */
+	p := newProgram(t, map[string]string{"/src/main.ts": `/** @@ tailRec */
 export function f(n: number): number { var x = n; if (!n) return x; return f(n - 1); }`}, []string{"/src/main.ts"}, &core.CompilerOptions{NoEmitOnError: core.TSTrue, Module: core.ModuleKindCommonJS, OutDir: "/out", Types: []string{}})
 	result := p.Emit(t.Context(), compiler.EmitOptions{})
 	if result == nil || !result.EmitSkipped || !slices.ContainsFunc(result.Diagnostics, func(d *ast.Diagnostic) bool { return d.Code() == 50242 }) {
@@ -345,7 +345,7 @@ func TestTailRecGateAndExactAnnotation(t *testing.T) {
 				annotation = "tailRec"
 				enabled = core.TSFalse
 			}
-			p := newProgram(t, map[string]string{"/src/main.ts": `/** @tsplus ` + annotation + ` */
+			p := newProgram(t, map[string]string{"/src/main.ts": `/** @@ ` + annotation + ` */
 export function f(n: number): number { const g = () => n; if (n === 0) return g(); return f(n - 1); }
 export const result = f(3);`}, []string{"/src/main.ts"}, &core.CompilerOptions{Module: core.ModuleKindCommonJS, Target: core.ScriptTargetES2020, Strict: core.TSTrue, TsPlusEnabled: enabled, OutDir: "/out", Types: []string{}})
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))

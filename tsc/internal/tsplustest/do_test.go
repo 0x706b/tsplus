@@ -12,15 +12,15 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-const doLibrary = `/** @tsplus type DoBox */
+const doLibrary = `/** @@ type DoBox */
 export interface Box<A> { run:()=>A }
 export function box<A>(a:A):Box<A> { return {run:()=>a} }
-/** @tsplus fluent DoBox map
- * @tsplus location "./lib.js"
+/** @@ fluent DoBox map
+ * @@ location "./lib.js"
  */
 export function map<A,B>(self:Box<A>,f:(a:A)=>B):Box<B> { return {run:()=>f(self.run())} }
-/** @tsplus fluent DoBox flatMap
- * @tsplus location "./lib.js"
+/** @@ fluent DoBox flatMap
+ * @@ location "./lib.js"
  */
 export function flatMap<A,B>(self:Box<A>,f:(a:A)=>Box<B>):Box<B> { return {run:()=>f(self.run()).run()} }
 `
@@ -160,21 +160,21 @@ export const result = [before, effect.run(), terminal.run(), events];`},
 func TestTsPlusDoContextualOperatorCallback(t *testing.T) {
 	t.Parallel()
 
-	main := `/** @tsplus type Effect */
+	main := `/** @@ type Effect */
 export interface Effect<R,E,A> { readonly r:R; readonly e:E; readonly a:A }
-/** @tsplus companion EffectOps */
+/** @@ companion EffectOps */
 export interface EffectOps {}
-/** @tsplus type tsplus/LazyArgument */
+/** @@ type tsplus/LazyArgument */
 export interface Lazy<A> {():A}
-/** @tsplus fluent Effect map */
+/** @@ fluent Effect map */
 export declare function map<R,E,A,B>(self:Effect<R,E,A>, f:(a:A)=>B):Effect<R,E,B>;
-/** @tsplus fluent Effect flatMap */
+/** @@ fluent Effect flatMap */
 export declare function flatMap<R,E,A,R1,E1,B>(self:Effect<R,E,A>, f:(a:A)=>Effect<R1,E1,B>):Effect<R|R1,E|E1,B>;
-/** @tsplus pipeable-operator Effect > */
+/** @@ pipeable-operator Effect > */
 export function zip<R1,E1,B>(fb:Effect<R1,E1,B>) {return <R,E,A>(self:Effect<R,E,A>):Effect<R|R1,E|E1,B>=>null as any}
-/** @tsplus static EffectOps bracket */
+/** @@ static EffectOps bracket */
 export declare function bracket<R,E,A,E1,R1,A1,R2,E2>(acquire:Lazy<Effect<R,E,A>>,use:(a:A)=>Effect<R1,E1,A1>,release:(a:A)=>Effect<R2,E2,unknown>):Effect<R|R1|R2,E|E1|E2,A1>;
-/** @tsplus getter Effect fork */
+/** @@ getter Effect fork */
 export declare function fork<R,E,A>(self:Effect<R,E,A>):Effect<R,never,A>;
 declare const unit:Effect<never,never,void>;
 declare const forever:Effect<never,never,never>;
@@ -215,7 +215,7 @@ func TestTsPlusDoDiagnostics(t *testing.T) {
 		"callback":          `Do($=>{[1].map(n=>$(box(n)));return 1})`,
 		"early-return":      `Do($=>{if(true)return 1;const n=$(box(1));return n})`,
 		"missing-map":       `Do($=>{const n=$(1);return n})`,
-		"outside": `/** @tsplus macro Bind */
+		"outside": `/** @@ macro Bind */
 declare function bind<X>(x:X):X;
 bind(box(1))`,
 		"var":                     `Do($=>{var x=1; const n=$(box(x));return n})`,
@@ -272,15 +272,15 @@ bind(box(1))`,
 func TestTsPlusDoAccumulatedInference(t *testing.T) {
 	t.Parallel()
 
-	library := `/** @tsplus type DoEffect */
+	library := `/** @@ type DoEffect */
 export interface Effect<R,E,A> { env:R; error:E; run:()=>A }
 export function effect<R,E,A>(env:R,error:E,value:A):Effect<R,E,A>{ return {env,error,run:()=>value} }
-/** @tsplus fluent DoEffect map
- * @tsplus location "./lib.js"
+/** @@ fluent DoEffect map
+ * @@ location "./lib.js"
  */
 export function map<R,E,A,B>(self:Effect<R,E,A>,f:(a:A)=>B):Effect<R,E,B> { return {...self,run:()=>f(self.run())} }
-/** @tsplus fluent DoEffect flatMap
- * @tsplus location "./lib.js"
+/** @@ fluent DoEffect flatMap
+ * @@ location "./lib.js"
  */
 export function flatMap<R,E,A,R2,E2,B>(self:Effect<R,E,A>,f:(a:A)=>Effect<R2,E2,B>):Effect<R|R2,E|E2,B> {return {...self,run:()=>f(self.run()).run()} }
 `
@@ -312,15 +312,15 @@ const inferredBound:Equal<typeof bound,Effect<"one"|"two","e1"|"e2",number>>=tru
 func TestTsPlusDoPipeableOperations(t *testing.T) {
 	t.Parallel()
 
-	library := `/** @tsplus type DoBox */
+	library := `/** @@ type DoBox */
 export interface Box<A> {run:()=>A}
 export function box<A>(a:A):Box<A>{return {run:()=>a}}
-/** @tsplus pipeable DoBox map
- * @tsplus location "./lib.js"
+/** @@ pipeable DoBox map
+ * @@ location "./lib.js"
  */
 export function map<A,B>(f:(a:A)=>B){return (self:Box<A>):Box<B>=>({run:()=>f(self.run())})}
-/** @tsplus pipeable DoBox flatMap
- * @tsplus location "./lib.js"
+/** @@ pipeable DoBox flatMap
+ * @@ location "./lib.js"
  */
 export function flatMap<A,B>(f:(a:A)=>Box<B>){return (self:Box<A>):Box<B>=>({run:()=>f(self.run()).run()})}
 `
@@ -336,12 +336,12 @@ export const result=Do($=>{const a=$(box(2));const b=$(box(a+3));return b*2}).ru
 func TestTsPlusDoAutoAndLazy(t *testing.T) {
 	t.Parallel()
 
-	library := strings.ReplaceAll(doLibrary, `f:(a:A)=>B):Box<B>`, `f:(a:A)=>B,/** @tsplus auto */ evidence:{tag:"auto"}):Box<B>`)
-	library = strings.ReplaceAll(library, `f:(a:A)=>Box<B>):Box<B>`, `f:(a:A)=>Box<B>,/** @tsplus auto */ evidence:{tag:"auto"}):Box<B>`)
+	library := strings.ReplaceAll(doLibrary, `f:(a:A)=>B):Box<B>`, `f:(a:A)=>B,/** @@ auto */ evidence:{tag:"auto"}):Box<B>`)
+	library = strings.ReplaceAll(library, `f:(a:A)=>Box<B>):Box<B>`, `f:(a:A)=>Box<B>,/** @@ auto */ evidence:{tag:"auto"}):Box<B>`)
 	library = strings.ReplaceAll(library, `return {run:()=>f(self.run())}`, `if(evidence.tag!=="auto")throw Error("missing auto"); return {run:()=>f(self.run())}`)
 	library = strings.ReplaceAll(library, `return {run:()=>f(self.run()).run()}`, `if(evidence.tag!=="auto")throw Error("missing auto"); return {run:()=>f(self.run()).run()}`)
 	library += `
-/** @tsplus type tsplus/LazyArgument */
+/** @@ type tsplus/LazyArgument */
 export interface Lazy<A>{():A}
 export function delay<A>(a:Lazy<A>):Box<A>{return {run:a}}
 `
@@ -361,9 +361,9 @@ func TestTsPlusDoDeclarationIdentity(t *testing.T) {
 	t.Parallel()
 
 	library := doLibrary + `
-/** @tsplus macro Do */
+/** @@ macro Do */
 export declare function sequence<A>(f: (_: {
- /** @tsplus macro Bind */
+ /** @@ macro Bind */
  <X>(a:X):X;
 })=>A):A;
 `
@@ -387,11 +387,11 @@ func TestTsPlusDoOperationDiagnostics(t *testing.T) {
 		"missing-flatMap":      strings.ReplaceAll(doLibrary, "fluent DoBox flatMap", "fluent OtherBox flatMap"),
 		"invalid-map-callback": strings.ReplaceAll(doLibrary, "f:(a:A)=>B", "f:(a:A,b:number)=>B"),
 		"no-common-family": doLibrary + `
-/** @tsplus type OtherBox */
+/** @@ type OtherBox */
 export interface OtherBox<A>{value:A}
-/** @tsplus fluent OtherBox map */
+/** @@ fluent OtherBox map */
 export declare function otherMap<A,B>(self:OtherBox<A>,f:(a:A)=>B):OtherBox<B>;
-/** @tsplus fluent OtherBox flatMap */
+/** @@ fluent OtherBox flatMap */
 export declare function otherFlatMap<A,B>(self:OtherBox<A>,f:(a:A)=>OtherBox<B>):OtherBox<B>;
 export function other<A>(a:A):OtherBox<A>{return {value:a}}`,
 	} {

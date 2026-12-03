@@ -3,6 +3,7 @@ package checker
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -35,38 +36,38 @@ func tsPlusRegistryTestFile(t *testing.T, path, text string) (*ast.SourceFile, t
 func TestTsPlusRegistryLookupBucketsIgnoreUnrelatedRegistrations(t *testing.T) {
 	t.Parallel()
 
-	const source = `/** @tsplus pipeable Box first 10
- * @tsplus pipeable Box second 0 */
+	const source = `/** @@ pipeable Box first 10
+ * @@ pipeable Box second 0 */
 export declare function pipeable(n: number): (self: number) => number;
-/** @tsplus pipeable-operator Box + */
+/** @@ pipeable-operator Box + */
 export declare function add(n: number): (self: number) => number;
-/** @tsplus pipeable-index Box */
+/** @@ pipeable-index Box */
 export declare function at(n: number): (self: number) => number;
-/** @tsplus getter Box value */
+/** @@ getter Box value */
 export declare function earlier(self: number): number;
-/** @tsplus getter Box value */
+/** @@ getter Box value */
 export declare function later(self: number): number;
-/** @tsplus derive Evidence<_> 1 */
+/** @@ derive Evidence<_> 1 */
 export declare function ordinary<T>(...args: [T]): T;
-/** @tsplus derive Evidence lazy */
+/** @@ derive Evidence lazy */
 export declare function lazy<T>(...args: [T]): T;
-/** @tsplus derive Evidence<_> 0
- * @tsplus implicit */
+/** @@ derive Evidence<_> 0
+ * @@ implicit */
 export declare const implicit: number;
 export namespace Nested {
-    /** @tsplus derive Evidence<_> 0 */
+    /** @@ derive Evidence<_> 0 */
     export declare function notTopLevel<T>(...args: [T]): T;
 }
 `
 	for _, unrelated := range []int{0, 64} {
-		t.Run(fmt.Sprint(unrelated), func(t *testing.T) {
+		t.Run(strconv.Itoa(unrelated), func(t *testing.T) {
 			t.Parallel()
 
 			file, annotations := tsPlusRegistryTestFile(t, "/main.ts", source)
 			var noise strings.Builder
 			for i := range unrelated {
-				fmt.Fprintf(&noise, "/** @tsplus pipeable Box first\n * @tsplus derive Other%d<_> 0 */\nexport declare function other%d(n: number): (self: number) => number;\n", i, i)
-				fmt.Fprintf(&noise, "/** @tsplus getter Box value */\nexport declare function getter%d(self: number): number;\n", i)
+				fmt.Fprintf(&noise, "/** @@ pipeable Box first\n * @@ derive Other%d<_> 0 */\nexport declare function other%d(n: number): (self: number) => number;\n", i, i)
+				fmt.Fprintf(&noise, "/** @@ getter Box value */\nexport declare function getter%d(self: number): number;\n", i)
 			}
 			otherFile, otherAnnotations := tsPlusRegistryTestFile(t, "/other.ts", noise.String())
 			c := &Checker{ctx: t.Context(), program: tsPlusRegistryTestProgram{index: tsplus.NewIndex([]tsplus.FileAnnotations{annotations, otherAnnotations})}}

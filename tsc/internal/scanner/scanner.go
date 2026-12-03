@@ -1420,11 +1420,11 @@ func (s *Scanner) ScanJSDocCommentTextToken(inBackticks bool) ast.Kind {
 			if ch == '{' {
 				break
 			} else if ch == '@' && s.pos >= 0 {
-				// @ doesn't start a new tag inside ``, and elsewhere, only after whitespace and before identifier
+				// Inline tags must follow whitespace.
 				previous, _ := utf8.DecodeLastRuneInString(s.text[:s.pos])
 				if stringutil.IsWhiteSpaceSingleLine(previous) {
-					next, _ := utf8.DecodeRuneInString(s.text[s.pos+size:])
-					if IsIdentifierStart(next) {
+					next, nextSize := utf8.DecodeRuneInString(s.text[s.pos+size:])
+					if IsIdentifierStart(next) || next == '@' && s.canFollowDoubleAt(s.pos+size+nextSize) {
 						break
 					}
 				}
@@ -1449,6 +1449,19 @@ func (s *Scanner) CanFollowJSDocAt() bool {
 	}
 	ch, _ := utf8.DecodeRuneInString(s.text[s.pos:])
 	return IsIdentifierStart(ch) || stringutil.IsWhiteSpaceSingleLine(ch) || stringutil.IsLineBreak(ch)
+}
+
+func (s *Scanner) canFollowDoubleAt(pos int) bool {
+	if pos >= len(s.text) {
+		return true
+	}
+	ch, _ := utf8.DecodeRuneInString(s.text[pos:])
+	return stringutil.IsWhiteSpaceSingleLine(ch) || stringutil.IsLineBreak(ch)
+}
+
+func (s *Scanner) CanFollowJSDocDoubleAt() bool {
+	return (s.tokenStart == 0 || s.text[s.tokenStart-1] != '@') &&
+		s.pos < len(s.text) && s.text[s.pos] == '@' && s.canFollowDoubleAt(s.pos+1)
 }
 
 func (s *Scanner) ScanJSDocToken() ast.Kind {

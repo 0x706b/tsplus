@@ -138,26 +138,26 @@ func (f tsPlusNavigationFixture) verifyDefinition(t *testing.T, query, target st
 	}
 }
 
-const tsPlusNavigationModel = `/** @tsplus type NavBox
- * @tsplus companion NavBoxOps */
+const tsPlusNavigationModel = `/** @@ type NavBox
+ * @@ companion NavBoxOps */
 export interface Box<A> { value: A }
-/** @tsplus type NavOther */
+/** @@ type NavOther */
 export interface Other { other: true }
-/** @tsplus fluent NavBox map */
+/** @@ fluent NavBox map */
 export declare function /*mapDecl*/map<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
-/** @tsplus fluent NavOther map */
+/** @@ fluent NavOther map */
 export declare function /*otherDecl*/otherMap(self: Other, f: (a: Other) => number): number;
-/** @tsplus getter NavBox get */
+/** @@ getter NavBox get */
 export declare function /*getDecl*/get<A>(self: Box<A>): A;
-/** @tsplus static NavBoxOps make */
+/** @@ static NavBoxOps make */
 export declare function /*makeDecl*/make<A>(value: A): Box<A>;
-/** @tsplus operator NavBox + */
+/** @@ operator NavBox + */
 export declare function /*plusDecl*/plus(self: Box<number>, right: Box<number>): Box<number>;
-/** @tsplus pipeable NavBox inc */
+/** @@ pipeable NavBox inc */
 export declare function /*incDecl*/inc(n: number): (self: Box<number>) => Box<number>;
-/** @tsplus fluent NavBox __call */
+/** @@ fluent NavBox __call */
 export declare function /*callDecl*/call<A>(self: Box<A>): A;
-/** @tsplus index NavBox */
+/** @@ index NavBox */
 export declare function /*indexDecl*/index<A>(self: Box<A>, key: string): A;
 `
 
@@ -228,13 +228,13 @@ func TestTsPlusNavigationReferenceSymmetry(t *testing.T) {
 func TestTsPlusNavigationUnnamedCallReferences(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{"/use.ts": `/** @tsplus type NavBox */
+	inputs := map[string]string{"/use.ts": `/** @@ type NavBox */
 export interface Box { value: number }
-/** @tsplus type NavResult */
+/** @@ type NavResult */
 export interface Result { done: boolean }
-/** @tsplus fluent NavBox __call */
+/** @@ fluent NavBox __call */
 export declare function /*callBox*/callBox(self: Box, n: number): Result;
-/** @tsplus fluent NavResult __call */
+/** @@ fluent NavResult __call */
 export declare function /*callResult*/callResult(self: Result): number;
 declare function makeBox(): Box;
 declare function makeNative(): (n: number) => number;
@@ -245,7 +245,7 @@ makeNative()(1);
 /*named*/box(1);
 holder./*property*/box(1);
 (/*wrapped*/box!)(1);
-`}, false)
+`}
 	boxReferences := []string{"callBox", "unnamed", "nested", "named", "property", "wrapped"}
 	widths := map[string]int{
 		"callBox": len("callBox"), "callResult": len("callResult"),
@@ -262,6 +262,9 @@ holder./*property*/box(1);
 		{"result", []string{"callResult", "result"}},
 	} {
 		t.Run(test.query, func(t *testing.T) {
+			t.Parallel()
+
+			f := newTsPlusNavigationFixture(t, inputs, false)
 			marker := f.markers[test.query]
 			uri := lsconv.FileNameToDocumentURI(marker.file.FileName())
 			position, _ := f.l.converters.ToLSPPosition(marker.file, core.TextPos(marker.pos))
@@ -384,7 +387,7 @@ func TestTsPlusNavigationGlobals(t *testing.T) {
 
 	f := newTsPlusNavigationFixture(t, map[string]string{
 		"/world.ts": `declare module "world" { export const /*firstDecl*/first: number; export const /*secondDecl*/second: string; export interface /*shapeDecl*/Shape { value: number } }`,
-		"/registration.ts": `/** @tsplus global */
+		"/registration.ts": `/** @@ global */
 import { /*firstImport*/first as /*firstAlias*/WorldFirst, second as /*secondAlias*/WorldSecond, Shape as /*shapeAlias*/GlobalShape } from "world"; export {};`,
 		"/use.ts": `export const a = /*firstUse*/WorldFirst; export const b = /*firstUse2*/WorldFirst; export const c = /*secondUse*/WorldSecond;
 function shadow() { const /*shadowDecl*/WorldFirst = "local"; return /*shadowUse*/WorldFirst; }
@@ -413,12 +416,12 @@ export type T = /*shapeUse*/GlobalShape; export type T2 = /*shapeUse2*/GlobalSha
 func TestTsPlusNavigationDoDoesNotInventReferences(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{"/do.ts": `/** @tsplus type DoNav */
+	f := newTsPlusNavigationFixture(t, map[string]string{"/do.ts": `/** @@ type DoNav */
 export interface Effect<A> { run: () => A }
 export declare function effect<A>(a: A): Effect<A>;
-/** @tsplus fluent DoNav map */
+/** @@ fluent DoNav map */
 export declare function /*mapDecl*/map<A, B>(self: Effect<A>, f: (a: A) => B): Effect<B>;
-/** @tsplus fluent DoNav flatMap */
+/** @@ fluent DoNav flatMap */
 export declare function flatMap<A, B>(self: Effect<A>, f: (a: A) => Effect<B>): Effect<B>;
 export const result = /*do*/Do($ => { const n = $(effect(1)); return /*binding*/n + 1; });
 export const explicit = effect(2)./*mapUse*/map(n => n + 1);`}, false)

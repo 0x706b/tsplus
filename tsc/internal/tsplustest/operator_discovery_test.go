@@ -23,9 +23,11 @@ func TestTsPlusOperatorDiscoveryForwardedContext(t *testing.T) {
 		{`({f: n => n.toFixed()} as const)`, `{readonly f: (n:number)=>string}`},
 	} {
 		t.Run(test.operand, func(t *testing.T) {
-			source := `/** @tsplus type Box */
+			t.Parallel()
+
+			source := `/** @@ type Box */
 export interface Box { readonly box: unique symbol }
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export declare function op(left: ` + test.parameter + `, right: Box): string;
 declare function sideEffect(): void;
 declare const flag: boolean;
@@ -40,9 +42,9 @@ export const result: string = (` + test.operand + `) + box;`
 
 func TestTsPlusOperatorDiscoveryHigherOrderInference(t *testing.T) {
 	t.Parallel()
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus operator Box || */
+/** @@ operator Box || */
 export declare function op(self:Box, other:Box):Box;
 declare function id<A>(value:A):A;
 declare function wrap<T,U>(f:(value:T)=>U):(value:T)=>U;
@@ -69,9 +71,9 @@ func TestTsPlusOperatorDiscoveryMixedReplay(t *testing.T) {
 	for _, mode := range []string{"checked", "direct", "signatureHelp"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Parallel()
-			source := `/** @tsplus type Box */
+			source := `/** @@ type Box */
 export interface Box { value: number }
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function op(self: Box, f: (n: number) => number): number { return f(self.value); }
 function pick(value: number, flag: "a"): number;
 function pick(value: number, flag: "b"): number;
@@ -109,9 +111,9 @@ func BenchmarkTsPlusNativeOperatorDiscovery(b *testing.B) {
 			for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
 				for _, contextual := range []bool{false, true} {
 					b.Run(fmt.Sprintf("%s/%d/%v/contextual=%t", operator, size, enabled, contextual), func(b *testing.B) {
-						source := `/** @tsplus type Box */
+						source := `/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus operator Box ` + operator + ` */
+/** @@ operator Box ` + operator + ` */
 export declare function op(self:Box, other:Box):Box;
 declare function value(): number;
 declare function consume(n: number): number;

@@ -1,11 +1,11 @@
 //// [tests/cases/compiler/tsplusIntegratedErrors.ts] ////
 
 === tsplusIntegratedErrors.ts ===
-/** @tsplus type integration/Box */
+/** @@ type integration/Box */
 export interface Box { readonly value: number }
 >value : number
 
-/** @tsplus getter integration/Box item */
+/** @@ getter integration/Box item */
 export function item(self: Box): number { return self.value; }
 >item : (self: Box) => number
 >self : Box
@@ -13,7 +13,7 @@ export function item(self: Box): number { return self.value; }
 >self : Box
 >value : number
 
-/** @tsplus pipeable integration/Box invalid */
+/** @@ pipeable integration/Box invalid */
 export const invalid: { (n: number): (self: Box, extra: number) => number } =
 >invalid : (n: number) => (self: Box, extra: number) => number
 >n : number
@@ -61,7 +61,7 @@ export const missing = Derive<number>();
 >Derive<number>() : any
 >Derive : {    <A>(explain?: "explain"): A;}
 
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function nonTail(n: number): number {
 >nonTail : (n: number) => number
 >n : number

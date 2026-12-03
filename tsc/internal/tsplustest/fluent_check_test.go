@@ -9,9 +9,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-const fluentBox = `/** @tsplus type Box */
+const fluentBox = `/** @@ type Box */
 export interface Box<A> { readonly value: A }
-/** @tsplus fluent Box map */
+/** @@ fluent Box map */
 export declare function map<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
 `
 
@@ -105,15 +105,15 @@ func TestTsPlusFluentPredicatesAndArity(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
-/** @tsplus fluent Box isString */
+/** @@ fluent Box isString */
 export declare function isString(self: Box<unknown>): self is Box<string>;
-/** @tsplus fluent Box assertString */
+/** @@ fluent Box assertString */
 export declare function assertString(self: Box<unknown>): asserts self is Box<string>;
-/** @tsplus fluent Box isValue */
+/** @@ fluent Box isValue */
 export declare function isValue(self: Box<unknown>, value: unknown): value is string;
-/** @tsplus fluent Box optional */
+/** @@ fluent Box optional */
 export declare function optional<A>(self: Box<A>, value?: A): A;
-/** @tsplus fluent Box rest */
+/** @@ fluent Box rest */
 export declare function rest<A>(self: Box<A>, ...values: A[]): A;
 export function test(box: Box<unknown>, other: unknown) {
  if (box.isString()) { const s: string = box.value; }
@@ -131,7 +131,7 @@ func TestTsPlusFluentPrecedenceAndRejectedCalls(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
-/** @tsplus fluent Box constrained */
+/** @@ fluent Box constrained */
 export declare function constrained<A extends string>(self: Box<A>, f: (a: A) => A): Box<A>;
 declare const box: Box<number>;
 declare const real: Box<number> & { map(f: (n: number) => string): "native" };
@@ -164,13 +164,13 @@ func TestTsPlusFluentOverloadsAndPreparation(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
-/** @tsplus fluent Box choose 0 */
+/** @@ fluent Box choose 0 */
 export declare function wrong<A>(self: Box<A>, f: (a: A) => number, tag: "wrong"): number;
-/** @tsplus fluent Box choose 1 */
+/** @@ fluent Box choose 1 */
 export declare function right<A, B>(self: Box<A>, f: (a: A) => B, tag: "right"): Box<B>;
-/** @tsplus fluent Box defaults */
+/** @@ fluent Box defaults */
 export declare function defaults<A extends number, B = string>(self: Box<A>, value?: B): Box<B>;
-/** @tsplus fluent Box tuple */
+/** @@ fluent Box tuple */
 export declare const tuple: <A>(self: Box<A>, ...values: [A, A?]) => A;
 declare const box: Box<number>;
 export const chosen = box.choose(n => n.toFixed(), "right");

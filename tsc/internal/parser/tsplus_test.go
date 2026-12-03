@@ -52,7 +52,7 @@ func TestTsPlusAnnotationGrammar(t *testing.T) {
 		t.Run(tc.tag, func(t *testing.T) {
 			t.Parallel()
 
-			text := "/** @tsplus " + tc.tag + " */ export function operation() {}"
+			text := "/** @@ " + tc.tag + " */ export function operation() {}"
 			file := tsPlusParse(text, core.ScriptKindTS)
 			records, diags := parser.ExtractTsPlusAnnotations(file, true)
 			if len(diags) != 0 || len(records) != 1 {
@@ -62,7 +62,7 @@ func TestTsPlusAnnotationGrammar(t *testing.T) {
 			if r.Kind != tc.kind || r.Target != tc.target || r.Name != tc.name || r.Payload != tc.tag || r.Declaration != file.Statements.Nodes[0] {
 				t.Fatalf("record=%+v", r)
 			}
-			if !strings.HasPrefix(text[r.Span.Pos():r.Span.End()], "@tsplus") {
+			if !strings.HasPrefix(text[r.Span.Pos():r.Span.End()], "@@") {
 				t.Fatalf("bad span: %+v", r.Span)
 			}
 		})
@@ -97,7 +97,7 @@ func TestTsPlusPriorityCompatibility(t *testing.T) {
 		t.Run(tc.priority, func(t *testing.T) {
 			t.Parallel()
 
-			file := tsPlusParse("/** @tsplus fluent Box map "+tc.priority+" */ export const op = 1;", core.ScriptKindTS)
+			file := tsPlusParse("/** @@ fluent Box map "+tc.priority+" */ export const op = 1;", core.ScriptKindTS)
 			records, diags := parser.ExtractTsPlusAnnotations(file, true)
 			if tc.valid {
 				if len(diags) != 0 || len(records) != 1 || records[0].Priority != tc.want {
@@ -141,7 +141,7 @@ func TestTsPlusMalformedAnnotations(t *testing.T) {
 		t.Run(tc.tag+tc.declaration, func(t *testing.T) {
 			t.Parallel()
 
-			text := "/** @tsplus " + tc.tag + " */ export " + tc.declaration
+			text := "/** @@ " + tc.tag + " */ export " + tc.declaration
 			file := tsPlusParse(text, core.ScriptKindTS)
 			_, diags := parser.ExtractTsPlusAnnotations(file, true)
 			want := []int32{}
@@ -152,7 +152,7 @@ func TestTsPlusMalformedAnnotations(t *testing.T) {
 				t.Fatalf("got %v want %v", tsPlusCodes(diags), want)
 			}
 			for _, d := range diags {
-				if d.File() != file || !strings.HasPrefix(text[d.Pos():d.End()], "@tsplus") {
+				if d.File() != file || !strings.HasPrefix(text[d.Pos():d.End()], "@@") {
 					t.Fatalf("bad diagnostic span: %v", d)
 				}
 			}
@@ -167,21 +167,21 @@ func TestTsPlusAttachmentAndBlocks(t *testing.T) {
 	t.Parallel()
 
 	text := `
-/** @tsplus fluent Box first */
-/** @tsplus getter Box second
- * @tsplus fluent
- * @tsplus macro identity
+/** @@ fluent Box first */
+/** @@ getter Box second
+ * @@ fluent
+ * @@ macro identity
  */
 export let value = 1;
-/** @tsplus fluent */ export const a = 1, b = 2;
-export const c = /** @tsplus fluent */ (x: number) => x;
-export const d = /** @tsplus fluent */ function(x: number) { return x; };
-/** @tsplus type Box */ export const C = class {};
-/** @tsplus type Box */ export interface Box {}
-/** @tsplus companion Box */ export type Companion = {};
-/** @tsplus static Box make */ export class Factory {}
-/** @tsplus fluent Box destructured */ export const { field } = { field: 1 };
-/** @tsplus unify Box */ export const unifyVariable = 0;
+/** @@ fluent */ export const a = 1, b = 2;
+export const c = /** @@ fluent */ (x: number) => x;
+export const d = /** @@ fluent */ function(x: number) { return x; };
+/** @@ type Box */ export const C = class {};
+/** @@ type Box */ export interface Box {}
+/** @@ companion Box */ export type Companion = {};
+/** @@ static Box make */ export class Factory {}
+/** @@ fluent Box destructured */ export const { field } = { field: 1 };
+/** @@ unify Box */ export const unifyVariable = 0;
 `
 	file := tsPlusParse(text, core.ScriptKindTS)
 	records, diags := parser.ExtractTsPlusAnnotations(file, true)
@@ -207,32 +207,32 @@ func TestTsPlusCollectionBoundaries(t *testing.T) {
 	t.Parallel()
 
 	text := `
-/** @tsplus fluent Box top */ function top() {}
+/** @@ fluent Box top */ function top() {}
 export { top };
-/** @tsplus fluentSuffix */ const prefix = 1;
-/** @tsplus type Box */ interface TopType {}
-/** @tsplus no-inherit Box */ interface Exclusion {}
+/** @@ fluentSuffix */ const prefix = 1;
+/** @@ type Box */ interface TopType {}
+/** @@ no-inherit Box */ interface Exclusion {}
 export namespace Public {
-    /** @tsplus type Box */ interface NestedType {}
-    /** @tsplus static Box make */ class NestedClass {}
-    /** @tsplus fluent Box hidden */ function hidden() {}
-    /** @tsplus fluent Box visible */ export function visible() {}
+    /** @@ type Box */ interface NestedType {}
+    /** @@ static Box make */ class NestedClass {}
+    /** @@ fluent Box hidden */ function hidden() {}
+    /** @@ fluent Box visible */ export function visible() {}
     namespace Inner {
-        /** @tsplus type Box */ interface DeepType {}
+        /** @@ type Box */ interface DeepType {}
     }
 }
 namespace Private {
-    /** @tsplus type Box */ interface PrivateType {}
+    /** @@ type Box */ interface PrivateType {}
 }
 declare global {
-    /** @tsplus type Box */ interface GlobalType {}
+    /** @@ type Box */ interface GlobalType {}
 }
 export namespace A.B {
-    /** @tsplus type Box */ export interface DottedType {}
+    /** @@ type Box */ export interface DottedType {}
 }
 function outer() {
-    /** @tsplus fluent Box local */ function local() {}
-    /** @tsplus type Box */ interface LocalType {}
+    /** @@ fluent Box local */ function local() {}
+    /** @@ type Box */ interface LocalType {}
 }
 `
 	file := tsPlusParse(text, core.ScriptKindTS)
@@ -267,20 +267,20 @@ func TestTsPlusParametersSignaturesAndGlobals(t *testing.T) {
 	t.Parallel()
 
 	text := `
-export function f(/** @tsplus auto */ this: {}, /** @tsplus auto */ a: number, b: number, /** @tsplus auto */ c: number) {}
-export const arrow = (/** @tsplus auto */ a: number, b: number) => a;
+export function f(/** @@ auto */ this: {}, /** @@ auto */ a: number, b: number, /** @@ auto */ c: number) {}
+export const arrow = (/** @@ auto */ a: number, b: number) => a;
 export interface Callable {
-    /** @tsplus macroPrefix Bind */ (): void;
-    /** @tsplus macro */ (x: number): void;
-    /** @tsplus macro */ new(): Callable;
-    method(/** @tsplus auto */ a: number, b: number): void;
+    /** @@ macroPrefix Bind */ (): void;
+    /** @@ macro */ (x: number): void;
+    /** @@ macro */ new(): Callable;
+    method(/** @@ auto */ a: number, b: number): void;
 }
-/** @tsplus global */ import { A as Alias } from "pkg";
-/** @tsplus globalPrefix */ import Default, { B } from "pkg";
-/** @tsplus global */ import * as NS from "pkg";
-/** @tsplus global */ import DefaultOnly from "pkg";
-/** @tsplus global */ import "pkg";
-/** @tsplus global */ import {} from "pkg";
+/** @@ global */ import { A as Alias } from "pkg";
+/** @@ globalPrefix */ import Default, { B } from "pkg";
+/** @@ global */ import * as NS from "pkg";
+/** @@ global */ import DefaultOnly from "pkg";
+/** @@ global */ import "pkg";
+/** @@ global */ import {} from "pkg";
 `
 	file := tsPlusParse(text, core.ScriptKindTS)
 	records, diags := parser.ExtractTsPlusAnnotations(file, true)
@@ -309,19 +309,19 @@ func TestTsPlusImplicitLocationAndTailRec(t *testing.T) {
 	t.Parallel()
 
 	text := `
-/** @tsplus implicit */ export const global = 1;
-/** @tsplus implicit anything */ export let another = 1;
-/** @tsplus implicit local */ const local = 1;
-/** @tsplus implicit locality */ const locality = 1;
-/** @tsplus implicit  local */ const spaces = 1;
-/** @tsplus implicit local extra */ const extra = 1;
-/** @tsplus implicit */ export function ignored() {}
-/** @tsplus tailRec extra */ export function notExact() {}
-/** @tsplus tailRec */ function exact() {}
-/** @tsplus locationBroken */
-/** @tsplus location "pkg" suffix */ export function location() {}
-/** @tsplus location "" */ export interface EmptyLocation {}
-/** @tsplus derive nominal extra */ export class Nominal {}
+/** @@ implicit */ export const global = 1;
+/** @@ implicit anything */ export let another = 1;
+/** @@ implicit local */ const local = 1;
+/** @@ implicit locality */ const locality = 1;
+/** @@ implicit  local */ const spaces = 1;
+/** @@ implicit local extra */ const extra = 1;
+/** @@ implicit */ export function ignored() {}
+/** @@ tailRec extra */ export function notExact() {}
+/** @@ tailRec */ function exact() {}
+/** @@ locationBroken */
+/** @@ location "pkg" suffix */ export function location() {}
+/** @@ location "" */ export interface EmptyLocation {}
+/** @@ derive nominal extra */ export class Nominal {}
 `
 	file := tsPlusParse(text, core.ScriptKindTS)
 	records, diags := parser.ExtractTsPlusAnnotations(file, true)
@@ -347,8 +347,8 @@ func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
 			t.Parallel()
 
 			text := `/** @see example
- * @tsplus fluent Box map 3
- * @tsplus fluent Box linked {@link Box}
+ * @@ fluent Box map 3
+ * @@ fluent Box linked {@link Box}
  */ export function map() {}`
 			file := tsPlusParse(text, kind)
 			before := slices.Clone(file.Diagnostics())
@@ -378,38 +378,53 @@ func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
 	}
 }
 
-func TestTsPlusEscapedTagNames(t *testing.T) {
+func TestTsPlusDoubleAtTag(t *testing.T) {
 	t.Parallel()
 
-	for _, tagName := range []string{`\u0074splus`, `t\u0073plus`, `\u{74}splus`} {
-		file := tsPlusParse("/** @"+tagName+" fluent Box map */ export function valid() {}\n/** @"+tagName+" fluent */ export function invalid() {}", core.ScriptKindTS)
-		node := file.Statements.Nodes[0]
-		ordinaryDocs := slices.Clone(node.JSDoc(file))
-		var wg sync.WaitGroup
-		for range 8 {
-			wg.Go(func() {
-				records, diags := parser.ExtractTsPlusAnnotations(file, true)
-				if len(records) != 1 || records[0].Name != "map" || !slices.Equal(tsPlusCodes(diags), []int32{50007}) {
-					t.Errorf("tag=%s records=%+v diagnostics=%v", tagName, records, tsPlusCodes(diags))
-				}
-			})
+	for _, kind := range []core.ScriptKind{core.ScriptKindTS, core.ScriptKindTSX, core.ScriptKindJS, core.ScriptKindJSX} {
+		file := tsPlusParse("/** @@ fluent Box map */ function map() {}", kind)
+		tags := file.Statements.Nodes[0].JSDoc(file)[0].AsJSDoc().Tags
+		if len(file.Diagnostics()) != 0 || tags == nil || len(tags.Nodes) != 1 {
+			t.Fatalf("kind %v: expected one tag and no parse errors", kind)
 		}
-		wg.Wait()
-		if !slices.Equal(ordinaryDocs, node.JSDoc(file)) {
-			t.Fatal("extraction replaced ordinary JSDoc cache")
+		tag := tags.Nodes[0]
+		name := tag.TagName()
+		if tag.Kind != ast.KindJSDocUnknownTag || tag.Pos() != 4 || name.Text() != "@" || name.Pos() != 5 || name.End() != 6 {
+			t.Fatalf("kind %v: unexpected tag %v at %v with name %q at %v", kind, tag.Kind, tag.Loc, name.Text(), name.Loc)
 		}
-		ordinary := tsPlusParse("/** @"+tagName+" ordinary */ function f() {}", core.ScriptKindTS)
-		ordinaryTagCount := func(file *ast.SourceFile) int {
-			count := 0
-			for _, doc := range file.Statements.Nodes[0].JSDoc(file) {
-				if doc.AsJSDoc().Tags != nil {
-					count += len(doc.AsJSDoc().Tags.Nodes)
+	}
+}
+
+func TestTsPlusDoubleAtBoundaries(t *testing.T) {
+	t.Parallel()
+
+	for _, comment := range []string{
+		"@tsplus fluent Box map", "@tsplus getter @@fluent", "@@fluent Box map", "@@hasInstance",
+		"@@@ fluent", "@@@@@@ fluent", "email@@example.com", "email@@ fluent",
+		"`@@ fluent`", "```ts\n * @@ fluent\n * ```",
+	} {
+		file := tsPlusParse("/** "+comment+" */ export function map() {}", core.ScriptKindTS)
+		tags := file.Statements.Nodes[0].JSDoc(file)[0].AsJSDoc().Tags
+		if tags != nil {
+			for _, tag := range tags.Nodes {
+				if tag.TagName().Text() == "@" {
+					t.Errorf("unexpected @@ tag in %q", comment)
 				}
 			}
-			return count
 		}
-		if ordinaryTagCount(ordinary) != ordinaryTagCount(file) {
-			t.Fatal("detached mode leaked into ordinary parser reuse")
+		if records, diags := parser.ExtractTsPlusAnnotations(file, true); len(records) != 0 || len(diags) != 0 {
+			t.Errorf("%q: records=%v diagnostics=%v", comment, records, tsPlusCodes(diags))
+		}
+	}
+
+	for _, comment := range []string{"/** @@ */", "/** @@*/", "/** @@\n */"} {
+		file := tsPlusParse(comment+" function f() {}", core.ScriptKindJS)
+		tags := file.Statements.Nodes[0].JSDoc(file)[0].AsJSDoc().Tags
+		if len(file.Diagnostics()) != 0 || tags == nil || len(tags.Nodes) != 1 || tags.Nodes[0].TagName().Text() != "@" || tags.Nodes[0].CommentList() != nil {
+			t.Errorf("%q: expected one empty @@ tag without parse errors", comment)
+		}
+		if records, diags := parser.ExtractTsPlusAnnotations(file, true); len(records) != 0 || len(diags) != 0 {
+			t.Errorf("%q: expected no annotations or diagnostics", comment)
 		}
 	}
 }
@@ -426,7 +441,7 @@ func TestTsPlusTypeAnnotationForms(t *testing.T) {
 			{"companion Box", tsplus.AnnotationCompanion},
 			{"no-inherit Box", tsplus.AnnotationNoInherit},
 		} {
-			file := tsPlusParse("/** @tsplus "+tag.payload+" */ export "+declaration, core.ScriptKindTS)
+			file := tsPlusParse("/** @@ "+tag.payload+" */ export "+declaration, core.ScriptKindTS)
 			records, diags := parser.ExtractTsPlusAnnotations(file, true)
 			if len(diags) != 0 || len(records) != 1 || records[0].Kind != tag.kind || records[0].Target != "Box" || !records[0].InProgramRegistry {
 				t.Fatalf("%s %s: records=%+v diagnostics=%v", declaration, tag.payload, records, tsPlusCodes(diags))
@@ -440,13 +455,13 @@ func TestTsPlusLocalValidationAndCommentOwnership(t *testing.T) {
 
 	file := tsPlusParse(`
 function outer() {
-    /** @tsplus fluent */ function local() {}
-    /** @tsplus type */ interface LocalType {}
-    /** @tsplus fluent */ const a = 1, b = 2;
+    /** @@ fluent */ function local() {}
+    /** @@ type */ interface LocalType {}
+    /** @@ fluent */ const a = 1, b = 2;
 }
-namespace Inline { /** @tsplus type Box */ interface NotAttached {} }
-/** @tsplus static Box make */ export default class {}
-/** @tsplus fluent Box map */ export var variable = 0;
+namespace Inline { /** @@ type Box */ interface NotAttached {} }
+/** @@ static Box make */ export default class {}
+/** @@ fluent Box map */ export var variable = 0;
 `, core.ScriptKindTS)
 	records, diags := parser.ExtractTsPlusAnnotations(file, true)
 	if !slices.Equal(tsPlusCodes(diags), []int32{50007, 50010}) || len(records) != 2 || records[0].InProgramRegistry || !records[1].InProgramRegistry {
@@ -457,7 +472,7 @@ namespace Inline { /** @tsplus type Box */ interface NotAttached {} }
 func TestTsPlusUnicodeSpans(t *testing.T) {
 	t.Parallel()
 
-	text := "/** 日本語 @tsplus fluent */ function 名() {}"
+	text := "/** 日本語 @@ fluent */ function 名() {}"
 	file := tsPlusParse(text, core.ScriptKindTS)
 	_, diags := parser.ExtractTsPlusAnnotations(file, true)
 	if !slices.Equal(tsPlusCodes(diags), []int32{50007, 50021}) {
@@ -465,7 +480,7 @@ func TestTsPlusUnicodeSpans(t *testing.T) {
 	}
 	for _, d := range diags {
 		span := text[d.Pos():d.End()]
-		if d.Code() == 50021 && span != "名" || d.Code() == 50007 && !strings.HasPrefix(span, "@tsplus") {
+		if d.Code() == 50021 && span != "名" || d.Code() == 50007 && !strings.HasPrefix(span, "@@") {
 			t.Fatalf("invalid byte span %q", span)
 		}
 	}
@@ -479,8 +494,8 @@ func TestTsPlusDisabledAndJSON(t *testing.T) {
 		kind    core.ScriptKind
 		enabled bool
 	}{
-		{"/** @tsplus fluent */ function f() {}", core.ScriptKindTS, false},
-		{"{\"@tsplus fluent\": 1}", core.ScriptKindJSON, true},
+		{"/** @@ fluent */ function f() {}", core.ScriptKindTS, false},
+		{"{\"@@ fluent\": 1}", core.ScriptKindJSON, true},
 		{"export const value = 1;", core.ScriptKindTS, true},
 	} {
 		file := tsPlusParse(tc.text, tc.kind)

@@ -27,9 +27,9 @@ func TestTsPlusOperatorsGenericContextAndPlans(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export declare function mapOp<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
-/** @tsplus operator Box - */
+/** @@ operator Box - */
 export declare function rightOp<A>(left: number, right: Box<A>): A;
 declare const box: Box<number>;
 export const mapped = box + (n => n.toFixed());
@@ -65,9 +65,9 @@ const rightCheck: number = fromRight;
 func TestTsPlusOperatorContextualGenericCall(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box<T> { readonly value: T }
-/** @tsplus operator Box >>> */
+/** @@ operator Box >>> */
 export declare function compose<T>(left: Box<T>, right: Box<T>): Box<T>;
 declare function empty<T>(): Box<T>;
 declare const left: Box<never>;
@@ -81,17 +81,17 @@ export const result: Box<never> = left >>> empty();
 func TestTsPlusOperatorsLocalPrioritiesAndNoSwap(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Left */
+	source := `/** @@ type Left */
 export interface Left { l: 1 }
-/** @tsplus type Right */
+/** @@ type Right */
 export interface Right { r: 1 }
-/** @tsplus operator Left + 10 */
+/** @@ operator Left + 10 */
 export declare function first(left: Left, right: Right): "left";
-/** @tsplus operator Left + 20 */
+/** @@ operator Left + 20 */
 export declare function later(left: Left, right: Right): "later";
-/** @tsplus operator Right + 0 */
+/** @@ operator Right + 0 */
 export declare function right(left: Left, right: Right): "right";
-/** @tsplus operator Left - 1 */
+/** @@ operator Left - 1 */
 export declare function negative(left: number, right: Left): "ordered";
 declare const l: Left;
 declare const r: Right;
@@ -115,9 +115,9 @@ l - 1;
 func TestTsPlusOperatorsAttemptSuppressesNativeFallback(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box { n: number }
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export declare function wrong(left: Box, right: boolean): never;
 declare const b: Box;
 const bad = b + "native string concatenation";

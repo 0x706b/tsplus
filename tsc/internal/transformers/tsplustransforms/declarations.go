@@ -90,12 +90,12 @@ func (tx *DeclarationMetadataTransformer) visit(node *ast.Node) *ast.Node {
 			hasSourceLocation = true
 		}
 		if (record.Kind != tsplus.AnnotationLocation || tx.locations[original] == "") && (tx.removeComments || record.ID.Origin == tsplus.OriginExternal || record.ID.File.Source != tx.source) {
-			text.WriteString("\n * @tsplus ")
+			text.WriteString("\n * @@ ")
 			text.WriteString(record.Payload)
 		}
 	}
 	if location := tx.locations[original]; location != "" && (tx.removeComments || !hasSourceLocation) {
-		text.WriteString("\n * @tsplus location ")
+		text.WriteString("\n * @@ location ")
 		text.WriteString(strconv.Quote(location))
 	}
 	if text.Len() == 0 {

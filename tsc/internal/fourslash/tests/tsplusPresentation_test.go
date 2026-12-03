@@ -13,47 +13,47 @@ import (
 const tsplusPresentationLibrary = `// @strict: true
 // @tsPlusEnabled: true
 // @Filename: lib.ts
-/** @tsplus type Box
- * @tsplus companion BoxOps
+/** @@ type Box
+ * @@ companion BoxOps
  */
 export interface Box<A> { value: A; native: string }
 /** Maps the contents.
- * @tsplus fluent Box map
+ * @@ fluent Box map
  */
 export declare function map<A, B>(self: Box<A>, f: (value: A) => B): Box<B>;
 /** Curried mapping.
- * @tsplus pipeable Box transform
+ * @@ pipeable Box transform
  */
 export declare function transform<A, B>(f: (value: A) => B): (self: Box<A>) => Box<B>;
 /** Reads the contents.
- * @tsplus getter Box content
+ * @@ getter Box content
  */
 export declare function content<A>(self: Box<A>): A;
 /** Creates a box.
- * @tsplus static BoxOps make
+ * @@ static BoxOps make
  */
 export declare function make<A>(value: A): Box<A>;
-/** @tsplus static BoxOps __call */
+/** @@ static BoxOps __call */
 export declare function call<A>(value: A): Box<A>;
-/** @tsplus static Box version */
+/** @@ static Box version */
 export declare const version: "v1";
 /** Native properties win.
- * @tsplus getter Box native
+ * @@ getter Box native
  */
 export declare function native(self: Box<unknown>): number;
 /** Combines boxes.
- * @tsplus operator Box +
+ * @@ operator Box +
  */
 export declare function combine<A>(left: Box<A>, right: Box<A>): Box<A>;
-/** @tsplus operator Box - */
+/** @@ operator Box - */
 export declare function mapOperator<A, B>(left: Box<A>, f: (value: A) => B): Box<B>;
 /** Traced mapping.
- * @tsplus fluent Box traced
+ * @@ fluent Box traced
  */
 export declare function traced<A, B>(self: Box<A>, f: (value: A) => B, __tsplusTrace?: string): Box<B>;
-/** @tsplus type Other */
+/** @@ type Other */
 export interface Other { other: true }
-/** @tsplus fluent Other unavailable */
+/** @@ fluent Other unavailable */
 export declare function unavailable(self: Other): void;
 // @Filename: main.ts
 import { Box } from "./lib";
@@ -76,14 +76,14 @@ const operatorMapped = box - (/*operatorParameter*/n => n.toFixed());
 `)
 	defer done()
 	// These are deliberately the first semantic requests, before diagnostics.
-	f.VerifyQuickInfoAt(t, "map", "(method) map(f: (value: number) => string): Box<string>", "Maps the contents.\n\n*@tsplus* — fluent Box map")
-	f.VerifyQuickInfoAt(t, "transform", "(method) transform(f: (value: number) => string): Box<string>", "Curried mapping.\n\n*@tsplus* — pipeable Box transform")
-	f.VerifyQuickInfoAt(t, "getter", "(property) content: number", "Reads the contents.\n\n*@tsplus* — getter Box content")
-	f.VerifyQuickInfoAt(t, "static", "(method) make(value: string): Box<string>", "Creates a box.\n\n*@tsplus* — static BoxOps make")
-	f.VerifyQuickInfoAt(t, "value", "(property) version: \"v1\"", "\n\n*@tsplus* — static Box version")
+	f.VerifyQuickInfoAt(t, "map", "(method) map(f: (value: number) => string): Box<string>", "Maps the contents.\n\n*@@* — fluent Box map")
+	f.VerifyQuickInfoAt(t, "transform", "(method) transform(f: (value: number) => string): Box<string>", "Curried mapping.\n\n*@@* — pipeable Box transform")
+	f.VerifyQuickInfoAt(t, "getter", "(property) content: number", "Reads the contents.\n\n*@@* — getter Box content")
+	f.VerifyQuickInfoAt(t, "static", "(method) make(value: string): Box<string>", "Creates a box.\n\n*@@* — static BoxOps make")
+	f.VerifyQuickInfoAt(t, "value", "(property) version: \"v1\"", "\n\n*@@* — static Box version")
 	f.VerifyQuickInfoAt(t, "native", "(property) Box<A>.native: string", "")
-	f.VerifyQuickInfoAt(t, "operator", "(operator) +(left: Box<number>, right: Box<number>): Box<number>", "Combines boxes.\n\n*@tsplus* — operator Box +")
-	f.VerifyQuickInfoAt(t, "trace", "(method) traced(f: (value: number) => string): Box<string>", "Traced mapping.\n\n*@tsplus* — fluent Box traced")
+	f.VerifyQuickInfoAt(t, "operator", "(operator) +(left: Box<number>, right: Box<number>): Box<number>", "Combines boxes.\n\n*@@* — operator Box +")
+	f.VerifyQuickInfoAt(t, "trace", "(method) traced(f: (value: number) => string): Box<string>", "Traced mapping.\n\n*@@* — fluent Box traced")
 	f.VerifyQuickInfoAt(t, "operatorParameter", "(parameter) n: number", "")
 	f.VerifyNoErrors(t)
 }
@@ -136,7 +136,7 @@ Box./*companion*/make(1);
 			Detail: new("(property) content: number"),
 			Documentation: &lsproto.StringOrMarkupContent{MarkupContent: &lsproto.MarkupContent{
 				Kind:  lsproto.MarkupKindMarkdown,
-				Value: "Reads the contents.\n\n*@tsplus* — getter Box content",
+				Value: "Reads the contents.\n\n*@@* — getter Box content",
 			}},
 		}},
 	}})
@@ -150,12 +150,12 @@ func TestTsPlusPresentationDo(t *testing.T) {
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
 // @tsPlusEnabled: true
-/** @tsplus type DoBox */
+/** @@ type DoBox */
 export interface Box<A> { run: () => A }
 export declare function box<A>(value: A): Box<A>;
-/** @tsplus fluent DoBox map */
+/** @@ fluent DoBox map */
 export declare function map<A, B>(self: Box<A>, f: (value: A) => B): Box<B>;
-/** @tsplus fluent DoBox flatMap */
+/** @@ fluent DoBox flatMap */
 export declare function flatMap<A, B>(self: Box<A>, f: (value: A) => Box<B>): Box<B>;
 const result = Do($ => {
     const n = $(box(1));
@@ -179,7 +179,7 @@ func TestTsPlusPresentationGlobals(t *testing.T) {
 export declare const original: number;
 export interface Shape { value: number }
 // @Filename: globals.ts
-/** @tsplus global */
+/** @@ global */
 import { original as registered, Shape } from "pkg";
 export {};
 // @Filename: main.ts
@@ -212,7 +212,7 @@ func TestTsPlusPresentationOverloads(t *testing.T) {
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, tsplusPresentationLibrary+`
 /** Chooses a value.
- * @tsplus fluent Box choose
+ * @@ fluent Box choose
  */
 export declare function choose(self: Box<number>, value: number, __tsplusTrace?: string): number;
 export declare function choose(self: Box<number>, value: string, __tsplusTrace?: string): string;
@@ -231,13 +231,13 @@ func TestTsPlusPresentationDisabled(t *testing.T) {
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
 // @tsPlusEnabled: false
-/** @tsplus type Box
- * @tsplus companion BoxOps
+/** @@ type Box
+ * @@ companion BoxOps
  */
 export interface Box<A> { value: A }
-/** @tsplus fluent Box map */
+/** @@ fluent Box map */
 export declare function map<A, B>(self: Box<A>, f: (value: A) => B): Box<B>;
-/** @tsplus static BoxOps make */
+/** @@ static BoxOps make */
 export declare function make<A>(value: A): Box<A>;
 declare const box: Box<number>;
 box./*members*/value;
@@ -265,19 +265,19 @@ func TestTsPlusPresentationCallableAndIndex(t *testing.T) {
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, tsplusPresentationLibrary+`
 /** Calls an instance.
- * @tsplus fluent Box __call */
+ * @@ fluent Box __call */
 export declare function invoke<A>(self: Box<A>): A;
 /** Reads an index.
- * @tsplus index Box */
+ * @@ index Box */
 export declare function at<A>(self: Box<A>, key: string): A;
 const called = /*callable*/box(/*help*/);
 const made = /*companionCall*/Box(1);
 const indexed = box /*index*/["value"];
 `)
 	defer done()
-	f.VerifyQuickInfoAt(t, "callable", "(call) box(): number", "Calls an instance.\n\n*@tsplus* — fluent Box __call")
-	f.VerifyQuickInfoAt(t, "companionCall", "(call) Box(value: number): Box<number>", "\n\n*@tsplus* — static BoxOps __call")
-	f.VerifyQuickInfoAt(t, "index", "(index) (self: Box<number>, key: string): number", "Reads an index.\n\n*@tsplus* — index Box")
+	f.VerifyQuickInfoAt(t, "callable", "(call) box(): number", "Calls an instance.\n\n*@@* — fluent Box __call")
+	f.VerifyQuickInfoAt(t, "companionCall", "(call) Box(value: number): Box<number>", "\n\n*@@* — static BoxOps __call")
+	f.VerifyQuickInfoAt(t, "index", "(index) (self: Box<number>, key: string): number", "Reads an index.\n\n*@@* — index Box")
 	f.GoToMarker(t, "help")
 	f.VerifySignatureHelp(t, fourslash.VerifySignatureHelpOptions{Text: "box(): number", ParameterCount: 0})
 	f.VerifyNoErrors(t)
@@ -308,10 +308,10 @@ func TestTsPlusPresentationCompanionAutoImport(t *testing.T) {
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
 // @tsPlusEnabled: true
 // @Filename: lib.ts
-/** @tsplus companion BoxOps */
+/** @@ companion BoxOps */
 export interface Box<A> { value: A }
 export interface BoxTypeOnly<A> { value: A }
-/** @tsplus static BoxOps make */
+/** @@ static BoxOps make */
 export declare function make<A>(value: A): Box<A>;
 // @Filename: main.ts
 export {};

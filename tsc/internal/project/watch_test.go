@@ -122,7 +122,9 @@ func TestTsPlusExternalInputWatch(t *testing.T) {
 		{"absolute fallback", "maps.data", "/maps.data", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			path := tspath.RootedFilePath("/" + test.file)
+			t.Parallel()
+
+			path := tspath.RootedFilePathFromNormalized("/" + test.file)
 			files := map[string]any{
 				"/p/tsconfig.json": strings.Replace(tsPlusProjectConfig, `"strict":true`, `"strict":true,"tsPlusConfig":"../`+test.file+`"`, 1),
 				"/p/main.ts":       tsPlusProjectMain,

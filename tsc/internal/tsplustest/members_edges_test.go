@@ -84,7 +84,7 @@ func TestTsPlusMembersRejectOptionalChains(t *testing.T) {
 			t.Parallel()
 
 			source := membersBox + `
-/** @tsplus fluent Box __call */
+/** @@ fluent Box __call */
 export declare function apply<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
 declare const box: Box<number>;
 declare const maybe: Box<number> | undefined;
@@ -114,11 +114,11 @@ func TestTsPlusMembersGetterArityAndTrace(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
-/** @tsplus getter Box traced */
+/** @@ getter Box traced */
 export declare const traced: <A>(self: Box<A>, __tsplusTrace: string) => A;
-/** @tsplus getter Box optional */
+/** @@ getter Box optional */
 export declare function optional<A>(self: Box<A>, n?: number): A;
-/** @tsplus getter Box tuple */
+/** @@ getter Box tuple */
 export declare function tuple<A>(self: Box<A>, ...rest: []): A;
 declare const box: Box<string>;
 export const value: string = box.traced;
@@ -162,7 +162,7 @@ func TestTsPlusMembersGetterInvalidDeclarations(t *testing.T) {
 		t.Run(signature, func(t *testing.T) {
 			t.Parallel()
 
-			source := membersBox + "\n/** @tsplus getter Box invalid */\nexport declare function invalid" + signature + ";"
+			source := membersBox + "\n/** @@ getter Box invalid */\nexport declare function invalid" + signature + ";"
 			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 			ds := diagnostics(t.Context(), p)
 			if len(ds) != 1 {
@@ -183,12 +183,12 @@ func TestTsPlusMembersGetterChecksUnusedReplacedDeclarations(t *testing.T) {
 
 	files := map[string]string{
 		"/src/main.ts": membersBox + `
-/** @tsplus getter Box unused */
+/** @@ getter Box unused */
 export declare function bad(self: Box<number>, extra: number): number;`,
 		"/src/other.ts": `import { Box } from "./main.js";
-/** @tsplus getter Box unused */
+/** @@ getter Box unused */
 export declare function replacement(self: Box<number>): number;
-/** @tsplus getter Box missing */
+/** @@ getter Box missing */
 export declare const notCallable: number;`,
 	}
 	p := newProgram(t, files, []string{"/src/main.ts", "/src/other.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
@@ -204,21 +204,21 @@ func TestTsPlusMembersSyntheticAndRuntimeCompanions(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
-/** @tsplus companion ClassOps */
+/** @@ companion ClassOps */
 export class Runtime { static make(value: number): "native" { return "native"; } }
-/** @tsplus static ClassOps make */
+/** @@ static ClassOps make */
 export declare function ignored(value: number): "extension";
-/** @tsplus static ClassOps extra */
+/** @@ static ClassOps extra */
 export declare const extra: "extra";
-/** @tsplus static ClassOps __call */
+/** @@ static ClassOps __call */
 export declare function classCall(value: number): Runtime;
 export const native: "native" = Runtime.make(1);
 export const runtimeExtra: "extra" = Runtime.extra;
 export const called: Runtime = Runtime(1);
 export const invalid = Box.value;
-/** @tsplus companion CollisionOps */
+/** @@ companion CollisionOps */
 export interface Collision { value: number }
-/** @tsplus static CollisionOps value */
+/** @@ static CollisionOps value */
 export declare const collisionValue: "static";
 export const collision: "static" = Collision.value;
 `

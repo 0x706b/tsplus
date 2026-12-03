@@ -14,23 +14,17 @@ import (
 )
 
 // ExtractTsPlusAnnotations performs an explicit pass over a finalized source
-// file. It uses the parser's concurrency-safe lazy JSDoc cache (or a detached
-// JSDoc parse for escaped tag starts) and reports ts-plus validation diagnostics
-// itself: lazy JSDoc parsing does not return them.
+// file. It uses the parser's concurrency-safe lazy JSDoc cache and reports
+// ts-plus validation diagnostics itself: lazy JSDoc parsing does not return them.
 // Neither the source's parse diagnostics nor its declarations are modified.
 func ExtractTsPlusAnnotations(file *ast.SourceFile, enabled bool) ([]tsplus.Annotation, []*ast.Diagnostic) {
 	if !enabled || file.ScriptKind == core.ScriptKindJSON {
 		return nil, nil
 	}
-	// JSDoc identifiers are cooked by the scanner, so Unicode-escaped tag
-	// names must reach JSDoc parsing even without a literal @tsplus spelling.
-	if !strings.Contains(file.Text(), "@tsplus") && !strings.Contains(file.Text(), `\u`) {
+	if !strings.Contains(file.Text(), "@@") {
 		return nil, nil
 	}
 	e := tsPlusExtractor{file: file, registry: make(map[*ast.Node]bool)}
-	if strings.Contains(file.Text(), `@\u`) {
-		e.jsdoc = make(map[*ast.Node][]*ast.Node)
-	}
 	e.collect(file.Statements.Nodes, false)
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
@@ -45,7 +39,6 @@ func ExtractTsPlusAnnotations(file *ast.SourceFile, enabled bool) ([]tsplus.Anno
 type tsPlusExtractor struct {
 	file        *ast.SourceFile
 	registry    map[*ast.Node]bool
-	jsdoc       map[*ast.Node][]*ast.Node
 	records     []tsplus.Annotation
 	diagnostics []*ast.Diagnostic
 	external    []tsplus.ExternalTag
@@ -58,18 +51,7 @@ func (e *tsPlusExtractor) tags(node *ast.Node, visit func(*ast.Node, string)) {
 		}
 		return
 	}
-	var docs []*ast.Node
-	if e.jsdoc != nil && node.Flags&ast.NodeFlagsHasJSDoc != 0 {
-		var cached bool
-		docs, cached = e.jsdoc[node]
-		if !cached {
-			docs = parseJSDocForNodeWorker(e.file, node, true)
-			e.jsdoc[node] = docs
-		}
-	} else {
-		docs = node.JSDoc(e.file)
-	}
-	for _, doc := range docs {
+	for _, doc := range node.JSDoc(e.file) {
 		if doc.AsJSDoc().Tags == nil {
 			continue
 		}
@@ -77,7 +59,7 @@ func (e *tsPlusExtractor) tags(node *ast.Node, visit func(*ast.Node, string)) {
 			comments := tag.CommentList()
 			// Link-bearing comments are arrays rather than strings in the source
 			// compiler, and are not part of its annotation grammar.
-			if tag.TagName().Text() == "tsplus" && comments != nil && len(comments.Nodes) == 1 && comments.Nodes[0].Kind == ast.KindJSDocText {
+			if tag.TagName().Text() == "@" && comments != nil && len(comments.Nodes) == 1 && comments.Nodes[0].Kind == ast.KindJSDocText {
 				visit(tag, comments.Nodes[0].Text())
 			}
 		}
@@ -106,13 +88,6 @@ func (e *tsPlusExtractor) add(declaration, tag *ast.Node, kind tsplus.Annotation
 		Kind: kind, Declaration: declaration, Payload: payload, Target: target, Name: name,
 		Priority: priority, Span: tag.Loc, InProgramRegistry: registered,
 	})
-}
-
-// The ordinary JSDoc tag-start prefilter rejects a leading escape even though
-// ScanJSDocToken can cook it. Enable that spelling only in the detached ts-plus
-// JSDoc pass, leaving ordinary parsing and its shared cache unchanged.
-func (p *Parser) canFollowTsPlusJSDocAt() bool {
-	return p.scanner.CanFollowJSDocAt() || p.tsPlusJSDoc && strings.HasPrefix(p.sourceText[p.scanner.TokenEnd():], `\u`)
 }
 
 var tsPlusExportPrefixes = []string{"fluent", "getter", "static", "operator", "index", "unify", "pipeable", "type", "companion"}
@@ -201,7 +176,7 @@ func (e *tsPlusExtractor) extract(node *ast.Node) {
 			if strings.HasPrefix(payload, "macro") {
 				parts := strings.Split(payload, " ")
 				if len(parts) < 2 || parts[1] == "" {
-					e.report(tag, diagnostics.Annotation_of_a_macro_must_have_the_form_tsplus_macro_name)
+					e.report(tag, diagnostics.Annotation_of_a_macro_must_have_the_form_macro_name)
 				} else {
 					e.add(node, tag, tsplus.AnnotationMacro, payload, "", parts[1], 0)
 				}
@@ -244,26 +219,26 @@ func (e *tsPlusExtractor) valueTags(declaration, owner *ast.Node) {
 		priority := 0.0
 		switch command {
 		case "fluent":
-			kind, message = tsplus.AnnotationFluent, diagnostics.Annotation_of_a_fluent_extension_must_have_the_form_tsplus_fluent_typename_name_priority
+			kind, message = tsplus.AnnotationFluent, diagnostics.Annotation_of_a_fluent_extension_must_have_the_form_fluent_typename_name_priority
 		case "pipeable":
-			kind, message = tsplus.AnnotationPipeable, diagnostics.Annotation_of_a_pipeable_extension_must_have_the_form_tsplus_pipeable_typename_name
+			kind, message = tsplus.AnnotationPipeable, diagnostics.Annotation_of_a_pipeable_extension_must_have_the_form_pipeable_typename_name
 		case "operator":
-			kind, message = tsplus.AnnotationOperator, diagnostics.Annotation_of_an_operator_extension_must_have_the_form_tsplus_operator_typename_symbol_priority
+			kind, message = tsplus.AnnotationOperator, diagnostics.Annotation_of_an_operator_extension_must_have_the_form_operator_typename_symbol_priority
 		case "pipeable-operator":
-			kind, message = tsplus.AnnotationPipeableOperator, diagnostics.Annotation_of_an_operator_extension_must_have_the_form_tsplus_operator_typename_symbol_priority
+			kind, message = tsplus.AnnotationPipeableOperator, diagnostics.Annotation_of_an_operator_extension_must_have_the_form_operator_typename_symbol_priority
 		case "static":
-			kind, message = tsplus.AnnotationStatic, diagnostics.Annotation_of_a_static_extension_must_have_the_form_tsplus_static_typename_name
+			kind, message = tsplus.AnnotationStatic, diagnostics.Annotation_of_a_static_extension_must_have_the_form_static_typename_name
 		case "getter":
-			kind, message = tsplus.AnnotationGetter, diagnostics.Annotation_of_a_getter_extension_must_have_the_form_tsplus_getter_typename_name
+			kind, message = tsplus.AnnotationGetter, diagnostics.Annotation_of_a_getter_extension_must_have_the_form_getter_typename_name
 		case "unify":
-			kind, message = tsplus.AnnotationUnifier, diagnostics.Annotation_of_a_unify_extension_must_have_the_form_tsplus_unify_typename
+			kind, message = tsplus.AnnotationUnifier, diagnostics.Annotation_of_a_unify_extension_must_have_the_form_unify_typename
 		case "index", "pipeable-index":
-			kind, message = tsplus.AnnotationIndexer, diagnostics.Annotation_of_an_index_extension_must_have_the_form_tsplus_index_typename
+			kind, message = tsplus.AnnotationIndexer, diagnostics.Annotation_of_an_index_extension_must_have_the_form_index_typename
 			if command == "pipeable-index" {
 				kind = tsplus.AnnotationPipeableIndexer
 			}
 		case "macro":
-			kind, message = tsplus.AnnotationMacro, diagnostics.Annotation_of_a_macro_must_have_the_form_tsplus_macro_name
+			kind, message = tsplus.AnnotationMacro, diagnostics.Annotation_of_a_macro_must_have_the_form_macro_name
 			name = target
 		case "derive":
 			e.add(declaration, tag, tsplus.AnnotationDerive, payload, target, name, 0)
@@ -329,22 +304,22 @@ func (e *tsPlusExtractor) typeTags(node *ast.Node) {
 		valid := target != ""
 		switch command {
 		case "type":
-			kind, message = tsplus.AnnotationType, diagnostics.Annotation_of_a_type_extension_must_have_the_form_tsplus_type_typename
+			kind, message = tsplus.AnnotationType, diagnostics.Annotation_of_a_type_extension_must_have_the_form_type_typename
 		case "companion":
-			kind, message = tsplus.AnnotationCompanion, diagnostics.Annotation_of_a_companion_extension_must_have_the_form_tsplus_companion_typename
+			kind, message = tsplus.AnnotationCompanion, diagnostics.Annotation_of_a_companion_extension_must_have_the_form_companion_typename
 		case "no-inherit":
-			kind, message = tsplus.AnnotationNoInherit, diagnostics.Annotation_of_a_no_inherit_extension_must_have_the_form_tsplus_no_inherit_typename
+			kind, message = tsplus.AnnotationNoInherit, diagnostics.Annotation_of_a_no_inherit_extension_must_have_the_form_no_inherit_typename
 		case "static":
 			if node.Kind != ast.KindClassDeclaration {
 				return
 			}
-			kind, message = tsplus.AnnotationStatic, diagnostics.Annotation_of_a_static_extension_must_have_the_form_tsplus_static_typename_name
+			kind, message = tsplus.AnnotationStatic, diagnostics.Annotation_of_a_static_extension_must_have_the_form_static_typename_name
 			valid = valid && name != ""
 		case "derive":
 			if node.Kind == ast.KindTypeAliasDeclaration {
 				return
 			}
-			kind, message = tsplus.AnnotationDerive, diagnostics.Annotation_of_a_derive_extension_on_a_type_must_have_the_form_tsplus_derive_nominal
+			kind, message = tsplus.AnnotationDerive, diagnostics.Annotation_of_a_derive_extension_on_a_type_must_have_the_form_derive_nominal
 			valid = target == "nominal"
 		default:
 			return

@@ -18,7 +18,6 @@ func ExtractTsPlusExternalAnnotations(file, metadata *ast.SourceFile, location s
 	e.collect(file.Statements.Nodes, false)
 	e.diagnostics = nil
 	e.file = metadata
-	escapedTags := strings.Contains(file.Text(), `@\u`)
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
 		owner, declaration, kind := node, node, ""
@@ -40,12 +39,9 @@ func ExtractTsPlusExternalAnnotations(file, metadata *ast.SourceFile, location s
 		if kind != "" && declaration.Name() != nil && declaration.Name().Kind == ast.KindIdentifier {
 			blocked := false
 			docs := owner.JSDoc(file)
-			if escapedTags && owner.Flags&ast.NodeFlagsHasJSDoc != 0 {
-				docs = parseJSDocForNodeWorker(file, owner, true)
-			}
 			if len(docs) > 0 && docs[0].AsJSDoc().Tags != nil {
 				for _, tag := range docs[0].AsJSDoc().Tags.Nodes {
-					blocked = blocked || tag.TagName().Text() == "tsplus"
+					blocked = blocked || tag.TagName().Text() == "@"
 				}
 			}
 			if !blocked {

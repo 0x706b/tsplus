@@ -1,7 +1,7 @@
 //// [tests/cases/compiler/tsplusIntegrated.ts] ////
 
 === lib.ts ===
-/** @tsplus type integration/Box */
+/** @@ type integration/Box */
 export interface Box<A> { readonly value: A }
 >Box : Symbol(Box, Decl(lib.ts, 0, 0))
 >A : Symbol(A, Decl(lib.ts, 1, 21))
@@ -9,8 +9,8 @@ export interface Box<A> { readonly value: A }
 >A : Symbol(A, Decl(lib.ts, 1, 21))
 
 /**
- * @tsplus fluent integration/Box map
- * @tsplus location "./lib.js"
+ * @@ fluent integration/Box map
+ * @@ location "./lib.js"
  */
 export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
 >transform : Symbol(transform, Decl(lib.ts, 1, 45))
@@ -34,8 +34,8 @@ export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
 >value : Symbol(Box.value, Decl(lib.ts, 1, 25))
 }
 /**
- * @tsplus getter integration/Box item
- * @tsplus location "./lib.js"
+ * @@ getter integration/Box item
+ * @@ location "./lib.js"
  */
 export function item<A>(self: Box<A>): A { return self.value; }
 >item : Symbol(item, Decl(lib.ts, 8, 1))
@@ -48,7 +48,7 @@ export function item<A>(self: Box<A>): A { return self.value; }
 >self : Symbol(self, Decl(lib.ts, 13, 24))
 >value : Symbol(Box.value, Decl(lib.ts, 1, 25))
 
-/** @tsplus type tsplus/LazyArgument */
+/** @@ type tsplus/LazyArgument */
 export interface Lazy<A> { (): A }
 >Lazy : Symbol(Lazy, Decl(lib.ts, 13, 63))
 >A : Symbol(A, Decl(lib.ts, 15, 22))
@@ -63,7 +63,7 @@ export function evaluate<A>(a: Lazy<A>): A { return a(); }
 >A : Symbol(A, Decl(lib.ts, 16, 25))
 >a : Symbol(a, Decl(lib.ts, 16, 28))
 
-export function evidence<A>(a: A, /** @tsplus auto */ label: "evidence"): [A, "evidence"] {
+export function evidence<A>(a: A, /** @@ auto */ label: "evidence"): [A, "evidence"] {
 >evidence : Symbol(evidence, Decl(lib.ts, 16, 58))
 >A : Symbol(A, Decl(lib.ts, 17, 25))
 >a : Symbol(a, Decl(lib.ts, 17, 28))
@@ -75,7 +75,7 @@ export function evidence<A>(a: A, /** @tsplus auto */ label: "evidence"): [A, "e
 >a : Symbol(a, Decl(lib.ts, 17, 28))
 >label : Symbol(label, Decl(lib.ts, 17, 33))
 }
-/** @tsplus macro identity */
+/** @@ macro identity */
 export declare function identity<A>(a: A): A;
 >identity : Symbol(identity, Decl(lib.ts, 19, 1))
 >A : Symbol(A, Decl(lib.ts, 21, 33))
@@ -83,7 +83,7 @@ export declare function identity<A>(a: A): A;
 >A : Symbol(A, Decl(lib.ts, 21, 33))
 >A : Symbol(A, Decl(lib.ts, 21, 33))
 
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function countdown(n: number): number {
 >countdown : Symbol(countdown, Decl(lib.ts, 21, 45))
 >n : Symbol(n, Decl(lib.ts, 23, 26))

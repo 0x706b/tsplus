@@ -1,6 +1,6 @@
 # ts-plus port style fixes: items 1–10
 
-This draft covers the ten required fixes in the [port style review](port-style-review.md). Each requirement number matches a review item. Items 11–16, new language features, and unrelated changes are out of scope.
+This draft covers fixes 1–10. The [maintenance specification](port-style-maintenance.md) covers items 11–16. New language features and unrelated changes are out of scope.
 
 ## Requirements
 
@@ -229,6 +229,6 @@ Use these tasks:
 
 - [ ] T11 / R1–R10: Run the affected test suites.
 
-  After the focused tests pass, use the [required P14 Node test job](../implementation/step-14/implementation.md) for the full run. Keep the existing tests for checked emit, direct emit, and `noCheck`. Before you run Go commands locally, set `GOCACHE` to an absolute path in a temporary directory for this session. Reuse the cache during the session. Remove that directory when the session ends.
+  After the focused tests pass, run the [`tsplus-runtime` CI job](../../../.github/workflows/ci.yml) for the full run. Keep the existing tests for checked emit, direct emit, and `noCheck`. Before you run Go commands locally, set `GOCACHE` to an absolute path in a temporary directory for this session. Reuse the cache during the session. Remove that directory when the session ends.
 
 The watcher test covers the registration request and the response to a file change. It does not test whether VS Code sends the event. This spec does not change the limits of clients that lack relative watch patterns.

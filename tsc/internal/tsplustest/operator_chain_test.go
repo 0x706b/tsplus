@@ -12,17 +12,17 @@ import (
 )
 
 const operatorChainLibrary = `
-/** @tsplus type Verdict */
+/** @@ type Verdict */
 export interface Verdict<A> { readonly value: A }
 export let calls = 0;
 export const seen: number[] = [];
 export function make(n: number): Verdict<number> { seen.push(n); return {value: n}; }
-/** @tsplus fluent Verdict confirm
- * @tsplus location "./lib.js"
+/** @@ fluent Verdict confirm
+ * @@ location "./lib.js"
  */
 export function confirm<A>(self: Verdict<A>): Verdict<A> { return self; }
-/** @tsplus operator Verdict &&
- * @tsplus location "./lib.js"
+/** @@ operator Verdict &&
+ * @@ location "./lib.js"
  */
 export function and<A>(left: Verdict<A>, right: Verdict<A>): Verdict<A> { calls++; return left; }
 `

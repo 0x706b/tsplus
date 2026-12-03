@@ -1,29 +1,29 @@
 //// [tests/cases/compiler/tsplusIntegrated.ts] ////
 
 //// [lib.ts]
-/** @tsplus type integration/Box */
+/** @@ type integration/Box */
 export interface Box<A> { readonly value: A }
 /**
- * @tsplus fluent integration/Box map
- * @tsplus location "./lib.js"
+ * @@ fluent integration/Box map
+ * @@ location "./lib.js"
  */
 export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
     return { value: f(self.value) };
 }
 /**
- * @tsplus getter integration/Box item
- * @tsplus location "./lib.js"
+ * @@ getter integration/Box item
+ * @@ location "./lib.js"
  */
 export function item<A>(self: Box<A>): A { return self.value; }
-/** @tsplus type tsplus/LazyArgument */
+/** @@ type tsplus/LazyArgument */
 export interface Lazy<A> { (): A }
 export function evaluate<A>(a: Lazy<A>): A { return a(); }
-export function evidence<A>(a: A, /** @tsplus auto */ label: "evidence"): [A, "evidence"] {
+export function evidence<A>(a: A, /** @@ auto */ label: "evidence"): [A, "evidence"] {
     return [a, label];
 }
-/** @tsplus macro identity */
+/** @@ macro identity */
 export declare function identity<A>(a: A): A;
-/** @tsplus tailRec */
+/** @@ tailRec */
 export function countdown(n: number): number {
     const current = n;
     if (n === 0) return current;
@@ -50,33 +50,35 @@ exports.evaluate = evaluate;
 exports.evidence = evidence;
 exports.countdown = countdown;
 /**
- * @tsplus fluent integration/Box map
- * @tsplus location "./lib.js"
+ * @@ fluent integration/Box map
+ * @@ location "./lib.js"
  */
 function transform(self, f) {
     return { value: f(self.value) };
 }
 /**
- * @tsplus getter integration/Box item
- * @tsplus location "./lib.js"
+ * @@ getter integration/Box item
+ * @@ location "./lib.js"
  */
 function item(self) { return self.value; }
 function evaluate(a) { return a(); }
-function evidence(a, /** @tsplus auto */ label) {
+function evidence(a, /** @@ auto */ label) {
     return [a, label];
 }
-/** @tsplus tailRec */
+/** @@ tailRec */
 function countdown(n) {
     let n_1 = n;
     tailRec_1: while (true) {
-        const current = n_1;
-        if (n_1 === 0)
+        let n_2 = n_1;
+        const current = n_2;
+        if (n_2 === 0)
             return current;
         {
-            const next_1 = n_1 - 1;
+            const next_1 = n_2 - 1;
             n_1 = next_1;
             continue tailRec_1;
         }
+        return;
     }
 }
 //// [main.js]
@@ -128,29 +130,29 @@ exports.recursive = (0, lib_js_1.countdown)(100000);
 
 
 //// [lib.d.ts]
-/** @tsplus type integration/Box */
+/** @@ type integration/Box */
 export interface Box<A> {
     readonly value: A;
 }
 /**
- * @tsplus fluent integration/Box map
- * @tsplus location "./lib.js"
+ * @@ fluent integration/Box map
+ * @@ location "./lib.js"
  */
 export declare function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
 /**
- * @tsplus getter integration/Box item
- * @tsplus location "./lib.js"
+ * @@ getter integration/Box item
+ * @@ location "./lib.js"
  */
 export declare function item<A>(self: Box<A>): A;
-/** @tsplus type tsplus/LazyArgument */
+/** @@ type tsplus/LazyArgument */
 export interface Lazy<A> {
     (): A;
 }
 export declare function evaluate<A>(a: Lazy<A>): A;
-export declare function evidence<A>(a: A, /** @tsplus auto */ label: "evidence"): [A, "evidence"];
-/** @tsplus macro identity */
+export declare function evidence<A>(a: A, /** @@ auto */ label: "evidence"): [A, "evidence"];
+/** @@ macro identity */
 export declare function identity<A>(a: A): A;
-/** @tsplus tailRec */
+/** @@ tailRec */
 export declare function countdown(n: number): number;
 //// [main.d.ts]
 import { Box } from "./lib.js";

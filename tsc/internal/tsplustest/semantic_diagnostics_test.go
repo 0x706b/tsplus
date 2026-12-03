@@ -18,7 +18,7 @@ function derive(e: { n: number }) { CALL; return Derive<{n:number}>().n; }
 const effect = Do($ => { const n = $(box(2)); CALL; return n; });
 declare function traced(n: number, __tsplusTrace?: string): number;
 export function trace(__tsplusTrace?: string) { CALL; return traced(1); }
-/** @tsplus tailRec */
+/** @@ tailRec */
 function recurse(n: number): number { CALL; if (!n) return 3; return recurse(n - 1); }
 export const result = [derive({n:1}), effect.run(), recurse(2)];`, "CALL", call)
 			p := newProgram(t, map[string]string{"/src/lib.ts": doLibrary, "/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{
@@ -45,9 +45,9 @@ func TestTsPlusDedicatedSemanticDiagnostics(t *testing.T) {
 	}{
 		{
 			"operator-arity",
-			`/** @tsplus type Box */
+			`/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function add(self:Box):Box{return self}
 declare const box:Box;
 export const result=box+box;`,
@@ -55,14 +55,14 @@ export const result=box+box;`,
 		},
 		{
 			"optional-identity",
-			`/** @tsplus macro identity */
+			`/** @@ macro identity */
 declare function same<A>(a:A):A;
 export const result=same?.(1);`,
 			"Optional-chain identity macros are not supported.", 50213,
 		},
 		{
 			"pipe-spread",
-			`/** @tsplus macro pipe */
+			`/** @@ macro pipe */
 declare function pipe(...xs:any[]):any;
 export const result=pipe(...[1]);`,
 			"Pipe requires a starting value and non-spread stages without optional chaining.", 50214,

@@ -3,6 +3,7 @@ package tsplus_test
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
@@ -15,9 +16,9 @@ import (
 func TestDeclarationIndex(t *testing.T) {
 	t.Parallel()
 
-	source := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: "/library.ts"}, `/** @tsplus macro identity
- * @tsplus location "./first.js"
- * @tsplus location "./later.js" */
+	source := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: "/library.ts"}, `/** @@ macro identity
+ * @@ location "./first.js"
+ * @@ location "./later.js" */
 export const first = (n: number) => n;
 export const second = 2;`, core.ScriptKindTS)
 	other := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: "/other.ts"}, "export function other() {}", core.ScriptKindTS)
@@ -89,12 +90,12 @@ export const second = 2;`, core.ScriptKindTS)
 // Lookups for one output must not scan annotations belonging to unrelated files.
 func BenchmarkDeclarationIndexLookup(b *testing.B) {
 	for _, count := range []int{1, 100, 10000} {
-		b.Run(fmt.Sprint(count), func(b *testing.B) {
+		b.Run(strconv.Itoa(count), func(b *testing.B) {
 			files := make([]tsplus.FileAnnotations, count)
 			var source *ast.SourceFile
 			var declaration *ast.Node
 			for i := range files {
-				file := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: tspath.RootedFilePath(fmt.Sprintf("/file%d.ts", i))}, "export function value() {}", core.ScriptKindTS)
+				file := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: tspath.RootedFilePathFromNormalized(fmt.Sprintf("/file%d.ts", i))}, "export function value() {}", core.ScriptKindTS)
 				node := file.Statements.Nodes[0]
 				files[i] = tsplus.NewFileAnnotations(tsplus.FileKey{Source: file}, []tsplus.Annotation{{Kind: tsplus.AnnotationMacro, Declaration: node}}, nil)
 				if i == 0 {

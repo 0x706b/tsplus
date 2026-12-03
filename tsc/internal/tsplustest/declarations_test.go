@@ -23,7 +23,7 @@ declare const factory: (value:number)=>Model;
 export { factory as "make-model" };
 export namespace API { interface Nested { text:string } }
 `,
-						"/src/globals.ts": `/** @tsplus global */
+						"/src/globals.ts": `/** @@ global */
 import { Model as GlobalModel, "make-model" as createModel, API as GlobalAPI } from "model";
 export {};
 `,
@@ -82,16 +82,16 @@ func TestTsPlusDeclarationNestedMetadata(t *testing.T) {
 
 			files := map[string]string{"/src/lib.ts": `/** First documentation block. */
 /** Second documentation block.
- * @tsplus type Evidence */
+ * @@ type Evidence */
 export interface Evidence { value:1 }
-export function explicit(x:number, /** @tsplus auto */ e:Evidence):number { return x+e.value }
-export const inferred=(x:number, /** @tsplus auto */ e:Evidence)=>x+e.value;
+export function explicit(x:number, /** @@ auto */ e:Evidence):number { return x+e.value }
+export const inferred=(x:number, /** @@ auto */ e:Evidence)=>x+e.value;
 export const bind: {
- /** @tsplus macro identity */
+ /** @@ macro identity */
  <T>(value:T):T
 } = value=>value;
 export const nested = (f: {
- /** @tsplus macro identity */
+ /** @@ macro identity */
  <T>(value:T):T
 })=>f;
 `}

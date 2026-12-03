@@ -21,17 +21,17 @@ func BenchmarkTsPlusWatch(b *testing.B) {
 			files := FileMap{
 				root + "tsconfig.json": fmt.Sprintf(`{"compilerOptions":{"tsPlusEnabled":%v,"incremental":true,"module":"esnext","outDir":"out"},"files":["main.ts"]}`, mode != "ordinary-disabled"),
 				root + "main.ts":       "export const value = 0;",
-				tsPlusDefaultLibPath: `/** @tsplus macro pipeable */ declare function Pipeable<F>(f:F):F;
-/** @tsplus macro Derive */ declare function Derive<A>(explain?:"explain"):A;
-/** @tsplus macro Do */ declare function Do<A>(f:(_: {
-/** @tsplus macro Bind */ <X>(a:X):X
+				tsPlusDefaultLibPath: `/** @@ macro pipeable */ declare function Pipeable<F>(f:F):F;
+/** @@ macro Derive */ declare function Derive<A>(explain?:"explain"):A;
+/** @@ macro Do */ declare function Do<A>(f:(_: {
+/** @@ macro Bind */ <X>(a:X):X
 })=>A):A;`,
 			}
 			if mode == "annotation" || mode == "map" {
 				files[root+"tsconfig.json"] = `{"compilerOptions":{"tsPlusEnabled":true,"incremental":true,"declaration":true,"module":"esnext","tsPlusConfig":"./maps.data","outDir":"out"},"files":["main.ts","model.ts","extensions.ts"]}`
-				files[root+"model.ts"] = `/** @tsplus type Box */ export interface Box {value:number}`
+				files[root+"model.ts"] = `/** @@ type Box */ export interface Box {value:number}`
 				files[root+"main.ts"] = `import {Box} from "./model"; export const value = ({value:0} as Box).read();`
-				files[root+"extensions.ts"] = `/** @tsplus fluent Box read */ export function read(self:import("./model").Box,__tsplusTrace?:string):0{return 0}`
+				files[root+"extensions.ts"] = `/** @@ fluent Box read */ export function read(self:import("./model").Box,__tsplusTrace?:string):0{return 0}`
 				files[root+"maps.data"] = `{"importMap":{".*extensions.ts$":"./extensions"},"traceMap":{".*main.ts$":"mapped0"}}`
 			}
 			sys := newTestSys(&tscInput{files: files}, false)
@@ -50,7 +50,7 @@ func BenchmarkTsPlusWatch(b *testing.B) {
 				switch mode {
 				case "annotation":
 					path = root + "extensions.ts"
-					text = `/** @tsplus fluent Box read */ export function read(self:import("./model").Box):` + value + `{return ` + value + `}`
+					text = `/** @@ fluent Box read */ export function read(self:import("./model").Box):` + value + `{return ` + value + `}`
 					output, expected = root+"out/main.d.ts", "value: "+value
 				case "map":
 					path = root + "maps.data"

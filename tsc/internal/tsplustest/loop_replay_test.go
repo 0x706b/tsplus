@@ -9,9 +9,9 @@ import (
 
 func TestTsPlusLoopPredicateQueryAndEmit(t *testing.T) {
 	t.Parallel()
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box { value: string | number }
-/** @tsplus fluent Box isString */
+/** @@ fluent Box isString */
 export function isString(self: Box, tag: "string"): self is Box & {value:string};
 export function isString(self: Box, tag: "number"): self is Box & {value:number};
 export function isString(self: Box, tag: "string" | "number"): boolean { return typeof self.value === tag }

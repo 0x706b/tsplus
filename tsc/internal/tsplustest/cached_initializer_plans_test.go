@@ -10,14 +10,14 @@ import (
 
 func TestTsPlusCachedInitializerPlansAfterRejectedOverload(t *testing.T) {
 	t.Parallel()
-	const library = `/** @tsplus type SortedMap
- * @tsplus companion SortedMapOps */
+	const library = `/** @@ type SortedMap
+ * @@ companion SortedMapOps */
 export interface SortedMap<K,V> { readonly entries: ReadonlyArray<readonly [K,V]> }
-/** @tsplus static SortedMapOps make
- * @tsplus location "./lib.js" */
+/** @@ static SortedMapOps make
+ * @@ location "./lib.js" */
 export function make<K,V>(...entries: ReadonlyArray<readonly [K,V]>): SortedMap<K,V> { return {entries}; }
-/** @tsplus pipeable SortedMap find
- * @tsplus location "./lib.js" */
+/** @@ pipeable SortedMap find
+ * @@ location "./lib.js" */
 export function find<K>(key:K, direction:0|1=0) {
  return <V>(self:SortedMap<K,V>):Iterable<readonly [K,V]> => self.entries.filter(([k])=>k===key);
 }
@@ -28,7 +28,7 @@ export function find<K>(key:K, direction:0|1=0) {
 				t.Run(fmt.Sprintf("%v/%s/%s", module, mode, initializer), func(t *testing.T) {
 					t.Parallel()
 					main := `import { SortedMap } from "./lib.js";
-/** @tsplus type tsplus/LazyArgument */
+/** @@ type tsplus/LazyArgument */
 export type Lazy<A>=()=>A;
 function test<A>(body:Lazy<A>) { return body(); }
 function accept(value: string): ReadonlyArray<readonly [number,string]>;

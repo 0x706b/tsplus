@@ -9048,39 +9048,39 @@
         "category": "Error",
         "code": 50005
     },
-    "Annotation of a static extension must have the form '@tsplus static [typename] [name]'.": {
+    "Annotation of a static extension must have the form '@@ static [typename] [name]'.": {
         "category": "Error",
         "code": 50006
     },
-    "Annotation of a fluent extension must have the form '@tsplus fluent [typename] [name] [priority?]'.": {
+    "Annotation of a fluent extension must have the form '@@ fluent [typename] [name] [priority?]'.": {
         "category": "Error",
         "code": 50007
     },
-    "Annotation of a getter extension must have the form '@tsplus getter [typename] [name]'.": {
+    "Annotation of a getter extension must have the form '@@ getter [typename] [name]'.": {
         "category": "Error",
         "code": 50008
     },
-    "Annotation of an operator extension must have the form '@tsplus operator [typename] [symbol] [priority?]'.": {
+    "Annotation of an operator extension must have the form '@@ operator [typename] [symbol] [priority?]'.": {
         "category": "Error",
         "code": 50009
     },
-    "Annotation of a type extension must have the form '@tsplus type [typename]'.": {
+    "Annotation of a type extension must have the form '@@ type [typename]'.": {
         "category": "Error",
         "code": 50010
     },
-    "Annotation of a unify extension must have the form '@tsplus unify [typename]'.": {
+    "Annotation of a unify extension must have the form '@@ unify [typename]'.": {
         "category": "Error",
         "code": 50011
     },
-    "Annotation of an index extension must have the form '@tsplus index [typename]'.": {
+    "Annotation of an index extension must have the form '@@ index [typename]'.": {
         "category": "Error",
         "code": 50012
     },
-    "Annotation of a companion extension must have the form '@tsplus companion [typename]'.": {
+    "Annotation of a companion extension must have the form '@@ companion [typename]'.": {
         "category": "Error",
         "code": 50013
     },
-    "Annotation of a macro must have the form '@tsplus macro [name]'.": {
+    "Annotation of a macro must have the form '@@ macro [name]'.": {
         "category": "Error",
         "code": 50014
     },
@@ -9092,7 +9092,7 @@
         "category": "Error",
         "code": 50016
     },
-    "Annotation of a pipeable extension must have the form '@tsplus pipeable [typename] [name]'.": {
+    "Annotation of a pipeable extension must have the form '@@ pipeable [typename] [name]'.": {
         "category": "Error",
         "code": 50017
     },
@@ -9116,11 +9116,11 @@
         "category": "Error",
         "code": 50022
     },
-    "Annotation of a derive extension on a type must have the form '@tsplus derive nominal'.": {
+    "Annotation of a derive extension on a type must have the form '@@ derive nominal'.": {
         "category": "Error",
         "code": 50023
     },
-    "Annotation of a no-inherit extension must have the form '@tsplus no-inherit [typename]": {
+    "Annotation of a no-inherit extension must have the form '@@ no-inherit [typename]": {
         "category": "Error",
         "code": 50024
     },

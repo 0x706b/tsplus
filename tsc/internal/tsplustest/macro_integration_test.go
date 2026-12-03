@@ -13,10 +13,10 @@ func TestTsPlusPipeDataFirstOptimization(t *testing.T) {
 	t.Parallel()
 
 	source := `export const log:string[]=[];
-/** @tsplus fluent Number add */
+/** @@ fluent Number add */
 export function add(self:number,n:number,__tsplusTrace?:string){log.push("run:"+n+":"+__tsplusTrace);return self+n}
 const addP=Pipeable(add);
-/** @tsplus macro pipe */
+/** @@ macro pipe */
 declare function pipe(a:number,...stages:((n:number)=>number)[]):number;
 function value(name:string,n:number){log.push(name);return n}
 function stage(){log.push("stage");return (n:number)=>{log.push("last");return n*2}}
@@ -43,7 +43,7 @@ export const result=run("trace");`
 func TestTsPlusUnappliedPipeableNeedsNoBackingImport(t *testing.T) {
 	t.Parallel()
 
-	library := `/** @tsplus fluent Number add */
+	library := `/** @@ fluent Number add */
 export function add(self:number,n:number){return self+n}
 export const addP=Pipeable(add);`
 	main := `import {addP} from "./lib.js";export const stage=addP(2);export const result=stage(3);`

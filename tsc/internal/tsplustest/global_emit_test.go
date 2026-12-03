@@ -20,7 +20,7 @@ func TestTsPlusGlobalValueScriptSafety(t *testing.T) {
 					options.NoCheck = core.TSTrue
 				}
 				p := newProgram(t, map[string]string{
-					"/src/globals.ts": `/** @tsplus global */
+					"/src/globals.ts": `/** @@ global */
 import { value as Magic } from "pkg";`,
 					"/src/main.ts":                     `const result = Magic;`,
 					"/src/node_modules/pkg/index.d.ts": `export const value: 7;`,
@@ -55,7 +55,7 @@ func TestTsPlusGlobalTypeOnlyScriptEmit(t *testing.T) {
 					options.NoCheck = core.TSTrue
 				}
 				p := newProgram(t, map[string]string{
-					"/src/globals.ts": `/** @tsplus global */
+					"/src/globals.ts": `/** @@ global */
 import { Model as GlobalModel, value as GlobalValue, NS as GlobalNS } from "pkg";`,
 					"/src/main.ts": `const result: GlobalModel = {value:1};
 type Queried = typeof GlobalValue;
@@ -89,7 +89,7 @@ func TestTsPlusGlobalValueEmitIsCheckerIndependent(t *testing.T) {
 					options.NoCheck = core.TSTrue
 				}
 				files := map[string]string{
-					"/src/globals.ts": `/** @tsplus global */
+					"/src/globals.ts": `/** @@ global */
 import { value as Magic, double as Twice } from "pkg";
 export {};`,
 					"/src/main.ts":                       `export const result = [Magic, {Magic}.Magic, Twice(3), (() => { const Magic = 9; return Magic; })()];`,

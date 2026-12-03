@@ -8,33 +8,33 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-const extensionLibrary = `/** @tsplus type test/Cell
- * @tsplus companion test/CellOps
+const extensionLibrary = `/** @@ type test/Cell
+ * @@ companion test/CellOps
  */
 export interface Cell<A> { readonly value: A }
-/** @tsplus getter test/Cell contents
- * @tsplus location "./lib.js"
+/** @@ getter test/Cell contents
+ * @@ location "./lib.js"
  */
 export function contents<A>(self: Cell<A>): A { return self.value }
-/** @tsplus static test/CellOps make
- * @tsplus static test/CellOps __call
- * @tsplus location "./lib.js"
+/** @@ static test/CellOps make
+ * @@ static test/CellOps __call
+ * @@ location "./lib.js"
  */
 export function make<A>(value: A): Cell<A> { return {value} }
-/** @tsplus static test/Cell zero
- * @tsplus location "./lib.js"
+/** @@ static test/Cell zero
+ * @@ location "./lib.js"
  */
 export const zero = 0;
-/** @tsplus fluent test/Cell __call
- * @tsplus location "./lib.js"
+/** @@ fluent test/Cell __call
+ * @@ location "./lib.js"
  */
 export function invoke<A>(self: Cell<A>, f: (value:A)=>A): A { return f(self.value) }
-/** @tsplus operator test/Cell +
- * @tsplus location "./lib.js"
+/** @@ operator test/Cell +
+ * @@ location "./lib.js"
  */
 export function add(left: Cell<number>, right: Cell<number>): Cell<number> { return {value:left.value+right.value} }
-/** @tsplus index test/Cell
- * @tsplus location "./lib.js"
+/** @@ index test/Cell
+ * @@ location "./lib.js"
  */
 export function index<A>(self: Cell<A>, key: number): A { return self.value }
 `
@@ -75,7 +75,7 @@ export const calls=count;
 					}
 					declaration := out["/out/lib.d.ts"]
 					for _, tag := range []string{"companion test/CellOps", "getter test/Cell contents", "static test/Cell zero", "fluent test/Cell __call", "operator test/Cell +", "index test/Cell"} {
-						if !strings.Contains(declaration, "@tsplus "+tag) {
+						if !strings.Contains(declaration, "@@ "+tag) {
 							t.Fatalf("missing %s in %s", tag, declaration)
 						}
 					}
@@ -104,14 +104,14 @@ func TestTsPlusPipeableEvaluationOrder(t *testing.T) {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
 			t.Parallel()
 
-			source := `/** @tsplus type Box */
+			source := `/** @@ type Box */
 export interface Box { value:number }
 const events:string[]=[];
-/** @tsplus pipeable Box plus */
+/** @@ pipeable Box plus */
 export function plus(n:number) { events.push("outer"); return (self:Box):number => { events.push("inner"); return self.value+n } }
-/** @tsplus pipeable-operator Box + */
+/** @@ pipeable-operator Box + */
 export function add(right:Box) { events.push("op-outer"); return (left:Box):number => { events.push("op-inner"); return left.value+right.value } }
-/** @tsplus pipeable-index Box */
+/** @@ pipeable-index Box */
 export function at(key:number) { events.push("index-outer"); return (self:Box):number => { events.push("index-inner"); return self.value+key } }
 function self():Box { events.push("self"); return {value:2} }
 function extra():number { events.push("extra"); return 3 }
@@ -137,9 +137,9 @@ func TestTsPlusPipeableCaptureExecutionScope(t *testing.T) {
 			t.Run(fmt.Sprintf("%v/%v", module, target), func(t *testing.T) {
 				t.Parallel()
 
-				source := `/** @tsplus type Box */
+				source := `/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus pipeable Box plus */
+/** @@ pipeable Box plus */
 export function plus(n:number) { return (self:Box):number => self.value+n }
 let serial=0,entered=false;
 function self():Box { return {value:++serial} }
@@ -167,9 +167,9 @@ export const evaluated=directEval();
 func TestTsPlusPipeableDoesNotAddIteration(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus pipeable Box plus */
+/** @@ pipeable Box plus */
 export function plus(n:number) { return (self:Box):number => self.value+n }
 const box:Box={value:1};
 const original=Array.prototype[Symbol.iterator];
@@ -196,10 +196,10 @@ func TestTsPlusPipeableExternalCallBinding(t *testing.T) {
 		t.Run(fmt.Sprint(module), func(t *testing.T) {
 			t.Parallel()
 
-			library := `/** @tsplus type Box */
+			library := `/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus pipeable Box plus
- * @tsplus location "./lib.js"
+/** @@ pipeable Box plus
+ * @@ location "./lib.js"
  */
 export function plus(this:unknown,n:number) { return (self:Box):number => self.value+n+(this===undefined?0:10) }
 export const local=({value:1} as Box).plus(2);
@@ -217,9 +217,9 @@ export const local=({value:1} as Box).plus(2);
 func TestTsPlusGetterFinalTrace(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus getter Box traced */
+/** @@ getter Box traced */
 export function traced(self:Box,__tsplusTrace:string):string { return __tsplusTrace }
 export const result=({value:1} as Box).traced;
 `
@@ -234,11 +234,11 @@ export const result=({value:1} as Box).traced;
 func TestTsPlusOverloadedLogicalOperandsAreEvaluated(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box {value:number}
 const events:string[]=[];
-/** @tsplus operator Box ||
- * @tsplus operator Box ??
+/** @@ operator Box ||
+ * @@ operator Box ??
  */
 export function combine(left:Box,right:Box):number { return left.value+right.value }
 function value(n:number):Box { events.push("value"+n); return {value:n} }
@@ -256,9 +256,9 @@ export const order=events;
 func TestTsPlusStaticCallableEvaluatesReceiver(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Callable */
+	source := `/** @@ type Callable */
 export interface Callable {readonly tag:"callable"}
-/** @tsplus static Callable __call */
+/** @@ static Callable __call */
 export function invoke(n:number):number { events.push("invoke"+n); return n+1 }
 const events:string[]=[];
 function receiver():Callable { events.push("receiver"); return {tag:"callable"} }
@@ -277,9 +277,9 @@ export const order=events;
 func TestTsPlusPipeableCallable(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus pipeable Box __call */
+/** @@ pipeable Box __call */
 export function add(n:number) { return (self:Box):number => self.value+n }
 export const result=({value:2} as Box)(3);
 `
@@ -294,10 +294,10 @@ export const result=({value:2} as Box)(3);
 func TestTsPlusPipeableConditionalAndYieldBoundaries(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box {value:number}
 const events:string[]=[];
-/** @tsplus pipeable Box plus */
+/** @@ pipeable Box plus */
 export function plus(n:number) { events.push("outer"); return (self:Box):number => self.value+n }
 function self(n:number):Box { events.push("self"+n); return {value:n} }
 function* run(): Generator<number,number,number> { return self(2).plus(yield 4) }
@@ -319,11 +319,11 @@ export const order=events;
 func TestTsPlusStaticValueLiveLocalAndReceiver(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Box */
+	source := `/** @@ type Box */
 export interface Box {value:number}
-/** @tsplus static Box current */
+/** @@ static Box current */
 export let current=1;
-/** @tsplus static Box f */
+/** @@ static Box f */
 export function operation(n:number):number { return n+current }
 let count=0;
 function receiver():Box { count++; return {value:0} }

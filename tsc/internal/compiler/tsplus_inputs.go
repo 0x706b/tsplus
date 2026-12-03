@@ -148,9 +148,12 @@ func (l *tsPlusInputs) inputRealpath(path tspath.RootedPath, exists bool) tspath
 	}
 	for directory := path.Directory(); ; {
 		if l.FS.DirectoryExists(directory) {
-			parent := l.FS.Realpath(directory.AsPath())
-			suffix := strings.TrimPrefix(path.AsString()[len(directory.AsString()):], "/")
-			return tspath.RootedPathFromNormalized(tspath.CombinePaths(parent.AsString(), suffix))
+			suffix, ok := path.RelativeTo(directory)
+			if !ok {
+				return path
+			}
+			parent := tspath.RootedDirectoryPathFromNormalized(l.FS.Realpath(directory.AsPath()).AsString())
+			return parent.ResolveRelativeFile(suffix).AsPath()
 		}
 		parent := directory.AsPath().Directory()
 		if parent == directory {

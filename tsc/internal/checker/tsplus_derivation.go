@@ -83,7 +83,7 @@ func (c *Checker) tsPlusMacro(signature *Signature, name string) bool {
 		if c.tsPlusMacroAnnotationOwner(s.declaration, "macro "+name) != nil {
 			return true
 		}
-		if info, ok := c.tsPlus.fluentSignatures[s]; ok && c.hasTsPlusAnnotation(info.registration.Operation.Declaration, tsplus.AnnotationMacro, "macro "+name) {
+		if info, ok := c.tsPlus.fluentSignatures[s]; ok && info.registration.Operation.Declaration != nil && ast.IsVariableDeclaration(info.registration.Operation.Declaration) && c.hasTsPlusAnnotation(info.registration.Operation.Declaration, tsplus.AnnotationMacro, "macro "+name) {
 			return true
 		}
 	}

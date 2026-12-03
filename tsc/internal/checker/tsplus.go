@@ -249,8 +249,8 @@ func (t *tsPlusCandidate) get(node *ast.Node) (TsPlusResult, bool) {
 			additions = []*tsPlusProvenance{t.pending}
 		}
 		complete := true
-		for i := len(additions) - 1; i >= 0; i-- {
-			if !t.indexProvenance(additions[i]) {
+		for _, addition := range slices.Backward(additions) {
+			if !t.indexProvenance(addition) {
 				complete = false
 				break
 			}

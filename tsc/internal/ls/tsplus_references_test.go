@@ -71,6 +71,8 @@ func TestTsPlusNavigationReferenceCandidateFiltering(t *testing.T) {
 		{"index", checker.TsPlusReferenceSearch{Indexers: true}, "index"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
 			candidates := tsPlusReferenceCandidates(t.Context(), file, &test.search)
 			if len(candidates) != 1 || candidates[0] != f.node(test.marker) {
 				t.Fatalf("expected only %s, got %v", test.marker, candidates)

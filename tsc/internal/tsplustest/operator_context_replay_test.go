@@ -13,9 +13,9 @@ func TestTsPlusOperatorLogicalContextReplay(t *testing.T) {
 		t.Run(operator, func(t *testing.T) {
 			t.Parallel()
 			source := strings.ReplaceAll(`
-/** @tsplus type Box */
+/** @@ type Box */
 export interface Box<T> { readonly value: T }
-/** @tsplus operator Box OP */
+/** @@ operator Box OP */
 export declare function compose<T>(left: Box<T>, right: Box<T>): Box<T>;
 declare function empty<T>(): Box<T>;
 declare const left: Box<never>;
@@ -32,9 +32,9 @@ export const result: Box<never> = pick(left OP empty(), "b");
 func TestTsPlusOperatorGenericOperandInference(t *testing.T) {
 	t.Parallel()
 	source := `
-/** @tsplus type Box */
+/** @@ type Box */
 export interface Box<T> { readonly value: T }
-/** @tsplus operator Box + */
+/** @@ operator Box + */
 export function map<A, B>(self: Box<A>, f: (value: A) => B): Box<B> { return {value: f(self.value)}; }
 function use<T>(value: Box<T>, hint: T): Box<T> { return value; }
 const left: Box<"value"> = {value: "value"};

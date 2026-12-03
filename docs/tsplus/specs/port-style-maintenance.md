@@ -1,6 +1,6 @@
 # ts-plus port maintenance: items 11–16
 
-This draft covers the [six maintenance fixes](../reviews/port-style-review.md#maintenance-fixes) in the port style review. The [spec for items 1–10](port-style-fixes.md) stays separate. This work adds no language features or ways to configure the compiler.
+This draft covers maintenance fixes 11–16. The [spec for items 1–10](port-style-fixes.md) stays separate. This work adds no language features or ways to configure the compiler.
 
 ## Requirements
 
@@ -174,7 +174,7 @@ Complete these tasks:
 
 - [ ] After the focused tests for T11–T16 pass, run the affected suites.
 
-  Keep tests for checked emit. Keep tests for direct emit, which starts without a prior check. Keep tests with `noCheck`, which skips full type checking. Run the tests that execute JavaScript in Node in the [required P14 job](../implementation/step-14/implementation.md).
+  Keep tests for checked emit. Keep tests for direct emit, which starts without a prior check. Keep tests with `noCheck`, which skips full type checking. Run the tests that execute JavaScript in Node in the [`tsplus-runtime` CI job](../../../.github/workflows/ci.yml).
 
   Before you run Go commands locally, set `GOCACHE` to the absolute path of a temporary directory. Reuse that directory for this session. Remove it when the session ends.
 

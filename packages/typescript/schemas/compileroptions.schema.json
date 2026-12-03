@@ -13,6 +13,28 @@
             "type": "object",
             "description": "Resolved TypeScript compiler options exposed by the API.",
             "properties": {
+                "transformers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/PluginImport"
+                    },
+                    "description": "Specify Node.js transformers (unsupported by this compiler)."
+                },
+                "tsPlusConfig": {
+                    "type": "string",
+                    "description": "Specify the ts-plus import and trace mapping file."
+                },
+                "tsPlusTypes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Specify ts-plus external annotation files or modules."
+                },
+                "tsPlusEnabled": {
+                    "type": "boolean",
+                    "description": "Enable ts-plus annotations and language features."
+                },
                 "allowJs": {
                     "type": "boolean",
                     "description": "Allow JavaScript files to be a part of your program. Use the 'checkJs' option to get errors from these files."

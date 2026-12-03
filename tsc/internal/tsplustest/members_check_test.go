@@ -9,21 +9,21 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-const membersBox = `/** @tsplus type Box
- * @tsplus companion BoxOps
+const membersBox = `/** @@ type Box
+ * @@ companion BoxOps
  */
 export interface Box<A> { value: A }
-/** @tsplus static BoxOps make */
+/** @@ static BoxOps make */
 export declare function make<A>(value: A): Box<A>;
-/** @tsplus static BoxOps empty */
+/** @@ static BoxOps empty */
 export declare const empty: Box<never>;
-/** @tsplus static BoxOps __call */
+/** @@ static BoxOps __call */
 export declare function from<A>(value: A): Box<A>;
-/** @tsplus getter Box content */
+/** @@ getter Box content */
 export declare function content<A>(self: Box<A>): A;
-/** @tsplus static Box version */
+/** @@ static Box version */
 export declare const version: "v1";
-/** @tsplus static Box identity */
+/** @@ static Box identity */
 export declare function identity<A>(value: A): A;
 `
 
@@ -121,7 +121,7 @@ func TestTsPlusMembersCallableInferenceAndPrecedence(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
-/** @tsplus fluent Box __call */
+/** @@ fluent Box __call */
 export declare function apply<A, B>(self: Box<A>, f: (a: A) => B): Box<B>;
 declare const box: Box<number>;
 export const result: Box<string> = box(n => n.toFixed());
@@ -130,11 +130,11 @@ declare const native: Box<number> & { (n: number): "native"; content: "own"; ver
 export const n: "native" = native(1);
 export const own1: "own" = native.content;
 export const own2: "own" = native.version;
-/** @tsplus type StaticCallable */
+/** @@ type StaticCallable */
 export interface StaticCallable { value: number }
-/** @tsplus static StaticCallable __call */
+/** @@ static StaticCallable __call */
 export declare function staticCall(value: string): number;
-/** @tsplus fluent StaticCallable __call */
+/** @@ fluent StaticCallable __call */
 export declare function ignored(self: StaticCallable, value: boolean): string;
 declare const callable: StaticCallable;
 export const staticResult: number = callable("hello");
@@ -163,13 +163,13 @@ func TestTsPlusMembersPrecedence(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
-/** @tsplus fluent Box collide */
+/** @@ fluent Box collide */
 export declare function fluent(self: Box<number>): "fluent";
-/** @tsplus getter Box collide */
+/** @@ getter Box collide */
 export declare function getter(self: Box<number>): () => "getter";
-/** @tsplus static Box collide */
+/** @@ static Box collide */
 export declare function stat(): "static";
-/** @tsplus static BoxOps collide */
+/** @@ static BoxOps collide */
 export declare function companion(): "companion";
 declare const box: Box<number>;
 export const a: "companion" = Box.collide();
@@ -184,11 +184,11 @@ func TestTsPlusMembersRejectedFluentStopsLookup(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
-/** @tsplus fluent Box collide */
+/** @@ fluent Box collide */
 export declare function invalid(self: Box<string>): "fluent";
-/** @tsplus getter Box collide */
+/** @@ getter Box collide */
 export declare function getter(self: Box<number>): () => "getter";
-/** @tsplus static Box collide */
+/** @@ static Box collide */
 export declare function stat(): "static";
 declare const box: Box<number>;
 box.collide();
@@ -214,23 +214,23 @@ box.collide();
 func TestTsPlusMembersCallablePredicates(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @tsplus type Check */
+	source := `/** @@ type Check */
 export interface Check { value: unknown }
-/** @tsplus fluent Check __call */
+/** @@ fluent Check __call */
 export declare function check(self: Check, other: unknown): other is string;
 export function test(check: Check, other: unknown) {
  if (check(other)) { const s: string = other; }
 }
-/** @tsplus type Guard */
+/** @@ type Guard */
 export interface Guard { value: unknown }
-/** @tsplus fluent Guard __call */
+/** @@ fluent Guard __call */
 export declare function guard(self: Guard): self is Guard & { value: string };
 export function predicate(guard: Guard) {
  if (guard()) { const s: string = guard.value; }
 }
-/** @tsplus type Assert */
+/** @@ type Assert */
 export interface Assert { value: unknown }
-/** @tsplus fluent Assert __call */
+/** @@ fluent Assert __call */
 export declare function assert(self: Assert): asserts self is Assert & { value: string };
 export function assertion(assert: Assert) {
  assert(); const s: string = assert.value;

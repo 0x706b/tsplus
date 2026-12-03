@@ -26,7 +26,11 @@ func (c *Checker) tsPlusCallMacro(node *ast.Node, signature *Signature, name str
 	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		symbol = c.resolveAlias(symbol)
 	}
-	return symbol != nil && c.hasTsPlusAnnotation(symbol.ValueDeclaration(), tsplus.AnnotationMacro, "macro "+name)
+	if symbol == nil {
+		return false
+	}
+	decl := symbol.ValueDeclaration()
+	return decl != nil && (signature == nil || ast.IsVariableDeclaration(decl)) && c.hasTsPlusAnnotation(decl, tsplus.AnnotationMacro, "macro "+name)
 }
 
 // Macro dispatch follows resolved declarations, including adapted signatures,
@@ -50,17 +54,34 @@ func (c *Checker) selectTsPlusMacro(node *ast.Node, signature *Signature, mode C
 	}
 	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
 	defer candidate.finish(true)
+	var staticOp *tsplus.Operation
 	if name == "identity" && ast.IsCallExpression(node) {
 		if ast.IsOptionalChain(node) {
 			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Optional_chain_identity_macros_are_not_supported))
 			c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Macro = "invalid" })
 			return
 		}
-		if len(node.Arguments()) != 1 {
+		args := node.Arguments()
+		plan := c.currentTsPlusResult(node).Plan
+		if len(plan.Operations) != 0 {
+			op := plan.Operations[len(plan.Operations)-1]
+			if op.Kind != tsplus.AnnotationStatic && op.Receiver != nil {
+				args = append([]*ast.Node{op.Receiver}, args...)
+			}
+		} else {
+			callee := ast.SkipOuterExpressions(node.Expression(), ast.OEKAll)
+			if calleeOps := c.currentTsPlusResult(callee).Plan.Operations; len(calleeOps) != 0 {
+				op := calleeOps[len(calleeOps)-1]
+				if op.Kind == tsplus.AnnotationStatic {
+					staticOp = &op
+				}
+			}
+		}
+		if len(args) != 1 {
 			return
 		}
-		if ast.IsSpreadElement(node.Arguments()[0]) {
-			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node.Arguments()[0], diagnostics.The_argument_of_an_identity_macro_must_not_be_a_spread_element))
+		if ast.IsSpreadElement(args[0]) {
+			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(args[0], diagnostics.The_argument_of_an_identity_macro_must_not_be_a_spread_element))
 			return
 		}
 	}
@@ -80,5 +101,10 @@ func (c *Checker) selectTsPlusMacro(node *ast.Node, signature *Signature, mode C
 			return
 		}
 	}
-	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Macro = name })
+	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) {
+		plan.Macro = name
+		if staticOp != nil {
+			plan.Operations = []tsplus.Operation{*staticOp}
+		}
+	})
 }

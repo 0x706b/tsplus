@@ -32,7 +32,7 @@ func TestTsPlusPipeableInvalidSelf(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			p := newProgram(t, map[string]string{"/src/main.ts": pipeableBox + "/** @tsplus pipeable Box bad */\n" + test.declaration}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+			p := newProgram(t, map[string]string{"/src/main.ts": pipeableBox + "/** @@ pipeable Box bad */\n" + test.declaration}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 			ds := diagnostics(t.Context(), p)
 			if len(ds) != 1 || !slices.ContainsFunc(ds, func(d *ast.Diagnostic) bool { return d.Code() == test.code }) {
 				t.Fatalf("expected one TS%d for invalid self: %v", test.code, ds)
@@ -48,7 +48,7 @@ func TestTsPlusPipeableInvalidSelfOtherLanes(t *testing.T) {
 		t.Run(annotation, func(t *testing.T) {
 			t.Parallel()
 
-			p := newProgram(t, map[string]string{"/src/main.ts": pipeableBox + "/** @tsplus " + annotation + ` */
+			p := newProgram(t, map[string]string{"/src/main.ts": pipeableBox + "/** @@ " + annotation + ` */
 export declare const bad: { (n: number): (self: Box<number>, extra: number) => number };`}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
 			ds := diagnostics(t.Context(), p)
 			if len(ds) != 1 || ds[0].Code() != 50016 {
@@ -62,22 +62,22 @@ func TestTsPlusPipeableAgreementAndPrecedence(t *testing.T) {
 	t.Parallel()
 
 	source := pipeableBox + `
-/** @tsplus fluent Box choose 10 */
+/** @@ fluent Box choose 10 */
 export declare function dataNumber(self: Box<number>, n: number): number;
-/** @tsplus fluent Box choose 20 */
+/** @@ fluent Box choose 20 */
 export declare function dataString(self: Box<string>, n: string): string;
-/** @tsplus pipeable Box choose 0 */
+/** @@ pipeable Box choose 0 */
 export declare function good(n: string): (self: Box<string>) => string;
-/** @tsplus pipeable Box choose */
+/** @@ pipeable Box choose */
 export declare function wrongResult(n: number): (self: Box<number>) => string;
-/** @tsplus fluent Box other */
+/** @@ fluent Box other */
 export declare function other(self: Box<number>, n: number): number;
-/** @tsplus pipeable Box choose
- * @tsplus pipeable Box other */
+/** @@ pipeable Box choose
+ * @@ pipeable Box other */
 export declare function multipleTags(n: string): (self: Box<string>) => string;
-/** @tsplus pipeable Box choose */
+/** @@ pipeable Box choose */
 export declare function pipeableOnly(n: boolean): (self: Box<boolean>) => boolean;
-/** @tsplus pipeable Box choose */
+/** @@ pipeable Box choose */
 export declare function invalid(n: number): (self: Box<number>, extra: number) => number;
 declare const n: Box<number>;
 declare const s: Box<string>;
@@ -121,15 +121,15 @@ func TestTsPlusPipeableChecksUnusedSuppressedDeclarations(t *testing.T) {
 
 	files := map[string]string{
 		"/src/main.ts": pipeableBox + `
-/** @tsplus fluent Box choose */
+/** @@ fluent Box choose */
 export function choose(self: Box<number>, n: number): number { return self.value + n; }
 export const value = ({ value: 1 } as Box<number>).choose(2);`,
 		"/src/other.ts": `import { Box } from "./main.js";
-/** @tsplus pipeable Box choose */
+/** @@ pipeable Box choose */
 export declare function mismatch(n: number): (self: Box<number>) => string;
-/** @tsplus pipeable-operator Box + */
+/** @@ pipeable-operator Box + */
 export declare function badOperator(n: number): () => number;
-/** @tsplus pipeable-index Box */
+/** @@ pipeable-index Box */
 export declare function badIndexer(n: number): () => number;`,
 	}
 	p := newProgram(t, files, []string{"/src/main.ts", "/src/other.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
@@ -150,9 +150,9 @@ func TestTsPlusPipeableAgreementIsOneWay(t *testing.T) {
 	// The source contract accepts any one contributing data-first function type
 	// assignable to the flattened pipeable type, not pairwise overload equality.
 	source := pipeableBox + `
-/** @tsplus fluent Box read */
+/** @@ fluent Box read */
 export declare function read(self: Box<unknown>, value: unknown): "narrow";
-/** @tsplus pipeable Box read */
+/** @@ pipeable Box read */
 export declare function readP(value: string): (self: Box<number>) => string;
 `
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})

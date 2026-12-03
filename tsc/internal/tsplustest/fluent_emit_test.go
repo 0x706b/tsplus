@@ -12,12 +12,12 @@ import (
 )
 
 const fluentLibrary = `/** A boxed value.
- * @tsplus type test/Box
+ * @@ type test/Box
  */
 export interface Box<A> { readonly value: A }
 /** Map a box.
- * @tsplus fluent test/Box map
- * @tsplus location "./lib.js"
+ * @@ fluent test/Box map
+ * @@ location "./lib.js"
  */
 export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
  return {value: f(self.value)};
@@ -86,7 +86,7 @@ export const count = calls;
 						requireFluentSourceMap(t, outputs["/out/main.js"], outputs["/out/main.js.map"])
 					}
 					declaration := outputs["/out/lib.d.ts"]
-					for _, tag := range []string{"@tsplus type test/Box", "@tsplus fluent test/Box map", `@tsplus location "./lib.js"`} {
+					for _, tag := range []string{"@@ type test/Box", "@@ fluent test/Box map", `@@ location "./lib.js"`} {
 						if !strings.Contains(declaration, tag) {
 							t.Fatalf("missing %s in %s", tag, declaration)
 						}
@@ -173,7 +173,7 @@ export const result = use("abc");
 func TestTsPlusFluentMissingImportMapping(t *testing.T) {
 	t.Parallel()
 
-	files := map[string]string{"/src/lib.ts": strings.ReplaceAll(fluentLibrary, ` * @tsplus location "./lib.js"`+"\n", ""), "/src/main.ts": `import {Box} from "./lib.js"; export const result=({value:1} as Box<number>).map(n=>n+1)`}
+	files := map[string]string{"/src/lib.ts": strings.ReplaceAll(fluentLibrary, ` * @@ location "./lib.js"`+"\n", ""), "/src/main.ts": `import {Box} from "./lib.js"; export const result=({value:1} as Box<number>).map(n=>n+1)`}
 	p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 	result := p.Emit(t.Context(), compiler.EmitOptions{})

@@ -36,10 +36,10 @@ func TestTsPlusSourceAnnotationIndexAndDiagnostics(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
-		"/a.ts": `/** @tsplus type Box */ export interface Box { value: number }
-/** @tsplus fluent Box map */ export function map() {}
-/** @tsplus getter */ export const bad = 1;`,
-		"/b.ts": `/** @tsplus fluent Box hidden */ function hidden() {}`,
+		"/a.ts": `/** @@ type Box */ export interface Box { value: number }
+/** @@ fluent Box map */ export function map() {}
+/** @@ getter */ export const bad = 1;`,
+		"/b.ts": `/** @@ fluent Box hidden */ function hidden() {}`,
 	}, tspath.CaseSensitive)
 	p := tsPlusAnnotationProgram(t, NewCompilerHost(fs, "/", nil, nil, nil), core.TSUnknown)
 	a, b := p.GetSourceFile("/a.ts"), p.GetSourceFile("/b.ts")
@@ -77,10 +77,10 @@ func TestTsPlusSingleFileSyntaxIsDemandDriven(t *testing.T) {
 	t.Parallel()
 
 	fs := &trackingvfs.FS{Inner: vfstest.FromMap(map[string]string{
-		"/a.ts": `/** @tsplus type Box */ export interface Box {}
-/** @tsplus getter */ export const bad = 1;
+		"/a.ts": `/** @@ type Box */ export interface Box {}
+/** @@ getter */ export const bad = 1;
 export interface External {}`,
-		"/b.ts":             `/** @tsplus fluent Box hidden */ function hidden() {}`,
+		"/b.ts":             `/** @@ fluent Box hidden */ function hidden() {}`,
 		"/maps.json":        `{"importMap":{"box":"./a"}}`,
 		"/annotations.json": `{"./a":[{"definitionName":"External","definitionKind":"interface","extensions":[{"kind":"type","typeName":"ExternalBox"}]}]}`,
 	}, tspath.CaseSensitive)}
@@ -152,7 +152,7 @@ func TestTsPlusSyntaxDefersInputDiagnostics(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
-		"/a.ts": `/** @tsplus getter */ export const bad = 1;`,
+		"/a.ts": `/** @@ getter */ export const bad = 1;`,
 	}, tspath.CaseSensitive)
 	p := tsPlusInputProgram(t, fs, &core.CompilerOptions{
 		NoLib: core.TSTrue, TsPlusConfig: "./missing-maps.json", TsPlusTypes: []string{"./missing-types.json"},
@@ -193,8 +193,8 @@ func TestTsPlusDisabledSourceReuse(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
-		"/a.ts": `/** @tsplus fluent */ function bad() {}`,
-		"/b.ts": `/** @tsplus type Box */ export interface Box {}`,
+		"/a.ts": `/** @@ fluent */ function bad() {}`,
+		"/b.ts": `/** @@ type Box */ export interface Box {}`,
 	}, tspath.CaseSensitive)
 	host := &tsPlusSharedSourceHost{CompilerHost: NewCompilerHost(fs, "/", nil, nil, nil), files: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
 	enabled := tsPlusAnnotationProgram(t, host, core.TSUnknown)

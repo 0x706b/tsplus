@@ -32,7 +32,7 @@ func testTsPlusWatcherInvalidation(t *testing.T, ignoreCase bool) {
 	const root = "/home/src/workspaces/project/"
 	input := &tscInput{files: FileMap{
 		root + "tsconfig.json": `{"compilerOptions":{"tsPlusEnabled":true,"singleThreaded":false,"incremental":true,"declaration":true,"module":"esnext","moduleResolution":"bundler","tsPlusConfig":"../Shared/maps.data","outDir":"out"},"files":["main.ts","model.ts","extensions.ts"]}`,
-		root + "model.ts": `/** @tsplus type Box */
+		root + "model.ts": `/** @@ type Box */
 export interface Box { value: number }`,
 		tsPlusDefaultLibPath:                    `declare const tsPlusInvalidationMarker: unique symbol;`,
 		root + "extensions.ts":                  "export {};",
@@ -57,16 +57,16 @@ export interface Box { value: number }`,
 		assert.Assert(t, ok)
 		return out
 	}
-	js := edit(root+"extensions.ts", `/** @tsplus fluent Box read 2 */
+	js := edit(root+"extensions.ts", `/** @@ fluent Box read 2 */
 export function read(self: import("./model").Box, __tsplusTrace?: string): "first" { return "first"; }`)
 	assert.Assert(t, strings.Contains(js, ".read(") && strings.Contains(js, "before"), js)
 	assert.Assert(t, !strings.Contains(sys.currentWrite.String(), "Property 'read' does not exist"))
 	dts, _ := sys.fsFromFileMap().ReadFile(root + "out/main.d.ts")
 	assert.Assert(t, strings.Contains(dts, `"first"`), dts)
 
-	js = edit(root+"extensions.ts", `/** @tsplus fluent Box read 2 */
+	js = edit(root+"extensions.ts", `/** @@ fluent Box read 2 */
 export function read(self: import("./model").Box): "first" { return "first"; }
-/** @tsplus fluent Box read 0 */
+/** @@ fluent Box read 0 */
 export function preferred(self: import("./model").Box, __tsplusTrace?: string): "second" { return "second"; }`)
 	assert.Assert(t, strings.Contains(js, ".preferred("), js)
 	dts, _ = sys.fsFromFileMap().ReadFile(root + "out/main.d.ts")
@@ -92,9 +92,9 @@ func TestTsPlusBuildDoesNotTrustUnversionedExternalInputs(t *testing.T) {
 			input := &tscInput{files: FileMap{
 				tsPlusDefaultLibPath:   `declare const tsPlusInvalidationMarker: unique symbol;`,
 				root + "tsconfig.json": `{"compilerOptions":{"tsPlusEnabled":true,"composite":true,"module":"esnext","moduleResolution":"bundler","tsPlusConfig":"../shared/maps.data","outDir":"out"},"files":["main.ts","model.ts"]}`,
-				root + "model.ts": `/** @tsplus type Box */
+				root + "model.ts": `/** @@ type Box */
 export interface Box { value: number }
-/** @tsplus fluent Box read */
+/** @@ fluent Box read */
 export function read(self: Box, __tsplusTrace?: string): string { return __tsplusTrace!; }`,
 				root + "main.ts":                        `import { Box } from "./model"; export const result = ({value:1} as Box).read();`,
 				"/home/src/workspaces/shared/maps.data": `{"importMap":{".*model.ts$":"./model"},"traceMap":{".*main.ts$":"before"}}`,
