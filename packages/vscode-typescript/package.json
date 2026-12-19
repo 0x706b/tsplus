@@ -1,17 +1,16 @@
 {
     "name": "native-preview",
-    "displayName": "TypeScript 7",
-    "publisher": "TypeScriptTeam",
-    "author": "Microsoft Corp.",
+    "displayName": "tsplus",
+    "publisher": "0x706b",
+    "author": "0x706b",
     "description": "%description%",
-    "icon": "logo.png",
     "private": true,
     "version": "1.1.0",
     "type": "commonjs",
     "l10n": "./l10n",
     "repository": {
         "type": "git",
-        "url": "https://github.com/microsoft/TypeScript.git"
+        "url": "https://github.com/0x706b/tsplus"
     },
     "//enabledApiProposals": [
         "editorHoverVerbosityLevel",
@@ -37,7 +36,7 @@
     "contributes": {
         "configuration": [
             {
-                "title": "TypeScript 7",
+                "title": "tsplus",
                 "properties": {
                     "js/ts.customConfigFileName": {
                         "type": "string",
@@ -392,7 +391,6 @@
         "node_modules/@typescript",
         "LICENSE",
         "NOTICE.txt",
-        "logo.png",
         "l10n/bundle.l10n.json",
         "package.nls.json"
     ],

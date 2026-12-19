@@ -193,7 +193,7 @@ class WasmMessageWriter extends AbstractMessageWriter {
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     await vscode.commands.executeCommand("setContext", "typescript.native-preview.serverRunning", false);
-    const output = vscode.window.createOutputChannel("TypeScript 7", { log: true });
+    const output = vscode.window.createOutputChannel("tsplus", { log: true });
     context.subscriptions.push(output);
 
     const nightlyExtension = vscode.extensions.getExtension(nightlyExtensionId);
@@ -376,7 +376,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             clearTimeout(configChangeTimeout);
             configChangeTimeout = setTimeout(async () => {
                 if (needsExtHostRestartOnChange()) {
-                    const selected = await vscode.window.showInformationMessage(vscode.l10n.t("TypeScript 7 setting has changed. Restart extensions to apply changes."), vscode.l10n.t("Restart Extensions"));
+                    const selected = await vscode.window.showInformationMessage(vscode.l10n.t("tsplus setting has changed. Restart extensions to apply changes."), vscode.l10n.t("Restart Extensions"));
                     if (selected) {
                         vscode.commands.executeCommand("workbench.action.restartExtensionHost");
                     }
@@ -404,7 +404,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
 
     if (!shouldStartNativeServer(context)) {
-        output.appendLine(vscode.l10n.t("TypeScript 7 is disabled. Select 'TypeScript: Enable TypeScript 7' in the command palette to enable it."));
+        output.appendLine(vscode.l10n.t("tsplus is disabled. Select 'TypeScript: Enable tsplus Language Server' in the command palette to enable it."));
         return;
     }
     await enqueue(start);

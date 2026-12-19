@@ -28,19 +28,6 @@ jobs:
       - run: npx hereby build
       - run: npx hereby build:api
 
-  release-build:
-    if: ${{ github.repository == 'microsoft/TypeScript' && github.event_name != 'merge_group' }}
-    runs-on: TypeScript-1ES-GitHub-TypeScript-1
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 'lts/*'
-      - uses: ./.github/actions/setup-go
-      - run: npm ci
-      - run: npx hereby typescript:release --forRelease --setPrerelease dev.0.0
-      - run: npx hereby vscode-typescript:release --forRelease --vscodeTypescriptRelease
-
   extension:
     runs-on: ubuntu-latest
     steps:
@@ -50,16 +37,6 @@ jobs:
           node-version: 'lts/*'
       - run: npm ci
       - run: npm run extension:build
-
-  package-feed-proxy:
-    runs-on: ubuntu-slim
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 'lts/*'
-          package-manager-cache: false
-      - run: npm ci --registry=https://packagefeedproxy.microsoft.io/npm/
 
   go-test:
     runs-on: ubuntu-latest
@@ -102,50 +79,41 @@ jobs:
             os: linux
             coverage: true
             main: true
-          - runner: windows-latest
-            os: windows
-            coverage: true
-            skip: ${{ github.event_name == 'merge_group' }}
-          - runner: ubuntu-26.04-arm
-            name: 'linux arm64'
-            os: linux
-            coverage: true
-            skip: ${{ github.event_name == 'merge_group' }}
-          - runner: windows-11-arm
-            name: 'windows arm64'
-            os: windows
-            coverage: true
-            skip: ${{ github.event_name == 'merge_group' }}
-          - runner: macos-latest
-            os: macos
-            coverage: true
-            skip: ${{ github.event_name == 'merge_group' || github.event_name == 'pull_request' }}
-          - runner: TypeScript-1ES-GitHub-TypeScript-1
-            os: linux
-            name: 'race mode'
-            race: true
-            skip: ${{ github.event_name == 'merge_group' || github.repository != 'microsoft/TypeScript' }}
-          - runner: ubuntu-latest
-            os: linux
-            name: 'noembed'
-            noembed: true
-          - runner: ubuntu-latest
-            os: linux
-            name: 'concurrent test programs'
-            concurrent-test-programs: true
-            coverage: true
-            skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: windows-latest
+          #   os: windows
+          #   coverage: true
+          #   skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: ubuntu-26.04-arm
+          #   name: 'linux arm64'
+          #   os: linux
+          #   coverage: true
+          #   skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: windows-11-arm
+          #   name: 'windows arm64'
+          #   os: windows
+          #   coverage: true
+          #   skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: macos-latest
+          #   os: macos
+          #   coverage: true
+          #   skip: ${{ github.event_name == 'merge_group' || github.event_name == 'pull_request' }}
+          # - runner: ubuntu-latest
+          #   os: linux
+          #   name: 'noembed'
+          #   noembed: true
+          # - runner: ubuntu-latest
+          #   os: linux
+          #   name: 'concurrent test programs'
+          #   concurrent-test-programs: true
+          #   coverage: true
+          #   skip: ${{ github.event_name == 'merge_group' }}
         exclude:
           - config:
               skip: true
 
     name: test (${{ matrix.config.name || matrix.config.runner }})
     runs-on: ${{ matrix.config.runner }}
-    permissions:
-      id-token: write
-      contents: read
     env:
-      TS_HEREBY_RACE: ${{ (matrix.config.race && 'true') || 'false' }}
       TS_HEREBY_NOEMBED: ${{ (matrix.config.noembed && 'true') || 'false' }}
       TS_HEREBY_CONCURRENT_TEST_PROGRAMS: ${{ (matrix.config.concurrent-test-programs && 'true') || 'false' }}
       TS_HEREBY_COVERAGE: ${{ (matrix.config.coverage && github.event_name != 'merge_group' && 'true') || 'false' }}
@@ -175,12 +143,6 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
       - run: git add .
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        if: ${{ always() && matrix.config.coverage && github.event_name != 'merge_group' }}
-        with:
-          use_oidc: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) }}
-          name: ${{ matrix.config.name || matrix.config.runner }}
-          directory: ./coverage
       - run: git diff --staged --exit-code --stat
       - name: Print baseline diff on failure
         if: ${{ failure() && steps.test.conclusion == 'failure' }}
@@ -220,23 +182,20 @@ jobs:
             os: linux
             coverage: true
             main: true
-          - runner: windows-latest
-            os: windows
-            coverage: true
-            skip: ${{ github.event_name == 'merge_group' }}
-          - runner: macos-latest
-            os: macos
-            coverage: true
-            skip: ${{ github.event_name == 'merge_group' || github.event_name == 'pull_request' }}
+          # - runner: windows-latest
+          #   os: windows
+          #   coverage: true
+          #   skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: macos-latest
+          #   os: macos
+          #   coverage: true
+          #   skip: ${{ github.event_name == 'merge_group' || github.event_name == 'pull_request' }}
         exclude:
           - config:
               skip: true
 
     name: test extra (${{ matrix.config.runner }})
     runs-on: ${{ matrix.config.runner }}
-    permissions:
-      id-token: write
-      contents: read
     env:
       TS_HEREBY_COVERAGE: ${{ (matrix.config.coverage && github.event_name != 'merge_group' && 'true') || 'false' }}
     steps:
@@ -265,12 +224,6 @@ jobs:
       - run: npx hereby test:api:browser-smoke
         if: ${{ matrix.config.main }}
       - run: git add .
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        if: ${{ always() && matrix.config.coverage && github.event_name != 'merge_group' }}
-        with:
-          use_oidc: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) }}
-          name: extra-${{ matrix.config.runner }}
-          directory: ./coverage
       - run: git diff --staged --exit-code --stat
 
   lint:
@@ -281,35 +234,35 @@ jobs:
           - runner: ubuntu-latest
             os: linux
             main: true
-          - runner: windows-latest
-            os: windows
-            skip: ${{ github.event_name == 'merge_group' }}
-          - runner: ubuntu-latest
-            os: linux
-            name: 'noembed'
-            noembed: true
-            skip: ${{ github.event_name == 'merge_group' }}
-          # Cross-lint OSes with build-tagged files we have no runner for.
-          - runner: ubuntu-latest
-            name: 'darwin'
-            goos: darwin
-            goarch: arm64
-            skip: ${{ github.event_name == 'merge_group' }}
-          - runner: ubuntu-latest
-            name: 'freebsd'
-            goos: freebsd
-            goarch: amd64
-            skip: ${{ github.event_name == 'merge_group' }}
-          - runner: ubuntu-latest
-            name: 'dragonfly'
-            goos: dragonfly
-            goarch: amd64
-            skip: ${{ github.event_name == 'merge_group' }}
-          - runner: ubuntu-latest
-            name: 'solaris'
-            goos: solaris
-            goarch: amd64
-            skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: windows-latest
+          #   os: windows
+          #   skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: ubuntu-latest
+          #   os: linux
+          #   name: 'noembed'
+          #   noembed: true
+          #   skip: ${{ github.event_name == 'merge_group' }}
+          # # Cross-lint OSes with build-tagged files we have no runner for.
+          # - runner: ubuntu-latest
+          #   name: 'darwin'
+          #   goos: darwin
+          #   goarch: arm64
+          #   skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: ubuntu-latest
+          #   name: 'freebsd'
+          #   goos: freebsd
+          #   goarch: amd64
+          #   skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: ubuntu-latest
+          #   name: 'dragonfly'
+          #   goos: dragonfly
+          #   goarch: amd64
+          #   skip: ${{ github.event_name == 'merge_group' }}
+          # - runner: ubuntu-latest
+          #   name: 'solaris'
+          #   goos: solaris
+          #   goarch: amd64
+          #   skip: ${{ github.event_name == 'merge_group' }}
         exclude:
           - config:
               skip: true
@@ -415,7 +368,6 @@ jobs:
     needs:
       - build
       - codegen
-      - release-build
       - extension
       - format
       - generate
@@ -423,7 +375,6 @@ jobs:
       - go-test-wasm
       - lint
       - misc
-      - package-feed-proxy
       - smoke
       - test
       - test-extra

@@ -1,6 +1,6 @@
-# ts-plus reference manual
+# tsplus reference manual
 
-This manual covers the ts-plus features in this TypeScript-Go checkout. Write annotations in JSDoc comments. Separate `@@` from the command with whitespace, as in `/** @@ type Box */`. The compiler reads the annotations and writes ordinary JavaScript. It does not add properties to JavaScript objects or change their prototypes.
+This manual covers the annotation features in tsplus. Write annotations in JSDoc comments. Separate `@@` from the command with whitespace, as in `/** @@ type Box */`. The compiler reads the annotations and writes ordinary JavaScript. It does not add properties to JavaScript objects or change their prototypes.
 
 ## Compiler and project options
 

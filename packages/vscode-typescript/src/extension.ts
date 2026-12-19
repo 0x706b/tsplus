@@ -40,7 +40,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
     // but for now we just construct it to ensure shared properties are set for telemetry.
     void new ExperimentationService(telemetryReporter, context.extension.id, version, context.globalState);
 
-    const output = vscode.window.createOutputChannel("TypeScript 7", { log: true });
+    const output = vscode.window.createOutputChannel("tsplus", { log: true });
     context.subscriptions.push(output);
 
     const sessionManager = new SessionManager(context, output, telemetryReporter);
@@ -83,7 +83,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
             clearTimeout(configChangeTimeout);
             configChangeTimeout = setTimeout(async () => {
                 if (needsExtHostRestartOnChange()) {
-                    const selected = await vscode.window.showInformationMessage(vscode.l10n.t("TypeScript 7 setting has changed. Restart extensions to apply changes."), vscode.l10n.t("Restart Extensions"));
+                    const selected = await vscode.window.showInformationMessage(vscode.l10n.t("tsplus setting has changed. Restart extensions to apply changes."), vscode.l10n.t("Restart Extensions"));
                     if (selected) {
                         vscode.commands.executeCommand("workbench.action.restartExtensionHost");
                     }
@@ -128,7 +128,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
             const settingName = getWinningTsgoConfigKey() ?? "js/ts.experimental.useTsgo";
             const enableSettingString = vscode.l10n.t("Enable Setting");
             vscode.window.showWarningMessage(
-                vscode.l10n.t(`TypeScript 7 is running in development mode with "{0}" set to false.`, settingName),
+                vscode.l10n.t(`tsplus is running in development mode with "{0}" set to false.`, settingName),
                 enableSettingString,
                 vscode.l10n.t("Ignore"),
             ).then(selected => {
@@ -140,7 +140,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
         }
     }
     else if (useTsgo !== true) {
-        output.appendLine(vscode.l10n.t("TypeScript 7 is disabled. Select 'TypeScript: Enable TypeScript 7' in the command palette to enable it."));
+        output.appendLine(vscode.l10n.t("tsplus is disabled. Select 'TypeScript: Enable tsplus Language Server' in the command palette to enable it."));
         return api;
     }
 
@@ -183,12 +183,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
 
         const uniqueExtensionNames = [...new Set(pluginExtensions.map(p => p.extensionId))];
         const extensionNames = uniqueExtensionNames.join(", ");
-        output.appendLine(`Extensions contributing tsserver plugins that will not apply with TypeScript 7: ${extensionNames}`);
+        output.appendLine(`Extensions contributing tsserver plugins that will not apply with tsplus: ${extensionNames}`);
 
         const message = uniqueExtensionNames.length === 1
             // Pick the first extension & plugin, even though extensions can have multiple plugins
-            ? vscode.l10n.t(`TypeScript server plugins from the "{0}" extension will not be loaded because TypeScript 7 is enabled globally.`, pluginExtensions[0].extensionId)
-            : vscode.l10n.t(`{0} extensions contribute TypeScript server plugins that will not be loaded because TypeScript 7 is enabled globally: {1}`, uniqueExtensionNames.length, extensionNames);
+            ? vscode.l10n.t(`TypeScript server plugins from the "{0}" extension will not be loaded because tsplus is enabled globally.`, pluginExtensions[0].extensionId)
+            : vscode.l10n.t(`{0} extensions contribute TypeScript server plugins that will not be loaded because tsplus is enabled globally: {1}`, uniqueExtensionNames.length, extensionNames);
 
         const ok = vscode.l10n.t("OK");
         const disableInWorkspace = vscode.l10n.t("Disable TypeScript 7 in Workspace");

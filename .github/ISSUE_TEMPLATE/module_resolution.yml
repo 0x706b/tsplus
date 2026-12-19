@@ -1,39 +1,19 @@
 name: Module resolution
-description: Report a problem with module resolution
+description: Report a module resolution problem in tsplus
 title: 'Module resolution:'
 labels: []
 body:
   - type: markdown
     attributes:
       value: |
-        Module resolution can be very difficult to configure correctly!
-
-        Be sure you've read the docs and asked for help in other places before filling out this form.
-
-        Most module resolution bug reports are actually misconfigurations, so we require a thorough pre-investigation before we can look into any potential issues.
-
-        Many module problems can be automatically detected with [Are The Types Wrong?](https://arethetypeswrong.github.io/) and you should use this tool first if it appears that the module shape is wrong.
-
-        Let's make sure you're ready to file a module resolution bug.
-
-  - type: markdown
-    attributes:
-      value: |
-        A module resolution bug requires five things:
-
-        1. A module that's trying to import some target module
-        2. That target module
-        3. The configuration of the importing module
-        4. The configuration of the target module
-        5. A difference in runtime behavior
-
-        You will also be required to post a cloneable repository. This repo must involve running `tsc`, not a third-party tool (e.g. vue-tsc, ngc, expo, ...)
+        Module resolution is how the compiler finds an imported file or package.
+        Include a small example that uses the tsplus `tsc` command directly.
 
   - type: input
     id: repo-url
     attributes:
       label: Demo Repo
-      description: Post a cloneable repo that reproduces the issue. We will run `npm`, `yarn`, or `pnpm` here, but will not invoke more complex build scripts or other build tools.
+      description: Link to a repository that shows the problem without extra build tools.
       placeholder: https://github.com/ghost/myrepro
     validations:
       required: true
@@ -55,7 +35,7 @@ body:
     id: code-proof
     attributes:
       label: Demonstrate the defect described above with a code sample.
-      description: This should be at most four lines of code, and come from your demo repo.
+      description: Use at most four lines from the example repository.
       placeholder: import * as foo from "./bar"; // Should not resolve
     validations:
       required: true
@@ -64,7 +44,7 @@ body:
     id: config
     attributes:
       label: Run `tsc --showConfig` and paste its output here
-      description: Repros that depend on running within external tools (yarn, pnpm, esbuild, etc.) are not TypeScript defects and will not be investigated.
+      description: Run the tsplus compiler directly, without a build tool.
       placeholder: '> tsc --showConfig'
     validations:
       required: true

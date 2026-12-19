@@ -1,6 +1,6 @@
-# ts-plus documentation guide
+# tsplus documentation guide
 
-This directory documents the ts-plus port to TypeScript-Go. The [reference manual](reference.md) describes the annotations, compiler options, and feature limits.
+This directory documents the tsplus compiler and its port from the earlier ts-plus fork. The [reference manual](reference.md) describes the annotations, compiler options, and feature limits.
 
 The [HKT implementation guide](higher-kinded-types.md) explains constructor representation, inference, variance, quantification, and implementation limits for compiler contributors.
 

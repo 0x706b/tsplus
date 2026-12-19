@@ -457,7 +457,7 @@ async function showCommands(client: Client): Promise<void> {
         },
         {
             label: vscode.l10n.t("$(report) Report Issue"),
-            description: vscode.l10n.t("Report an issue with TypeScript 7"),
+            description: vscode.l10n.t("Report an issue with tsplus"),
             command: "typescript.native-preview.reportIssue",
         },
         {
@@ -466,7 +466,7 @@ async function showCommands(client: Client): Promise<void> {
             command: "typescript.native-preview.selectVersion",
         },
         {
-            label: vscode.l10n.t("$(stop-circle) Disable TypeScript 7"),
+            label: vscode.l10n.t("$(stop-circle) Disable tsplus"),
             description: vscode.l10n.t("Switch back to the built-in TypeScript extension"),
             command: "typescript.native-preview.disable",
         },
@@ -500,7 +500,7 @@ async function showCommands(client: Client): Promise<void> {
     }
 
     const selected = await vscode.window.showQuickPick(commands, {
-        placeHolder: vscode.l10n.t("{0} Commands", "TypeScript 7"),
+        placeHolder: vscode.l10n.t("{0} Commands", "tsplus"),
     });
 
     if (selected) {
@@ -602,14 +602,14 @@ async function promptSelectVersion(context: vscode.ExtensionContext, client: Cli
     }
 
     items.push({
-        label: (currentExePath === defaultExe.path ? "• " : "") + vscode.l10n.t("Use TypeScript 7"),
+        label: (currentExePath === defaultExe.path ? "• " : "") + vscode.l10n.t("Use tsplus"),
         description: defaultExe.version,
         detail: defaultExe.path,
         restart: true,
         run: async () => {
             await context.workspaceState.update(useWorkspaceTsdkStorageKey, false);
             await updateWorkspaceUseTsgoSetting(true);
-            outputChannel.appendLine("Switched to TypeScript 7.");
+            outputChannel.appendLine("Switched to tsplus.");
         },
     });
 
@@ -715,7 +715,7 @@ export async function promptUseWorkspaceVersion(context: vscode.ExtensionContext
         const suppress = vscode.l10n.t("Never in this Workspace");
 
         const result = await vscode.window.showInformationMessage(
-            vscode.l10n.t(`This workspace has a TypeScript 7 tsdk configured ({0}). Would you like to use it?`, resolved.version),
+            vscode.l10n.t("This workspace specifies a TypeScript compiler ({0}). Do you want to use it?", resolved.version),
             allow,
             dismiss,
             suppress,
@@ -742,7 +742,7 @@ export async function promptUseWorkspaceVersion(context: vscode.ExtensionContext
         const suppress = "Never in this Workspace";
 
         const result = await vscode.window.showInformationMessage(
-            `This workspace has TypeScript 7 installed (${wsVersion.version}). Would you like to use it?`,
+            `This workspace contains a TypeScript compiler (${wsVersion.version}). Do you want to use it?`,
             allow,
             dismiss,
             suppress,
