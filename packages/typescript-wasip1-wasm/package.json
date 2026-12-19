@@ -3,13 +3,13 @@
     "name": "@typescript/typescript-wasip1-wasm",
     "version": "0.0.0",
     "license": "Apache-2.0",
-    "author": "Microsoft Corp.",
-    "homepage": "https://www.typescriptlang.org/",
+    "author": "0x706b",
+    "homepage": "https://github.com/0x706b/tsplus",
     "repository": {
         "type": "git",
-        "url": "https://github.com/microsoft/TypeScript.git"
+        "url": "https://github.com/0x706b/tsplus"
     },
-    "description": "Experimental TypeScript support for wasip1/wasm",
+    "description": "The tsplus compiler for WASI Preview 1",
     "type": "module",
     "files": [
         "dist",

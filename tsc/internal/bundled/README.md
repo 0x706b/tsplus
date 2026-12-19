@@ -23,4 +23,4 @@ For the DOM APIs, which are a bit more free-form, we have asked that APIs are av
 
 The DOM and web worker files aren't meant to be edited by hand.
 
-If you need to make changes to such files, make a change to the input files for [**our library generator**](https://github.com/microsoft/TypeScript-DOM-lib-generator).
+These files come from the [upstream TypeScript library generator](https://github.com/microsoft/TypeScript-DOM-lib-generator).

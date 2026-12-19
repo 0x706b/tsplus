@@ -1,13 +1,14 @@
 {
     "name": "vscode-typescript-nightly",
-    "displayName": "TypeScript 7 Nightly",
-    "publisher": "TypeScriptTeam",
+    "displayName": "tsplus Nightly",
+    "publisher": "0x706b",
+    "author": "0x706b",
     "description": "%description%",
     "private": true,
     "version": "0.0.0",
     "repository": {
         "type": "git",
-        "url": "https://github.com/microsoft/TypeScript.git"
+        "url": "https://github.com/0x706b/tsplus"
     },
     "engines": {
         "vscode": "^1.126.0"

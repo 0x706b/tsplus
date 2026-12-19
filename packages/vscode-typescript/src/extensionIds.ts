@@ -1,1 +1,1 @@
-export const nightlyExtensionId = "TypeScriptTeam.vscode-typescript-nightly";
+export const nightlyExtensionId = "0x706b.vscode-typescript-nightly";

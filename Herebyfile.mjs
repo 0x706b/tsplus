@@ -135,8 +135,6 @@ const { values: rawOptions } = parseArgs({
  */
 const options = /** @type {Options} */ (rawOptions);
 
-// Release branches can edit this constant to publish a fixed stable version.
-// Main publishes prerelease builds of the TypeScript package.
 const typeScriptReleaseVersion = /** @type {string | undefined} */ (undefined);
 const releaseVscodeTypescript = !!options.vscodeTypescriptRelease;
 const produceVscodeTypescriptVsix = releaseVscodeTypescript;
@@ -150,22 +148,13 @@ const produceTypeScriptNightlyVsix = !typeScriptReleaseVersion && !releaseVscode
 const usePublishedPlatformPackagesForVsix = releaseVscodeTypescript;
 const produceAnyVsix = produceVscodeTypescriptVsix || produceTypeScriptNightlyVsix;
 
-if (releaseVscodeTypescript && options.setPrerelease) {
-    throw new Error("vscode-typescript releases use the extension's package.json version and do not accept setPrerelease");
-}
-if (!releaseVscodeTypescript && options.forRelease && !options.setPrerelease && (!typeScriptReleaseVersion || produceAnyVsix)) {
-    throw new Error("forRelease requires setPrerelease unless typeScriptReleaseVersion is hardcoded and VSIX production is disabled");
-}
-if (options.respectGoEnv && options.forRelease) {
-    throw new Error("respectGoEnv cannot be combined with forRelease");
+if (options.forRelease || releaseVscodeTypescript) {
+    throw new Error("Release builds and signing are disabled for tsplus.");
 }
 if (options.respectGoEnv && options.setPrerelease) {
     throw new Error("respectGoEnv requires the version declared in the source");
 }
 if (prBuild) {
-    if (releaseVscodeTypescript) {
-        throw new Error("prBuild cannot be combined with vscodeTypescriptRelease");
-    }
     if (typeof options.setPrerelease !== "string" || !prBuildPrereleasePattern.test(options.setPrerelease)) {
         throw new Error("prBuild requires --setPrerelease pr.<PR number>.<build number>");
     }
@@ -1704,7 +1693,7 @@ async function runCheckHerebyfile() {
 
 export const checkVsceVersion = task({
     name: "check:vsce-version",
-    description: "Checks that Azure release jobs use the repository's pinned vsce version.",
+    description: "Checks that the workspace and lockfile use the same pinned vsce version.",
     run: () => {
         for (const validVersion of ["0.0.0", "1.2.3", "10.20.30"]) {
             assert(stableThreeComponentVersionPattern.test(validVersion), `${validVersion} should be a valid stable version.`);
@@ -1726,13 +1715,6 @@ export const checkVsceVersion = task({
             throw new Error(
                 `@vscode/vsce version mismatch: package.json=${version}, package-lock workspace=${workspaceVersion}, package-lock package=${installedVersion}.`,
             );
-        }
-
-        const setupVsce = fs.readFileSync("./tools/pipelines/steps/setup-vsce.yml", "utf8");
-        const activeSetupLines = setupVsce.split(/\r?\n/).filter(line => !line.trimStart().startsWith("#"));
-        const installCommand = `- bash: npm install --no-save @vscode/vsce@${version}`;
-        if (activeSetupLines.filter(line => line.trim() === installCommand).length !== 1) {
-            throw new Error(`tools/pipelines/steps/setup-vsce.yml must install exactly @vscode/vsce@${version}.`);
         }
     },
 });
@@ -2037,7 +2019,6 @@ const extensionDir = path.resolve("./packages/vscode-typescript");
 const nightlyExtensionDir = path.resolve("./packages/vscode-typescript-nightly");
 const builtNpm = path.resolve("./built/npm");
 const builtVsix = path.resolve("./built/vsix");
-const typeScriptReleaseInfoPath = path.resolve("./built/typescript-release-info.json");
 const builtPublishedPlatformPackages = path.resolve("./built/published-platform-packages");
 const builtSignTmp = path.resolve("./built/sign-tmp");
 const bundledTypeScriptManifestPath = path.join(extensionDir, "bundled-typescript.json");
@@ -2680,21 +2661,9 @@ function stripConditionsFromValue(value) {
 
 export const buildTypeScriptPackages = task({
     name: "typescript:build",
-    description: "Builds TypeScript npm packages for the current platform. Pass --respectGoEnv to preserve caller-provided Go build settings.",
+    description: "Builds local tsplus npm packages for the current platform. Pass --respectGoEnv to preserve caller-provided Go build settings.",
     dependencies: usePublishedPlatformPackagesForVsix ? undefined : generateDependencies,
     run: runBuildTypeScriptPackages,
-});
-
-export const writeTypeScriptReleaseInfo = task({
-    name: "typescript:release-info",
-    hiddenFromTaskList: true,
-    run: async () => {
-        await fs.promises.mkdir(path.dirname(typeScriptReleaseInfoPath), { recursive: true });
-        await fs.promises.writeFile(
-            typeScriptReleaseInfoPath,
-            JSON.stringify({ version: getVersion(), npmTag: getPublishTag() }, undefined, 4) + "\n",
-        );
-    },
 });
 
 async function runBuildTypeScriptPackages() {
@@ -2876,12 +2845,7 @@ async function buildWasip1Package() {
     wasmPackageJson.name = wasip1Package.npmPackageName;
     wasmPackageJson.version = getVersion();
     wasmPackageJson.gitHead = inputPackageJson.gitHead;
-    wasmPackageJson.publishConfig = {
-        access: "public",
-        tag: getPublishTag(),
-    };
     wasmPackageJson.files = [...new Set([...(wasmPackageJson.files ?? []), "NOTICE.txt"])];
-    delete wasmPackageJson.private;
     delete wasmPackageJson.scripts;
     stripSourceConditions(wasmPackageJson);
 
@@ -2924,7 +2888,7 @@ async function buildTypeScriptPlatform({ npmDir, npmPackageName, nodeOs, nodeArc
     const readme = [
         `# \`${npmPackageName}\``,
         "",
-        `This package provides ${nodeOs}-${nodeArch} support for [${mainTypeScriptPackage.npmPackageName}](https://www.npmjs.com/package/${mainTypeScriptPackage.npmPackageName}).`,
+        `This package provides ${nodeOs}-${nodeArch} support for [tsplus](https://github.com/0x706b/tsplus).`,
     ];
 
     await fs.promises.writeFile(path.join(npmDir, "README.md"), readme.join("\n") + "\n");
@@ -2948,7 +2912,6 @@ async function buildTypeScriptPlatform({ npmDir, npmPackageName, nodeOs, nodeArc
 async function createTypeScriptInputPackageJson() {
     const inputPackageJson = JSON.parse(fs.readFileSync("./packages/typescript/package.json", "utf8"));
     inputPackageJson.version = getVersion();
-    delete inputPackageJson.private;
     inputPackageJson.files = [...new Set([...(inputPackageJson.files ?? []), "NOTICE.txt"])];
     delete inputPackageJson.scripts;
     delete inputPackageJson.devDependencies;
@@ -2958,10 +2921,6 @@ async function createTypeScriptInputPackageJson() {
         const { stdout: gitHead } = await runOutput("git", ["rev-parse", "HEAD"]);
         inputPackageJson.gitHead = gitHead.trim();
     }
-    inputPackageJson.publishConfig = {
-        access: "public",
-        tag: getPublishTag(),
-    };
 
     return inputPackageJson;
 }
@@ -3034,7 +2993,11 @@ async function testTypeScriptPackage(platforms) {
         }
 
         for (const dir of [mainPackageDir, platformPackageDir, wasmPackageDir]) {
-            assert.match(await fs.promises.readFile(path.join(dir, "NOTICE.txt"), "utf8"), /https:\/\/github\.com\/ts-plus\/typescript/, "Package is missing ts-plus attribution");
+            const manifest = JSON.parse(await fs.promises.readFile(path.join(dir, "package.json"), "utf8"));
+            assert.equal(manifest.private, true, "Local npm packages must not be publishable");
+            assert.equal(manifest.author, "0x706b");
+            assert.equal(manifest.repository.url, "https://github.com/0x706b/tsplus");
+            assert.deepEqual(await fs.promises.readFile(path.join(dir, "NOTICE.txt")), await fs.promises.readFile("NOTICE.txt"));
         }
 
         const packageJson = JSON.parse(await fs.promises.readFile(path.join(mainPackageDir, "package.json"), "utf8"));
@@ -3256,26 +3219,6 @@ async function runPackTypeScriptPackages() {
         const filename = JSON.parse(stdout)[0].filename.replace("@", "").replace("/", "-");
         await fs.promises.rename(filename, npmTarball);
     }));
-
-    // npm packages need to be published in dependency order: platform packages
-    // first, then the main package that references them as optionalDependencies.
-    // The WASI package goes with the platform packages so that typescript/wasm
-    // never refers to a version without a matching tsc.wasm.
-    const publishManifest = {
-        stages: [
-            [...platforms, wasip1Package].map(p => ({
-                filename: path.basename(p.npmTarball),
-            })),
-            [
-                {
-                    filename: path.basename(mainTypeScriptPackage.npmTarball),
-                },
-            ],
-        ],
-    };
-
-    const publishManifestPath = path.join(builtNpm, "publish-manifest.json");
-    await fs.promises.writeFile(publishManifestPath, JSON.stringify(publishManifest, undefined, 4) + "\n");
 }
 
 export const packVsixExtensions = task({
@@ -3638,6 +3581,10 @@ async function runPackVsixExtensions() {
  */
 async function testVsixPackage(vsixPath, extensionPath, platformPackageName, nodeOs, vscodeTarget) {
     const zip = new AdmZip(vsixPath);
+    const manifest = JSON.parse(zip.readAsText("extension/package.json"));
+    assert.equal(manifest.publisher, "0x706b");
+    assert.equal(manifest.repository.url, "https://github.com/0x706b/tsplus");
+    assert.deepEqual(zip.readFile("extension/NOTICE.txt"), await fs.promises.readFile("NOTICE.txt"));
     const packageNames = vscodeTarget === "web" ? [platformPackageName] : ["typescript", platformPackageName];
     for (const packageName of packageNames) {
         const packagePath = path.join(extensionPath, "node_modules", ...packageName.split("/"));

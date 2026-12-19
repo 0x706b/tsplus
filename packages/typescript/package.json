@@ -3,22 +3,19 @@
     "name": "@typescript/typescript",
     "version": "7.1.0",
     "license": "Apache-2.0",
-    "author": "Microsoft Corp.",
-    "homepage": "https://www.typescriptlang.org/",
-    "description": "TypeScript is a language for application scale JavaScript development",
+    "author": "0x706b",
+    "homepage": "https://github.com/0x706b/tsplus",
+    "description": "The tsplus compiler and JavaScript API",
     "keywords": [
+        "tsplus",
         "TypeScript",
-        "Microsoft",
         "compiler",
         "language",
         "javascript"
     ],
-    "bugs": {
-        "url": "https://github.com/microsoft/TypeScript/issues"
-    },
     "repository": {
         "type": "git",
-        "url": "https://github.com/microsoft/TypeScript.git"
+        "url": "https://github.com/0x706b/tsplus"
     },
     "type": "module",
     "preferUnplugged": true,

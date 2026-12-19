@@ -1,49 +1,26 @@
-# TypeScript
+# tsplus
 
-[![CI](https://github.com/microsoft/TypeScript/actions/workflows/ci.yml/badge.svg)](https://github.com/microsoft/TypeScript/actions/workflows/ci.yml)
-[![npm version](https://badge.fury.io/js/typescript.svg)](https://www.npmjs.com/package/typescript)
-[![Downloads](https://img.shields.io/npm/dm/typescript.svg)](https://www.npmjs.com/package/typescript)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/microsoft/TypeScript/badge)](https://securityscorecards.dev/viewer/?uri=github.com/microsoft/TypeScript)
+tsplus is a TypeScript compiler fork maintained by `0x706b`. It builds on Microsoft’s native TypeScript compiler and adds features driven by `@tsplus` annotations.
 
-[TypeScript](https://www.typescriptlang.org/) is a language for application-scale JavaScript. TypeScript adds optional types to JavaScript that support tools for large-scale JavaScript applications for any browser, for any host, on any OS. TypeScript compiles to readable, standards-based JavaScript. Try it out at the [playground](https://www.typescriptlang.org/play/), and stay up to date via [our blog](https://devblogs.microsoft.com/typescript/) and [Bluesky](https://bsky.app/profile/typescriptlang.org).
+The [tsplus reference](docs/tsplus/reference.md) explains the annotations and compiler options. The [upstream TypeScript handbook](https://www.typescriptlang.org/docs/handbook/intro.html) covers standard TypeScript.
 
-Find others who are using TypeScript at [our community page](https://www.typescriptlang.org/community/).
+## Build from source
 
-## Installing
+Run these commands from the root of the tsplus checkout:
 
-For the latest stable version:
-
-```bash
-npm install -D typescript
+```sh
+npm ci
+npx hereby build
 ```
 
-For our nightly builds:
+The compiler is in `built/local/tsc` (`tsc.exe` on Windows). See [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites and test commands.
 
-```bash
-npm install -D typescript@next
-```
+## Project status
 
-## Contribute
+The planned repository is [0x706b/tsplus](https://github.com/0x706b/tsplus). The project does not publish npm packages or VS Code extensions yet. See [SUPPORT.md](SUPPORT.md) and [SECURITY.md](SECURITY.md) for reporting status.
 
-There are many ways to [contribute](https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md) to TypeScript.
+The [license](LICENSE.txt) and [notices](NOTICE.txt) retain attribution from upstream and third-party projects.
 
-* [Submit bugs](https://github.com/microsoft/TypeScript/issues) and help us verify fixes as they are checked in.
-* Review the [source code changes](https://github.com/microsoft/TypeScript/pulls).
-* Engage with other TypeScript users and developers on [Stack Overflow](https://stackoverflow.com/questions/tagged/typescript).
-* Help each other in the [TypeScript Community Discord](https://discord.gg/typescript).
-* Join the [#typescript](https://bsky.app/search?q=%23typescript) discussion on Bluesky.
-* [Contribute bug fixes](https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md).
+## References
 
-This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/). For more information see
-the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or contact [opencode@microsoft.com](mailto:opencode@microsoft.com)
-with any additional questions or comments.
-
-## Documentation
-
-* [TypeScript in 5 minutes](https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html)
-* [Programming handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
-* [Homepage](https://www.typescriptlang.org/)
-
-## Roadmap
-
-For details on our planned features and future direction, please refer to our [roadmap](https://github.com/microsoft/TypeScript/wiki/Roadmap).
+[ts-plus/typescript](https://github.com/ts-plus/typescript), the original fork of the typescript compiler.
