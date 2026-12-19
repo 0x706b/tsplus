@@ -8,3 +8,7 @@ The [HKT implementation guide](higher-kinded-types.md) explains constructor repr
 
 - [Port style fixes: items 1–10](specs/port-style-fixes.md)
 - [Port maintenance: items 11–16](specs/port-style-maintenance.md)
+
+## Maintenance
+
+- [Rebasing onto upstream TypeScript](rebasing.md)

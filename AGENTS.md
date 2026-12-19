@@ -31,6 +31,11 @@ npx hereby validate --api # Also run the TypeScript API tests
 ```
 instead. API tests are not run by `npx hereby validate` without `--api`.
 
+## Fork Maintenance and Upstream Rebasing
+
+This branch keeps fork branding and Go module-path renames isolated at the tip so rebasing onto `upstream/main` stays clean.
+Before rebasing onto upstream or stacking new commits on `tsplus`, follow [docs/tsplus/rebasing.md](docs/tsplus/rebasing.md).
+
 ## Go Concurrency Tests
 
 Prefer `testing/synctest` over wall-clock sleeps, polling loops, or `time.After` watchdogs in in-memory concurrency tests.
