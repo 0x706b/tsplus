@@ -254,6 +254,16 @@ func (l *LanguageService) collectSemanticTokensInRange(ctx context.Context, c *c
 		}
 
 		if (ast.IsIdentifier(node) || ast.IsPrivateIdentifier(node)) && node.Text() != "" && !inJSXElement && !isInImportClause(node) && !isInfinityOrNaNString(node.Text()) {
+			if marker := c.GetHKTMarkerAtNode(node); marker != checker.HKTMarkerNone {
+				tt := tokenTypeKeyword
+				if marker == checker.HKTMarkerKindConstraint {
+					tt = tokenTypeType
+				} else if marker == checker.HKTMarkerPlaceholder {
+					tt = tokenTypeTypeParameter
+				}
+				tokens = append(tokens, semanticToken{node: node, tokenType: tt})
+				return false
+			}
 			symbol := c.GetSymbolAtLocation(node)
 			if symbol != nil {
 				// Resolve aliases

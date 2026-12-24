@@ -111,12 +111,68 @@ func (l *LanguageService) getTsPlusQuickInfo(c *checker.Checker, selection check
 	return writer.String(), documentation, vsDocumentation, writer.GetRuns()
 }
 
+func writeHKTMarkerQuickInfo(dpw *displayPartsWriter, marker checker.HKTMarkerKind) bool {
+	var description, name string
+	classification := lsproto.ClassificationTypeNameKeyword
+	switch marker {
+	case checker.HKTMarkerKindConstraint:
+		description, name = "type constructor kind", "Kind"
+		classification = lsproto.ClassificationTypeNameInterfaceName
+	case checker.HKTMarkerOut:
+		description, name = "kind variance", "Out"
+	case checker.HKTMarkerIn:
+		description, name = "kind variance", "In"
+	case checker.HKTMarkerInOut:
+		description, name = "kind variance", "InOut"
+	case checker.HKTMarkerForall:
+		description, name = "quantified type parameter", "Forall"
+	case checker.HKTMarkerPlaceholder:
+		description, name = "type placeholder", "_"
+		classification = lsproto.ClassificationTypeNameTypeParameterName
+	default:
+		return false
+	}
+	dpw.WritePunctuation("(")
+	dpw.Write(description)
+	dpw.WritePunctuation(") ")
+	dpw.WriteClassified(name, classification)
+	return true
+}
+
+func getHKTCompletionItems(c *checker.Checker, contextToken *ast.Node) []*CompletionItem {
+	var items []*CompletionItem
+	for _, marker := range c.GetHKTCompletionMarkers(contextToken) {
+		var name string
+		kind := lsproto.CompletionItemKindKeyword
+		switch marker {
+		case checker.HKTMarkerKindConstraint:
+			name, kind = "Kind", lsproto.CompletionItemKindTypeParameter
+		case checker.HKTMarkerOut:
+			name = "Out"
+		case checker.HKTMarkerIn:
+			name = "In"
+		case checker.HKTMarkerInOut:
+			name = "InOut"
+		case checker.HKTMarkerForall:
+			name = "Forall"
+		case checker.HKTMarkerPlaceholder:
+			name, kind = "_", lsproto.CompletionItemKindTypeParameter
+		default:
+			continue
+		}
+		items = append(items, &CompletionItem{CompletionItem: &lsproto.CompletionItem{
+			Label: name, Kind: new(kind), SortText: new(string(SortTextLocationPriority)),
+		}})
+	}
+	return items
+}
+
 func writeKindConstraint(c *checker.Checker, dpw *displayPartsWriter, writeType func(*checker.Type, *ast.Node, checker.TypeFormatFlags), kps []*checker.Type, flags checker.TypeFormatFlags) {
 	if len(kps) == 0 {
 		return
 	}
 	dpw.WriteKeyword(" extends ")
-	dpw.Write("Kind")
+	dpw.WriteClassified("Kind", lsproto.ClassificationTypeNameInterfaceName)
 	dpw.WritePunctuation("<")
 	for i, kp := range kps {
 		if i != 0 {
@@ -125,16 +181,16 @@ func writeKindConstraint(c *checker.Checker, dpw *displayPartsWriter, writeType 
 		variance := c.GetKindSlotVariance(kp)
 		switch variance {
 		case checker.VarianceFlagsCovariant:
-			dpw.Write("Out")
+			dpw.WriteClassified("Out", lsproto.ClassificationTypeNameKeyword)
 			dpw.WritePunctuation("<")
 		case checker.VarianceFlagsContravariant:
-			dpw.Write("In")
+			dpw.WriteClassified("In", lsproto.ClassificationTypeNameKeyword)
 			dpw.WritePunctuation("<")
 		}
 		if cons := c.GetConstraintOfTypeParameter(kp); cons != nil {
 			writeType(cons, nil, flags)
 		} else {
-			dpw.Write("_")
+			dpw.WriteClassified("_", lsproto.ClassificationTypeNameTypeParameterName)
 		}
 		if variance == checker.VarianceFlagsCovariant || variance == checker.VarianceFlagsContravariant {
 			dpw.WritePunctuation(">")

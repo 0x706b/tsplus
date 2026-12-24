@@ -442,6 +442,10 @@ func getQuickInfoAndDeclarationAtLocation(c *checker.Checker, symbol *ast.Symbol
 		vc = &checker.VerbosityContext{}
 	}
 	dpw := newDisplayPartsWriter(vsCapability)
+	if marker := c.GetHKTMarkerAtNode(node); marker != checker.HKTMarkerNone {
+		writeHKTMarkerQuickInfo(dpw, marker)
+		return symbolDisplayInfo{displayParts: dpw}
+	}
 
 	// Source file for printer context
 	var sourceFile *ast.SourceFile

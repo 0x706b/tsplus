@@ -1923,6 +1923,14 @@ func (l *LanguageService) completionInfoFromData(
 		}
 	}
 
+	if typeChecker != nil {
+		for _, item := range getHKTCompletionItems(typeChecker, contextToken) {
+			if uniqueNames.AddIfAbsent(item.Label) {
+				sortedEntries = append(sortedEntries, item)
+			}
+		}
+	}
+
 	for _, literal := range literals {
 		literalEntry := createCompletionItemForLiteral(file, preferences, literal, data.jsxInitializer.isInitializer)
 		uniqueNames.Add(literalEntry.Label)

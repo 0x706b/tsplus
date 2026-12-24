@@ -26,6 +26,225 @@ func (c *Checker) hktEnabled() bool {
 	return c.compilerOptions != nil && c.compilerOptions.ExperimentalHigherKindedTypes.IsTrue()
 }
 
+type HKTMarkerKind int
+
+const (
+	HKTMarkerNone HKTMarkerKind = iota
+	HKTMarkerKindConstraint
+	HKTMarkerOut
+	HKTMarkerIn
+	HKTMarkerInOut
+	HKTMarkerForall
+	HKTMarkerPlaceholder
+)
+
+func (c *Checker) GetHKTMarkerAtNode(node *ast.Node) HKTMarkerKind {
+	if !c.hktEnabled() || node == nil || !ast.IsIdentifier(node) {
+		return HKTMarkerNone
+	}
+	var marker HKTMarkerKind
+	switch node.Text() {
+	case "Kind":
+		marker = HKTMarkerKindConstraint
+	case "Out":
+		marker = HKTMarkerOut
+	case "In":
+		marker = HKTMarkerIn
+	case "InOut":
+		marker = HKTMarkerInOut
+	case "Forall":
+		marker = HKTMarkerForall
+	case "_":
+		marker = HKTMarkerPlaceholder
+	default:
+		return HKTMarkerNone
+	}
+	ref := node.Parent
+	if ref == nil || !ast.IsTypeReferenceNode(ref) || ref.AsTypeReferenceNode().TypeName != node {
+		return HKTMarkerNone
+	}
+	switch marker {
+	case HKTMarkerKindConstraint:
+		if c.isHKTKindConstraint(ref, false) {
+			return marker
+		}
+	case HKTMarkerOut, HKTMarkerIn, HKTMarkerInOut:
+		if c.isHKTKindConstraint(ref.Parent, false) {
+			if _, inner := c.unwrapKindSlot(ref); inner != ref {
+				return marker
+			}
+		}
+	case HKTMarkerForall:
+		if c.isForallMarkerNode(ref) && c.isInsidePartialConstructorSlot(ref) {
+			return marker
+		}
+	case HKTMarkerPlaceholder:
+		if isTypePlaceholderNode(ref) {
+			if c.isHKTKindConstraint(ref.Parent, false) || c.isInsidePartialConstructorSlot(ref) {
+				return marker
+			}
+			wrapper := ref.Parent
+			if wrapper != nil && c.isHKTKindConstraint(wrapper.Parent, false) {
+				if _, inner := c.unwrapKindSlot(wrapper); inner != wrapper && inner == ref {
+					return marker
+				}
+			}
+		}
+	}
+	return HKTMarkerNone
+}
+
+func (c *Checker) GetHKTCompletionMarkers(node *ast.Node) []HKTMarkerKind {
+	if !c.hktEnabled() || node == nil {
+		return nil
+	}
+	owner, index := hktTypeArgumentSlot(node)
+	if c.isHKTKindConstraint(owner, true) {
+		markers := make([]HKTMarkerKind, 0, 4)
+		for i, name := range []string{"Out", "In", "InOut"} {
+			if c.resolveName(node, name, ast.SymbolFlagsType, nil, false, false) == nil {
+				markers = append(markers, HKTMarkerOut+HKTMarkerKind(i))
+			}
+		}
+		return append(markers, HKTMarkerPlaceholder)
+	}
+	root := node
+	if ast.IsIdentifier(root) && root.Parent != nil && ast.IsTypeReferenceNode(root.Parent) && root.Parent.AsTypeReferenceNode().TypeName == root {
+		root = root.Parent
+	}
+	if root.Parent != nil && ast.IsTypeParameterDeclaration(root.Parent) &&
+		(root.Parent.AsTypeParameterDeclaration().Constraint == root || node.Kind == ast.KindExtendsKeyword) {
+		if c.resolveName(node, "Kind", ast.SymbolFlagsType, nil, false, false) == nil {
+			return []HKTMarkerKind{HKTMarkerKindConstraint}
+		}
+	}
+	if c.isPartialConstructorSlot(owner, index) {
+		markers := []HKTMarkerKind{HKTMarkerPlaceholder}
+		if c.resolveName(node, "Forall", ast.SymbolFlagsType, nil, false, false) == nil {
+			markers = append(markers, HKTMarkerForall)
+		}
+		return markers
+	}
+	return nil
+}
+
+func (c *Checker) isHKTKindConstraint(node *ast.Node, allowEmpty bool) bool {
+	if node == nil || node.Parent == nil || !ast.IsTypeParameterDeclaration(node.Parent) || node.Parent.AsTypeParameterDeclaration().Constraint != node {
+		return false
+	}
+	if c.isKindConstraintNode(node) {
+		return true
+	}
+	// Completion can precede the first parsed argument in Kind<>.
+	if allowEmpty && ast.IsTypeReferenceNode(node) && len(node.TypeArguments()) == 0 {
+		name := node.AsTypeReferenceNode().TypeName
+		return name != nil && ast.IsIdentifier(name) && name.Text() == "Kind" &&
+			c.resolveName(node, "Kind", ast.SymbolFlagsType, nil, false, false) == nil
+	}
+	return false
+}
+
+// hktTypeArgumentSlot accepts both an argument node and the preceding completion token.
+func hktTypeArgumentSlot(node *ast.Node) (*ast.Node, int) {
+	if node == nil {
+		return nil, -1
+	}
+	if ast.IsIdentifier(node) && node.Parent != nil && ast.IsTypeReferenceNode(node.Parent) && node.Parent.AsTypeReferenceNode().TypeName == node {
+		node = node.Parent
+	}
+	owner := node.Parent
+	if owner == nil {
+		return nil, -1
+	}
+	switch owner.Kind {
+	case ast.KindTypeReference, ast.KindExpressionWithTypeArguments, ast.KindImportType, ast.KindCallExpression, ast.KindNewExpression:
+		for i, arg := range owner.TypeArguments() {
+			if arg == node {
+				return owner, i
+			}
+		}
+		if node.Kind == ast.KindLessThanToken || node.Kind == ast.KindCommaToken {
+			index := 0
+			for _, arg := range owner.TypeArguments() {
+				if arg.End() <= node.Pos() {
+					index++
+				}
+			}
+			return owner, index
+		}
+	}
+	return nil, -1
+}
+
+func (c *Checker) hktArgumentParameters(owner *ast.Node) []*Type {
+	params := c.getTypeReferenceTypeParametersForCheck(owner)
+	if len(params) == 0 && ast.IsTypeReferenceNode(owner) {
+		if symbol := c.getSymbolFromTypeReference(owner); symbol != nil && symbol.Flags()&ast.SymbolFlagsTypeParameter != 0 {
+			return c.getKindParametersOfTypeParameter(c.getDeclaredTypeOfTypeParameter(symbol))
+		}
+	}
+	return params
+}
+
+func (c *Checker) isDirectConstructorArgumentSlot(node *ast.Node) bool {
+	if node == nil || node.Parent == nil {
+		return false
+	}
+	if ast.IsTypeParameterDeclaration(node.Parent) && node.Parent.AsTypeParameterDeclaration().DefaultType == node {
+		if symbol := c.getSymbolOfDeclaration(node.Parent); symbol != nil {
+			return c.isConstructorTypeParameter(c.getDeclaredTypeOfTypeParameter(symbol))
+		}
+		return false
+	}
+	owner, index := hktTypeArgumentSlot(node)
+	if owner == nil {
+		return false
+	}
+	var params []*Type
+	if ast.IsCallExpression(owner) || ast.IsNewExpression(owner) {
+		expressionType := c.getTypeOfNode(owner.Expression())
+		if ast.IsCallExpression(owner) && isCallChain(owner) {
+			expressionType = c.getOptionalExpressionType(expressionType, owner.Expression())
+		}
+		expressionType = c.getApparentType(c.GetNonNullableType(expressionType))
+		kind := SignatureKindCall
+		if ast.IsNewExpression(owner) {
+			kind = SignatureKindConstruct
+		}
+		candidates := c.getSignaturesOfType(expressionType, kind)
+		if kind == SignatureKindConstruct && len(candidates) == 0 {
+			candidates = c.getSignaturesOfType(expressionType, SignatureKindCall)
+		}
+		sig := c.getResolvedSignature(owner, nil, CheckModeNormal)
+		if sig != nil {
+			// An exposed derived constructor can deliberately erase its base's type parameters.
+			for sig.target != nil && !slices.Contains(candidates, sig) {
+				sig = sig.target
+			}
+			params = sig.TypeParameters()
+		}
+	} else {
+		params = c.hktArgumentParameters(owner)
+	}
+	return index >= 0 && index < len(params) && c.isConstructorTypeParameter(params[index])
+}
+
+func (c *Checker) isInsidePartialConstructorSlot(node *ast.Node) bool {
+	owner, index := hktTypeArgumentSlot(node)
+	return c.isPartialConstructorSlot(owner, index)
+}
+
+func (c *Checker) isPartialConstructorSlot(owner *ast.Node, index int) bool {
+	if owner == nil || index < 0 || !c.isDirectConstructorArgumentSlot(owner) {
+		return false
+	}
+	if !ast.IsTypeReferenceNode(owner) && (!ast.IsImportTypeNode(owner) || owner.AsImportTypeNode().IsTypeOf) {
+		return false
+	}
+	params := c.hktArgumentParameters(owner)
+	return index < len(params) && !c.isConstructorTypeParameter(params[index])
+}
+
 func (c *Checker) GetKindSlotVariance(t *Type) VarianceFlags {
 	if t == nil || t.flags&TypeFlagsTypeParameter == 0 {
 		return VarianceFlagsInvariant
