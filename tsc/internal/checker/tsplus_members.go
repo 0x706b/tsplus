@@ -39,6 +39,19 @@ func (c *Checker) isTsPlusSyntheticCompanion(node *ast.Node, t *Type) bool {
 }
 
 func (c *Checker) tsPlusMemberRegistration(kind tsplus.AnnotationKind, t *Type, name string) (TsPlusRegistration, bool) {
+	if registration, found := c.tsPlusTypeMemberRegistration(kind, t, name); found {
+		return registration, true
+	}
+	if kind == tsplus.AnnotationGetter {
+		entries := c.TsPlusRegistrations(kind, "global", name)
+		if len(entries) != 0 {
+			return entries[len(entries)-1], true
+		}
+	}
+	return TsPlusRegistration{}, false
+}
+
+func (c *Checker) tsPlusTypeMemberRegistration(kind tsplus.AnnotationKind, t *Type, name string) (TsPlusRegistration, bool) {
 	// A symbol's last matching tag wins; later symbols are not considered.
 	for _, symbol := range c.collectTsPlusRelevantSymbols(t) {
 		var selected TsPlusRegistration
@@ -51,12 +64,6 @@ func (c *Checker) tsPlusMemberRegistration(kind tsplus.AnnotationKind, t *Type, 
 		}
 		if found {
 			return selected, true
-		}
-	}
-	if kind == tsplus.AnnotationGetter {
-		entries := c.TsPlusRegistrations(kind, "global", name)
-		if len(entries) != 0 {
-			return entries[len(entries)-1], true
 		}
 	}
 	return TsPlusRegistration{}, false
@@ -141,10 +148,20 @@ func (c *Checker) getTsPlusMemberType(node *ast.Node, t *Type, name string, mode
 	if synthetic {
 		return nil
 	}
-	if fluent := c.getTsPlusFluentType(node, t, name); fluent != nil {
-		return fluent
+	relevantTags := c.TsPlusRelevantTags(t)
+	hasTypeFluent := false
+	for _, tag := range relevantTags {
+		if len(c.TsPlusRegistrations(tsplus.AnnotationFluent, tag, name)) != 0 {
+			hasTypeFluent = true
+			break
+		}
 	}
-	if registration, found := c.tsPlusMemberRegistration(tsplus.AnnotationGetter, t, name); found {
+	if hasTypeFluent {
+		if fluent := c.getTsPlusFluentTypeForTags(node, t, name, append(relevantTags, "global")); fluent != nil {
+			return fluent
+		}
+	}
+	if registration, found := c.tsPlusTypeMemberRegistration(tsplus.AnnotationGetter, t, name); found {
 		if tsPlusMemberWrite(node) {
 			c.error(node, diagnostics.Cannot_assign_to_0_because_it_is_a_read_only_property, name)
 			return c.errorType
@@ -153,8 +170,20 @@ func (c *Checker) getTsPlusMemberType(node *ast.Node, t *Type, name string, mode
 			return result
 		}
 	}
-	if registration, found := c.tsPlusMemberRegistration(tsplus.AnnotationStatic, t, name); found {
+	if registration, found := c.tsPlusTypeMemberRegistration(tsplus.AnnotationStatic, t, name); found {
 		return c.checkTsPlusStaticMember(node, registration, false)
+	}
+	if fluent := c.getTsPlusFluentTypeForTags(node, t, name, []string{"global"}); fluent != nil {
+		return fluent
+	}
+	if entries := c.TsPlusRegistrations(tsplus.AnnotationGetter, "global", name); len(entries) != 0 {
+		if tsPlusMemberWrite(node) {
+			c.error(node, diagnostics.Cannot_assign_to_0_because_it_is_a_read_only_property, name)
+			return c.errorType
+		}
+		if result := c.checkTsPlusGetter(node, t, entries[len(entries)-1]); result != nil {
+			return result
+		}
 	}
 	return nil
 }

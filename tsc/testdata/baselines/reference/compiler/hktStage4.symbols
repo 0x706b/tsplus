@@ -1,0 +1,325 @@
+//// [tests/cases/compiler/hktStage4.ts] ////
+
+=== hktStage4.ts ===
+export interface Either<E, A> { left: E; right: A }
+>Either : Symbol(Either, Decl(hktStage4.ts, 0, 0))
+>E : Symbol(E, Decl(hktStage4.ts, 0, 24))
+>A : Symbol(A, Decl(hktStage4.ts, 0, 26))
+>left : Symbol(Either.left, Decl(hktStage4.ts, 0, 31))
+>E : Symbol(E, Decl(hktStage4.ts, 0, 24))
+>right : Symbol(Either.right, Decl(hktStage4.ts, 0, 40))
+>A : Symbol(A, Decl(hktStage4.ts, 0, 26))
+
+export type Triple<A, B, C> = [A, B, C];
+>Triple : Symbol(Triple, Decl(hktStage4.ts, 0, 51))
+>A : Symbol(A, Decl(hktStage4.ts, 1, 19))
+>B : Symbol(B, Decl(hktStage4.ts, 1, 21))
+>C : Symbol(C, Decl(hktStage4.ts, 1, 24))
+>A : Symbol(A, Decl(hktStage4.ts, 1, 19))
+>B : Symbol(B, Decl(hktStage4.ts, 1, 21))
+>C : Symbol(C, Decl(hktStage4.ts, 1, 24))
+
+export interface Monad<F extends Kind<_>> {
+>Monad : Symbol(Monad, Decl(hktStage4.ts, 1, 40))
+>F : Symbol(F, Decl(hktStage4.ts, 2, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : Symbol(Monad.map, Decl(hktStage4.ts, 2, 43))
+>A : Symbol(A, Decl(hktStage4.ts, 3, 8))
+>B : Symbol(B, Decl(hktStage4.ts, 3, 10))
+>fa : Symbol(fa, Decl(hktStage4.ts, 3, 14))
+>F : Symbol(F, Decl(hktStage4.ts, 2, 23))
+>A : Symbol(A, Decl(hktStage4.ts, 3, 8))
+>f : Symbol(f, Decl(hktStage4.ts, 3, 23))
+>a : Symbol(a, Decl(hktStage4.ts, 3, 28))
+>A : Symbol(A, Decl(hktStage4.ts, 3, 8))
+>B : Symbol(B, Decl(hktStage4.ts, 3, 10))
+>F : Symbol(F, Decl(hktStage4.ts, 2, 23))
+>B : Symbol(B, Decl(hktStage4.ts, 3, 10))
+
+    of<A>(a: A): F<A>;
+>of : Symbol(Monad.of, Decl(hktStage4.ts, 3, 46))
+>A : Symbol(A, Decl(hktStage4.ts, 4, 7))
+>a : Symbol(a, Decl(hktStage4.ts, 4, 10))
+>A : Symbol(A, Decl(hktStage4.ts, 4, 7))
+>F : Symbol(F, Decl(hktStage4.ts, 2, 23))
+>A : Symbol(A, Decl(hktStage4.ts, 4, 7))
+}
+declare const eitherMonad: Monad<Either<string, _>>;
+>eitherMonad : Symbol(eitherMonad, Decl(hktStage4.ts, 6, 13))
+>Monad : Symbol(Monad, Decl(hktStage4.ts, 1, 40))
+>Either : Symbol(Either, Decl(hktStage4.ts, 0, 0))
+>_ : Symbol(_)
+
+declare const either: Either<string, number>;
+>either : Symbol(either, Decl(hktStage4.ts, 7, 13))
+>Either : Symbol(Either, Decl(hktStage4.ts, 0, 0))
+
+export const mapped = eitherMonad.map(either, n => n.toString());
+>mapped : Symbol(mapped, Decl(hktStage4.ts, 8, 12))
+>eitherMonad.map : Symbol(Monad.map, Decl(hktStage4.ts, 2, 43))
+>eitherMonad : Symbol(eitherMonad, Decl(hktStage4.ts, 6, 13))
+>map : Symbol(Monad.map, Decl(hktStage4.ts, 2, 43))
+>either : Symbol(either, Decl(hktStage4.ts, 7, 13))
+>n : Symbol(n, Decl(hktStage4.ts, 8, 45))
+>n.toString : Symbol(Number.toString, Decl(lib.es5.d.ts, --, --))
+>n : Symbol(n, Decl(hktStage4.ts, 8, 45))
+>toString : Symbol(Number.toString, Decl(lib.es5.d.ts, --, --))
+
+type Pair<F extends Kind<_, _>> = F<number, boolean>;
+>Pair : Symbol(Pair, Decl(hktStage4.ts, 8, 65))
+>F : Symbol(F, Decl(hktStage4.ts, 10, 10))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktStage4.ts, 10, 10))
+
+export declare const first: Pair<Triple<string, _, _>>;
+>first : Symbol(first, Decl(hktStage4.ts, 11, 20))
+>Pair : Symbol(Pair, Decl(hktStage4.ts, 8, 65))
+>Triple : Symbol(Triple, Decl(hktStage4.ts, 0, 51))
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+export declare const middle: Pair<Triple<_, number, _>>;
+>middle : Symbol(middle, Decl(hktStage4.ts, 12, 20))
+>Pair : Symbol(Pair, Decl(hktStage4.ts, 8, 65))
+>Triple : Symbol(Triple, Decl(hktStage4.ts, 0, 51))
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+export const firstValue: [string, number, boolean] = first;
+>firstValue : Symbol(firstValue, Decl(hktStage4.ts, 13, 12))
+>first : Symbol(first, Decl(hktStage4.ts, 11, 20))
+
+export const middleValue: [number, number, boolean] = middle;
+>middleValue : Symbol(middleValue, Decl(hktStage4.ts, 14, 12))
+>middle : Symbol(middle, Decl(hktStage4.ts, 12, 20))
+
+type FixLeft<F extends Kind<_, _>, E> = Monad<F<E, _>>;
+>FixLeft : Symbol(FixLeft, Decl(hktStage4.ts, 14, 61))
+>F : Symbol(F, Decl(hktStage4.ts, 16, 13))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktStage4.ts, 16, 34))
+>Monad : Symbol(Monad, Decl(hktStage4.ts, 1, 40))
+>F : Symbol(F, Decl(hktStage4.ts, 16, 13))
+>E : Symbol(E, Decl(hktStage4.ts, 16, 34))
+>_ : Symbol(_)
+
+declare const fixed: FixLeft<Either, string>;
+>fixed : Symbol(fixed, Decl(hktStage4.ts, 17, 13))
+>FixLeft : Symbol(FixLeft, Decl(hktStage4.ts, 14, 61))
+>Either : Symbol(Either, Decl(hktStage4.ts, 0, 0))
+
+declare const composed: FixLeft<Triple<boolean, _, _>, string>;
+>composed : Symbol(composed, Decl(hktStage4.ts, 18, 13))
+>FixLeft : Symbol(FixLeft, Decl(hktStage4.ts, 14, 61))
+>Triple : Symbol(Triple, Decl(hktStage4.ts, 0, 51))
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+export const single = fixed.of(1);
+>single : Symbol(single, Decl(hktStage4.ts, 19, 12))
+>fixed.of : Symbol(Monad.of, Decl(hktStage4.ts, 3, 46))
+>fixed : Symbol(fixed, Decl(hktStage4.ts, 17, 13))
+>of : Symbol(Monad.of, Decl(hktStage4.ts, 3, 46))
+
+export const nested = composed.of(1);
+>nested : Symbol(nested, Decl(hktStage4.ts, 20, 12))
+>composed.of : Symbol(Monad.of, Decl(hktStage4.ts, 3, 46))
+>composed : Symbol(composed, Decl(hktStage4.ts, 18, 13))
+>of : Symbol(Monad.of, Decl(hktStage4.ts, 3, 46))
+
+type Apply<F extends Kind<_>, A> = F<A>;
+>Apply : Symbol(Apply, Decl(hktStage4.ts, 20, 37))
+>F : Symbol(F, Decl(hktStage4.ts, 21, 11))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage4.ts, 21, 29))
+>F : Symbol(F, Decl(hktStage4.ts, 21, 11))
+>A : Symbol(A, Decl(hktStage4.ts, 21, 29))
+
+export function deferred<F extends Kind<_, _>, E, A>(x: Apply<F<E, _>, A>) {
+>deferred : Symbol(deferred, Decl(hktStage4.ts, 21, 40))
+>F : Symbol(F, Decl(hktStage4.ts, 22, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktStage4.ts, 22, 46))
+>A : Symbol(A, Decl(hktStage4.ts, 22, 49))
+>x : Symbol(x, Decl(hktStage4.ts, 22, 53))
+>Apply : Symbol(Apply, Decl(hktStage4.ts, 20, 37))
+>F : Symbol(F, Decl(hktStage4.ts, 22, 25))
+>E : Symbol(E, Decl(hktStage4.ts, 22, 46))
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage4.ts, 22, 49))
+
+    const result: F<E, A> = x;
+>result : Symbol(result, Decl(hktStage4.ts, 23, 9))
+>F : Symbol(F, Decl(hktStage4.ts, 22, 25))
+>E : Symbol(E, Decl(hktStage4.ts, 22, 46))
+>A : Symbol(A, Decl(hktStage4.ts, 22, 49))
+>x : Symbol(x, Decl(hktStage4.ts, 22, 53))
+
+    return result;
+>result : Symbol(result, Decl(hktStage4.ts, 23, 9))
+}
+export function partial<F extends Kind<_, _>, E>(m: Monad<F<E, _>>) { return m; }
+>partial : Symbol(partial, Decl(hktStage4.ts, 25, 1))
+>F : Symbol(F, Decl(hktStage4.ts, 26, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktStage4.ts, 26, 45))
+>m : Symbol(m, Decl(hktStage4.ts, 26, 49))
+>Monad : Symbol(Monad, Decl(hktStage4.ts, 1, 40))
+>F : Symbol(F, Decl(hktStage4.ts, 26, 24))
+>E : Symbol(E, Decl(hktStage4.ts, 26, 45))
+>_ : Symbol(_)
+>m : Symbol(m, Decl(hktStage4.ts, 26, 49))
+
+interface Dependent<E, A extends E> { value: A }
+>Dependent : Symbol(Dependent, Decl(hktStage4.ts, 26, 81))
+>E : Symbol(E, Decl(hktStage4.ts, 28, 20))
+>A : Symbol(A, Decl(hktStage4.ts, 28, 22))
+>E : Symbol(E, Decl(hktStage4.ts, 28, 20))
+>value : Symbol(Dependent.value, Decl(hktStage4.ts, 28, 37))
+>A : Symbol(A, Decl(hktStage4.ts, 28, 22))
+
+type Bounded<F extends Kind<"a">> = F<"a">;
+>Bounded : Symbol(Bounded, Decl(hktStage4.ts, 28, 48))
+>F : Symbol(F, Decl(hktStage4.ts, 29, 13))
+>Kind : Symbol(Kind)
+>F : Symbol(F, Decl(hktStage4.ts, 29, 13))
+
+export declare const bounded: Bounded<Dependent<string, _>>;
+>bounded : Symbol(bounded, Decl(hktStage4.ts, 30, 20))
+>Bounded : Symbol(Bounded, Decl(hktStage4.ts, 28, 48))
+>Dependent : Symbol(Dependent, Decl(hktStage4.ts, 26, 81))
+>_ : Symbol(_)
+
+declare class Box<E, A> { left: E; right: A }
+>Box : Symbol(Box, Decl(hktStage4.ts, 30, 60))
+>E : Symbol(E, Decl(hktStage4.ts, 31, 18))
+>A : Symbol(A, Decl(hktStage4.ts, 31, 20))
+>left : Symbol(Box.left, Decl(hktStage4.ts, 31, 25))
+>E : Symbol(E, Decl(hktStage4.ts, 31, 18))
+>right : Symbol(Box.right, Decl(hktStage4.ts, 31, 34))
+>A : Symbol(A, Decl(hktStage4.ts, 31, 20))
+
+declare const boxed: Monad<Box<string, _>>;
+>boxed : Symbol(boxed, Decl(hktStage4.ts, 32, 13))
+>Monad : Symbol(Monad, Decl(hktStage4.ts, 1, 40))
+>Box : Symbol(Box, Decl(hktStage4.ts, 30, 60))
+>_ : Symbol(_)
+
+export const box = boxed.of(1);
+>box : Symbol(box, Decl(hktStage4.ts, 33, 12))
+>boxed.of : Symbol(Monad.of, Decl(hktStage4.ts, 3, 46))
+>boxed : Symbol(boxed, Decl(hktStage4.ts, 32, 13))
+>of : Symbol(Monad.of, Decl(hktStage4.ts, 3, 46))
+
+declare function lift<F extends Kind<_>, A, B>(m: Monad<F>, f: (a: A) => B): (fa: F<A>) => F<B>;
+>lift : Symbol(lift, Decl(hktStage4.ts, 33, 31))
+>F : Symbol(F, Decl(hktStage4.ts, 35, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage4.ts, 35, 40))
+>B : Symbol(B, Decl(hktStage4.ts, 35, 43))
+>m : Symbol(m, Decl(hktStage4.ts, 35, 47))
+>Monad : Symbol(Monad, Decl(hktStage4.ts, 1, 40))
+>F : Symbol(F, Decl(hktStage4.ts, 35, 22))
+>f : Symbol(f, Decl(hktStage4.ts, 35, 59))
+>a : Symbol(a, Decl(hktStage4.ts, 35, 64))
+>A : Symbol(A, Decl(hktStage4.ts, 35, 40))
+>B : Symbol(B, Decl(hktStage4.ts, 35, 43))
+>fa : Symbol(fa, Decl(hktStage4.ts, 35, 78))
+>F : Symbol(F, Decl(hktStage4.ts, 35, 22))
+>A : Symbol(A, Decl(hktStage4.ts, 35, 40))
+>F : Symbol(F, Decl(hktStage4.ts, 35, 22))
+>B : Symbol(B, Decl(hktStage4.ts, 35, 43))
+
+declare const arrays: Monad<Array>;
+>arrays : Symbol(arrays, Decl(hktStage4.ts, 36, 13))
+>Monad : Symbol(Monad, Decl(hktStage4.ts, 1, 40))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+
+const stringify = (n: number) => n.toString();
+>stringify : Symbol(stringify, Decl(hktStage4.ts, 37, 5))
+>n : Symbol(n, Decl(hktStage4.ts, 37, 19))
+>n.toString : Symbol(Number.toString, Decl(lib.es5.d.ts, --, --))
+>n : Symbol(n, Decl(hktStage4.ts, 37, 19))
+>toString : Symbol(Number.toString, Decl(lib.es5.d.ts, --, --))
+
+export const inferred = lift(eitherMonad, stringify);
+>inferred : Symbol(inferred, Decl(hktStage4.ts, 38, 12))
+>lift : Symbol(lift, Decl(hktStage4.ts, 33, 31))
+>eitherMonad : Symbol(eitherMonad, Decl(hktStage4.ts, 6, 13))
+>stringify : Symbol(stringify, Decl(hktStage4.ts, 37, 5))
+
+export const explicit = lift<Either<string, _>, number, string>(eitherMonad, stringify);
+>explicit : Symbol(explicit, Decl(hktStage4.ts, 39, 12))
+>lift : Symbol(lift, Decl(hktStage4.ts, 33, 31))
+>Either : Symbol(Either, Decl(hktStage4.ts, 0, 0))
+>_ : Symbol(_)
+>eitherMonad : Symbol(eitherMonad, Decl(hktStage4.ts, 6, 13))
+>stringify : Symbol(stringify, Decl(hktStage4.ts, 37, 5))
+
+export const bare = lift<Array, number, string>(arrays, stringify);
+>bare : Symbol(bare, Decl(hktStage4.ts, 40, 12))
+>lift : Symbol(lift, Decl(hktStage4.ts, 33, 31))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+>arrays : Symbol(arrays, Decl(hktStage4.ts, 36, 13))
+>stringify : Symbol(stringify, Decl(hktStage4.ts, 37, 5))
+
+export const specialized = lift<Either<string, _>, number, string>;
+>specialized : Symbol(specialized, Decl(hktStage4.ts, 41, 12))
+>lift : Symbol(lift, Decl(hktStage4.ts, 33, 31))
+>Either : Symbol(Either, Decl(hktStage4.ts, 0, 0))
+>_ : Symbol(_)
+
+export const specializedArray = lift<Array, number, string>;
+>specializedArray : Symbol(specializedArray, Decl(hktStage4.ts, 42, 12))
+>lift : Symbol(lift, Decl(hktStage4.ts, 33, 31))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+
+declare function choose<F extends Kind<_, _>>(): false;
+>choose : Symbol(choose, Decl(hktStage4.ts, 42, 60), Decl(hktStage4.ts, 43, 55))
+>F : Symbol(F, Decl(hktStage4.ts, 43, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+declare function choose<F extends Kind<_>>(): true;
+>choose : Symbol(choose, Decl(hktStage4.ts, 42, 60), Decl(hktStage4.ts, 43, 55))
+>F : Symbol(F, Decl(hktStage4.ts, 44, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+export const chosen = choose<Either<string, _>>();
+>chosen : Symbol(chosen, Decl(hktStage4.ts, 45, 12))
+>choose : Symbol(choose, Decl(hktStage4.ts, 42, 60), Decl(hktStage4.ts, 43, 55))
+>Either : Symbol(Either, Decl(hktStage4.ts, 0, 0))
+>_ : Symbol(_)
+
+export function ordinary() {
+>ordinary : Symbol(ordinary, Decl(hktStage4.ts, 45, 50))
+
+    type _ = boolean;
+>_ : Symbol(_, Decl(hktStage4.ts, 47, 28))
+
+    const result: Either<string, _> = { left: "", right: true };
+>result : Symbol(result, Decl(hktStage4.ts, 49, 9))
+>Either : Symbol(Either, Decl(hktStage4.ts, 0, 0))
+>_ : Symbol(_, Decl(hktStage4.ts, 47, 28))
+>left : Symbol(left, Decl(hktStage4.ts, 49, 39))
+>right : Symbol(right, Decl(hktStage4.ts, 49, 49))
+
+    return result;
+>result : Symbol(result, Decl(hktStage4.ts, 49, 9))
+}
+

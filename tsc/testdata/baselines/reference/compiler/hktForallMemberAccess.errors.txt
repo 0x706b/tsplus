@@ -1,0 +1,333 @@
+main.ts(25,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(26,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(27,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(28,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(29,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(30,9): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(32,4): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(33,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(34,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(35,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(36,1): error TS50265: Cannot access property 'item' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(37,1): error TS50265: Cannot access property 'item' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(39,1): error TS50266: Cannot use this index because its result contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(40,1): error TS50266: Cannot use this index because its result contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(41,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(42,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(43,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(44,12): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(63,12): error TS2345: Argument of type 'number' is not assignable to parameter of type 'Duo<unknown, unknown>'.
+main.ts(64,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(65,5): error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(66,1): error TS50265: Cannot access property 'maker' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(67,19): error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(68,26): error TS50265: Cannot access property 'maker' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(69,9): error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(71,8): error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(72,1): error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(73,19): error TS50265: Cannot access property 'overloaded' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(75,31): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(76,21): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(77,21): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(78,21): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(79,30): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(80,9): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(81,12): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(84,18): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(85,4): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(87,31): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(96,15): error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+main.ts(97,24): error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+main.ts(98,17): error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+main.ts(99,14): error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+main.ts(100,26): error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+main.ts(101,17): error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+main.ts(102,21): error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+main.ts(116,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(117,21): error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+main.ts(119,58): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(121,23): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(125,13): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(128,56): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(129,63): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(130,57): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(132,82): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(134,16): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+main.ts(138,13): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(150,1): error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+main.ts(151,23): error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+
+
+==== lookup.ts (0 errors) ====
+    export type ImportedValue<T extends { value: unknown }> = T["value"];
+    export type ImportedLabel<T extends { label: unknown }> = T["label"];
+    
+==== main.ts (58 errors) ====
+    interface Duo<E, A> { err: E; val: A }
+    interface Cell<F extends Kind<_>> { value: F<number>; label: string; get(): F<number> }
+    interface Derived<F extends Kind<_>> extends Cell<F> {}
+    interface Outer<F extends Kind<_>> { nested: Cell<F>; wrap(): Cell<F> }
+    interface Dict<F extends Kind<_>> { [key: string]: F<number> }
+    type AliasCell<F extends Kind<_>> = { value: F<number>; label: string };
+    type TaggedCell<F extends Kind<_>> = { value: F<number> } & { tag: string };
+    type MaybeCell<F extends Kind<_>> = { value: F<number>; label: string } | null;
+    type Whole = AliasCell<Duo<Forall, _>>;
+    declare const cell: Cell<Duo<Forall, _>>;
+    declare const derived: Derived<Duo<Forall, _>>;
+    declare const outer: Outer<Duo<Forall, _>>;
+    declare const dict: Dict<Duo<Forall, _>>;
+    declare const alias: Whole;
+    declare const tagged: TaggedCell<Duo<Forall, _>>;
+    declare const maybe: MaybeCell<Duo<Forall, _>>;
+    const whole: Whole = alias;
+    const label = cell.label;
+    const stringResult = cell.get<string>();
+    const numberResult = cell.get<number>();
+    const nested = outer.nested;
+    const wrapped = outer.wrap();
+    const maybeLabel = maybe?.label;
+    const tag = tagged.tag;
+    cell.value;
+    ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    cell["value"];
+    ~~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    cell.value.val;
+    ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    cell.value = { err: "oops", val: 1 };
+    ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    cell["value"] = { err: "oops", val: 1 };
+    ~~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    const { value } = cell;
+            ~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    let assigned: unknown;
+    ({ value: assigned } = cell);
+       ~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    derived.value;
+    ~~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    outer.nested.value;
+    ~~~~~~~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    outer.wrap().value;
+    ~~~~~~~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    dict.item;
+    ~~~~~~~~~
+!!! error TS50265: Cannot access property 'item' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    dict["item"];
+    ~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'item' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    declare const key: string;
+    dict[key];
+    ~~~~~~~~~
+!!! error TS50266: Cannot use this index because its result contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    dict[key] = { err: "oops", val: 1 };
+    ~~~~~~~~~
+!!! error TS50266: Cannot use this index because its result contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    alias.value;
+    ~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    tagged.value;
+    ~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    maybe?.value;
+    ~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    if (maybe) maybe.value;
+               ~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    
+    interface Hybrid<F extends Kind<_>> {
+        run: { <A>(x: F<A>): A; value: F<number> };
+        maker: { new (x: F<number>): F<number>; value: F<number> };
+        optional?: { (x: F<number>): number; value: F<number> };
+        overloaded: { (x: string): string; (x: F<number>): number; value: F<number> };
+    }
+    declare const hybrid: Hybrid<Duo<Forall, _>>;
+    declare const input: Duo<string, number>;
+    const called = hybrid.run(input);
+    const bracket = hybrid["run"](input);
+    const made = new hybrid.maker(input);
+    const parens = (hybrid.run)(input);
+    const constructed = new (hybrid.maker)(input);
+    const optional = hybrid.optional?.(input);
+    const optionalChain = hybrid?.run(input);
+    const first = hybrid.overloaded("ok");
+    const second = hybrid.overloaded(input);
+    hybrid.run(42);
+               ~~
+!!! error TS2345: Argument of type 'number' is not assignable to parameter of type 'Duo<unknown, unknown>'.
+    cell.value();
+    ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    new hybrid.run(input);
+        ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    hybrid.maker(input);
+    ~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'maker' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    const extracted = hybrid.run;
+                      ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    const constructorValue = hybrid.maker;
+                             ~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'maker' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    const { run } = hybrid;
+            ~~~
+!!! error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    declare function accept(x: unknown): void;
+    accept(hybrid.run);
+           ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    hybrid.run.value;
+    ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'run' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    const overloads = hybrid.overloaded;
+                      ~~~~~~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'overloaded' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    
+    export const exportedCopy = { ...cell };
+                                  ~~~~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    const localCopy = { ...alias };
+                        ~~~~~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    const indexCopy = { ...dict };
+                        ~~~~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    const unionCopy = { ...maybe };
+                        ~~~~~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    const { label: safeLabel, ...rest } = cell;
+                                 ~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    const { value: unsafeRead, ...safeRest } = alias;
+            ~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    const { ...indexRest } = dict;
+               ~~~~~~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    let target: unknown;
+    let other: unknown;
+    ({ label: other, ...target } = cell);
+                     ~~~~~~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    ({ value: other, ...target } = alias);
+       ~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    declare const union: Whole | { label: string };
+    const { label: unionLabel, ...unionRest } = union;
+                                  ~~~~~~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    const safeCopy = { ...safeRest };
+    const copiedLabel = safeCopy.label;
+    
+    import type { ImportedValue } from "./lookup";
+    type Value<T extends { value: unknown }> = T["value"];
+    type InterfaceWhole = Cell<Duo<Forall, _>>;
+    declare const wholeInterface: InterfaceWhole;
+    declare const wholeAlias: Whole;
+    type Direct = Whole["value"];
+                  ~~~~~~~~~~~~~~
+!!! error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+    type DirectInterface = InterfaceWhole["value"];
+                           ~~~~~~~~~~~~~~~~~~~~~~~
+!!! error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+    type Deferred = Value<Whole>;
+                    ~~~~~~~~~~~~
+!!! error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+    type Again = Value<Whole>;
+                 ~~~~~~~~~~~~
+!!! error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+    type DeferredInterface = Value<InterfaceWhole>;
+                             ~~~~~~~~~~~~~~~~~~~~~
+!!! error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+    type Imported = ImportedValue<Whole>;
+                    ~~~~~~~~~~~~~~~~~~~~
+!!! error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+    type InlineImport = import("./lookup").ImportedValue<Whole>;
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+!!! error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+    type SafeImport = import("./lookup").ImportedLabel<Whole>;
+    type SafeLabel = Whole["label"];
+    type SafeInterfaceLabel = InterfaceWhole["label"];
+    type Concrete = Value<Cell<Duo<string, _>>>;
+    type ConcreteAlias = Value<AliasCell<Duo<string, _>>>;
+    type Nested = Outer<Duo<Forall, _>>["nested"];
+    declare function choose<T extends { value: unknown }>(obj: T, value: Value<T>): 1;
+    declare function choose(obj: unknown, value: string): 2;
+    const fallback = choose(wholeAlias, "ok");
+    
+    type Wrapped<T> = AliasCell<Duo<Forall, _>>;
+    declare const wrappedCell: Wrapped<string>;
+    const wrappedLabel = wrappedCell.label;
+    wrappedCell.value;
+    ~~~~~~~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    type WrappedValue = Wrapped<string>["value"];
+                        ~~~~~~~~~~~~~~~~~~~~~~~~
+!!! error TS50268: Cannot use this type lookup because its result contains an unbound 'Forall' parameter.
+    
+    function copy<T extends InterfaceWhole>(x: T) { return { ...x }; }
+                                                             ~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    function restOf<T extends InterfaceWhole>(x: T) {
+        const { label, ...rest } = x;
+                          ~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+        return rest;
+    }
+    function excluded<T extends InterfaceWhole>(x: T) {
+        const { value, ...safe } = x;
+                ~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+        return safe;
+    }
+    function read<T extends InterfaceWhole>(x: T) { return x.value; }
+                                                           ~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    function bracketRead<T extends InterfaceWhole>(x: T) { return x["value"]; }
+                                                                  ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    function bracketWrite<T extends InterfaceWhole>(x: T) { x["value"] = { err: "oops", val: 1 }; }
+                                                            ~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    function bracketLabel<T extends InterfaceWhole>(x: T) { return x["label"]; }
+    function copyTagged<T extends InterfaceWhole>(x: T & { tag: string }) { return { ...x }; }
+                                                                                     ~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    function restTagged<T extends InterfaceWhole>(x: T & { tag: string }) {
+        const { ...r } = x;
+                   ~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+        return r;
+    }
+    function excludedTagged<T extends InterfaceWhole>(x: T & { tag: string }) {
+        const { value, ...safe } = x;
+                ~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+        return safe.tag;
+    }
+    
+    function factory<F extends Kind<_>>() {
+        type Local = { value: F<number>; get(): F<number> };
+        type WrappedLocal = Local;
+        return null! as WrappedLocal;
+    }
+    const local = factory<Duo<Forall, _>>();
+    const localGet = local.get;
+    const localResult = localGet<string>();
+    local.value;
+    ~~~~~~~~~~~
+!!! error TS50265: Cannot access property 'value' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.
+    const localSpread = { ...local };
+                          ~~~~~~~~
+!!! error TS50267: Cannot copy this object because a copied member contains an unbound 'Forall' parameter.
+    

@@ -1,0 +1,41 @@
+hktForallOptional.ts(13,1): error TS2722: Cannot invoke an object which is possibly 'undefined'.
+hktForallOptional.ts(14,1): error TS2412: Type 'undefined' is not assignable to type '<E>(x: Duo<E, number>) => number' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the type of the target.
+hktForallOptional.ts(16,1): error TS2322: Type 'undefined' is not assignable to type '<E>(x: Duo<E, number>) => number'.
+hktForallOptional.ts(19,1): error TS2723: Cannot invoke an object which is possibly 'null' or 'undefined'.
+hktForallOptional.ts(21,1): error TS2412: Type 'undefined' is not assignable to type '(<E>(x: Duo<E, number>) => number) | null' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the type of the target.
+
+
+==== hktForallOptional.ts (5 errors) ====
+    interface Duo<E, A> { err: E; val: A }
+    interface OptionalOps<F extends Kind<_>> {
+        run?(x: F<number>): number;
+        explicit?: ((x: F<number>) => number) | undefined;
+        required(x: F<number>): number;
+        nullable?: ((x: F<number>) => number) | null;
+        explicitNullable?: ((x: F<number>) => number) | null | undefined;
+    }
+    declare const ops: OptionalOps<Duo<Forall, _>>;
+    declare const input: Duo<string, number>;
+    const run = ops.run;
+    const result = ops.run?.(input);
+    ops.run(input);
+    ~~~~~~~
+!!! error TS2722: Cannot invoke an object which is possibly 'undefined'.
+    ops.run = undefined;
+    ~~~~~~~
+!!! error TS2412: Type 'undefined' is not assignable to type '<E>(x: Duo<E, number>) => number' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the type of the target.
+    ops.explicit = undefined;
+    ops.required = undefined;
+    ~~~~~~~~~~~~
+!!! error TS2322: Type 'undefined' is not assignable to type '<E>(x: Duo<E, number>) => number'.
+    const nullable = ops.nullable;
+    const optionalResult = ops.nullable?.(input);
+    ops.nullable(input);
+    ~~~~~~~~~~~~
+!!! error TS2723: Cannot invoke an object which is possibly 'null' or 'undefined'.
+    ops.nullable = null;
+    ops.nullable = undefined;
+    ~~~~~~~~~~~~
+!!! error TS2412: Type 'undefined' is not assignable to type '(<E>(x: Duo<E, number>) => number) | null' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the type of the target.
+    ops.explicitNullable = undefined;
+    

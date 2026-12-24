@@ -168,6 +168,7 @@ func main() {
 			"Reserved1":                       toInt32(checker.TypeFlagsReserved1),
 			"Reserved2":                       toInt32(checker.TypeFlagsReserved2),
 			"Reserved3":                       toInt32(checker.TypeFlagsReserved3),
+			"HigherKinded":                    toInt32(checker.TypeFlagsHigherKinded),
 			"AnyOrUnknown":                    toInt32(checker.TypeFlagsAnyOrUnknown),
 			"Nullable":                        toInt32(checker.TypeFlagsNullable),
 			"Literal":                         toInt32(checker.TypeFlagsLiteral),

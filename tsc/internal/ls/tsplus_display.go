@@ -110,3 +110,35 @@ func (l *LanguageService) getTsPlusQuickInfo(c *checker.Checker, selection check
 	}
 	return writer.String(), documentation, vsDocumentation, writer.GetRuns()
 }
+
+func writeKindConstraint(c *checker.Checker, dpw *displayPartsWriter, writeType func(*checker.Type, *ast.Node, checker.TypeFormatFlags), kps []*checker.Type, flags checker.TypeFormatFlags) {
+	if len(kps) == 0 {
+		return
+	}
+	dpw.WriteKeyword(" extends ")
+	dpw.Write("Kind")
+	dpw.WritePunctuation("<")
+	for i, kp := range kps {
+		if i != 0 {
+			dpw.WritePunctuation(", ")
+		}
+		variance := c.GetKindSlotVariance(kp)
+		switch variance {
+		case checker.VarianceFlagsCovariant:
+			dpw.Write("Out")
+			dpw.WritePunctuation("<")
+		case checker.VarianceFlagsContravariant:
+			dpw.Write("In")
+			dpw.WritePunctuation("<")
+		}
+		if cons := c.GetConstraintOfTypeParameter(kp); cons != nil {
+			writeType(cons, nil, flags)
+		} else {
+			dpw.Write("_")
+		}
+		if variance == checker.VarianceFlagsCovariant || variance == checker.VarianceFlagsContravariant {
+			dpw.WritePunctuation(">")
+		}
+	}
+	dpw.WritePunctuation(">")
+}

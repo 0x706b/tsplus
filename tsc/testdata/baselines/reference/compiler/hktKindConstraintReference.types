@@ -1,0 +1,62 @@
+//// [tests/cases/compiler/hktKindConstraintReference.ts] ////
+
+=== main.ts ===
+export interface Nested<F extends Kind<_>> {
+    callback: <G extends Kind<_>, A>(x: F<A>) => G<A>;
+>callback : <G extends Kind<_>, A>(x: F<A>) => G<A>
+>x : F<A>
+}
+
+export interface Plain<T> {
+    callback: <G extends Kind<_>>(x: T) => G<T>;
+>callback : <G extends Kind<_>>(x: T) => G<T>
+>x : T
+}
+
+export type OuterKind = Nested<Array>["callback"];
+>OuterKind : <G extends Kind<_>, A>(x: A[]) => G<A>
+
+export type OuterType = Plain<number>["callback"];
+>OuterType : <G extends Kind<_>>(x: number) => G<number>
+
+export interface Dependent<T> {
+    callback: <G extends Kind<T>>() => G<never>;
+>callback : <G extends Kind<T>>() => G<never>
+}
+
+export interface MultiSlot<T> {
+    callback: <G extends Kind<_, T>>() => G<string, never>;
+>callback : <G extends Kind<_, T>>() => G<string, never>
+}
+
+export type Dep = Dependent<number>["callback"];
+>Dep : <G extends Kind<number>>() => G<never>
+
+export type Multi = MultiSlot<number>["callback"];
+>Multi : <G extends Kind<_, number>>() => G<string, never>
+
+=== shadowed.ts ===
+export interface Kind<T> {
+    value: T;
+>value : T
+}
+
+export interface Shadowed<T> {
+    callback: <G extends Kind<T>>(x: T) => G;
+>callback : <G extends Kind<T>>(x: T) => G
+>x : T
+}
+
+export type ShadowedOut = Shadowed<number>["callback"];
+>ShadowedOut : <G extends Kind<number>>(x: number) => G
+
+=== outside.ts ===
+export interface Outside<T> {
+    callback: (x: T) => Kind<_>;
+>callback : (x: T) => Kind<_>
+>x : T
+}
+
+export type OutsideOut = Outside<number>["callback"];
+>OutsideOut : (x: number) => Kind<_>
+

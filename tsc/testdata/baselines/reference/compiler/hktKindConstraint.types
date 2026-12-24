@@ -1,0 +1,15 @@
+//// [tests/cases/compiler/hktKindConstraint.ts] ////
+
+=== hktKindConstraint.ts ===
+export interface Box<F extends Kind<_> = Array> { value: F<number> }
+>value : F<number>
+
+export interface Pair<F extends Kind<_, Array<number>>> { value: F<string, number[]> }
+>value : F<string, number[]>
+
+export const identity = <F extends Kind<number>>(x: F<1>) => x;
+>identity : <F extends Kind<number>>(x: F<1>) => F<1>
+><F extends Kind<number>>(x: F<1>) => x : <F extends Kind<number>>(x: F<1>) => F<1>
+>x : F<1>
+>x : F<1>
+

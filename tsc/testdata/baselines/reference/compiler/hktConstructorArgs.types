@@ -1,0 +1,55 @@
+//// [tests/cases/compiler/hktConstructorArgs.ts] ////
+
+=== hktConstructorArgs.ts ===
+interface Option<A> { readonly some: A }
+>some : A
+
+interface Either<E, A> { readonly left: E; readonly right: A }
+>left : E
+>right : A
+
+interface EitherT<F extends Kind<_>, E, A> { readonly value: F<Either<E, A>> }
+>value : F<Either<E, A>>
+
+interface Monad<F extends Kind<_>> { readonly value: F<boolean> }
+>value : F<boolean>
+
+interface Bifunctor<B extends Kind<_, _>> { readonly value: B<string, boolean> }
+>value : B<string, boolean>
+
+export declare const option: Monad<EitherT<Option, string, _>>;
+>option : Monad<EitherT<Option, string, _>>
+
+export declare const stacked: Monad<EitherT<Either<number, _>, string, _>>;
+>stacked : Monad<EitherT<Either<number, _>, string, _>>
+
+export declare const binary: Bifunctor<EitherT<Option, _, _>>;
+>binary : Bifunctor<EitherT<Option, _, _>>
+
+export declare function transformer<F extends Kind<_>, E>(base: Monad<F>): Monad<EitherT<F, E, _>>;
+>transformer : <F extends Kind<_>, E>(base: Monad<F>) => Monad<EitherT<F, E, _>>
+>base : Monad<F>
+
+declare function unary<G extends Kind<_>, A>(value: G<A>): [Monad<G>, A];
+>unary : <G extends Kind<_>, A>(value: G<A>) => [Monad<G>, A]
+>value : G<A>
+
+declare function pair<B extends Kind<_, _>, E, A>(value: B<E, A>): [Bifunctor<B>, E, A];
+>pair : <B extends Kind<_, _>, E, A>(value: B<E, A>) => [Bifunctor<B>, E, A]
+>value : B<E, A>
+
+declare const value: EitherT<Option, string, number>;
+>value : EitherT<Option, string, number>
+
+export const inferredUnary = unary(value);
+>inferredUnary : [Monad<EitherT<Option, string, _>>, number]
+>unary(value) : [Monad<EitherT<Option, string, _>>, number]
+>unary : <G extends Kind<_>, A>(value: G<A>) => [Monad<G>, A]
+>value : EitherT<Option, string, number>
+
+export const inferredBinary = pair(value);
+>inferredBinary : [Bifunctor<EitherT<Option, _, _>>, string, number]
+>pair(value) : [Bifunctor<EitherT<Option, _, _>>, string, number]
+>pair : <B extends Kind<_, _>, E, A>(value: B<E, A>) => [Bifunctor<B>, E, A]
+>value : EitherT<Option, string, number>
+

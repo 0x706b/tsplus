@@ -1,0 +1,139 @@
+//// [tests/cases/compiler/hktTransparentAlias.ts] ////
+
+=== hktTransparentAlias.ts ===
+interface Option<A> { some: A }
+>Option : Symbol(Option, Decl(hktTransparentAlias.ts, 0, 0))
+>A : Symbol(A, Decl(hktTransparentAlias.ts, 0, 17))
+>some : Symbol(Option.some, Decl(hktTransparentAlias.ts, 0, 21))
+>A : Symbol(A, Decl(hktTransparentAlias.ts, 0, 17))
+
+interface Either<E, A> { error: E; value: A }
+>Either : Symbol(Either, Decl(hktTransparentAlias.ts, 0, 31))
+>E : Symbol(E, Decl(hktTransparentAlias.ts, 1, 17))
+>A : Symbol(A, Decl(hktTransparentAlias.ts, 1, 19))
+>error : Symbol(Either.error, Decl(hktTransparentAlias.ts, 1, 24))
+>E : Symbol(E, Decl(hktTransparentAlias.ts, 1, 17))
+>value : Symbol(Either.value, Decl(hktTransparentAlias.ts, 1, 34))
+>A : Symbol(A, Decl(hktTransparentAlias.ts, 1, 19))
+
+type EitherT<F extends Kind<Out<_>>, E, A> = F<Either<E, A>>;
+>EitherT : Symbol(EitherT, Decl(hktTransparentAlias.ts, 1, 45))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 2, 13))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktTransparentAlias.ts, 2, 36))
+>A : Symbol(A, Decl(hktTransparentAlias.ts, 2, 39))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 2, 13))
+>Either : Symbol(Either, Decl(hktTransparentAlias.ts, 0, 31))
+>E : Symbol(E, Decl(hktTransparentAlias.ts, 2, 36))
+>A : Symbol(A, Decl(hktTransparentAlias.ts, 2, 39))
+
+interface Instance<F extends Kind<Out<_>, Out<_>>> { value: F<number, boolean> }
+>Instance : Symbol(Instance, Decl(hktTransparentAlias.ts, 2, 61))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 3, 19))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>value : Symbol(Instance.value, Decl(hktTransparentAlias.ts, 3, 52))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 3, 19))
+
+declare function infer<F extends Kind<Out<_>, Out<_>>, E, A>(a: F<E, A>): Instance<F>;
+>infer : Symbol(infer, Decl(hktTransparentAlias.ts, 3, 80))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 4, 23))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktTransparentAlias.ts, 4, 54))
+>A : Symbol(A, Decl(hktTransparentAlias.ts, 4, 57))
+>a : Symbol(a, Decl(hktTransparentAlias.ts, 4, 61))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 4, 23))
+>E : Symbol(E, Decl(hktTransparentAlias.ts, 4, 54))
+>A : Symbol(A, Decl(hktTransparentAlias.ts, 4, 57))
+>Instance : Symbol(Instance, Decl(hktTransparentAlias.ts, 2, 61))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 4, 23))
+
+declare const wrapped: EitherT<Option, string, number>;
+>wrapped : Symbol(wrapped, Decl(hktTransparentAlias.ts, 5, 13))
+>EitherT : Symbol(EitherT, Decl(hktTransparentAlias.ts, 1, 45))
+>Option : Symbol(Option, Decl(hktTransparentAlias.ts, 0, 0))
+
+const plain: Option<Either<string, number>> = wrapped;
+>plain : Symbol(plain, Decl(hktTransparentAlias.ts, 6, 5))
+>Option : Symbol(Option, Decl(hktTransparentAlias.ts, 0, 0))
+>Either : Symbol(Either, Decl(hktTransparentAlias.ts, 0, 31))
+>wrapped : Symbol(wrapped, Decl(hktTransparentAlias.ts, 5, 13))
+
+const back: EitherT<Option, string, number> = plain;
+>back : Symbol(back, Decl(hktTransparentAlias.ts, 7, 5))
+>EitherT : Symbol(EitherT, Decl(hktTransparentAlias.ts, 1, 45))
+>Option : Symbol(Option, Decl(hktTransparentAlias.ts, 0, 0))
+>plain : Symbol(plain, Decl(hktTransparentAlias.ts, 6, 5))
+
+interface Same { value: EitherT<Option, string, number> }
+>Same : Symbol(Same, Decl(hktTransparentAlias.ts, 7, 52), Decl(hktTransparentAlias.ts, 8, 57))
+>value : Symbol(Same.value, Decl(hktTransparentAlias.ts, 8, 16), Decl(hktTransparentAlias.ts, 9, 16))
+>EitherT : Symbol(EitherT, Decl(hktTransparentAlias.ts, 1, 45))
+>Option : Symbol(Option, Decl(hktTransparentAlias.ts, 0, 0))
+
+interface Same { value: Option<Either<string, number>> }
+>Same : Symbol(Same, Decl(hktTransparentAlias.ts, 7, 52), Decl(hktTransparentAlias.ts, 8, 57))
+>value : Symbol(Same.value, Decl(hktTransparentAlias.ts, 8, 16), Decl(hktTransparentAlias.ts, 9, 16))
+>Option : Symbol(Option, Decl(hktTransparentAlias.ts, 0, 0))
+>Either : Symbol(Either, Decl(hktTransparentAlias.ts, 0, 31))
+
+export const inferred = infer(wrapped);
+>inferred : Symbol(inferred, Decl(hktTransparentAlias.ts, 10, 12))
+>infer : Symbol(infer, Decl(hktTransparentAlias.ts, 3, 80))
+>wrapped : Symbol(wrapped, Decl(hktTransparentAlias.ts, 5, 13))
+
+const check: Instance<EitherT<Option, _, _>> = inferred;
+>check : Symbol(check, Decl(hktTransparentAlias.ts, 11, 5))
+>Instance : Symbol(Instance, Decl(hktTransparentAlias.ts, 2, 61))
+>EitherT : Symbol(EitherT, Decl(hktTransparentAlias.ts, 1, 45))
+>Option : Symbol(Option, Decl(hktTransparentAlias.ts, 0, 0))
+>_ : Symbol(_)
+>_ : Symbol(_)
+>inferred : Symbol(inferred, Decl(hktTransparentAlias.ts, 10, 12))
+
+export function merge<F extends Kind<Out<_>>, E, E1, B>(a: EitherT<F, E, B>, b: EitherT<F, E1, B>, flag: boolean) {
+>merge : Symbol(merge, Decl(hktTransparentAlias.ts, 11, 56))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 12, 22))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktTransparentAlias.ts, 12, 45))
+>E1 : Symbol(E1, Decl(hktTransparentAlias.ts, 12, 48))
+>B : Symbol(B, Decl(hktTransparentAlias.ts, 12, 52))
+>a : Symbol(a, Decl(hktTransparentAlias.ts, 12, 56))
+>EitherT : Symbol(EitherT, Decl(hktTransparentAlias.ts, 1, 45))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 12, 22))
+>E : Symbol(E, Decl(hktTransparentAlias.ts, 12, 45))
+>B : Symbol(B, Decl(hktTransparentAlias.ts, 12, 52))
+>b : Symbol(b, Decl(hktTransparentAlias.ts, 12, 76))
+>EitherT : Symbol(EitherT, Decl(hktTransparentAlias.ts, 1, 45))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 12, 22))
+>E1 : Symbol(E1, Decl(hktTransparentAlias.ts, 12, 48))
+>B : Symbol(B, Decl(hktTransparentAlias.ts, 12, 52))
+>flag : Symbol(flag, Decl(hktTransparentAlias.ts, 12, 98))
+
+    const instance: Instance<EitherT<F, _, _>> = infer(a);
+>instance : Symbol(instance, Decl(hktTransparentAlias.ts, 13, 9))
+>Instance : Symbol(Instance, Decl(hktTransparentAlias.ts, 2, 61))
+>EitherT : Symbol(EitherT, Decl(hktTransparentAlias.ts, 1, 45))
+>F : Symbol(F, Decl(hktTransparentAlias.ts, 12, 22))
+>_ : Symbol(_)
+>_ : Symbol(_)
+>infer : Symbol(infer, Decl(hktTransparentAlias.ts, 3, 80))
+>a : Symbol(a, Decl(hktTransparentAlias.ts, 12, 56))
+
+    return flag ? a : b;
+>flag : Symbol(flag, Decl(hktTransparentAlias.ts, 12, 98))
+>a : Symbol(a, Decl(hktTransparentAlias.ts, 12, 56))
+>b : Symbol(b, Decl(hktTransparentAlias.ts, 12, 76))
+}
+

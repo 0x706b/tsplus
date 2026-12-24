@@ -1,0 +1,127 @@
+//// [tests/cases/compiler/hktForallOptional.ts] ////
+
+=== hktForallOptional.ts ===
+interface Duo<E, A> { err: E; val: A }
+>Duo : Symbol(Duo, Decl(hktForallOptional.ts, 0, 0))
+>E : Symbol(E, Decl(hktForallOptional.ts, 0, 14))
+>A : Symbol(A, Decl(hktForallOptional.ts, 0, 16))
+>err : Symbol(Duo.err, Decl(hktForallOptional.ts, 0, 21))
+>E : Symbol(E, Decl(hktForallOptional.ts, 0, 14))
+>val : Symbol(Duo.val, Decl(hktForallOptional.ts, 0, 29))
+>A : Symbol(A, Decl(hktForallOptional.ts, 0, 16))
+
+interface OptionalOps<F extends Kind<_>> {
+>OptionalOps : Symbol(OptionalOps, Decl(hktForallOptional.ts, 0, 38))
+>F : Symbol(F, Decl(hktForallOptional.ts, 1, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    run?(x: F<number>): number;
+>run : Symbol(OptionalOps.run, Decl(hktForallOptional.ts, 1, 42))
+>x : Symbol(x, Decl(hktForallOptional.ts, 2, 9))
+>F : Symbol(F, Decl(hktForallOptional.ts, 1, 22))
+
+    explicit?: ((x: F<number>) => number) | undefined;
+>explicit : Symbol(OptionalOps.explicit, Decl(hktForallOptional.ts, 2, 31))
+>x : Symbol(x, Decl(hktForallOptional.ts, 3, 17))
+>F : Symbol(F, Decl(hktForallOptional.ts, 1, 22))
+
+    required(x: F<number>): number;
+>required : Symbol(OptionalOps.required, Decl(hktForallOptional.ts, 3, 54))
+>x : Symbol(x, Decl(hktForallOptional.ts, 4, 13))
+>F : Symbol(F, Decl(hktForallOptional.ts, 1, 22))
+
+    nullable?: ((x: F<number>) => number) | null;
+>nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+>x : Symbol(x, Decl(hktForallOptional.ts, 5, 17))
+>F : Symbol(F, Decl(hktForallOptional.ts, 1, 22))
+
+    explicitNullable?: ((x: F<number>) => number) | null | undefined;
+>explicitNullable : Symbol(OptionalOps.explicitNullable, Decl(hktForallOptional.ts, 5, 49))
+>x : Symbol(x, Decl(hktForallOptional.ts, 6, 25))
+>F : Symbol(F, Decl(hktForallOptional.ts, 1, 22))
+}
+declare const ops: OptionalOps<Duo<Forall, _>>;
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>OptionalOps : Symbol(OptionalOps, Decl(hktForallOptional.ts, 0, 38))
+>Duo : Symbol(Duo, Decl(hktForallOptional.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const input: Duo<string, number>;
+>input : Symbol(input, Decl(hktForallOptional.ts, 9, 13))
+>Duo : Symbol(Duo, Decl(hktForallOptional.ts, 0, 0))
+
+const run = ops.run;
+>run : Symbol(run, Decl(hktForallOptional.ts, 10, 5))
+>ops.run : Symbol(OptionalOps.run, Decl(hktForallOptional.ts, 1, 42))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>run : Symbol(OptionalOps.run, Decl(hktForallOptional.ts, 1, 42))
+
+const result = ops.run?.(input);
+>result : Symbol(result, Decl(hktForallOptional.ts, 11, 5))
+>ops.run : Symbol(OptionalOps.run, Decl(hktForallOptional.ts, 1, 42))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>run : Symbol(OptionalOps.run, Decl(hktForallOptional.ts, 1, 42))
+>input : Symbol(input, Decl(hktForallOptional.ts, 9, 13))
+
+ops.run(input);
+>ops.run : Symbol(OptionalOps.run, Decl(hktForallOptional.ts, 1, 42))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>run : Symbol(OptionalOps.run, Decl(hktForallOptional.ts, 1, 42))
+>input : Symbol(input, Decl(hktForallOptional.ts, 9, 13))
+
+ops.run = undefined;
+>ops.run : Symbol(OptionalOps.run, Decl(hktForallOptional.ts, 1, 42))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>run : Symbol(OptionalOps.run, Decl(hktForallOptional.ts, 1, 42))
+>undefined : Symbol(undefined)
+
+ops.explicit = undefined;
+>ops.explicit : Symbol(OptionalOps.explicit, Decl(hktForallOptional.ts, 2, 31))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>explicit : Symbol(OptionalOps.explicit, Decl(hktForallOptional.ts, 2, 31))
+>undefined : Symbol(undefined)
+
+ops.required = undefined;
+>ops.required : Symbol(OptionalOps.required, Decl(hktForallOptional.ts, 3, 54))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>required : Symbol(OptionalOps.required, Decl(hktForallOptional.ts, 3, 54))
+>undefined : Symbol(undefined)
+
+const nullable = ops.nullable;
+>nullable : Symbol(nullable, Decl(hktForallOptional.ts, 16, 5))
+>ops.nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+
+const optionalResult = ops.nullable?.(input);
+>optionalResult : Symbol(optionalResult, Decl(hktForallOptional.ts, 17, 5))
+>ops.nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+>input : Symbol(input, Decl(hktForallOptional.ts, 9, 13))
+
+ops.nullable(input);
+>ops.nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+>input : Symbol(input, Decl(hktForallOptional.ts, 9, 13))
+
+ops.nullable = null;
+>ops.nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+
+ops.nullable = undefined;
+>ops.nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>nullable : Symbol(OptionalOps.nullable, Decl(hktForallOptional.ts, 4, 35))
+>undefined : Symbol(undefined)
+
+ops.explicitNullable = undefined;
+>ops.explicitNullable : Symbol(OptionalOps.explicitNullable, Decl(hktForallOptional.ts, 5, 49))
+>ops : Symbol(ops, Decl(hktForallOptional.ts, 8, 13))
+>explicitNullable : Symbol(OptionalOps.explicitNullable, Decl(hktForallOptional.ts, 5, 49))
+>undefined : Symbol(undefined)
+

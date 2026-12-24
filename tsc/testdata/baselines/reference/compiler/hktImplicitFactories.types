@@ -1,0 +1,106 @@
+//// [tests/cases/compiler/hktImplicitFactories.ts] ////
+
+=== hktImplicitFactories.ts ===
+/** @@ type std/Either
+ * @@ derive nominal
+ */
+export interface Either<E, A> { error?: E; value: A }
+>error : E | undefined
+>value : A
+
+/** @@ derive nominal */
+export interface Functor<F extends Kind<_>> { id: number; lift(n: number): F<number> }
+>id : number
+>lift : (n: number) => F<number>
+>n : number
+
+/** @@ derive nominal */
+export interface Applicative<F extends Kind<_>> extends Functor<F> { pure: true }
+>pure : true
+>true : true
+
+/** @@ derive nominal */
+export interface Monad<F extends Kind<_>> extends Applicative<F> { bind: true }
+>bind : true
+>true : true
+
+function monad(/** @@ auto */ ev: Monad<Either<string, _>>) { return ev.id; }
+>monad : (ev: Monad<Either<string, _>>) => number
+>ev : Monad<Either<string, _>>
+>ev.id : number
+>ev : Monad<Either<string, _>>
+>id : number
+
+function applicative(/** @@ auto */ ev: Applicative<Either<string, _>>) { return ev.id; }
+>applicative : (ev: Applicative<Either<string, _>>) => number
+>ev : Applicative<Either<string, _>>
+>ev.id : number
+>ev : Applicative<Either<string, _>>
+>id : number
+
+function functor(/** @@ auto */ ev: Functor<Either<string, _>>) { return ev.id; }
+>functor : (ev: Functor<Either<string, _>>) => number
+>ev : Functor<Either<string, _>>
+>ev.id : number
+>ev : Functor<Either<string, _>>
+>id : number
+
+let calls = 0;
+>calls : number
+>0 : 0
+
+export const result = [
+>result : number[]
+>[    Derive<Monad<Either<string, _>>>().id,    Derive<Applicative<Either<string, _>>>().id,    Derive<Functor<Either<string, _>>>().id,    monad(), applicative(), functor()] : number[]
+
+    Derive<Monad<Either<string, _>>>().id,
+>Derive<Monad<Either<string, _>>>().id : number
+>Derive<Monad<Either<string, _>>>() : Monad<Either<string, _>>
+>Derive : {    <A>(explain?: "explain"): A;}
+>id : number
+
+    Derive<Applicative<Either<string, _>>>().id,
+>Derive<Applicative<Either<string, _>>>().id : number
+>Derive<Applicative<Either<string, _>>>() : Applicative<Either<string, _>>
+>Derive : {    <A>(explain?: "explain"): A;}
+>id : number
+
+    Derive<Functor<Either<string, _>>>().id,
+>Derive<Functor<Either<string, _>>>().id : number
+>Derive<Functor<Either<string, _>>>() : Functor<Either<string, _>>
+>Derive : {    <A>(explain?: "explain"): A;}
+>id : number
+
+    monad(), applicative(), functor()
+>monad() : number
+>monad : (ev: Monad<Either<string, _>>) => number
+>applicative() : number
+>applicative : (ev: Applicative<Either<string, _>>) => number
+>functor() : number
+>functor : (ev: Functor<Either<string, _>>) => number
+
+];
+/** @@ implicit
+ * @@ location "./hktImplicitFactories.js"
+ */
+export function makeEitherMonad<E>(): Monad<Either<E, _>> {
+>makeEitherMonad : <E>() => Monad<Either<E, _>>
+
+    return { id: ++calls, lift: n => ({ value: n }), pure: true, bind: true };
+>{ id: ++calls, lift: n => ({ value: n }), pure: true, bind: true } : { id: number; lift: (n: number) => { value: number; }; pure: true; bind: true; }
+>id : number
+>++calls : number
+>calls : number
+>lift : (n: number) => { value: number; }
+>n => ({ value: n }) : (n: number) => { value: number; }
+>n : number
+>({ value: n }) : { value: number; }
+>{ value: n } : { value: number; }
+>value : number
+>n : number
+>pure : true
+>true : true
+>bind : true
+>true : true
+}
+

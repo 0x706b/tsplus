@@ -1,0 +1,11 @@
+hktKindFlagOff.ts(1,25): error TS2304: Cannot find name 'Kind'.
+hktKindFlagOff.ts(1,30): error TS2304: Cannot find name '_'.
+
+
+==== hktKindFlagOff.ts (2 errors) ====
+    interface Box<F extends Kind<_>> {}
+                            ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                 ~
+!!! error TS2304: Cannot find name '_'.
+    

@@ -54,7 +54,7 @@ func TestTsPlusAnnotationGrammar(t *testing.T) {
 
 			text := "/** @@ " + tc.tag + " */ export function operation() {}"
 			file := tsPlusParse(text, core.ScriptKindTS)
-			records, diags := parser.ExtractTsPlusAnnotations(file, true)
+			records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 			if len(diags) != 0 || len(records) != 1 {
 				t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
 			}
@@ -98,7 +98,7 @@ func TestTsPlusPriorityCompatibility(t *testing.T) {
 			t.Parallel()
 
 			file := tsPlusParse("/** @@ fluent Box map "+tc.priority+" */ export const op = 1;", core.ScriptKindTS)
-			records, diags := parser.ExtractTsPlusAnnotations(file, true)
+			records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 			if tc.valid {
 				if len(diags) != 0 || len(records) != 1 || records[0].Priority != tc.want {
 					t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
@@ -130,7 +130,8 @@ func TestTsPlusMalformedAnnotations(t *testing.T) {
 		{"no-inherit", "class C {}", 50024},
 		{"derive", "class C {}", 50023},
 		{"derive structural", "interface T {}", 50023},
-		{"derive structural", "type T = {};", 0},
+		{"derive structural", "type T = {};", 50023},
+		{"derive nominal", "type T = {};", 0},
 		{"unify", "function f() {}", 50011},
 		{"index", "const f = 0;", 50012},
 		{"pipeable-index", "const f = 0;", 50012},
@@ -143,7 +144,7 @@ func TestTsPlusMalformedAnnotations(t *testing.T) {
 
 			text := "/** @@ " + tc.tag + " */ export " + tc.declaration
 			file := tsPlusParse(text, core.ScriptKindTS)
-			_, diags := parser.ExtractTsPlusAnnotations(file, true)
+			_, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 			want := []int32{}
 			if tc.code != 0 {
 				want = append(want, tc.code)
@@ -184,7 +185,7 @@ export const d = /** @@ fluent */ function(x: number) { return x; };
 /** @@ unify Box */ export const unifyVariable = 0;
 `
 	file := tsPlusParse(text, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true)
+	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 	if !slices.Equal(tsPlusCodes(diags), []int32{50007}) {
 		t.Fatalf("diagnostics=%v", tsPlusCodes(diags))
 	}
@@ -236,7 +237,7 @@ function outer() {
 }
 `
 	file := tsPlusParse(text, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true)
+	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 	if !slices.Equal(tsPlusCodes(diags), []int32{50021, 50021, 50021, 50021, 50021}) {
 		for _, d := range diags {
 			t.Logf("diagnostic on %q", text[d.Pos():d.End()])
@@ -283,7 +284,7 @@ export interface Callable {
 /** @@ global */ import {} from "pkg";
 `
 	file := tsPlusParse(text, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true)
+	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 	if !slices.Equal(tsPlusCodes(diags), []int32{50014, 60005, 60005, 60005}) {
 		t.Fatalf("diagnostics=%v", tsPlusCodes(diags))
 	}
@@ -302,6 +303,23 @@ export interface Callable {
 	}
 	if counts[tsplus.AnnotationAuto] != 4 || counts[tsplus.AnnotationMacro] != 1 || counts[tsplus.AnnotationGlobalImport] != 3 {
 		t.Fatalf("counts=%v", counts)
+	}
+}
+
+func TestTsPlusImplicitFactory(t *testing.T) {
+	t.Parallel()
+	const source = `
+/** @@ implicit */ export declare function factory<E>(): E;
+/** @@ implicit local */ export declare function local<E>(): E;
+{ /** @@ implicit */ function nested<E>(): E { throw 0; } }
+`
+	records, diags := parser.ExtractTsPlusAnnotations(tsPlusParse(source, core.ScriptKindTS), true, false)
+	if len(diags) != 0 || len(records) != 0 {
+		t.Fatalf("flag off: records=%+v diagnostics=%v", records, tsPlusCodes(diags))
+	}
+	records, diags = parser.ExtractTsPlusAnnotations(tsPlusParse(source, core.ScriptKindTS), true, true)
+	if len(diags) != 0 || len(records) != 1 || records[0].Kind != tsplus.AnnotationImplicit || !records[0].InProgramRegistry || records[0].Declaration.Name().Text() != "factory" {
+		t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
 	}
 }
 
@@ -324,7 +342,7 @@ func TestTsPlusImplicitLocationAndTailRec(t *testing.T) {
 /** @@ derive nominal extra */ export class Nominal {}
 `
 	file := tsPlusParse(text, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true)
+	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 	if len(diags) != 0 || len(records) != 8 {
 		t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
 	}
@@ -352,14 +370,14 @@ func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
  */ export function map() {}`
 			file := tsPlusParse(text, kind)
 			before := slices.Clone(file.Diagnostics())
-			want, diags := parser.ExtractTsPlusAnnotations(file, true)
+			want, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 			if len(diags) != 0 || len(want) != 1 || want[0].Priority != 3 {
 				t.Fatalf("records=%+v diagnostics=%v", want, tsPlusCodes(diags))
 			}
 			var wg sync.WaitGroup
 			for range 8 {
 				wg.Go(func() {
-					got, repeatedDiags := parser.ExtractTsPlusAnnotations(file, true)
+					got, repeatedDiags := parser.ExtractTsPlusAnnotations(file, true, false)
 					if !reflect.DeepEqual(got, want) || len(repeatedDiags) != 0 {
 						t.Errorf("repeated/concurrent extraction changed records")
 					}
@@ -370,7 +388,7 @@ func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
 				t.Fatal("ordinary parse diagnostics changed")
 			}
 			reparsed := tsPlusParse(text, kind)
-			got, _ := parser.ExtractTsPlusAnnotations(reparsed, true)
+			got, _ := parser.ExtractTsPlusAnnotations(reparsed, true, false)
 			if len(got) != len(want) || got[0].Span != want[0].Span || got[0].Declaration == want[0].Declaration {
 				t.Fatal("reparse retained old node identity")
 			}
@@ -412,7 +430,7 @@ func TestTsPlusDoubleAtBoundaries(t *testing.T) {
 				}
 			}
 		}
-		if records, diags := parser.ExtractTsPlusAnnotations(file, true); len(records) != 0 || len(diags) != 0 {
+		if records, diags := parser.ExtractTsPlusAnnotations(file, true, false); len(records) != 0 || len(diags) != 0 {
 			t.Errorf("%q: records=%v diagnostics=%v", comment, records, tsPlusCodes(diags))
 		}
 	}
@@ -423,7 +441,7 @@ func TestTsPlusDoubleAtBoundaries(t *testing.T) {
 		if len(file.Diagnostics()) != 0 || tags == nil || len(tags.Nodes) != 1 || tags.Nodes[0].TagName().Text() != "@" || tags.Nodes[0].CommentList() != nil {
 			t.Errorf("%q: expected one empty @@ tag without parse errors", comment)
 		}
-		if records, diags := parser.ExtractTsPlusAnnotations(file, true); len(records) != 0 || len(diags) != 0 {
+		if records, diags := parser.ExtractTsPlusAnnotations(file, true, false); len(records) != 0 || len(diags) != 0 {
 			t.Errorf("%q: expected no annotations or diagnostics", comment)
 		}
 	}
@@ -442,7 +460,7 @@ func TestTsPlusTypeAnnotationForms(t *testing.T) {
 			{"no-inherit Box", tsplus.AnnotationNoInherit},
 		} {
 			file := tsPlusParse("/** @@ "+tag.payload+" */ export "+declaration, core.ScriptKindTS)
-			records, diags := parser.ExtractTsPlusAnnotations(file, true)
+			records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 			if len(diags) != 0 || len(records) != 1 || records[0].Kind != tag.kind || records[0].Target != "Box" || !records[0].InProgramRegistry {
 				t.Fatalf("%s %s: records=%+v diagnostics=%v", declaration, tag.payload, records, tsPlusCodes(diags))
 			}
@@ -463,7 +481,7 @@ namespace Inline { /** @@ type Box */ interface NotAttached {} }
 /** @@ static Box make */ export default class {}
 /** @@ fluent Box map */ export var variable = 0;
 `, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true)
+	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 	if !slices.Equal(tsPlusCodes(diags), []int32{50007, 50010}) || len(records) != 2 || records[0].InProgramRegistry || !records[1].InProgramRegistry {
 		t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
 	}
@@ -474,7 +492,7 @@ func TestTsPlusUnicodeSpans(t *testing.T) {
 
 	text := "/** 日本語 @@ fluent */ function 名() {}"
 	file := tsPlusParse(text, core.ScriptKindTS)
-	_, diags := parser.ExtractTsPlusAnnotations(file, true)
+	_, diags := parser.ExtractTsPlusAnnotations(file, true, false)
 	if !slices.Equal(tsPlusCodes(diags), []int32{50007, 50021}) {
 		t.Fatalf("diagnostics=%v", tsPlusCodes(diags))
 	}
@@ -499,7 +517,7 @@ func TestTsPlusDisabledAndJSON(t *testing.T) {
 		{"export const value = 1;", core.ScriptKindTS, true},
 	} {
 		file := tsPlusParse(tc.text, tc.kind)
-		records, diags := parser.ExtractTsPlusAnnotations(file, tc.enabled)
+		records, diags := parser.ExtractTsPlusAnnotations(file, tc.enabled, false)
 		if len(records) != 0 || len(diags) != 0 {
 			t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
 		}

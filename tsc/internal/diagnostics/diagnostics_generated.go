@@ -4132,6 +4132,28 @@ var A_global_import_in_this_declaration_position_requires_module_scope_add_expor
 
 var A_using_declaration_cannot_span_a_Bind_continuation = &Message{code: 50256, category: CategoryError, key: "A_using_declaration_cannot_span_a_Bind_continuation_50256", text: "A 'using' declaration cannot span a Bind continuation."}
 
+var Enable_experimental_support_for_native_higher_kinded_types = &Message{code: 50257, category: CategoryMessage, key: "Enable_experimental_support_for_native_higher_kinded_types_50257", text: "Enable experimental support for native higher-kinded types."}
+
+var Type_constructor_0_takes_1_type_argument_s_but_kind_parameter_2_expects_3 = &Message{code: 50259, category: CategoryError, key: "Type_constructor_0_takes_1_type_argument_s_but_kind_parameter_2_expects_3_50259", text: "Type constructor '{0}' takes {1} type argument(s), but kind parameter '{2}' expects {3}."}
+
+var Type_0_is_not_a_valid_type_constructor_for_kind_parameter_1 = &Message{code: 50260, category: CategoryError, key: "Type_0_is_not_a_valid_type_constructor_for_kind_parameter_1_50260", text: "Type '{0}' is not a valid type constructor for kind parameter '{1}'."}
+
+var Type_constructor_0_has_parameter_constraint_1_which_does_not_accept_kind_constraint_2 = &Message{code: 50261, category: CategoryError, key: "Type_constructor_0_has_parameter_constraint_1_which_does_not_accept_kind_constraint_2_50261", text: "Type constructor '{0}' has parameter constraint '{1}', which does not accept kind constraint '{2}'."}
+
+var Cannot_infer_type_constructor_0_Specify_a_type_argument_explicitly = &Message{code: 50262, category: CategoryError, key: "Cannot_infer_type_constructor_0_Specify_a_type_argument_explicitly_50262", text: "Cannot infer type constructor '{0}'. Specify a type argument explicitly."}
+
+var Type_constructor_0_has_incompatible_variance_for_kind_parameter_1 = &Message{code: 50263, category: CategoryError, key: "Type_constructor_0_has_incompatible_variance_for_kind_parameter_1_50263", text: "Type constructor '{0}' has incompatible variance for kind parameter '{1}'."}
+
+var Cannot_specialize_a_Forall_parameter_because_a_data_member_exposes_it_outside_a_generic_signature = &Message{code: 50264, category: CategoryError, key: "Cannot_specialize_a_Forall_parameter_because_a_data_member_exposes_it_outside_a_generic_signature_50264", text: "Cannot specialize a 'Forall' parameter because a data member exposes it outside a generic signature."}
+
+var Cannot_access_property_0_because_its_type_contains_an_unbound_Forall_parameter_Use_a_generic_accessor_instead = &Message{code: 50265, category: CategoryError, key: "Cannot_access_property_0_because_its_type_contains_an_unbound_Forall_parameter_Use_a_generic_accesso_50265", text: "Cannot access property '{0}' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead."}
+
+var Cannot_use_this_index_because_its_result_contains_an_unbound_Forall_parameter_Use_a_generic_accessor_instead = &Message{code: 50266, category: CategoryError, key: "Cannot_use_this_index_because_its_result_contains_an_unbound_Forall_parameter_Use_a_generic_accessor_50266", text: "Cannot use this index because its result contains an unbound 'Forall' parameter. Use a generic accessor instead."}
+
+var Cannot_copy_this_object_because_a_copied_member_contains_an_unbound_Forall_parameter = &Message{code: 50267, category: CategoryError, key: "Cannot_copy_this_object_because_a_copied_member_contains_an_unbound_Forall_parameter_50267", text: "Cannot copy this object because a copied member contains an unbound 'Forall' parameter."}
+
+var Cannot_use_this_type_lookup_because_its_result_contains_an_unbound_Forall_parameter = &Message{code: 50268, category: CategoryError, key: "Cannot_use_this_type_lookup_because_its_result_contains_an_unbound_Forall_parameter_50268", text: "Cannot use this type lookup because its result contains an unbound 'Forall' parameter."}
+
 var A_call_to_bind_is_only_allowed_in_the_context_of_a_Do = &Message{code: 51000, category: CategoryError, key: "A_call_to_bind_is_only_allowed_in_the_context_of_a_Do_51000", text: "A call to bind is only allowed in the context of a Do."}
 
 var Cannot_find_a_valid_flatMap_extension_for_type_0 = &Message{code: 51001, category: CategoryError, key: "Cannot_find_a_valid_flatMap_extension_for_type_0_51001", text: "Cannot find a valid flatMap extension for type '{0}'."}
@@ -6762,6 +6784,17 @@ var allMessages = [...]**Message{
 	&An_extension_requiring_an_import_cannot_be_lowered_in_a_script_without_changing_its_global_scope_add_export_to_make_the_consumer_a_module,
 	&A_global_import_in_this_declaration_position_requires_module_scope_add_export_to_the_source_file,
 	&A_using_declaration_cannot_span_a_Bind_continuation,
+	&Enable_experimental_support_for_native_higher_kinded_types,
+	&Type_constructor_0_takes_1_type_argument_s_but_kind_parameter_2_expects_3,
+	&Type_0_is_not_a_valid_type_constructor_for_kind_parameter_1,
+	&Type_constructor_0_has_parameter_constraint_1_which_does_not_accept_kind_constraint_2,
+	&Cannot_infer_type_constructor_0_Specify_a_type_argument_explicitly,
+	&Type_constructor_0_has_incompatible_variance_for_kind_parameter_1,
+	&Cannot_specialize_a_Forall_parameter_because_a_data_member_exposes_it_outside_a_generic_signature,
+	&Cannot_access_property_0_because_its_type_contains_an_unbound_Forall_parameter_Use_a_generic_accessor_instead,
+	&Cannot_use_this_index_because_its_result_contains_an_unbound_Forall_parameter_Use_a_generic_accessor_instead,
+	&Cannot_copy_this_object_because_a_copied_member_contains_an_unbound_Forall_parameter,
+	&Cannot_use_this_type_lookup_because_its_result_contains_an_unbound_Forall_parameter,
 	&A_call_to_bind_is_only_allowed_in_the_context_of_a_Do,
 	&Cannot_find_a_valid_flatMap_extension_for_type_0,
 	&Cannot_find_a_valid_map_extension_for_type_0,

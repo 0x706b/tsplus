@@ -29,7 +29,7 @@ func (p *Program) getTsPlusSourceAnnotations(file *ast.SourceFile) *tsPlusSource
 		entry, _ = p.tsPlusSourceAnnotations.LoadOrStore(file, &lazyValue[tsPlusSourceAnnotations]{})
 	}
 	return entry.getValue(func() *tsPlusSourceAnnotations {
-		records, diagnostics := parser.ExtractTsPlusAnnotations(file, true)
+		records, diagnostics := parser.ExtractTsPlusAnnotations(file, true, p.Options().ExperimentalHigherKindedTypes.IsTrue())
 		return &tsPlusSourceAnnotations{records: records, diagnostics: diagnostics}
 	})
 }

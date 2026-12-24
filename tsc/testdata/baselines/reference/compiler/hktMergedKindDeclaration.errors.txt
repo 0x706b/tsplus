@@ -1,0 +1,15 @@
+hktMergedKindDeclaration.ts(1,11): error TS2428: All declarations of 'Foo' must have identical type parameters.
+hktMergedKindDeclaration.ts(1,23): error TS2314: Generic type 'F' requires 1 type argument(s).
+hktMergedKindDeclaration.ts(2,11): error TS2428: All declarations of 'Foo' must have identical type parameters.
+
+
+==== hktMergedKindDeclaration.ts (3 errors) ====
+    interface Foo<F> { a: F }
+              ~~~
+!!! error TS2428: All declarations of 'Foo' must have identical type parameters.
+                          ~
+!!! error TS2314: Generic type 'F' requires 1 type argument(s).
+    interface Foo<F extends Kind<_>> { b: F<number> }
+              ~~~
+!!! error TS2428: All declarations of 'Foo' must have identical type parameters.
+    

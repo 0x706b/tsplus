@@ -1,0 +1,62 @@
+hktConstructorArgsErrors.ts(9,37): error TS50260: Type 'number' is not a valid type constructor for kind parameter 'F'.
+hktConstructorArgsErrors.ts(10,33): error TS50259: Type constructor 'Either' takes 2 type argument(s), but kind parameter 'F' expects 1.
+hktConstructorArgsErrors.ts(11,29): error TS50261: Type constructor 'NumericBox' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+hktConstructorArgsErrors.ts(12,19): error TS50260: Type 'EitherT<_, string, number>' is not a valid type constructor for kind parameter 'G'.
+hktConstructorArgsErrors.ts(13,21): error TS50260: Type 'EitherT' is not a valid type constructor for kind parameter 'G'.
+hktConstructorArgsErrors.ts(17,39): error TS50261: Type constructor 'NumericBox' has parameter constraint 'number', which does not accept kind constraint 'string'.
+hktConstructorArgsErrors.ts(21,1): error TS2322: Type 'Unary<EitherT<Array, string, _>>' is not assignable to type 'Unary<EitherT<Option, string, _>>'.
+  The types of 'value.value.some' are incompatible between these types.
+    Type '(predicate: (value: Either<string, boolean>, index: number, array: Either<string, boolean>[]) => unknown, thisArg?: any) => boolean' is not assignable to type 'Either<string, boolean>'.
+hktConstructorArgsErrors.ts(24,1): error TS2322: Type 'Unary<EitherT<Either<number, _>, number, _>>' is not assignable to type 'Unary<EitherT<Either<string, _>, number, _>>'.
+  The types of 'value.value' are incompatible between these types.
+    Type 'Either<number, Either<number, boolean>>' is not assignable to type 'Either<string, Either<number, boolean>>'.
+      Type 'number' is not assignable to type 'string'.
+
+
+==== hktConstructorArgsErrors.ts (8 errors) ====
+    export {};
+    interface Option<A> { readonly some: A }
+    interface Either<E, A> { readonly left: E; readonly right: A }
+    interface NumericBox<A extends number> { value: A }
+    interface EitherT<F extends Kind<_>, E, A> { readonly value: F<Either<E, A>> }
+    interface Unary<G extends Kind<_>> { value: G<boolean> }
+    interface Ternary<G extends Kind<_, _, _>> { value: G<string, number, boolean> }
+    
+    type NotConstructor = Unary<EitherT<number, string, _>>;
+                                        ~~~~~~
+!!! error TS50260: Type 'number' is not a valid type constructor for kind parameter 'F'.
+    type WrongArity = Unary<EitherT<Either, string, _>>;
+                                    ~~~~~~
+!!! error TS50259: Type constructor 'Either' takes 2 type argument(s), but kind parameter 'F' expects 1.
+    type Narrow = Unary<EitherT<NumericBox, string, _>>;
+                                ~~~~~~~~~~
+!!! error TS50261: Type constructor 'NumericBox' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+    type Open = Unary<EitherT<_, string, number>>;
+                      ~~~~~~~~~~~~~~~~~~~~~~~~~~
+!!! error TS50260: Type 'EitherT<_, string, number>' is not a valid type constructor for kind parameter 'G'.
+    type Bare = Ternary<EitherT>;
+                        ~~~~~~~
+!!! error TS50260: Type 'EitherT' is not a valid type constructor for kind parameter 'G'.
+    
+    interface Bounded<T, F extends Kind<T>, A> { value: A }
+    type Accepted = Unary<Bounded<number, NumericBox, _>>;
+    type Rejected = Unary<Bounded<string, NumericBox, _>>;
+                                          ~~~~~~~~~~
+!!! error TS50261: Type constructor 'NumericBox' has parameter constraint 'number', which does not accept kind constraint 'string'.
+    
+    declare let option: Unary<EitherT<Option, string, _>>;
+    declare let array: Unary<EitherT<Array, string, _>>;
+    option = array;
+    ~~~~~~
+!!! error TS2322: Type 'Unary<EitherT<Array, string, _>>' is not assignable to type 'Unary<EitherT<Option, string, _>>'.
+!!! error TS2322:   The types of 'value.value.some' are incompatible between these types.
+!!! error TS2322:     Type '(predicate: (value: Either<string, boolean>, index: number, array: Either<string, boolean>[]) => unknown, thisArg?: any) => boolean' is not assignable to type 'Either<string, boolean>'.
+    declare let strings: Unary<EitherT<Either<string, _>, number, _>>;
+    declare let numbers: Unary<EitherT<Either<number, _>, number, _>>;
+    strings = numbers;
+    ~~~~~~~
+!!! error TS2322: Type 'Unary<EitherT<Either<number, _>, number, _>>' is not assignable to type 'Unary<EitherT<Either<string, _>, number, _>>'.
+!!! error TS2322:   The types of 'value.value' are incompatible between these types.
+!!! error TS2322:     Type 'Either<number, Either<number, boolean>>' is not assignable to type 'Either<string, Either<number, boolean>>'.
+!!! error TS2322:       Type 'number' is not assignable to type 'string'.
+    

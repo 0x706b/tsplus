@@ -40,6 +40,21 @@ func (c *Checker) collectTsPlusRelevantSymbols(target *Type) []*ast.Symbol {
 	return symbols
 }
 
+func (c *Checker) tsPlusConstructorTarget(t *Type) (*ast.Symbol, *Type) {
+	if t.kind == typeKindTypeApplication {
+		t = t.AsTypeApplicationType().target
+	}
+	if t.kind != typeKindTypeConstructor {
+		return nil, nil
+	}
+	ctor := t.AsTypeConstructorType()
+	symbol := ctor.targetSymbol
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+		symbol = c.resolveAlias(symbol)
+	}
+	return symbol, ctor.targetType
+}
+
 func (c *Checker) collectTsPlusSymbols(target *Type, priorExcluded map[string]bool, priorSeen map[*Type]bool) []*ast.Symbol {
 	excluded := maps.Clone(priorExcluded)
 	if excluded == nil {
@@ -79,6 +94,14 @@ func (c *Checker) collectTsPlusSymbols(target *Type, priorExcluded map[string]bo
 		t := queue[0]
 		queue = queue[1:]
 		symbol, alias := t.symbol, tsPlusAliasSymbol(t)
+		if t.flags&TypeFlagsHigherKinded != 0 {
+			var underlying *Type
+			symbol, underlying = c.tsPlusConstructorTarget(t)
+			if underlying != nil && !seen[underlying] {
+				seen[underlying] = true
+				queue = append(queue, underlying)
+			}
+		}
 		for _, s := range []*ast.Symbol{symbol, alias} {
 			if s != nil {
 				for _, declaration := range s.Declarations() {

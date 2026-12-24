@@ -1,0 +1,189 @@
+//// [tests/cases/compiler/hktCallSelection.ts] ////
+
+=== hktCallSelection.ts ===
+interface Numeric<T extends number> { value: T }
+>Numeric : Symbol(Numeric, Decl(hktCallSelection.ts, 0, 0))
+>T : Symbol(T, Decl(hktCallSelection.ts, 0, 18))
+>value : Symbol(Numeric.value, Decl(hktCallSelection.ts, 0, 37))
+>T : Symbol(T, Decl(hktCallSelection.ts, 0, 18))
+
+declare const numeric: Numeric<number>;
+>numeric : Symbol(numeric, Decl(hktCallSelection.ts, 1, 13))
+>Numeric : Symbol(Numeric, Decl(hktCallSelection.ts, 0, 0))
+
+declare function use<F extends Kind<_>, T>(x: F<T>): F<T>;
+>use : Symbol(use, Decl(hktCallSelection.ts, 1, 39))
+>F : Symbol(F, Decl(hktCallSelection.ts, 2, 21))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>T : Symbol(T, Decl(hktCallSelection.ts, 2, 39))
+>x : Symbol(x, Decl(hktCallSelection.ts, 2, 43))
+>F : Symbol(F, Decl(hktCallSelection.ts, 2, 21))
+>T : Symbol(T, Decl(hktCallSelection.ts, 2, 39))
+>F : Symbol(F, Decl(hktCallSelection.ts, 2, 21))
+>T : Symbol(T, Decl(hktCallSelection.ts, 2, 39))
+
+use(numeric);
+>use : Symbol(use, Decl(hktCallSelection.ts, 1, 39))
+>numeric : Symbol(numeric, Decl(hktCallSelection.ts, 1, 13))
+
+declare function choose<F extends Kind<_>, T>(x: F<T>): 'wrong';
+>choose : Symbol(choose, Decl(hktCallSelection.ts, 3, 13), Decl(hktCallSelection.ts, 4, 64))
+>F : Symbol(F, Decl(hktCallSelection.ts, 4, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>T : Symbol(T, Decl(hktCallSelection.ts, 4, 42))
+>x : Symbol(x, Decl(hktCallSelection.ts, 4, 46))
+>F : Symbol(F, Decl(hktCallSelection.ts, 4, 24))
+>T : Symbol(T, Decl(hktCallSelection.ts, 4, 42))
+
+declare function choose(x: unknown): 'fallback';
+>choose : Symbol(choose, Decl(hktCallSelection.ts, 3, 13), Decl(hktCallSelection.ts, 4, 64))
+>x : Symbol(x, Decl(hktCallSelection.ts, 5, 24))
+
+export const selected = choose(numeric);
+>selected : Symbol(selected, Decl(hktCallSelection.ts, 6, 12))
+>choose : Symbol(choose, Decl(hktCallSelection.ts, 3, 13), Decl(hktCallSelection.ts, 4, 64))
+>numeric : Symbol(numeric, Decl(hktCallSelection.ts, 1, 13))
+
+declare function failed<F extends Kind<_>, T>(x: F<T>): 'bad';
+>failed : Symbol(failed, Decl(hktCallSelection.ts, 6, 40), Decl(hktCallSelection.ts, 7, 62))
+>F : Symbol(F, Decl(hktCallSelection.ts, 7, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>T : Symbol(T, Decl(hktCallSelection.ts, 7, 42))
+>x : Symbol(x, Decl(hktCallSelection.ts, 7, 46))
+>F : Symbol(F, Decl(hktCallSelection.ts, 7, 24))
+>T : Symbol(T, Decl(hktCallSelection.ts, 7, 42))
+
+declare function failed(x: string): 'other';
+>failed : Symbol(failed, Decl(hktCallSelection.ts, 6, 40), Decl(hktCallSelection.ts, 7, 62))
+>x : Symbol(x, Decl(hktCallSelection.ts, 8, 24))
+
+failed(numeric);
+>failed : Symbol(failed, Decl(hktCallSelection.ts, 6, 40), Decl(hktCallSelection.ts, 7, 62))
+>numeric : Symbol(numeric, Decl(hktCallSelection.ts, 1, 13))
+
+declare function bounded<T, F extends Kind<T>>(x: T, y: F<T>): T;
+>bounded : Symbol(bounded, Decl(hktCallSelection.ts, 9, 16))
+>T : Symbol(T, Decl(hktCallSelection.ts, 10, 25))
+>F : Symbol(F, Decl(hktCallSelection.ts, 10, 27))
+>Kind : Symbol(Kind)
+>T : Symbol(T, Decl(hktCallSelection.ts, 10, 25))
+>x : Symbol(x, Decl(hktCallSelection.ts, 10, 47))
+>T : Symbol(T, Decl(hktCallSelection.ts, 10, 25))
+>y : Symbol(y, Decl(hktCallSelection.ts, 10, 52))
+>F : Symbol(F, Decl(hktCallSelection.ts, 10, 27))
+>T : Symbol(T, Decl(hktCallSelection.ts, 10, 25))
+>T : Symbol(T, Decl(hktCallSelection.ts, 10, 25))
+
+export const valid = bounded(1, numeric);
+>valid : Symbol(valid, Decl(hktCallSelection.ts, 11, 12))
+>bounded : Symbol(bounded, Decl(hktCallSelection.ts, 9, 16))
+>numeric : Symbol(numeric, Decl(hktCallSelection.ts, 1, 13))
+
+declare function create<F extends Kind<_>>(): F<number>;
+>create : Symbol(create, Decl(hktCallSelection.ts, 11, 41))
+>F : Symbol(F, Decl(hktCallSelection.ts, 13, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktCallSelection.ts, 13, 24))
+
+export const missing = create();
+>missing : Symbol(missing, Decl(hktCallSelection.ts, 14, 12))
+>create : Symbol(create, Decl(hktCallSelection.ts, 11, 41))
+
+declare function bare<F extends Kind<_>>(): F;
+>bare : Symbol(bare, Decl(hktCallSelection.ts, 14, 32))
+>F : Symbol(F, Decl(hktCallSelection.ts, 15, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktCallSelection.ts, 15, 22))
+
+export const escaped = bare<Pair<string, _>>();
+>escaped : Symbol(escaped, Decl(hktCallSelection.ts, 16, 12))
+>bare : Symbol(bare, Decl(hktCallSelection.ts, 14, 32))
+>Pair : Symbol(Pair, Decl(hktCallSelection.ts, 16, 47))
+>_ : Symbol(_)
+
+interface Pair<E, A> { error: E; value: A }
+>Pair : Symbol(Pair, Decl(hktCallSelection.ts, 16, 47))
+>E : Symbol(E, Decl(hktCallSelection.ts, 17, 15))
+>A : Symbol(A, Decl(hktCallSelection.ts, 17, 17))
+>error : Symbol(Pair.error, Decl(hktCallSelection.ts, 17, 22))
+>E : Symbol(E, Decl(hktCallSelection.ts, 17, 15))
+>value : Symbol(Pair.value, Decl(hktCallSelection.ts, 17, 32))
+>A : Symbol(A, Decl(hktCallSelection.ts, 17, 17))
+
+declare const nested: Pair<string, Pair<boolean, number>>;
+>nested : Symbol(nested, Decl(hktCallSelection.ts, 18, 13))
+>Pair : Symbol(Pair, Decl(hktCallSelection.ts, 16, 47))
+>Pair : Symbol(Pair, Decl(hktCallSelection.ts, 16, 47))
+
+declare function first<F extends Kind<_>, G extends Kind<_>, T>(x: F<G<T>>): T;
+>first : Symbol(first, Decl(hktCallSelection.ts, 18, 58))
+>F : Symbol(F, Decl(hktCallSelection.ts, 19, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>G : Symbol(G, Decl(hktCallSelection.ts, 19, 41))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>T : Symbol(T, Decl(hktCallSelection.ts, 19, 60))
+>x : Symbol(x, Decl(hktCallSelection.ts, 19, 64))
+>F : Symbol(F, Decl(hktCallSelection.ts, 19, 23))
+>G : Symbol(G, Decl(hktCallSelection.ts, 19, 41))
+>T : Symbol(T, Decl(hktCallSelection.ts, 19, 60))
+>T : Symbol(T, Decl(hktCallSelection.ts, 19, 60))
+
+declare function second<G extends Kind<_>, F extends Kind<_>, T>(x: F<G<T>>): T;
+>second : Symbol(second, Decl(hktCallSelection.ts, 19, 79))
+>G : Symbol(G, Decl(hktCallSelection.ts, 20, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktCallSelection.ts, 20, 42))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>T : Symbol(T, Decl(hktCallSelection.ts, 20, 61))
+>x : Symbol(x, Decl(hktCallSelection.ts, 20, 65))
+>F : Symbol(F, Decl(hktCallSelection.ts, 20, 42))
+>G : Symbol(G, Decl(hktCallSelection.ts, 20, 24))
+>T : Symbol(T, Decl(hktCallSelection.ts, 20, 61))
+>T : Symbol(T, Decl(hktCallSelection.ts, 20, 61))
+
+export const one = first(nested);
+>one : Symbol(one, Decl(hktCallSelection.ts, 21, 12))
+>first : Symbol(first, Decl(hktCallSelection.ts, 18, 58))
+>nested : Symbol(nested, Decl(hktCallSelection.ts, 18, 13))
+
+export const two = second(nested);
+>two : Symbol(two, Decl(hktCallSelection.ts, 22, 12))
+>second : Symbol(second, Decl(hktCallSelection.ts, 19, 79))
+>nested : Symbol(nested, Decl(hktCallSelection.ts, 18, 13))
+
+declare function pick<F extends Kind<_>, A>(x: F<A>): A;
+>pick : Symbol(pick, Decl(hktCallSelection.ts, 22, 34), Decl(hktCallSelection.ts, 24, 56))
+>F : Symbol(F, Decl(hktCallSelection.ts, 24, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktCallSelection.ts, 24, 40))
+>x : Symbol(x, Decl(hktCallSelection.ts, 24, 44))
+>F : Symbol(F, Decl(hktCallSelection.ts, 24, 22))
+>A : Symbol(A, Decl(hktCallSelection.ts, 24, 40))
+>A : Symbol(A, Decl(hktCallSelection.ts, 24, 40))
+
+declare function pick<T>(x: number): T;
+>pick : Symbol(pick, Decl(hktCallSelection.ts, 22, 34), Decl(hktCallSelection.ts, 24, 56))
+>T : Symbol(T, Decl(hktCallSelection.ts, 25, 22))
+>x : Symbol(x, Decl(hktCallSelection.ts, 25, 25))
+>T : Symbol(T, Decl(hktCallSelection.ts, 25, 22))
+
+export const ordinary = pick<Numeric<string>>(1);
+>ordinary : Symbol(ordinary, Decl(hktCallSelection.ts, 26, 12))
+>pick : Symbol(pick, Decl(hktCallSelection.ts, 22, 34), Decl(hktCallSelection.ts, 24, 56))
+>Numeric : Symbol(Numeric, Decl(hktCallSelection.ts, 0, 0))
+
+export const instantiated = pick<Numeric<string>>;
+>instantiated : Symbol(instantiated, Decl(hktCallSelection.ts, 27, 12))
+>pick : Symbol(pick, Decl(hktCallSelection.ts, 22, 34), Decl(hktCallSelection.ts, 24, 56))
+>Numeric : Symbol(Numeric, Decl(hktCallSelection.ts, 0, 0))
+

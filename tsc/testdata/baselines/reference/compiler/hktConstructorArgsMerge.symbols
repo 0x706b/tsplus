@@ -1,0 +1,183 @@
+//// [tests/cases/compiler/hktConstructorArgsMerge.ts] ////
+
+=== hktConstructorArgsMerge.ts ===
+export {};
+interface Option<A> { readonly some: A }
+>Option : Symbol(Option, Decl(hktConstructorArgsMerge.ts, 0, 10))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 1, 17))
+>some : Symbol(Option.some, Decl(hktConstructorArgsMerge.ts, 1, 21))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 1, 17))
+
+interface Either<E, A> { readonly left: E; readonly right: A }
+>Either : Symbol(Either, Decl(hktConstructorArgsMerge.ts, 1, 40))
+>E : Symbol(E, Decl(hktConstructorArgsMerge.ts, 2, 17))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 2, 19))
+>left : Symbol(Either.left, Decl(hktConstructorArgsMerge.ts, 2, 24))
+>E : Symbol(E, Decl(hktConstructorArgsMerge.ts, 2, 17))
+>right : Symbol(Either.right, Decl(hktConstructorArgsMerge.ts, 2, 42))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 2, 19))
+
+interface EitherT<F extends Kind<_>, E, A> { readonly value: F<Either<E, A>> }
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>F : Symbol(F, Decl(hktConstructorArgsMerge.ts, 3, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktConstructorArgsMerge.ts, 3, 36))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 3, 39))
+>value : Symbol(EitherT.value, Decl(hktConstructorArgsMerge.ts, 3, 44))
+>F : Symbol(F, Decl(hktConstructorArgsMerge.ts, 3, 18))
+>Either : Symbol(Either, Decl(hktConstructorArgsMerge.ts, 1, 40))
+>E : Symbol(E, Decl(hktConstructorArgsMerge.ts, 3, 36))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 3, 39))
+
+declare function merge<G extends Kind<_>>(a: G<number>, b: G<number>): G<Date>;
+>merge : Symbol(merge, Decl(hktConstructorArgsMerge.ts, 3, 78))
+>G : Symbol(G, Decl(hktConstructorArgsMerge.ts, 4, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktConstructorArgsMerge.ts, 4, 42))
+>G : Symbol(G, Decl(hktConstructorArgsMerge.ts, 4, 23))
+>b : Symbol(b, Decl(hktConstructorArgsMerge.ts, 4, 55))
+>G : Symbol(G, Decl(hktConstructorArgsMerge.ts, 4, 23))
+>G : Symbol(G, Decl(hktConstructorArgsMerge.ts, 4, 23))
+>Date : Symbol(Date, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.scripthost.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 1 more)
+
+declare const text: EitherT<Option, string, number>;
+>text : Symbol(text, Decl(hktConstructorArgsMerge.ts, 6, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>Option : Symbol(Option, Decl(hktConstructorArgsMerge.ts, 0, 10))
+
+declare const numeric: EitherT<Option, number, number>;
+>numeric : Symbol(numeric, Decl(hktConstructorArgsMerge.ts, 7, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>Option : Symbol(Option, Decl(hktConstructorArgsMerge.ts, 0, 10))
+
+declare const array: EitherT<Array, string, number>;
+>array : Symbol(array, Decl(hktConstructorArgsMerge.ts, 8, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+
+declare const left: EitherT<Either<string, _>, number, number>;
+>left : Symbol(left, Decl(hktConstructorArgsMerge.ts, 9, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>Either : Symbol(Either, Decl(hktConstructorArgsMerge.ts, 1, 40))
+>_ : Symbol(_)
+
+declare const right: EitherT<Either<boolean, _>, number, number>;
+>right : Symbol(right, Decl(hktConstructorArgsMerge.ts, 10, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>Either : Symbol(Either, Decl(hktConstructorArgsMerge.ts, 1, 40))
+>_ : Symbol(_)
+
+const ordinary = merge(text, numeric);
+>ordinary : Symbol(ordinary, Decl(hktConstructorArgsMerge.ts, 11, 5))
+>merge : Symbol(merge, Decl(hktConstructorArgsMerge.ts, 3, 78))
+>text : Symbol(text, Decl(hktConstructorArgsMerge.ts, 6, 13))
+>numeric : Symbol(numeric, Decl(hktConstructorArgsMerge.ts, 7, 13))
+
+const nested = merge(left, right);
+>nested : Symbol(nested, Decl(hktConstructorArgsMerge.ts, 12, 5))
+>merge : Symbol(merge, Decl(hktConstructorArgsMerge.ts, 3, 78))
+>left : Symbol(left, Decl(hktConstructorArgsMerge.ts, 9, 13))
+>right : Symbol(right, Decl(hktConstructorArgsMerge.ts, 10, 13))
+
+const incompatible = merge(text, array);
+>incompatible : Symbol(incompatible, Decl(hktConstructorArgsMerge.ts, 13, 5))
+>merge : Symbol(merge, Decl(hktConstructorArgsMerge.ts, 3, 78))
+>text : Symbol(text, Decl(hktConstructorArgsMerge.ts, 6, 13))
+>array : Symbol(array, Decl(hktConstructorArgsMerge.ts, 8, 13))
+
+interface Sink<A> { consume: (value: A) => void }
+>Sink : Symbol(Sink, Decl(hktConstructorArgsMerge.ts, 13, 40))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 15, 15))
+>consume : Symbol(Sink.consume, Decl(hktConstructorArgsMerge.ts, 15, 19))
+>value : Symbol(value, Decl(hktConstructorArgsMerge.ts, 15, 30))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 15, 15))
+
+interface Cell<A> extends Sink<A> { read: A }
+>Cell : Symbol(Cell, Decl(hktConstructorArgsMerge.ts, 15, 49))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 16, 15))
+>Sink : Symbol(Sink, Decl(hktConstructorArgsMerge.ts, 13, 40))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 16, 15))
+>read : Symbol(Cell.read, Decl(hktConstructorArgsMerge.ts, 16, 35))
+>A : Symbol(A, Decl(hktConstructorArgsMerge.ts, 16, 15))
+
+declare const sinkX: EitherT<Sink, { x: string }, number>;
+>sinkX : Symbol(sinkX, Decl(hktConstructorArgsMerge.ts, 17, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>Sink : Symbol(Sink, Decl(hktConstructorArgsMerge.ts, 13, 40))
+>x : Symbol(x, Decl(hktConstructorArgsMerge.ts, 17, 36))
+
+declare const sinkY: EitherT<Sink, { y: number }, number>;
+>sinkY : Symbol(sinkY, Decl(hktConstructorArgsMerge.ts, 18, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>Sink : Symbol(Sink, Decl(hktConstructorArgsMerge.ts, 13, 40))
+>y : Symbol(y, Decl(hktConstructorArgsMerge.ts, 18, 36))
+
+const consumer = merge(sinkX, sinkY);
+>consumer : Symbol(consumer, Decl(hktConstructorArgsMerge.ts, 19, 5))
+>merge : Symbol(merge, Decl(hktConstructorArgsMerge.ts, 3, 78))
+>sinkX : Symbol(sinkX, Decl(hktConstructorArgsMerge.ts, 17, 13))
+>sinkY : Symbol(sinkY, Decl(hktConstructorArgsMerge.ts, 18, 13))
+
+declare const cellX: EitherT<Cell, string, number>;
+>cellX : Symbol(cellX, Decl(hktConstructorArgsMerge.ts, 20, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>Cell : Symbol(Cell, Decl(hktConstructorArgsMerge.ts, 15, 49))
+
+declare const cellY: EitherT<Cell, number, number>;
+>cellY : Symbol(cellY, Decl(hktConstructorArgsMerge.ts, 21, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>Cell : Symbol(Cell, Decl(hktConstructorArgsMerge.ts, 15, 49))
+
+const invariant = merge(cellX, cellY);
+>invariant : Symbol(invariant, Decl(hktConstructorArgsMerge.ts, 22, 5))
+>merge : Symbol(merge, Decl(hktConstructorArgsMerge.ts, 3, 78))
+>cellX : Symbol(cellX, Decl(hktConstructorArgsMerge.ts, 20, 13))
+>cellY : Symbol(cellY, Decl(hktConstructorArgsMerge.ts, 21, 13))
+
+interface Explicit<F extends Kind<_>, in out E> { readonly value: F<E> }
+>Explicit : Symbol(Explicit, Decl(hktConstructorArgsMerge.ts, 22, 38))
+>F : Symbol(F, Decl(hktConstructorArgsMerge.ts, 24, 19))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktConstructorArgsMerge.ts, 24, 37))
+>value : Symbol(Explicit.value, Decl(hktConstructorArgsMerge.ts, 24, 49))
+>F : Symbol(F, Decl(hktConstructorArgsMerge.ts, 24, 19))
+>E : Symbol(E, Decl(hktConstructorArgsMerge.ts, 24, 37))
+
+declare let wide: Explicit<Option, string | number>;
+>wide : Symbol(wide, Decl(hktConstructorArgsMerge.ts, 25, 11))
+>Explicit : Symbol(Explicit, Decl(hktConstructorArgsMerge.ts, 22, 38))
+>Option : Symbol(Option, Decl(hktConstructorArgsMerge.ts, 0, 10))
+
+declare const narrow: Explicit<Option, string>;
+>narrow : Symbol(narrow, Decl(hktConstructorArgsMerge.ts, 26, 13))
+>Explicit : Symbol(Explicit, Decl(hktConstructorArgsMerge.ts, 22, 38))
+>Option : Symbol(Option, Decl(hktConstructorArgsMerge.ts, 0, 10))
+
+wide = narrow;
+>wide : Symbol(wide, Decl(hktConstructorArgsMerge.ts, 25, 11))
+>narrow : Symbol(narrow, Decl(hktConstructorArgsMerge.ts, 26, 13))
+
+function unknown<F extends Kind<_>, G extends Kind<_>>(a: EitherT<F, string, number>, b: EitherT<G, string, number>) {
+>unknown : Symbol(unknown, Decl(hktConstructorArgsMerge.ts, 27, 14))
+>F : Symbol(F, Decl(hktConstructorArgsMerge.ts, 29, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>G : Symbol(G, Decl(hktConstructorArgsMerge.ts, 29, 35))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktConstructorArgsMerge.ts, 29, 55))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>F : Symbol(F, Decl(hktConstructorArgsMerge.ts, 29, 17))
+>b : Symbol(b, Decl(hktConstructorArgsMerge.ts, 29, 85))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsMerge.ts, 2, 62))
+>G : Symbol(G, Decl(hktConstructorArgsMerge.ts, 29, 35))
+
+    return merge(a, b);
+>merge : Symbol(merge, Decl(hktConstructorArgsMerge.ts, 3, 78))
+>a : Symbol(a, Decl(hktConstructorArgsMerge.ts, 29, 55))
+>b : Symbol(b, Decl(hktConstructorArgsMerge.ts, 29, 85))
+}
+

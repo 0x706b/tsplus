@@ -1,0 +1,128 @@
+//// [tests/cases/compiler/hktConstructorResolution.ts] ////
+
+=== lib2.ts ===
+export interface Box<A = string> { value: A }
+>value : A
+
+export interface Either<E, A> { error: E; value: A }
+>error : E
+>value : A
+
+=== main.ts ===
+import { Box, Either } from './lib2';
+>Box : any
+>Either : any
+
+export type Use<F extends Kind<_> = Box> = F<number>;
+>Use : F<number>
+
+export type Invalid<F extends Kind<_> = Either> = F<number>;
+>Invalid : F<number>
+
+export type WithError<F extends Kind<_> = Either<string, _>> = F<number>;
+>WithError : F<number>
+
+export const ordinary: Use = { value: 1 };
+>ordinary : Use
+>{ value: 1 } : { value: number; }
+>value : number
+>1 : 1
+
+export const wrong: Use = { value: 'wrong' };
+>wrong : Use
+>{ value: 'wrong' } : { value: string; }
+>value : string
+>'wrong' : "wrong"
+
+export const imported: Use<import('./lib2').Box> = ordinary;
+>imported : Use<Box>
+>ordinary : Use
+
+export const partial: Use<import('./lib2').Either<string, _>> = { error: '', value: 1 };
+>partial : Use<Either<string, _>>
+>{ error: '', value: 1 } : { error: string; value: number; }
+>error : string
+>'' : ""
+>value : number
+>1 : 1
+
+interface Wrap<T> { make<F extends Kind<T>>(): F<T> }
+>make : <F extends Kind<T>>() => F<T>
+
+interface NumBox<A extends number> { value: A }
+>value : A
+
+declare const a: Wrap<number>;
+>a : Wrap<number>
+
+export const result = a.make<NumBox>();
+>result : NumBox<number>
+>a.make<NumBox>() : NumBox<number>
+>a.make : <F extends Kind<number>>() => F<number>
+>a : Wrap<number>
+>make : <F extends Kind<number>>() => F<number>
+
+export const m = a.make;
+>m : <F extends Kind<number>>() => F<number>
+>a.make : <F extends Kind<number>>() => F<number>
+>a : Wrap<number>
+>make : <F extends Kind<number>>() => F<number>
+
+interface Arity<F extends Kind<_>> {}
+interface Arity<F extends Kind<_, _>> {}
+interface Bound<F extends Kind<string>> {}
+interface Bound<F extends Kind<number>> {}
+class Base<F extends Kind<_>> { constructor(readonly value: F<number>) {} }
+>Base : Base<F>
+>value : F<number>
+
+class Plain<A> { constructor(readonly value: A) {} }
+>Plain : Plain<A>
+>value : A
+
+class Sub extends Base<Box> {}
+>Sub : Sub
+>Base : Base<Box>
+
+class SubPlain extends Base<Plain> {}
+>SubPlain : SubPlain
+>Base : Base<Plain>
+
+const getBase = () => Base;
+>getBase : () => typeof Base
+>() => Base : () => typeof Base
+>Base : typeof Base
+
+class SubExpression extends getBase()<Plain> {}
+>SubExpression : SubExpression
+>getBase() : Base<Plain>
+>getBase : () => typeof Base
+
+class SubPartial extends Base<Either<string, _>> {}
+>SubPartial : SubPartial
+>Base : Base<Either<string, _>>
+
+new Sub(ordinary);
+>new Sub(ordinary) : Sub
+>Sub : typeof Sub
+>ordinary : Use
+
+new SubPlain(new Plain(1));
+>new SubPlain(new Plain(1)) : SubPlain
+>SubPlain : typeof SubPlain
+>new Plain(1) : Plain<number>
+>Plain : typeof Plain
+>1 : 1
+
+new SubPartial(partial);
+>new SubPartial(partial) : SubPartial
+>SubPartial : typeof SubPartial
+>partial : Use<Either<string, _>>
+
+new Sub({ value: 'wrong' });
+>new Sub({ value: 'wrong' }) : Sub
+>Sub : typeof Sub
+>{ value: 'wrong' } : { value: string; }
+>value : string
+>'wrong' : "wrong"
+

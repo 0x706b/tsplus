@@ -1,0 +1,216 @@
+//// [tests/cases/compiler/hktStage3.ts] ////
+
+=== hktStage3.ts ===
+interface Functor<F extends Kind<_>> {
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : <A, B>(fa: F<A>, f: (a: A) => B) => F<B>
+>fa : F<A>
+>f : (a: A) => B
+>a : A
+}
+declare const ArrayFunctor: Functor<Array>;
+>ArrayFunctor : Functor<Array>
+
+declare function lift<F extends Kind<_>, A, B>(functor: Functor<F>, f: (a: A) => B): (fa: F<A>) => F<B>;
+>lift : <F extends Kind<_>, A, B>(functor: Functor<F>, f: (a: A) => B) => (fa: F<A>) => F<B>
+>functor : Functor<F>
+>f : (a: A) => B
+>a : A
+>fa : F<A>
+
+const stringify = lift(ArrayFunctor, (n: number) => n.toString());
+>stringify : (fa: number[]) => string[]
+>lift(ArrayFunctor, (n: number) => n.toString()) : (fa: number[]) => string[]
+>lift : <F extends Kind<_>, A, B>(functor: Functor<F>, f: (a: A) => B) => (fa: F<A>) => F<B>
+>ArrayFunctor : Functor<Array>
+>(n: number) => n.toString() : (n: number) => string
+>n : number
+>n.toString() : string
+>n.toString : (radix?: number) => string
+>n : number
+>toString : (radix?: number) => string
+
+const strings = stringify([1, 2]);
+>strings : string[]
+>stringify([1, 2]) : string[]
+>stringify : (fa: number[]) => string[]
+>[1, 2] : number[]
+>1 : 1
+>2 : 2
+
+function forward<G extends Kind<_>>(functor: Functor<G>) {
+>forward : <G extends Kind<_>>(functor: Functor<G>) => (fa: G<string>) => G<number>
+>functor : Functor<G>
+
+    return lift(functor, (s: string) => s.length);
+>lift(functor, (s: string) => s.length) : (fa: G<string>) => G<number>
+>lift : <F extends Kind<_>, A, B>(functor: Functor<F>, f: (a: A) => B) => (fa: F<A>) => F<B>
+>functor : Functor<G>
+>(s: string) => s.length : (s: string) => number
+>s : string
+>s.length : number
+>s : string
+>length : number
+}
+
+type Option<A> = { value: A } | { empty: true };
+>Option : Option<A>
+>value : A
+>empty : true
+>true : true
+
+declare const option: Option<number>;
+>option : Option<number>
+
+declare function extract<F extends Kind<_>, A>(fa: F<A>): A;
+>extract : <F extends Kind<_>, A>(fa: F<A>) => A
+>fa : F<A>
+
+const value = extract(option);
+>value : number
+>extract(option) : number
+>extract : <F extends Kind<_>, A>(fa: F<A>) => A
+>option : Option<number>
+
+declare function replace<F extends Kind<_>, A>(fa: F<A>): F<boolean>;
+>replace : <F extends Kind<_>, A>(fa: F<A>) => F<boolean>
+>fa : F<A>
+
+const replaced = replace(option);
+>replaced : Option<boolean>
+>replace(option) : Option<boolean>
+>replace : <F extends Kind<_>, A>(fa: F<A>) => F<boolean>
+>option : Option<number>
+
+function local<T>(outer: T) {
+>local : <T>(outer: T) => number
+>outer : T
+
+    class Local<A> { constructor(readonly first: T, readonly second: A) {} }
+>Local : Local<A>
+>first : T
+>second : A
+
+    return extract(new Local(outer, 1));
+>extract(new Local(outer, 1)) : number
+>extract : <F extends Kind<_>, A>(fa: F<A>) => A
+>new Local(outer, 1) : Local<number>
+>Local : typeof Local
+>outer : T
+>1 : 1
+}
+
+class Box<A> { value!: A }
+>Box : Box<A>
+>value : A
+
+declare function nested<F extends Kind<_>, G extends Kind<_>, A>(fga: F<G<A>>): G<F<A>>;
+>nested : <F extends Kind<_>, G extends Kind<_>, A>(fga: F<G<A>>) => G<F<A>>
+>fga : F<G<A>>
+
+declare const boxes: Box<string>[];
+>boxes : Box<string>[]
+
+const swapped = nested(boxes);
+>swapped : Box<string[]>
+>nested(boxes) : Box<string[]>
+>nested : <F extends Kind<_>, G extends Kind<_>, A>(fga: F<G<A>>) => G<F<A>>
+>boxes : Box<string>[]
+
+interface Either<E, A> { left: E; right: A }
+>left : E
+>right : A
+
+declare const either: Either<string, number>;
+>either : Either<string, number>
+
+declare function flip<F extends Kind<_, _>, E, A>(fea: F<E, A>): F<A, E>;
+>flip : <F extends Kind<_, _>, E, A>(fea: F<E, A>) => F<A, E>
+>fea : F<E, A>
+
+const flipped = flip(either);
+>flipped : Either<number, string>
+>flip(either) : Either<number, string>
+>flip : <F extends Kind<_, _>, E, A>(fea: F<E, A>) => F<A, E>
+>either : Either<string, number>
+
+const extracted = extract(either);
+>extracted : number
+>extract(either) : number
+>extract : <F extends Kind<_>, A>(fa: F<A>) => A
+>either : Either<string, number>
+
+const partial = replace(either);
+>partial : Either<string, boolean>
+>replace(either) : Either<string, boolean>
+>replace : <F extends Kind<_>, A>(fa: F<A>) => F<boolean>
+>either : Either<string, number>
+
+const mismatch = flip(option);
+>mismatch : F<unknown, unknown>
+>flip(option) : F<unknown, unknown>
+>flip : <F extends Kind<_, _>, E, A>(fea: F<E, A>) => F<A, E>
+>option : Option<number>
+
+interface Effect<R, E, A> { env: R; error: E; value: A }
+>env : R
+>error : E
+>value : A
+
+declare const effect: Effect<Date, string, number>;
+>effect : Effect<Date, string, number>
+
+const flippedEffect = flip(effect);
+>flippedEffect : Effect<Date, number, string>
+>flip(effect) : Effect<Date, number, string>
+>flip : <F extends Kind<_, _>, E, A>(fea: F<E, A>) => F<A, E>
+>effect : Effect<Date, string, number>
+
+type Defaulted<E, A = number> = { error: E; result: A };
+>Defaulted : Defaulted<E, A>
+>error : E
+>result : A
+
+declare const defaulted: Defaulted<string>;
+>defaulted : Defaulted<string, number>
+
+const aliasValue = extract(defaulted);
+>aliasValue : number
+>extract(defaulted) : number
+>extract : <F extends Kind<_>, A>(fa: F<A>) => A
+>defaulted : Defaulted<string, number>
+
+function partialForward<G extends Kind<_, _>, E, A>(source: G<E, A>) {
+>partialForward : <G extends Kind<_, _>, E, A>(source: G<E, A>) => readonly [A, G<E, boolean>]
+>source : G<E, A>
+
+    return [extract(source), replace(source)] as const;
+>[extract(source), replace(source)] as const : readonly [A, G<E, boolean>]
+>[extract(source), replace(source)] : readonly [A, G<E, boolean>]
+>extract(source) : A
+>extract : <F extends Kind<_>, A_1>(fa: F<A_1>) => A_1
+>source : G<E, A>
+>replace(source) : G<E, boolean>
+>replace : <F extends Kind<_>, A_1>(fa: F<A_1>) => F<boolean>
+>source : G<E, A>
+}
+function partialLocal<T>(outer: T) {
+>partialLocal : <T>(outer: T) => number
+>outer : T
+
+    class Local<E, A> { constructor(readonly env: T, readonly error: E, readonly value: A) {} }
+>Local : Local<E, A>
+>env : T
+>error : E
+>value : A
+
+    return extract(new Local(outer, "error", 1));
+>extract(new Local(outer, "error", 1)) : number
+>extract : <F extends Kind<_>, A>(fa: F<A>) => A
+>new Local(outer, "error", 1) : Local<string, number>
+>Local : typeof Local
+>outer : T
+>"error" : "error"
+>1 : 1
+}
+

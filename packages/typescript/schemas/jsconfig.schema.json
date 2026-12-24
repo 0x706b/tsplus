@@ -563,6 +563,19 @@
                     "default": false,
                     "markdownDescription": "Enable experimental support for legacy experimental decorators.\n\nSee the [TSConfig reference](https://www.typescriptlang.org/tsconfig/#experimentalDecorators)."
                 },
+                "experimentalHigherKindedTypes": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Enable experimental support for native higher-kinded types.",
+                    "default": false,
+                    "markdownDescription": "Enable experimental support for native higher-kinded types.\n\nSee the [TSConfig reference](https://www.typescriptlang.org/tsconfig/#experimentalHigherKindedTypes)."
+                },
                 "forceConsistentCasingInFileNames": {
                     "anyOf": [
                         {

@@ -1,0 +1,82 @@
+//// [tests/cases/compiler/hktPartialInferenceVariance.ts] ////
+
+=== hktPartialInferenceVariance.ts ===
+interface Reader<in R, A> { run: (env: R) => A }
+>Reader : Symbol(Reader, Decl(hktPartialInferenceVariance.ts, 0, 0))
+>R : Symbol(R, Decl(hktPartialInferenceVariance.ts, 0, 17))
+>A : Symbol(A, Decl(hktPartialInferenceVariance.ts, 0, 22))
+>run : Symbol(Reader.run, Decl(hktPartialInferenceVariance.ts, 0, 27))
+>env : Symbol(env, Decl(hktPartialInferenceVariance.ts, 0, 34))
+>R : Symbol(R, Decl(hktPartialInferenceVariance.ts, 0, 17))
+>A : Symbol(A, Decl(hktPartialInferenceVariance.ts, 0, 22))
+
+interface Evidence<F extends Kind<_>> { value: F<number> }
+>Evidence : Symbol(Evidence, Decl(hktPartialInferenceVariance.ts, 0, 48))
+>F : Symbol(F, Decl(hktPartialInferenceVariance.ts, 1, 19))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(Evidence.value, Decl(hktPartialInferenceVariance.ts, 1, 39))
+>F : Symbol(F, Decl(hktPartialInferenceVariance.ts, 1, 19))
+
+interface A { a: string }
+>A : Symbol(A, Decl(hktPartialInferenceVariance.ts, 1, 58))
+>a : Symbol(A.a, Decl(hktPartialInferenceVariance.ts, 2, 13))
+
+interface B { b: string }
+>B : Symbol(B, Decl(hktPartialInferenceVariance.ts, 2, 25))
+>b : Symbol(B.b, Decl(hktPartialInferenceVariance.ts, 3, 13))
+
+declare const source: Reader<A, number> | Reader<B, number>;
+>source : Symbol(source, Decl(hktPartialInferenceVariance.ts, 4, 13))
+>Reader : Symbol(Reader, Decl(hktPartialInferenceVariance.ts, 0, 0))
+>A : Symbol(A, Decl(hktPartialInferenceVariance.ts, 1, 58))
+>Reader : Symbol(Reader, Decl(hktPartialInferenceVariance.ts, 0, 0))
+>B : Symbol(B, Decl(hktPartialInferenceVariance.ts, 2, 25))
+
+// Allow both readers even when the outer R is unconstrained.
+type Input<F extends Kind<_>> = F<number> | Reader<never, number>;
+>Input : Symbol(Input, Decl(hktPartialInferenceVariance.ts, 4, 60))
+>F : Symbol(F, Decl(hktPartialInferenceVariance.ts, 7, 11))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktPartialInferenceVariance.ts, 7, 11))
+>Reader : Symbol(Reader, Decl(hktPartialInferenceVariance.ts, 0, 0))
+
+// The recursive call keeps the fixed slot R in the inference context.
+function infer<R, F extends Kind<_>>(ev: Evidence<F>, x: Input<F>): R {
+>infer : Symbol(infer, Decl(hktPartialInferenceVariance.ts, 7, 66))
+>R : Symbol(R, Decl(hktPartialInferenceVariance.ts, 10, 15))
+>F : Symbol(F, Decl(hktPartialInferenceVariance.ts, 10, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>ev : Symbol(ev, Decl(hktPartialInferenceVariance.ts, 10, 37))
+>Evidence : Symbol(Evidence, Decl(hktPartialInferenceVariance.ts, 0, 48))
+>F : Symbol(F, Decl(hktPartialInferenceVariance.ts, 10, 17))
+>x : Symbol(x, Decl(hktPartialInferenceVariance.ts, 10, 53))
+>Input : Symbol(Input, Decl(hktPartialInferenceVariance.ts, 4, 60))
+>F : Symbol(F, Decl(hktPartialInferenceVariance.ts, 10, 17))
+>R : Symbol(R, Decl(hktPartialInferenceVariance.ts, 10, 15))
+
+    const reader = {} as Evidence<Reader<R, _>>;
+>reader : Symbol(reader, Decl(hktPartialInferenceVariance.ts, 11, 9))
+>Evidence : Symbol(Evidence, Decl(hktPartialInferenceVariance.ts, 0, 48))
+>Reader : Symbol(Reader, Decl(hktPartialInferenceVariance.ts, 0, 0))
+>R : Symbol(R, Decl(hktPartialInferenceVariance.ts, 10, 15))
+>_ : Symbol(_)
+
+    const inferred = infer(reader, source);
+>inferred : Symbol(inferred, Decl(hktPartialInferenceVariance.ts, 12, 9))
+>infer : Symbol(infer, Decl(hktPartialInferenceVariance.ts, 7, 66))
+>reader : Symbol(reader, Decl(hktPartialInferenceVariance.ts, 11, 9))
+>source : Symbol(source, Decl(hktPartialInferenceVariance.ts, 4, 13))
+
+    const check: A & B = inferred;
+>check : Symbol(check, Decl(hktPartialInferenceVariance.ts, 13, 9))
+>A : Symbol(A, Decl(hktPartialInferenceVariance.ts, 1, 58))
+>B : Symbol(B, Decl(hktPartialInferenceVariance.ts, 2, 25))
+>inferred : Symbol(inferred, Decl(hktPartialInferenceVariance.ts, 12, 9))
+
+    throw new Error();
+>Error : Symbol(Error, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2022.error.d.ts, --, --))
+}
+

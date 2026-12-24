@@ -1,0 +1,105 @@
+//// [tests/cases/compiler/hktKindRecognition.ts] ////
+
+=== declared.ts ===
+export interface Kind<T> { value: T }
+>Kind : Symbol(Kind, Decl(declared.ts, 0, 0))
+>T : Symbol(T, Decl(declared.ts, 0, 22))
+>value : Symbol(Kind.value, Decl(declared.ts, 0, 26))
+>T : Symbol(T, Decl(declared.ts, 0, 22))
+
+export interface Box<F extends Kind<number>> { item: F }
+>Box : Symbol(Box, Decl(declared.ts, 0, 37))
+>F : Symbol(F, Decl(declared.ts, 1, 21))
+>Kind : Symbol(Kind, Decl(declared.ts, 0, 0))
+>item : Symbol(Box.item, Decl(declared.ts, 1, 46))
+>F : Symbol(F, Decl(declared.ts, 1, 21))
+
+const box: Box<{ value: number }> = { item: { value: 1 } };
+>box : Symbol(box, Decl(declared.ts, 2, 5))
+>Box : Symbol(Box, Decl(declared.ts, 0, 37))
+>value : Symbol(value, Decl(declared.ts, 2, 16))
+>item : Symbol(item, Decl(declared.ts, 2, 37))
+>value : Symbol(value, Decl(declared.ts, 2, 45))
+
+=== imported.ts ===
+import type { Kind } from "./declared";
+>Kind : Symbol(Kind, Decl(imported.ts, 0, 13))
+
+interface Box<F extends Kind<string>> { item: F }
+>Box : Symbol(Box, Decl(imported.ts, 0, 39))
+>F : Symbol(F, Decl(imported.ts, 1, 14))
+>Kind : Symbol(Kind, Decl(imported.ts, 0, 13))
+>item : Symbol(Box.item, Decl(imported.ts, 1, 39))
+>F : Symbol(F, Decl(imported.ts, 1, 14))
+
+const box: Box<{ value: string }> = { item: { value: "" } };
+>box : Symbol(box, Decl(imported.ts, 2, 5))
+>Box : Symbol(Box, Decl(imported.ts, 0, 39))
+>value : Symbol(value, Decl(imported.ts, 2, 16))
+>item : Symbol(item, Decl(imported.ts, 2, 37))
+>value : Symbol(value, Decl(imported.ts, 2, 45))
+
+=== qualified.ts ===
+import type * as ns from "./declared";
+>ns : Symbol(ns, Decl(qualified.ts, 0, 11))
+
+interface Box<F extends ns.Kind<number>> { item: F }
+>Box : Symbol(Box, Decl(qualified.ts, 0, 38))
+>F : Symbol(F, Decl(qualified.ts, 1, 14))
+>ns : Symbol(ns, Decl(qualified.ts, 0, 11))
+>Kind : Symbol(ns.Kind, Decl(declared.ts, 0, 0))
+>item : Symbol(Box.item, Decl(qualified.ts, 1, 42))
+>F : Symbol(F, Decl(qualified.ts, 1, 14))
+
+const box: Box<{ value: number }> = { item: { value: 1 } };
+>box : Symbol(box, Decl(qualified.ts, 2, 5))
+>Box : Symbol(Box, Decl(qualified.ts, 0, 38))
+>value : Symbol(value, Decl(qualified.ts, 2, 16))
+>item : Symbol(item, Decl(qualified.ts, 2, 37))
+>value : Symbol(value, Decl(qualified.ts, 2, 45))
+
+type Outside = Kind<number>;
+>Outside : Symbol(Outside, Decl(qualified.ts, 2, 59))
+>Kind : Symbol(Kind)
+
+interface Invalid<F extends Kind<Missing>> {}
+>Invalid : Symbol(Invalid, Decl(qualified.ts, 3, 28))
+>F : Symbol(F, Decl(qualified.ts, 4, 18))
+>Kind : Symbol(Kind)
+>Missing : Symbol(Missing)
+
+interface Merged<F extends Kind<_, number>> {}
+>Merged : Symbol(Merged, Decl(qualified.ts, 4, 45), Decl(qualified.ts, 5, 46))
+>F : Symbol(F, Decl(qualified.ts, 5, 17), Decl(qualified.ts, 6, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+interface Merged<F extends Kind<_, number>> {}
+>Merged : Symbol(Merged, Decl(qualified.ts, 4, 45), Decl(qualified.ts, 5, 46))
+>F : Symbol(F, Decl(qualified.ts, 5, 17), Decl(qualified.ts, 6, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+interface Different<F extends Kind<number>> {}
+>Different : Symbol(Different, Decl(qualified.ts, 6, 46), Decl(qualified.ts, 7, 46))
+>F : Symbol(F, Decl(qualified.ts, 7, 20), Decl(qualified.ts, 8, 20))
+>Kind : Symbol(Kind)
+
+interface Different<F extends Kind<string>> {}
+>Different : Symbol(Different, Decl(qualified.ts, 6, 46), Decl(qualified.ts, 7, 46))
+>F : Symbol(F, Decl(qualified.ts, 7, 20), Decl(qualified.ts, 8, 20))
+>Kind : Symbol(Kind)
+
+interface Arity<F extends Kind<_>> {}
+>Arity : Symbol(Arity, Decl(qualified.ts, 8, 46), Decl(qualified.ts, 9, 37))
+>F : Symbol(F, Decl(qualified.ts, 9, 16), Decl(qualified.ts, 10, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+interface Arity<F extends Kind<_, _>> {}
+>Arity : Symbol(Arity, Decl(qualified.ts, 8, 46), Decl(qualified.ts, 9, 37))
+>F : Symbol(F, Decl(qualified.ts, 9, 16), Decl(qualified.ts, 10, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+

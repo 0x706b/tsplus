@@ -1,0 +1,60 @@
+//// [tests/cases/compiler/hktSignatureCompatibility.ts] ////
+
+=== hktSignatureCompatibility.ts ===
+interface Box<A> { value: A }
+>value : A
+
+type Producer = <F extends Kind<Out<_>>>(x: F<string>) => void;
+>Producer : Producer
+>x : F<string>
+
+type Consumer = <F extends Kind<In<_>>>(x: F<string>) => void;
+>Consumer : Consumer
+>x : F<string>
+
+declare const producer: Producer;
+>producer : Producer
+
+const unrestricted: <F extends Kind<_>>(x: F<string>) => void = producer;
+>unrestricted : <F extends Kind<_>>(x: F<string>) => void
+>x : F<string>
+>producer : Producer
+
+declare const strings: <F extends Kind<string>>(x: F<never>) => void;
+>strings : <F extends Kind<string>>(x: F<never>) => void
+>x : F<never>
+
+const numbers: <F extends Kind<number>>(x: F<never>) => void = strings;
+>numbers : <F extends Kind<number>>(x: F<never>) => void
+>x : F<never>
+>strings : <F extends Kind<string>>(x: F<never>) => void
+
+declare const mixed: Producer | Consumer;
+>mixed : Consumer | Producer
+
+declare const box: Box<string>;
+>box : Box<string>
+
+mixed(box);
+>mixed(box) : any
+>mixed : Consumer | Producer
+>box : Box<string>
+
+type First = <T, F extends Kind<T>>(x: F<T>) => void;
+>First : First
+>x : F<T>
+
+type Second = <U, G extends Kind<U>>(x: G<U>) => void;
+>Second : Second
+>x : G<U>
+
+declare const same: First | Second;
+>same : First | Second
+
+same<string, Box>({ value: "test" });
+>same<string, Box>({ value: "test" }) : void
+>same : First | Second
+>{ value: "test" } : { value: string; }
+>value : string
+>"test" : "test"
+

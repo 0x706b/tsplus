@@ -1,0 +1,29 @@
+//// [tests/cases/compiler/hktTsxArrow.tsx] ////
+
+=== hktTsxArrow.tsx ===
+const identity = <F extends Kind<_>, A>(x: F<A>) => x;
+>identity : <F extends Kind<_>, A>(x: F<A>) => F<A>
+><F extends Kind<_>, A>(x: F<A>) => x : <F extends Kind<_>, A>(x: F<A>) => F<A>
+>x : F<A>
+>x : F<A>
+
+const single = <F extends Kind<_>>(x: F<number>) => x;
+>single : <F extends Kind<_>>(x: F<number>) => F<number>
+><F extends Kind<_>>(x: F<number>) => x : <F extends Kind<_>>(x: F<number>) => F<number>
+>x : F<number>
+>x : F<number>
+
+declare namespace JSX { interface Element {} }
+declare function View<T>(props: { value: T }): JSX.Element;
+>View : <T>(props: { value: T; }) => JSX.Element
+>props : { value: T; }
+>value : T
+>JSX : any
+
+const element = <View<number> value={1} />;
+>element : JSX.Element
+><View<number> value={1} /> : JSX.Element
+>View : <T>(props: { value: T; }) => JSX.Element
+>value : number
+>1 : 1
+

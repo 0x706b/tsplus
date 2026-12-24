@@ -1,0 +1,134 @@
+//// [tests/cases/compiler/hktImplicitFactories.ts] ////
+
+=== hktImplicitFactories.ts ===
+/** @@ type std/Either
+ * @@ derive nominal
+ */
+export interface Either<E, A> { error?: E; value: A }
+>Either : Symbol(Either, Decl(hktImplicitFactories.ts, 0, 0))
+>E : Symbol(E, Decl(hktImplicitFactories.ts, 3, 24))
+>A : Symbol(A, Decl(hktImplicitFactories.ts, 3, 26))
+>error : Symbol(Either.error, Decl(hktImplicitFactories.ts, 3, 31))
+>E : Symbol(E, Decl(hktImplicitFactories.ts, 3, 24))
+>value : Symbol(Either.value, Decl(hktImplicitFactories.ts, 3, 42))
+>A : Symbol(A, Decl(hktImplicitFactories.ts, 3, 26))
+
+/** @@ derive nominal */
+export interface Functor<F extends Kind<_>> { id: number; lift(n: number): F<number> }
+>Functor : Symbol(Functor, Decl(hktImplicitFactories.ts, 3, 53))
+>F : Symbol(F, Decl(hktImplicitFactories.ts, 5, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+>lift : Symbol(Functor.lift, Decl(hktImplicitFactories.ts, 5, 57))
+>n : Symbol(n, Decl(hktImplicitFactories.ts, 5, 63))
+>F : Symbol(F, Decl(hktImplicitFactories.ts, 5, 25))
+
+/** @@ derive nominal */
+export interface Applicative<F extends Kind<_>> extends Functor<F> { pure: true }
+>Applicative : Symbol(Applicative, Decl(hktImplicitFactories.ts, 5, 86))
+>F : Symbol(F, Decl(hktImplicitFactories.ts, 7, 29))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Functor : Symbol(Functor, Decl(hktImplicitFactories.ts, 3, 53))
+>F : Symbol(F, Decl(hktImplicitFactories.ts, 7, 29))
+>pure : Symbol(Applicative.pure, Decl(hktImplicitFactories.ts, 7, 68))
+
+/** @@ derive nominal */
+export interface Monad<F extends Kind<_>> extends Applicative<F> { bind: true }
+>Monad : Symbol(Monad, Decl(hktImplicitFactories.ts, 7, 81))
+>F : Symbol(F, Decl(hktImplicitFactories.ts, 9, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Applicative : Symbol(Applicative, Decl(hktImplicitFactories.ts, 5, 86))
+>F : Symbol(F, Decl(hktImplicitFactories.ts, 9, 23))
+>bind : Symbol(Monad.bind, Decl(hktImplicitFactories.ts, 9, 66))
+
+function monad(/** @@ auto */ ev: Monad<Either<string, _>>) { return ev.id; }
+>monad : Symbol(monad, Decl(hktImplicitFactories.ts, 9, 79))
+>ev : Symbol(ev, Decl(hktImplicitFactories.ts, 10, 15))
+>Monad : Symbol(Monad, Decl(hktImplicitFactories.ts, 7, 81))
+>Either : Symbol(Either, Decl(hktImplicitFactories.ts, 0, 0))
+>_ : Symbol(_)
+>ev.id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+>ev : Symbol(ev, Decl(hktImplicitFactories.ts, 10, 15))
+>id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+
+function applicative(/** @@ auto */ ev: Applicative<Either<string, _>>) { return ev.id; }
+>applicative : Symbol(applicative, Decl(hktImplicitFactories.ts, 10, 77))
+>ev : Symbol(ev, Decl(hktImplicitFactories.ts, 11, 21))
+>Applicative : Symbol(Applicative, Decl(hktImplicitFactories.ts, 5, 86))
+>Either : Symbol(Either, Decl(hktImplicitFactories.ts, 0, 0))
+>_ : Symbol(_)
+>ev.id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+>ev : Symbol(ev, Decl(hktImplicitFactories.ts, 11, 21))
+>id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+
+function functor(/** @@ auto */ ev: Functor<Either<string, _>>) { return ev.id; }
+>functor : Symbol(functor, Decl(hktImplicitFactories.ts, 11, 89))
+>ev : Symbol(ev, Decl(hktImplicitFactories.ts, 12, 17))
+>Functor : Symbol(Functor, Decl(hktImplicitFactories.ts, 3, 53))
+>Either : Symbol(Either, Decl(hktImplicitFactories.ts, 0, 0))
+>_ : Symbol(_)
+>ev.id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+>ev : Symbol(ev, Decl(hktImplicitFactories.ts, 12, 17))
+>id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+
+let calls = 0;
+>calls : Symbol(calls, Decl(hktImplicitFactories.ts, 13, 3))
+
+export const result = [
+>result : Symbol(result, Decl(hktImplicitFactories.ts, 14, 12))
+
+    Derive<Monad<Either<string, _>>>().id,
+>Derive<Monad<Either<string, _>>>().id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+>Derive : Symbol(Derive, Decl(lib.tsplus.d.ts, --, --))
+>Monad : Symbol(Monad, Decl(hktImplicitFactories.ts, 7, 81))
+>Either : Symbol(Either, Decl(hktImplicitFactories.ts, 0, 0))
+>_ : Symbol(_)
+>id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+
+    Derive<Applicative<Either<string, _>>>().id,
+>Derive<Applicative<Either<string, _>>>().id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+>Derive : Symbol(Derive, Decl(lib.tsplus.d.ts, --, --))
+>Applicative : Symbol(Applicative, Decl(hktImplicitFactories.ts, 5, 86))
+>Either : Symbol(Either, Decl(hktImplicitFactories.ts, 0, 0))
+>_ : Symbol(_)
+>id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+
+    Derive<Functor<Either<string, _>>>().id,
+>Derive<Functor<Either<string, _>>>().id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+>Derive : Symbol(Derive, Decl(lib.tsplus.d.ts, --, --))
+>Functor : Symbol(Functor, Decl(hktImplicitFactories.ts, 3, 53))
+>Either : Symbol(Either, Decl(hktImplicitFactories.ts, 0, 0))
+>_ : Symbol(_)
+>id : Symbol(Functor.id, Decl(hktImplicitFactories.ts, 5, 45))
+
+    monad(), applicative(), functor()
+>monad : Symbol(monad, Decl(hktImplicitFactories.ts, 9, 79))
+>applicative : Symbol(applicative, Decl(hktImplicitFactories.ts, 10, 77))
+>functor : Symbol(functor, Decl(hktImplicitFactories.ts, 11, 89))
+
+];
+/** @@ implicit
+ * @@ location "./hktImplicitFactories.js"
+ */
+export function makeEitherMonad<E>(): Monad<Either<E, _>> {
+>makeEitherMonad : Symbol(makeEitherMonad, Decl(hktImplicitFactories.ts, 19, 2))
+>E : Symbol(E, Decl(hktImplicitFactories.ts, 23, 32))
+>Monad : Symbol(Monad, Decl(hktImplicitFactories.ts, 7, 81))
+>Either : Symbol(Either, Decl(hktImplicitFactories.ts, 0, 0))
+>E : Symbol(E, Decl(hktImplicitFactories.ts, 23, 32))
+>_ : Symbol(_)
+
+    return { id: ++calls, lift: n => ({ value: n }), pure: true, bind: true };
+>id : Symbol(id, Decl(hktImplicitFactories.ts, 24, 12))
+>calls : Symbol(calls, Decl(hktImplicitFactories.ts, 13, 3))
+>lift : Symbol(lift, Decl(hktImplicitFactories.ts, 24, 25))
+>n : Symbol(n, Decl(hktImplicitFactories.ts, 24, 31))
+>value : Symbol(value, Decl(hktImplicitFactories.ts, 24, 39))
+>n : Symbol(n, Decl(hktImplicitFactories.ts, 24, 31))
+>pure : Symbol(pure, Decl(hktImplicitFactories.ts, 24, 52))
+>bind : Symbol(bind, Decl(hktImplicitFactories.ts, 24, 64))
+}
+

@@ -1,0 +1,573 @@
+//// [tests/cases/compiler/hktKindVariance.ts] ////
+
+=== hktKindVariance.ts ===
+interface Sink<in T> { consume: (value: T) => void }
+>Sink : Symbol(Sink, Decl(hktKindVariance.ts, 0, 0))
+>T : Symbol(T, Decl(hktKindVariance.ts, 0, 15))
+>consume : Symbol(Sink.consume, Decl(hktKindVariance.ts, 0, 22))
+>value : Symbol(value, Decl(hktKindVariance.ts, 0, 33))
+>T : Symbol(T, Decl(hktKindVariance.ts, 0, 15))
+
+interface Ref<in out T> extends Sink<T> { value: T }
+>Ref : Symbol(Ref, Decl(hktKindVariance.ts, 0, 52))
+>T : Symbol(T, Decl(hktKindVariance.ts, 1, 14))
+>Sink : Symbol(Sink, Decl(hktKindVariance.ts, 0, 0))
+>T : Symbol(T, Decl(hktKindVariance.ts, 1, 14))
+>value : Symbol(Ref.value, Decl(hktKindVariance.ts, 1, 41))
+>T : Symbol(T, Decl(hktKindVariance.ts, 1, 14))
+
+interface Listener<T> { handle(value: T): void }
+>Listener : Symbol(Listener, Decl(hktKindVariance.ts, 1, 52))
+>T : Symbol(T, Decl(hktKindVariance.ts, 2, 19))
+>handle : Symbol(Listener.handle, Decl(hktKindVariance.ts, 2, 23))
+>value : Symbol(value, Decl(hktKindVariance.ts, 2, 31))
+>T : Symbol(T, Decl(hktKindVariance.ts, 2, 19))
+
+interface Phantom<T> { name: string }
+>Phantom : Symbol(Phantom, Decl(hktKindVariance.ts, 2, 48))
+>T : Symbol(T, Decl(hktKindVariance.ts, 3, 18))
+>name : Symbol(Phantom.name, Decl(hktKindVariance.ts, 3, 22))
+
+type Unmeasurable<T> = { value: { [K in keyof T]-?: T[K] } };
+>Unmeasurable : Symbol(Unmeasurable, Decl(hktKindVariance.ts, 3, 37))
+>T : Symbol(T, Decl(hktKindVariance.ts, 4, 18))
+>value : Symbol(value, Decl(hktKindVariance.ts, 4, 24))
+>K : Symbol(K, Decl(hktKindVariance.ts, 4, 35))
+>T : Symbol(T, Decl(hktKindVariance.ts, 4, 18))
+>T : Symbol(T, Decl(hktKindVariance.ts, 4, 18))
+>K : Symbol(K, Decl(hktKindVariance.ts, 4, 35))
+
+type Fn<A, B> = (a: A) => B;
+>Fn : Symbol(Fn, Decl(hktKindVariance.ts, 4, 61))
+>A : Symbol(A, Decl(hktKindVariance.ts, 5, 8))
+>B : Symbol(B, Decl(hktKindVariance.ts, 5, 10))
+>a : Symbol(a, Decl(hktKindVariance.ts, 5, 17))
+>A : Symbol(A, Decl(hktKindVariance.ts, 5, 8))
+>B : Symbol(B, Decl(hktKindVariance.ts, 5, 10))
+
+export interface Producer<F extends Kind<Out<_>>> { value: F<string> }
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>F : Symbol(F, Decl(hktKindVariance.ts, 6, 26))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>value : Symbol(Producer.value, Decl(hktKindVariance.ts, 6, 51))
+>F : Symbol(F, Decl(hktKindVariance.ts, 6, 26))
+
+export interface Consumer<F extends Kind<In<_>>> { value: F<string> }
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>F : Symbol(F, Decl(hktKindVariance.ts, 7, 26))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+>value : Symbol(Consumer.value, Decl(hktKindVariance.ts, 7, 50))
+>F : Symbol(F, Decl(hktKindVariance.ts, 7, 26))
+
+interface AnyKind<F extends Kind<InOut<_>>> { value: F<string> }
+>AnyKind : Symbol(AnyKind, Decl(hktKindVariance.ts, 7, 69))
+>F : Symbol(F, Decl(hktKindVariance.ts, 8, 18))
+>Kind : Symbol(Kind)
+>InOut : Symbol(InOut)
+>_ : Symbol(_)
+>value : Symbol(AnyKind.value, Decl(hktKindVariance.ts, 8, 45))
+>F : Symbol(F, Decl(hktKindVariance.ts, 8, 18))
+
+type Outputs = [Producer<Array>, Producer<Listener>, Producer<Phantom>, Producer<Fn<number, _>>];
+>Outputs : Symbol(Outputs, Decl(hktKindVariance.ts, 8, 64))
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>Listener : Symbol(Listener, Decl(hktKindVariance.ts, 1, 52))
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>Phantom : Symbol(Phantom, Decl(hktKindVariance.ts, 2, 48))
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>Fn : Symbol(Fn, Decl(hktKindVariance.ts, 4, 61))
+>_ : Symbol(_)
+
+type Inputs = [Consumer<Sink>, Consumer<Listener>, Consumer<Phantom>, Consumer<Fn<_, number>>];
+>Inputs : Symbol(Inputs, Decl(hktKindVariance.ts, 9, 97))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>Sink : Symbol(Sink, Decl(hktKindVariance.ts, 0, 0))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>Listener : Symbol(Listener, Decl(hktKindVariance.ts, 1, 52))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>Phantom : Symbol(Phantom, Decl(hktKindVariance.ts, 2, 48))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>Fn : Symbol(Fn, Decl(hktKindVariance.ts, 4, 61))
+>_ : Symbol(_)
+
+type EitherWay = [AnyKind<Ref>, AnyKind<Unmeasurable>, AnyKind<Array>, AnyKind<Sink>];
+>EitherWay : Symbol(EitherWay, Decl(hktKindVariance.ts, 10, 95))
+>AnyKind : Symbol(AnyKind, Decl(hktKindVariance.ts, 7, 69))
+>Ref : Symbol(Ref, Decl(hktKindVariance.ts, 0, 52))
+>AnyKind : Symbol(AnyKind, Decl(hktKindVariance.ts, 7, 69))
+>Unmeasurable : Symbol(Unmeasurable, Decl(hktKindVariance.ts, 3, 37))
+>AnyKind : Symbol(AnyKind, Decl(hktKindVariance.ts, 7, 69))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+>AnyKind : Symbol(AnyKind, Decl(hktKindVariance.ts, 7, 69))
+>Sink : Symbol(Sink, Decl(hktKindVariance.ts, 0, 0))
+
+type BadOut = [Producer<Sink>, Producer<Ref>, Producer<Unmeasurable>, Producer<Fn<_, number>>];
+>BadOut : Symbol(BadOut, Decl(hktKindVariance.ts, 11, 86))
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>Sink : Symbol(Sink, Decl(hktKindVariance.ts, 0, 0))
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>Ref : Symbol(Ref, Decl(hktKindVariance.ts, 0, 52))
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>Unmeasurable : Symbol(Unmeasurable, Decl(hktKindVariance.ts, 3, 37))
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>Fn : Symbol(Fn, Decl(hktKindVariance.ts, 4, 61))
+>_ : Symbol(_)
+
+type BadIn = [Consumer<Array>, Consumer<Ref>, Consumer<Unmeasurable>, Consumer<Fn<number, _>>];
+>BadIn : Symbol(BadIn, Decl(hktKindVariance.ts, 12, 95))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>Ref : Symbol(Ref, Decl(hktKindVariance.ts, 0, 52))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>Unmeasurable : Symbol(Unmeasurable, Decl(hktKindVariance.ts, 3, 37))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>Fn : Symbol(Fn, Decl(hktKindVariance.ts, 4, 61))
+>_ : Symbol(_)
+
+type Forward<G extends Kind<Out<_>>, H extends Kind<In<_>>, I extends Kind<_>> =
+>Forward : Symbol(Forward, Decl(hktKindVariance.ts, 13, 95))
+>G : Symbol(G, Decl(hktKindVariance.ts, 14, 13))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>H : Symbol(H, Decl(hktKindVariance.ts, 14, 36))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+>I : Symbol(I, Decl(hktKindVariance.ts, 14, 59))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    [Producer<G>, Consumer<H>, AnyKind<I>, Consumer<G>, Producer<H>, Producer<I>, Consumer<I>];
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>G : Symbol(G, Decl(hktKindVariance.ts, 14, 13))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>H : Symbol(H, Decl(hktKindVariance.ts, 14, 36))
+>AnyKind : Symbol(AnyKind, Decl(hktKindVariance.ts, 7, 69))
+>I : Symbol(I, Decl(hktKindVariance.ts, 14, 59))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>G : Symbol(G, Decl(hktKindVariance.ts, 14, 13))
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>H : Symbol(H, Decl(hktKindVariance.ts, 14, 36))
+>Producer : Symbol(Producer, Decl(hktKindVariance.ts, 5, 28))
+>I : Symbol(I, Decl(hktKindVariance.ts, 14, 59))
+>Consumer : Symbol(Consumer, Decl(hktKindVariance.ts, 6, 70))
+>I : Symbol(I, Decl(hktKindVariance.ts, 14, 59))
+
+interface Same<F extends Kind<InOut<_>>> {}
+>Same : Symbol(Same, Decl(hktKindVariance.ts, 15, 95), Decl(hktKindVariance.ts, 17, 43))
+>F : Symbol(F, Decl(hktKindVariance.ts, 17, 15), Decl(hktKindVariance.ts, 18, 15))
+>Kind : Symbol(Kind)
+>InOut : Symbol(InOut)
+>_ : Symbol(_)
+
+interface Same<F extends Kind<_>> {}
+>Same : Symbol(Same, Decl(hktKindVariance.ts, 15, 95), Decl(hktKindVariance.ts, 17, 43))
+>F : Symbol(F, Decl(hktKindVariance.ts, 17, 15), Decl(hktKindVariance.ts, 18, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+interface Different<F extends Kind<In<_>>> {}
+>Different : Symbol(Different, Decl(hktKindVariance.ts, 18, 36), Decl(hktKindVariance.ts, 19, 45))
+>F : Symbol(F, Decl(hktKindVariance.ts, 19, 20), Decl(hktKindVariance.ts, 20, 20))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+
+interface Different<F extends Kind<Out<_>>> {}
+>Different : Symbol(Different, Decl(hktKindVariance.ts, 18, 36), Decl(hktKindVariance.ts, 19, 45))
+>F : Symbol(F, Decl(hktKindVariance.ts, 19, 20), Decl(hktKindVariance.ts, 20, 20))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+
+type Outside = Out<string>;
+>Outside : Symbol(Outside, Decl(hktKindVariance.ts, 20, 46))
+>Out : Symbol(Out)
+
+interface Malformed<F extends Kind<Out<In<_>>, In<number, string>, InOut>> {}
+>Malformed : Symbol(Malformed, Decl(hktKindVariance.ts, 21, 27))
+>F : Symbol(F, Decl(hktKindVariance.ts, 22, 20))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>In : Symbol(In)
+>_ : Symbol(_)
+>In : Symbol(In)
+>InOut : Symbol(InOut)
+
+namespace Shadow {
+>Shadow : Symbol(Shadow, Decl(hktKindVariance.ts, 22, 77))
+
+    type Out<T> = { out: T };
+>Out : Symbol(Out, Decl(hktKindVariance.ts, 23, 18))
+>T : Symbol(T, Decl(hktKindVariance.ts, 24, 13))
+>out : Symbol(out, Decl(hktKindVariance.ts, 24, 19))
+>T : Symbol(T, Decl(hktKindVariance.ts, 24, 13))
+
+    type In<T> = { input: T };
+>In : Symbol(In, Decl(hktKindVariance.ts, 24, 29))
+>T : Symbol(T, Decl(hktKindVariance.ts, 25, 12))
+>input : Symbol(input, Decl(hktKindVariance.ts, 25, 18))
+>T : Symbol(T, Decl(hktKindVariance.ts, 25, 12))
+
+    type InOut<T> = { both: T };
+>InOut : Symbol(InOut, Decl(hktKindVariance.ts, 25, 30))
+>T : Symbol(T, Decl(hktKindVariance.ts, 26, 15))
+>both : Symbol(both, Decl(hktKindVariance.ts, 26, 21))
+>T : Symbol(T, Decl(hktKindVariance.ts, 26, 15))
+
+    interface Local<F extends Kind<Out<number>, In<string>, InOut<boolean>>> {
+>Local : Symbol(Local, Decl(hktKindVariance.ts, 26, 32))
+>F : Symbol(F, Decl(hktKindVariance.ts, 27, 20))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out, Decl(hktKindVariance.ts, 23, 18))
+>In : Symbol(In, Decl(hktKindVariance.ts, 24, 29))
+>InOut : Symbol(InOut, Decl(hktKindVariance.ts, 25, 30))
+
+        ok: F<{ out: number }, { input: string }, { both: boolean }>;
+>ok : Symbol(Local.ok, Decl(hktKindVariance.ts, 27, 78))
+>F : Symbol(F, Decl(hktKindVariance.ts, 27, 20))
+>out : Symbol(out, Decl(hktKindVariance.ts, 28, 15))
+>input : Symbol(input, Decl(hktKindVariance.ts, 28, 32))
+>both : Symbol(both, Decl(hktKindVariance.ts, 28, 51))
+
+        badOut: F<number, { input: string }, { both: boolean }>;
+>badOut : Symbol(Local.badOut, Decl(hktKindVariance.ts, 28, 69))
+>F : Symbol(F, Decl(hktKindVariance.ts, 27, 20))
+>input : Symbol(input, Decl(hktKindVariance.ts, 29, 27))
+>both : Symbol(both, Decl(hktKindVariance.ts, 29, 46))
+
+        badIn: F<{ out: number }, string, { both: boolean }>;
+>badIn : Symbol(Local.badIn, Decl(hktKindVariance.ts, 29, 64))
+>F : Symbol(F, Decl(hktKindVariance.ts, 27, 20))
+>out : Symbol(out, Decl(hktKindVariance.ts, 30, 18))
+>both : Symbol(both, Decl(hktKindVariance.ts, 30, 43))
+
+        badInOut: F<{ out: number }, { input: string }, boolean>;
+>badInOut : Symbol(Local.badInOut, Decl(hktKindVariance.ts, 30, 61))
+>F : Symbol(F, Decl(hktKindVariance.ts, 27, 20))
+>out : Symbol(out, Decl(hktKindVariance.ts, 31, 21))
+>input : Symbol(input, Decl(hktKindVariance.ts, 31, 38))
+    }
+}
+
+export const bounded = <F extends Kind<Out<number>>>(x: F<1>): F<number> => x;
+>bounded : Symbol(bounded, Decl(hktKindVariance.ts, 35, 12))
+>F : Symbol(F, Decl(hktKindVariance.ts, 35, 24))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>x : Symbol(x, Decl(hktKindVariance.ts, 35, 53))
+>F : Symbol(F, Decl(hktKindVariance.ts, 35, 24))
+>F : Symbol(F, Decl(hktKindVariance.ts, 35, 24))
+>x : Symbol(x, Decl(hktKindVariance.ts, 35, 53))
+
+export const mixed = <F extends Kind<In<_>, Out<_>>>(x: F<number, 1>): F<1, number> => x;
+>mixed : Symbol(mixed, Decl(hktKindVariance.ts, 36, 12))
+>F : Symbol(F, Decl(hktKindVariance.ts, 36, 22))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>x : Symbol(x, Decl(hktKindVariance.ts, 36, 53))
+>F : Symbol(F, Decl(hktKindVariance.ts, 36, 22))
+>F : Symbol(F, Decl(hktKindVariance.ts, 36, 22))
+>x : Symbol(x, Decl(hktKindVariance.ts, 36, 53))
+
+export const invariant = <F extends Kind<InOut<_>>>(x: F<string>) => x;
+>invariant : Symbol(invariant, Decl(hktKindVariance.ts, 37, 12))
+>F : Symbol(F, Decl(hktKindVariance.ts, 37, 26))
+>Kind : Symbol(Kind)
+>InOut : Symbol(InOut)
+>_ : Symbol(_)
+>x : Symbol(x, Decl(hktKindVariance.ts, 37, 52))
+>F : Symbol(F, Decl(hktKindVariance.ts, 37, 26))
+>x : Symbol(x, Decl(hktKindVariance.ts, 37, 52))
+
+export function rebuilt() {
+>rebuilt : Symbol(rebuilt, Decl(hktKindVariance.ts, 37, 71))
+
+    return <F extends Kind<InOut<number>, _>>(x: F<1, string>) => x;
+>F : Symbol(F, Decl(hktKindVariance.ts, 39, 12))
+>Kind : Symbol(Kind)
+>InOut : Symbol(InOut)
+>_ : Symbol(_)
+>x : Symbol(x, Decl(hktKindVariance.ts, 39, 46))
+>F : Symbol(F, Decl(hktKindVariance.ts, 39, 12))
+>x : Symbol(x, Decl(hktKindVariance.ts, 39, 46))
+}
+export function output<F extends Kind<Out<_>>>(a: F<string>, b: F<number>, flag: boolean) {
+>output : Symbol(output, Decl(hktKindVariance.ts, 40, 1))
+>F : Symbol(F, Decl(hktKindVariance.ts, 41, 23))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktKindVariance.ts, 41, 47))
+>F : Symbol(F, Decl(hktKindVariance.ts, 41, 23))
+>b : Symbol(b, Decl(hktKindVariance.ts, 41, 60))
+>F : Symbol(F, Decl(hktKindVariance.ts, 41, 23))
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 41, 74))
+
+    const wide: F<string | number> = a;
+>wide : Symbol(wide, Decl(hktKindVariance.ts, 42, 9))
+>F : Symbol(F, Decl(hktKindVariance.ts, 41, 23))
+>a : Symbol(a, Decl(hktKindVariance.ts, 41, 47))
+
+    const narrow: F<string> = wide;
+>narrow : Symbol(narrow, Decl(hktKindVariance.ts, 43, 9))
+>F : Symbol(F, Decl(hktKindVariance.ts, 41, 23))
+>wide : Symbol(wide, Decl(hktKindVariance.ts, 42, 9))
+
+    return flag ? a : b;
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 41, 74))
+>a : Symbol(a, Decl(hktKindVariance.ts, 41, 47))
+>b : Symbol(b, Decl(hktKindVariance.ts, 41, 60))
+}
+export function input<F extends Kind<In<_>>>(a: F<string>, b: F<number>, wide: F<string | number>, flag: boolean) {
+>input : Symbol(input, Decl(hktKindVariance.ts, 45, 1))
+>F : Symbol(F, Decl(hktKindVariance.ts, 46, 22))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktKindVariance.ts, 46, 45))
+>F : Symbol(F, Decl(hktKindVariance.ts, 46, 22))
+>b : Symbol(b, Decl(hktKindVariance.ts, 46, 58))
+>F : Symbol(F, Decl(hktKindVariance.ts, 46, 22))
+>wide : Symbol(wide, Decl(hktKindVariance.ts, 46, 72))
+>F : Symbol(F, Decl(hktKindVariance.ts, 46, 22))
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 46, 98))
+
+    const narrow: F<string> = wide;
+>narrow : Symbol(narrow, Decl(hktKindVariance.ts, 47, 9))
+>F : Symbol(F, Decl(hktKindVariance.ts, 46, 22))
+>wide : Symbol(wide, Decl(hktKindVariance.ts, 46, 72))
+
+    const bad: F<string | number> = a;
+>bad : Symbol(bad, Decl(hktKindVariance.ts, 48, 9))
+>F : Symbol(F, Decl(hktKindVariance.ts, 46, 22))
+>a : Symbol(a, Decl(hktKindVariance.ts, 46, 45))
+
+    return flag ? a : b;
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 46, 98))
+>a : Symbol(a, Decl(hktKindVariance.ts, 46, 45))
+>b : Symbol(b, Decl(hktKindVariance.ts, 46, 58))
+}
+export function bare<F extends Kind<_>>(a: F<string>, b: F<number>, flag: boolean) {
+>bare : Symbol(bare, Decl(hktKindVariance.ts, 50, 1))
+>F : Symbol(F, Decl(hktKindVariance.ts, 51, 21))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktKindVariance.ts, 51, 40))
+>F : Symbol(F, Decl(hktKindVariance.ts, 51, 21))
+>b : Symbol(b, Decl(hktKindVariance.ts, 51, 53))
+>F : Symbol(F, Decl(hktKindVariance.ts, 51, 21))
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 51, 67))
+
+    const bad: F<string | number> = a;
+>bad : Symbol(bad, Decl(hktKindVariance.ts, 52, 9))
+>F : Symbol(F, Decl(hktKindVariance.ts, 51, 21))
+>a : Symbol(a, Decl(hktKindVariance.ts, 51, 40))
+
+    return flag ? a : b;
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 51, 67))
+>a : Symbol(a, Decl(hktKindVariance.ts, 51, 40))
+>b : Symbol(b, Decl(hktKindVariance.ts, 51, 53))
+}
+export function both<F extends Kind<InOut<_>>>(a: F<string>, b: F<number>, flag: boolean) {
+>both : Symbol(both, Decl(hktKindVariance.ts, 54, 1))
+>F : Symbol(F, Decl(hktKindVariance.ts, 55, 21))
+>Kind : Symbol(Kind)
+>InOut : Symbol(InOut)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktKindVariance.ts, 55, 47))
+>F : Symbol(F, Decl(hktKindVariance.ts, 55, 21))
+>b : Symbol(b, Decl(hktKindVariance.ts, 55, 60))
+>F : Symbol(F, Decl(hktKindVariance.ts, 55, 21))
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 55, 74))
+
+    const bad: F<string | number> = a;
+>bad : Symbol(bad, Decl(hktKindVariance.ts, 56, 9))
+>F : Symbol(F, Decl(hktKindVariance.ts, 55, 21))
+>a : Symbol(a, Decl(hktKindVariance.ts, 55, 47))
+
+    return flag ? a : b;
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 55, 74))
+>a : Symbol(a, Decl(hktKindVariance.ts, 55, 47))
+>b : Symbol(b, Decl(hktKindVariance.ts, 55, 60))
+}
+export function pair<F extends Kind<Out<_>, Out<_>>>(a: F<string, 1>, b: F<number, 2>, flag: boolean) {
+>pair : Symbol(pair, Decl(hktKindVariance.ts, 58, 1))
+>F : Symbol(F, Decl(hktKindVariance.ts, 59, 21))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktKindVariance.ts, 59, 53))
+>F : Symbol(F, Decl(hktKindVariance.ts, 59, 21))
+>b : Symbol(b, Decl(hktKindVariance.ts, 59, 69))
+>F : Symbol(F, Decl(hktKindVariance.ts, 59, 21))
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 59, 86))
+
+    return flag ? a : b;
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 59, 86))
+>a : Symbol(a, Decl(hktKindVariance.ts, 59, 53))
+>b : Symbol(b, Decl(hktKindVariance.ts, 59, 69))
+}
+declare function extract<F extends Kind<_>, A>(value: F<A>): A;
+>extract : Symbol(extract, Decl(hktKindVariance.ts, 61, 1))
+>F : Symbol(F, Decl(hktKindVariance.ts, 62, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktKindVariance.ts, 62, 43))
+>value : Symbol(value, Decl(hktKindVariance.ts, 62, 47))
+>F : Symbol(F, Decl(hktKindVariance.ts, 62, 25))
+>A : Symbol(A, Decl(hktKindVariance.ts, 62, 43))
+>A : Symbol(A, Decl(hktKindVariance.ts, 62, 43))
+
+declare function intersect<F extends Kind<In<_>>, A>(a: F<A>, b: F<A>): A;
+>intersect : Symbol(intersect, Decl(hktKindVariance.ts, 62, 63))
+>F : Symbol(F, Decl(hktKindVariance.ts, 63, 27))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktKindVariance.ts, 63, 49))
+>a : Symbol(a, Decl(hktKindVariance.ts, 63, 53))
+>F : Symbol(F, Decl(hktKindVariance.ts, 63, 27))
+>A : Symbol(A, Decl(hktKindVariance.ts, 63, 49))
+>b : Symbol(b, Decl(hktKindVariance.ts, 63, 61))
+>F : Symbol(F, Decl(hktKindVariance.ts, 63, 27))
+>A : Symbol(A, Decl(hktKindVariance.ts, 63, 49))
+>A : Symbol(A, Decl(hktKindVariance.ts, 63, 49))
+
+export function infer(value: Array<string> | Array<number>) {
+>infer : Symbol(infer, Decl(hktKindVariance.ts, 63, 74))
+>value : Symbol(value, Decl(hktKindVariance.ts, 64, 22))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+
+    return extract(value);
+>extract : Symbol(extract, Decl(hktKindVariance.ts, 61, 1))
+>value : Symbol(value, Decl(hktKindVariance.ts, 64, 22))
+}
+export function invariantUnion<F extends Kind<_>>(value: F<string> | F<number>) {
+>invariantUnion : Symbol(invariantUnion, Decl(hktKindVariance.ts, 66, 1))
+>F : Symbol(F, Decl(hktKindVariance.ts, 67, 31))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(value, Decl(hktKindVariance.ts, 67, 50))
+>F : Symbol(F, Decl(hktKindVariance.ts, 67, 31))
+>F : Symbol(F, Decl(hktKindVariance.ts, 67, 31))
+
+    return extract(value); // Inference combines the candidates, but the argument is still invariant.
+>extract : Symbol(extract, Decl(hktKindVariance.ts, 61, 1))
+>value : Symbol(value, Decl(hktKindVariance.ts, 67, 50))
+}
+declare function extractInput<F extends Kind<In<_>>, A>(value: F<A>): A;
+>extractInput : Symbol(extractInput, Decl(hktKindVariance.ts, 69, 1))
+>F : Symbol(F, Decl(hktKindVariance.ts, 70, 30))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktKindVariance.ts, 70, 52))
+>value : Symbol(value, Decl(hktKindVariance.ts, 70, 56))
+>F : Symbol(F, Decl(hktKindVariance.ts, 70, 30))
+>A : Symbol(A, Decl(hktKindVariance.ts, 70, 52))
+>A : Symbol(A, Decl(hktKindVariance.ts, 70, 52))
+
+export function inferInput<F extends Kind<In<_>>>(value: F<{ a: string }> | F<{ b: number }>) {
+>inferInput : Symbol(inferInput, Decl(hktKindVariance.ts, 70, 72))
+>F : Symbol(F, Decl(hktKindVariance.ts, 71, 27))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+>value : Symbol(value, Decl(hktKindVariance.ts, 71, 50))
+>F : Symbol(F, Decl(hktKindVariance.ts, 71, 27))
+>a : Symbol(a, Decl(hktKindVariance.ts, 71, 60))
+>F : Symbol(F, Decl(hktKindVariance.ts, 71, 27))
+>b : Symbol(b, Decl(hktKindVariance.ts, 71, 79))
+
+    return extractInput(value);
+>extractInput : Symbol(extractInput, Decl(hktKindVariance.ts, 69, 1))
+>value : Symbol(value, Decl(hktKindVariance.ts, 71, 50))
+}
+export function contra<F extends Kind<In<_>>>(a: F<string | number>, b: F<string>) {
+>contra : Symbol(contra, Decl(hktKindVariance.ts, 73, 1))
+>F : Symbol(F, Decl(hktKindVariance.ts, 74, 23))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktKindVariance.ts, 74, 46))
+>F : Symbol(F, Decl(hktKindVariance.ts, 74, 23))
+>b : Symbol(b, Decl(hktKindVariance.ts, 74, 68))
+>F : Symbol(F, Decl(hktKindVariance.ts, 74, 23))
+
+    return intersect(a, b);
+>intersect : Symbol(intersect, Decl(hktKindVariance.ts, 62, 63))
+>a : Symbol(a, Decl(hktKindVariance.ts, 74, 46))
+>b : Symbol(b, Decl(hktKindVariance.ts, 74, 68))
+}
+
+/** @@ type fncts.Either */
+export interface Either<E, B> { error: E; value: B }
+>Either : Symbol(Either, Decl(hktKindVariance.ts, 76, 1))
+>E : Symbol(E, Decl(hktKindVariance.ts, 79, 24))
+>B : Symbol(B, Decl(hktKindVariance.ts, 79, 26))
+>error : Symbol(Either.error, Decl(hktKindVariance.ts, 79, 31))
+>E : Symbol(E, Decl(hktKindVariance.ts, 79, 24))
+>value : Symbol(Either.value, Decl(hktKindVariance.ts, 79, 41))
+>B : Symbol(B, Decl(hktKindVariance.ts, 79, 26))
+
+/** @@ unify fncts.Either
+ * @@ location "./hktKindVariance.js"
+ */
+export declare function unify<F extends Kind<_, _>, E, B>(self: F<E, B>): F<E, B>;
+>unify : Symbol(unify, Decl(hktKindVariance.ts, 79, 52))
+>F : Symbol(F, Decl(hktKindVariance.ts, 83, 30))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktKindVariance.ts, 83, 51))
+>B : Symbol(B, Decl(hktKindVariance.ts, 83, 54))
+>self : Symbol(self, Decl(hktKindVariance.ts, 83, 58))
+>F : Symbol(F, Decl(hktKindVariance.ts, 83, 30))
+>E : Symbol(E, Decl(hktKindVariance.ts, 83, 51))
+>B : Symbol(B, Decl(hktKindVariance.ts, 83, 54))
+>F : Symbol(F, Decl(hktKindVariance.ts, 83, 30))
+>E : Symbol(E, Decl(hktKindVariance.ts, 83, 51))
+>B : Symbol(B, Decl(hktKindVariance.ts, 83, 54))
+
+export function nested<F extends Kind<Out<_>>, E, E1, B>(a: F<Either<E, B>>, b: F<Either<E1, B>>, flag: boolean) {
+>nested : Symbol(nested, Decl(hktKindVariance.ts, 83, 82))
+>F : Symbol(F, Decl(hktKindVariance.ts, 84, 23))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktKindVariance.ts, 84, 46))
+>E1 : Symbol(E1, Decl(hktKindVariance.ts, 84, 49))
+>B : Symbol(B, Decl(hktKindVariance.ts, 84, 53))
+>a : Symbol(a, Decl(hktKindVariance.ts, 84, 57))
+>F : Symbol(F, Decl(hktKindVariance.ts, 84, 23))
+>Either : Symbol(Either, Decl(hktKindVariance.ts, 76, 1))
+>E : Symbol(E, Decl(hktKindVariance.ts, 84, 46))
+>B : Symbol(B, Decl(hktKindVariance.ts, 84, 53))
+>b : Symbol(b, Decl(hktKindVariance.ts, 84, 76))
+>F : Symbol(F, Decl(hktKindVariance.ts, 84, 23))
+>Either : Symbol(Either, Decl(hktKindVariance.ts, 76, 1))
+>E1 : Symbol(E1, Decl(hktKindVariance.ts, 84, 49))
+>B : Symbol(B, Decl(hktKindVariance.ts, 84, 53))
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 84, 97))
+
+    return flag ? a : b;
+>flag : Symbol(flag, Decl(hktKindVariance.ts, 84, 97))
+>a : Symbol(a, Decl(hktKindVariance.ts, 84, 57))
+>b : Symbol(b, Decl(hktKindVariance.ts, 84, 76))
+}
+

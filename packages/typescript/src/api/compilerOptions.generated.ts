@@ -50,6 +50,7 @@ export interface CompilerOptions {
     erasableSyntaxOnly?: boolean | undefined;
     exactOptionalPropertyTypes?: boolean | undefined;
     experimentalDecorators?: boolean | undefined;
+    experimentalHigherKindedTypes?: boolean | undefined;
     forceConsistentCasingInFileNames?: boolean | undefined;
     isolatedModules?: boolean | undefined;
     isolatedDeclarations?: boolean | undefined;

@@ -1,0 +1,62 @@
+hktStage4Errors.ts(5,35): error TS2344: Type 'number' does not satisfy the constraint 'string'.
+hktStage4Errors.ts(6,29): error TS2304: Cannot find name 'NotFound'.
+hktStage4Errors.ts(7,24): error TS50261: Type constructor 'Constrained<"a", _>' has parameter constraint '"a"', which does not accept kind constraint 'unknown'.
+hktStage4Errors.ts(8,20): error TS50260: Type 'Triple<string, _>' is not a valid type constructor for kind parameter 'F'.
+hktStage4Errors.ts(9,19): error TS50260: Type 'Either<string, _, _>' is not a valid type constructor for kind parameter 'F'.
+hktStage4Errors.ts(10,21): error TS50260: Type 'Either<string, number>' is not a valid type constructor for kind parameter 'F'.
+hktStage4Errors.ts(12,7): error TS2322: Type 'Monad<Either<string, _>>' is not assignable to type 'Monad<Either<number, _>>'.
+  The types returned by 'of(...)' are incompatible between these types.
+    Type 'Either<string, any>' is not assignable to type 'Either<number, any>'.
+      Type 'string' is not assignable to type 'number'.
+hktStage4Errors.ts(13,7): error TS2322: Type 'Monad<Either<string, _>>' is not assignable to type 'Monad<Either<_, string>>'.
+  Type 'Either<string, _>' is not assignable to type 'Either<_, string>'.
+hktStage4Errors.ts(14,36): error TS2314: Generic type 'F' requires 1 type argument(s).
+hktStage4Errors.ts(16,26): error TS50260: Type 'Triple<string, _>' is not a valid type constructor for kind parameter 'F'.
+hktStage4Errors.ts(17,43): error TS2344: Type 'number' does not satisfy the constraint 'string'.
+
+
+==== hktStage4Errors.ts (11 errors) ====
+    interface Either<E, A> { left: E; right: A }
+    type Triple<A, B, C = boolean> = [A, B, C];
+    interface Monad<F extends Kind<_>> { of<A>(a: A): F<A> }
+    interface Constrained<E extends string, A extends E> { value: A }
+    type BadFixed = Monad<Constrained<number, _>>;
+                                      ~~~~~~
+!!! error TS2344: Type 'number' does not satisfy the constraint 'string'.
+    type Missing = Monad<Either<NotFound, _>>;
+                                ~~~~~~~~
+!!! error TS2304: Cannot find name 'NotFound'.
+    type Dependent = Monad<Constrained<"a", _>>;
+                           ~~~~~~~~~~~~~~~~~~~
+!!! error TS50261: Type constructor 'Constrained<"a", _>' has parameter constraint '"a"', which does not accept kind constraint 'unknown'.
+    type Short = Monad<Triple<string, _>>;
+                       ~~~~~~~~~~~~~~~~~
+!!! error TS50260: Type 'Triple<string, _>' is not a valid type constructor for kind parameter 'F'.
+    type Long = Monad<Either<string, _, _>>;
+                      ~~~~~~~~~~~~~~~~~~~~
+!!! error TS50260: Type 'Either<string, _, _>' is not a valid type constructor for kind parameter 'F'.
+    type Closed = Monad<Either<string, number>>;
+                        ~~~~~~~~~~~~~~~~~~~~~~
+!!! error TS50260: Type 'Either<string, number>' is not a valid type constructor for kind parameter 'F'.
+    declare const strings: Monad<Either<string, _>>;
+    const numbers: Monad<Either<number, _>> = strings;
+          ~~~~~~~
+!!! error TS2322: Type 'Monad<Either<string, _>>' is not assignable to type 'Monad<Either<number, _>>'.
+!!! error TS2322:   The types returned by 'of(...)' are incompatible between these types.
+!!! error TS2322:     Type 'Either<string, any>' is not assignable to type 'Either<number, any>'.
+!!! error TS2322:       Type 'string' is not assignable to type 'number'.
+    const reversed: Monad<Either<_, string>> = strings;
+          ~~~~~~~~
+!!! error TS2322: Type 'Monad<Either<string, _>>' is not assignable to type 'Monad<Either<_, string>>'.
+!!! error TS2322:   Type 'Either<string, _>' is not assignable to type 'Either<_, string>'.
+    type Producer<F extends Kind<_>> = F;
+                                       ~
+!!! error TS2314: Generic type 'F' requires 1 type argument(s).
+    declare function useMonad<F extends Kind<_>>(): Monad<F>;
+    const invalid = useMonad<Triple<string, _>>();
+                             ~~~~~~~~~~~~~~~~~
+!!! error TS50260: Type 'Triple<string, _>' is not a valid type constructor for kind parameter 'F'.
+    const invalidFixed = useMonad<Constrained<number, _>>;
+                                              ~~~~~~
+!!! error TS2344: Type 'number' does not satisfy the constraint 'string'.
+    

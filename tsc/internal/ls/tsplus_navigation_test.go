@@ -46,6 +46,11 @@ func (h tsPlusNavigationHost) ReadFile(path tspath.RootedFilePath) (string, bool
 
 func newTsPlusNavigationFixture(t *testing.T, inputs map[string]string, disabled bool) tsPlusNavigationFixture {
 	t.Helper()
+	return newNavigationFixture(t, inputs, &core.CompilerOptions{TsPlusEnabled: core.IfElse(disabled, core.TSFalse, core.TSTrue)})
+}
+
+func newNavigationFixture(t *testing.T, inputs map[string]string, options *core.CompilerOptions) tsPlusNavigationFixture {
+	t.Helper()
 	markerPattern := regexp.MustCompile(`/\*([a-zA-Z][a-zA-Z0-9]*)\*/`)
 	type position struct {
 		file   string
@@ -69,10 +74,10 @@ func newTsPlusNavigationFixture(t *testing.T, inputs map[string]string, disabled
 		}
 	}
 	slices.Sort(roots)
-	files["/tsconfig.json"] = fmt.Sprintf(`{"compilerOptions":{"strict":true,"target":"esnext","module":"esnext","moduleResolution":"bundler","tsPlusEnabled":%t},"files":[%s]}`, !disabled, strings.Join(roots, ","))
+	files["/tsconfig.json"] = fmt.Sprintf(`{"compilerOptions":{"strict":true,"target":"esnext","module":"esnext","moduleResolution":"bundler"},"files":[%s]}`, strings.Join(roots, ","))
 	fs := bundled.WrapFS(vfstest.FromMap(files, tspath.CaseSensitive))
 	host := compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
-	config, errors := tsoptions.GetParsedCommandLineOfConfigFile("/tsconfig.json", &core.CompilerOptions{}, nil, tsoptions.NewDefaultParseConfigHost(fs), nil)
+	config, errors := tsoptions.GetParsedCommandLineOfConfigFile("/tsconfig.json", options, nil, tsoptions.NewDefaultParseConfigHost(fs), nil)
 	if len(errors) != 0 {
 		t.Fatalf("config errors: %v", errors)
 	}

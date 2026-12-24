@@ -361,6 +361,12 @@ func (m *InferenceTypeMapper) Map(t *Type) *Type {
 				// we infer from any intra-expression inference sites we have collected.
 				m.c.inferFromIntraExpressionSites(m.n)
 				clearCachedInferences(m.n.inferences)
+			}
+			// Resolve deferred constructor layouts before this parameter becomes fixed and stops accepting further inference.
+			if result, ok := m.c.mapPartialHigherKindedInference(m.n, i, m.fixing); ok {
+				return result
+			}
+			if m.fixing {
 				inference.isFixed = true
 			}
 			return m.c.getInferredType(m.n, i)

@@ -1,0 +1,62 @@
+//// [tests/cases/compiler/hktStage4Errors.ts] ////
+
+=== hktStage4Errors.ts ===
+interface Either<E, A> { left: E; right: A }
+>left : E
+>right : A
+
+type Triple<A, B, C = boolean> = [A, B, C];
+>Triple : Triple<A, B, C>
+
+interface Monad<F extends Kind<_>> { of<A>(a: A): F<A> }
+>of : <A>(a: A) => F<A>
+>a : A
+
+interface Constrained<E extends string, A extends E> { value: A }
+>value : A
+
+type BadFixed = Monad<Constrained<number, _>>;
+>BadFixed : BadFixed
+
+type Missing = Monad<Either<NotFound, _>>;
+>Missing : Missing
+
+type Dependent = Monad<Constrained<"a", _>>;
+>Dependent : Dependent
+
+type Short = Monad<Triple<string, _>>;
+>Short : Short
+
+type Long = Monad<Either<string, _, _>>;
+>Long : Long
+
+type Closed = Monad<Either<string, number>>;
+>Closed : Closed
+
+declare const strings: Monad<Either<string, _>>;
+>strings : Monad<Either<string, _>>
+
+const numbers: Monad<Either<number, _>> = strings;
+>numbers : Monad<Either<number, _>>
+>strings : Monad<Either<string, _>>
+
+const reversed: Monad<Either<_, string>> = strings;
+>reversed : Monad<Either<_, string>>
+>strings : Monad<Either<string, _>>
+
+type Producer<F extends Kind<_>> = F;
+>Producer : any
+
+declare function useMonad<F extends Kind<_>>(): Monad<F>;
+>useMonad : <F extends Kind<_>>() => Monad<F>
+
+const invalid = useMonad<Triple<string, _>>();
+>invalid : Monad<any>
+>useMonad<Triple<string, _>>() : Monad<any>
+>useMonad : <F extends Kind<_>>() => Monad<F>
+
+const invalidFixed = useMonad<Constrained<number, _>>;
+>invalidFixed : <F extends Kind<_>>() => Monad<F>
+>useMonad<Constrained<number, _>> : <F extends Kind<_>>() => Monad<F>
+>useMonad : <F extends Kind<_>>() => Monad<F>
+

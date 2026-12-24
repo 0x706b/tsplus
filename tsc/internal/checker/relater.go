@@ -1395,6 +1395,9 @@ func (c *Checker) getVariancesWorker(symbol *ast.Symbol, typeParameters []*Type)
 				modifiers := c.getTypeParameterModifiers(tp)
 				var variance VarianceFlags
 				switch {
+				case c.hktEnabled() && c.isConstructorTypeParameter(tp):
+					// Ordinary variance markers cannot be applied as constructors.
+					variance = VarianceFlagsInvariant
 				case modifiers&ast.ModifierFlagsOut != 0:
 					if modifiers&ast.ModifierFlagsIn != 0 {
 						variance = VarianceFlagsInvariant
@@ -1568,7 +1571,11 @@ func (c *Checker) compareSignaturesRelated(source *Signature, target *Signature,
 		return TernaryFalse
 	}
 	if len(source.TypeParameters()) != 0 && !core.Same(source.TypeParameters(), target.TypeParameters()) {
+		sourceTypeParams := source.TypeParameters()
 		source = c.instantiateSignatureInContextOf(source, target /*inferenceContext*/, nil, compareTypes)
+		if !c.areInstantiatedConstructorsValid(sourceTypeParams, source.mapper) {
+			return TernaryFalse
+		}
 	}
 	sourceCount := c.getParameterCount(source)
 	sourceRestType := c.getNonArrayRestType(source)
@@ -2267,6 +2274,9 @@ func (c *Checker) compareSignaturesIdentical(source *Signature, target *Signatur
 		for i := range len(target.TypeParameters()) {
 			s := source.TypeParameters()[i]
 			t := target.TypeParameters()[i]
+			if c.hktEnabled() && !c.compareKindParametersIdentical(s, t, mapper, compareTypes) {
+				return TernaryFalse
+			}
 			if !(s == t || compareTypes(c.instantiateType(c.getConstraintOrUnknownFromTypeParameter(s), mapper), c.getConstraintOrUnknownFromTypeParameter(t)) != TernaryFalse &&
 				compareTypes(c.instantiateType(c.getDefaultOrUnknownFromTypeParameter(s), mapper), c.getDefaultOrUnknownFromTypeParameter(t)) != TernaryFalse) {
 				return TernaryFalse
@@ -2339,6 +2349,9 @@ func (c *Checker) compareTypeParametersIdentical(sourceParams []*Type, targetPar
 		target := targetParams[i]
 		if source == target {
 			continue
+		}
+		if c.hktEnabled() && !c.compareKindParametersIdentical(target, source, mapper, c.compareTypesIdentical) {
+			return false
 		}
 		// We instantiate the target type parameter constraints into the source types so we can recognize `<T, U extends T>` as the same as `<A, B extends A>`
 		if !c.isTypeIdenticalTo(core.OrElse(c.getConstraintFromTypeParameter(source), c.unknownType), c.instantiateType(core.OrElse(c.getConstraintFromTypeParameter(target), c.unknownType), mapper)) {
@@ -3419,9 +3432,15 @@ func (r *Relater) isSourceIntersectionNeedingExtraCheck(source *Type, target *Ty
 
 // relateVariances relates type arguments according to the given variances. The boolean result
 // reports whether the returned Ternary is final; otherwise a structural comparison should follow.
-func (r *Relater) relateVariances(sourceTypeArguments []*Type, targetTypeArguments []*Type, variances []VarianceFlags, reportErrors bool, intersectionState IntersectionState, saveErrorState errorState, varianceCheckFailed *bool, originalErrorChain **ErrorChain) (Ternary, bool) {
+func (r *Relater) relateVariances(sourceTypeArguments []*Type, targetTypeArguments []*Type, referenceTarget *Type, variances []VarianceFlags, reportErrors bool, intersectionState IntersectionState, saveErrorState errorState, varianceCheckFailed *bool, originalErrorChain **ErrorChain) (Ternary, bool) {
 	if result := r.typeArgumentsRelatedTo(sourceTypeArguments, targetTypeArguments, variances, reportErrors, intersectionState); result != TernaryFalse {
 		return result, true
+	}
+	// A concrete constructor can expose variance hidden by an abstract application F<A>.
+	if r.shouldFallbackForConcreteConstructors(sourceTypeArguments, targetTypeArguments, referenceTarget) {
+		*originalErrorChain = nil
+		r.restoreErrorState(saveErrorState)
+		return TernaryFalse, false
 	}
 	fallbackFlags := VarianceFlagsAllowsStructuralFallback
 	if len(r.c.varianceStack) != 0 {
@@ -3472,6 +3491,9 @@ func (r *Relater) relateVariances(sourceTypeArguments []*Type, targetTypeArgumen
 }
 
 func (r *Relater) structuredTypeRelatedToWorker(source *Type, target *Type, reportErrors bool, intersectionState IntersectionState) Ternary {
+	if source.flags&target.flags&TypeFlagsHigherKinded != 0 {
+		return r.higherKindedTypeRelatedTo(source, target, reportErrors, intersectionState)
+	}
 	var result Ternary
 	var varianceCheckFailed bool
 	var originalErrorChain *ErrorChain
@@ -3559,21 +3581,25 @@ func (r *Relater) structuredTypeRelatedToWorker(source *Type, target *Type, repo
 			return TernaryFalse
 		}
 	}
+	sourceAlias, targetAlias, rejected := r.checkQuantifiedAnonymousRelation(source, target, reportErrors)
+	if rejected {
+		return TernaryFalse
+	}
 	// We limit alias variance probing to only object and conditional types since their alias behavior
 	// is more predictable than other, interned types, which may or may not have an alias depending on
 	// the order in which things were checked.
-	if source.flags&(TypeFlagsObject|TypeFlagsConditional) != 0 && source.alias != nil && len(source.alias.typeArguments) != 0 &&
-		target.alias != nil && source.alias.symbol == target.alias.symbol && !(r.c.isMarkerType(source) || r.c.isMarkerType(target)) {
-		variances := r.c.getAliasVariances(source.alias.symbol)
+	if source.flags&(TypeFlagsObject|TypeFlagsConditional) != 0 && sourceAlias != nil && len(sourceAlias.typeArguments) != 0 &&
+		targetAlias != nil && sourceAlias.symbol == targetAlias.symbol && !(r.c.isMarkerType(source) || r.c.isMarkerType(target)) {
+		variances := r.c.getAliasVariances(sourceAlias.symbol)
 		if len(variances) == 0 {
 			return TernaryUnknown
 		}
-		params := r.c.typeAliasLinks.Get(source.alias.symbol).typeParameters
+		params := r.c.typeAliasLinks.Get(sourceAlias.symbol).typeParameters
 		minParams := r.c.getMinTypeArgumentCount(params)
-		nodeIsInJsFile := ast.IsInJSFile(source.alias.symbol.ValueDeclaration())
-		sourceTypes := r.c.fillMissingTypeArguments(source.alias.typeArguments, params, minParams, nodeIsInJsFile)
-		targetTypes := r.c.fillMissingTypeArguments(target.alias.typeArguments, params, minParams, nodeIsInJsFile)
-		varianceResult, ok := r.relateVariances(sourceTypes, targetTypes, variances, reportErrors, intersectionState, saveErrorState, &varianceCheckFailed, &originalErrorChain)
+		nodeIsInJsFile := ast.IsInJSFile(sourceAlias.symbol.ValueDeclaration())
+		sourceTypes := r.c.fillMissingTypeArguments(sourceAlias.typeArguments, params, minParams, nodeIsInJsFile)
+		targetTypes := r.c.fillMissingTypeArguments(targetAlias.typeArguments, params, minParams, nodeIsInJsFile)
+		varianceResult, ok := r.relateVariances(sourceTypes, targetTypes, nil, variances, reportErrors, intersectionState, saveErrorState, &varianceCheckFailed, &originalErrorChain)
 		if ok {
 			return varianceResult
 		}
@@ -3995,12 +4021,19 @@ func (r *Relater) structuredTypeRelatedToWorker(source *Type, target *Type, repo
 		} else if r.c.isGenericMappedType(source) {
 			return TernaryFalse
 		}
+		if varianceResult, ok := r.relateHigherKindedBaseType(source, target, reportErrors, intersectionState, saveErrorState, &varianceCheckFailed, &originalErrorChain); ok {
+			return varianceResult
+		}
 		switch {
 		case source.objectFlags&ObjectFlagsReference != 0 && target.objectFlags&ObjectFlagsReference != 0 && source.Target() == target.Target() && !isTupleType(source) && !r.c.isMarkerType(source) && !r.c.isMarkerType(target):
 			// When strictNullChecks is disabled, the element type of the empty array literal is undefinedWideningType,
 			// and an empty array literal wouldn't be assignable to a `never[]` without this check.
 			if r.c.isEmptyArrayLiteralType(source) {
 				return TernaryTrue
+			}
+			// Variance alone cannot justify specializing a Forall slot exposed by an unlifted data member.
+			if r.c.hktEnabled() && r.c.specializesQuantifiedConstructorArgs(r.c.getTypeArguments(source), r.c.getTypeArguments(target)) && r.c.hasUnliftedQuantifiedMembers(source) {
+				return TernaryFalse
 			}
 			// We have type references to the same generic type, and the type references are not marker
 			// type references (which are intended by be compared structurally). Obtain the variance
@@ -4012,7 +4045,7 @@ func (r *Relater) structuredTypeRelatedToWorker(source *Type, target *Type, repo
 			if len(variances) == 0 {
 				return TernaryUnknown
 			}
-			varianceResult, ok := r.relateVariances(r.c.getTypeArguments(source), r.c.getTypeArguments(target), variances, reportErrors, intersectionState, saveErrorState, &varianceCheckFailed, &originalErrorChain)
+			varianceResult, ok := r.relateVariances(r.c.getTypeArguments(source), r.c.getTypeArguments(target), target.Target(), variances, reportErrors, intersectionState, saveErrorState, &varianceCheckFailed, &originalErrorChain)
 			if ok {
 				return varianceResult
 			}
@@ -4097,6 +4130,12 @@ func (r *Relater) typeArgumentsRelatedTo(sources []*Type, targets []*Type, varia
 		if variance != VarianceFlagsIndependent {
 			s := sources[i]
 			t := targets[i]
+			if s.kind == typeKindTypeConstructor && t.kind == typeKindTypeConstructor && r.relation != r.c.identityRelation {
+				s = r.specializeQuantifiedConstructor(s, t)
+				if s == nil {
+					return TernaryFalse
+				}
+			}
 			var related Ternary
 			if varianceFlags&VarianceFlagsUnmeasurable != 0 {
 				// Even an `Unmeasurable` variance works out without a structural check if the source and target are _identical_.
@@ -4881,6 +4920,10 @@ func (r *Relater) indexSignaturesIdenticalTo(source *Type, target *Type) Ternary
 }
 
 func (r *Relater) reportErrorResults(originalSource *Type, originalTarget *Type, source *Type, target *Type, headMessage *diagnostics.Message) {
+	// Printing a narrowed constituent here would expose its internal parameter name.
+	if r.errorChain != nil && r.errorChain.message == diagnostics.Cannot_specialize_a_Forall_parameter_because_a_data_member_exposes_it_outside_a_generic_signature {
+		return
+	}
 	sourceHasBase := r.c.getSingleBaseForNonAugmentingSubtype(originalSource) != nil
 	targetHasBase := r.c.getSingleBaseForNonAugmentingSubtype(originalTarget) != nil
 	if originalSource.alias != nil || sourceHasBase {

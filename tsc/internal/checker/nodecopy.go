@@ -80,6 +80,9 @@ func (b *NodeBuilderImpl) walkNodeForExpandability(node *ast.Node) {
 	if b.ctx.canIncreaseExpansionDepth || node == nil {
 		return
 	}
+	if b.walkHigherKindedNodeForExpandability(node) {
+		return
+	}
 	// Check these explicitly so we look into type arguments wehther or not they are in the tree or not.
 	if ast.IsTypeReferenceNode(node) || ast.IsExpressionWithTypeArguments(node) || ast.IsTypePredicateNode(node) || ast.IsImportTypeNode(node) {
 		t := b.getTypeFromTypeNode(node, false)
@@ -89,6 +92,9 @@ func (b *NodeBuilderImpl) walkNodeForExpandability(node *ast.Node) {
 				return
 			}
 		}
+	}
+	if b.walkHigherKindedTypeArgumentsForExpandability(node) {
+		return
 	}
 	node.ForEachChild(func(child *ast.Node) bool {
 		b.walkNodeForExpandability(child)
@@ -293,6 +299,7 @@ func getExistingNodeTreeVisitor(b *NodeBuilderImpl, bound *recoveryBoundary) *as
 	// TODO: wrap all these closures into methods on an object so we can guarantee we reuse the same memory on each invocation by reusing/resetting the object
 	// instead of re-closing-over all of these each time we need a visitor. In theory the compiler could handle this, but in practice closure inlining hasn't been reliable
 	var visitor *ast.NodeVisitor
+	nonLocalNode := true
 	// note: also handles renaming type parameters renamed within the current context
 	attachSymbolToLeftmostIdentifier := func(leftmost *ast.Node, node *ast.Node, sym *ast.Symbol) *ast.Node {
 		var vis *ast.NodeVisitor
@@ -439,14 +446,14 @@ func getExistingNodeTreeVisitor(b *NodeBuilderImpl, bound *recoveryBoundary) *as
 		}
 		introducesError, newName, _ := trackExistingEntityName(node.AsTypeReferenceNode().TypeName, nil)
 		if !introducesError {
-			typeArguments := visitor.VisitNodes(node.AsTypeReferenceNode().TypeArguments)
+			typeArguments := b.visitTypeReferenceArguments(node, visitor, bound, nonLocalNode, trackExistingEntityName)
 			return b.setTextRange(b.f.UpdateTypeReferenceNode(
 				node.AsTypeReferenceNode(),
 				newName,
 				typeArguments,
 			), node)
 		} else {
-			serializedName := b.serializeTypeName(node.AsTypeReferenceNode().TypeName, false, visitor.VisitNodes(node.AsTypeReferenceNode().TypeArguments))
+			serializedName := b.serializeTypeName(node.AsTypeReferenceNode().TypeName, false, b.visitTypeReferenceArguments(node, visitor, bound, nonLocalNode, trackExistingEntityName))
 			if serializedName != nil {
 				return b.setTextRange(serializedName, node.AsTypeReferenceNode().TypeName)
 			}
@@ -563,13 +570,15 @@ func getExistingNodeTreeVisitor(b *NodeBuilderImpl, bound *recoveryBoundary) *as
 		}
 		if ast.IsTypeParameterDeclaration(node) {
 			_, newName, _ := trackExistingEntityName(node.Name(), nil)
+			tp := node.AsTypeParameterDeclaration()
+			constraint, defaultType := b.visitHigherKindedTypeParameter(tp, visitor, bound, nonLocalNode, trackExistingEntityName)
 			return factory.UpdateTypeParameterDeclaration(
-				node.AsTypeParameterDeclaration(),
+				tp,
 				visitor.VisitModifiers(node.Modifiers()),
 				newName,
-				visitor.VisitNode(node.AsTypeParameterDeclaration().Constraint),
-				visitor.VisitNode(node.AsTypeParameterDeclaration().Expression),
-				visitor.VisitNode(node.AsTypeParameterDeclaration().DefaultType),
+				constraint,
+				visitor.VisitNode(tp.Expression),
+				defaultType,
 			)
 		}
 		if ast.IsIndexedAccessTypeNode(node) {
@@ -827,7 +836,6 @@ func getExistingNodeTreeVisitor(b *NodeBuilderImpl, bound *recoveryBoundary) *as
 
 		return visitor.VisitEachChild(node)
 	}
-	nonLocalNode := true
 	visitor = ast.NewNodeVisitor(func(node *ast.Node) *ast.Node {
 		// If there was an error in a sibling node bail early, the result will be discarded anyway
 		if bound.hadError {

@@ -1,0 +1,45 @@
+hktRelationSoundness.ts(1,65): error TS2322: Type 'F<"foo">' is not assignable to type 'F<string>'.
+  Type 'string' is not assignable to type '"foo"'.
+hktRelationSoundness.ts(5,22): error TS50261: Type constructor 'Pair' has parameter constraint 'A', which does not accept kind constraint 'unknown'.
+hktRelationSoundness.ts(6,30): error TS50261: Type constructor 'Pair<_, string>' has parameter constraint 'A', which does not accept kind constraint 'string'.
+hktRelationSoundness.ts(8,30): error TS50261: Type constructor 'Pair<string, _>' has parameter constraint 'string', which does not accept kind constraint 'unknown'.
+hktRelationSoundness.ts(15,7): error TS2322: Type 'Monad<A>' is not assignable to type 'Functor<B>'.
+  Type 'A' is not assignable to type 'B'.
+hktRelationSoundness.ts(19,7): error TS2322: Type 'Unrelated' is not assignable to type 'Functor<A>'.
+
+
+==== hktRelationSoundness.ts (6 errors) ====
+    function widen<F extends Kind<_>>(value: F<'foo'>): F<string> { return value; }
+                                                                    ~~~~~~
+!!! error TS2322: Type 'F<"foo">' is not assignable to type 'F<string>'.
+!!! error TS2322:   Type 'string' is not assignable to type '"foo"'.
+    type Pair<A, B extends A> = [A, B];
+    type Apply<F extends Kind<_, _>> = F<number, string>;
+    type ApplyOne<F extends Kind<_>> = F<number>;
+    type Invalid = Apply<Pair>;
+                         ~~~~
+!!! error TS50261: Type constructor 'Pair' has parameter constraint 'A', which does not accept kind constraint 'unknown'.
+    type InvalidFixed = ApplyOne<Pair<_, string>>;
+                                 ~~~~~~~~~~~~~~~
+!!! error TS50261: Type constructor 'Pair<_, string>' has parameter constraint 'A', which does not accept kind constraint 'string'.
+    type ValidFixed = ApplyOne<Pair<unknown, _>>;
+    type InvalidBound = ApplyOne<Pair<string, _>>;
+                                 ~~~~~~~~~~~~~~~
+!!! error TS50261: Type constructor 'Pair<string, _>' has parameter constraint 'string', which does not accept kind constraint 'unknown'.
+    interface A<T> { value: T }
+    interface B<T> { value: T }
+    interface Functor<F extends Kind<_>> { get(): F<number> }
+    interface Monad<F extends Kind<_>> extends Functor<F> { name: string }
+    declare const monad: Monad<A>;
+    const valid: Functor<A> = monad;
+    const invalid: Functor<B> = monad;
+          ~~~~~~~
+!!! error TS2322: Type 'Monad<A>' is not assignable to type 'Functor<B>'.
+!!! error TS2322:   Type 'A' is not assignable to type 'B'.
+    const literal: Functor<A> = { get: () => ({ value: 1 }) };
+    interface Unrelated { get(): A<number> }
+    declare const unrelated: Unrelated;
+    const noBase: Functor<A> = unrelated;
+          ~~~~~~
+!!! error TS2322: Type 'Unrelated' is not assignable to type 'Functor<A>'.
+    

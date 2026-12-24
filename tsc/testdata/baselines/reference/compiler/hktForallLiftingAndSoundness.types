@@ -1,0 +1,598 @@
+//// [tests/cases/compiler/hktForallLiftingAndSoundness.ts] ////
+
+=== hktForallLiftingAndSoundness.ts ===
+interface IO<R, E, A> { env: R; error: E; value: A }
+>env : R
+>error : E
+>value : A
+
+interface Either<E, A> { error: E; value: A }
+>error : E
+>value : A
+
+interface EitherT<F extends Kind<_>, E, A> { inner: F<Either<E, A>> }
+>inner : F<Either<E, A>>
+
+interface Functor<F extends Kind<_>> { map<A, B>(fa: F<A>, f: (a: A) => B): F<B> }
+>map : <A, B>(fa: F<A>, f: (a: A) => B) => F<B>
+>fa : F<A>
+>f : (a: A) => B
+>a : A
+
+declare const stacked: Functor<EitherT<IO<Forall, string, _>, number, _>>;
+>stacked : Functor<EitherT<IO<Forall, string, _>, number, _>>
+
+const map = stacked.map;
+>map : <A, B>(fa: EitherT<IO<Forall, string, _>, number, A>, f: (a: A) => B) => EitherT<IO<Forall, string, _>, number, B>
+>stacked.map : <A, B>(fa: EitherT<IO<Forall, string, _>, number, A>, f: (a: A) => B) => EitherT<IO<Forall, string, _>, number, B>
+>stacked : Functor<EitherT<IO<Forall, string, _>, number, _>>
+>map : <A, B>(fa: EitherT<IO<Forall, string, _>, number, A>, f: (a: A) => B) => EitherT<IO<Forall, string, _>, number, B>
+
+interface Box<E extends string, A> { error: E; value: A }
+>error : E
+>value : A
+
+interface Runner<F extends Kind<_>> {
+    <A>(fa: F<A>): A;
+>fa : F<A>
+
+    new <A>(fa: F<A>): Box<string, A>;
+>fa : F<A>
+
+    run<A>(fa: F<A>): A;
+>run : <A>(fa: F<A>) => A
+>fa : F<A>
+}
+declare const runner: Runner<Either<Forall, _>>;
+>runner : Runner<Either<Forall, _>>
+
+declare const input: Either<string, number>;
+>input : Either<string, number>
+
+const result = runner(input);
+>result : number
+>runner(input) : number
+>runner : Runner<Either<Forall, _>>
+>input : Either<string, number>
+
+const built = new runner(input);
+>built : Box<string, number>
+>new runner(input) : Box<string, number>
+>runner : Runner<Either<Forall, _>>
+>input : Either<string, number>
+
+const method = runner.run(input);
+>method : number
+>runner.run(input) : number
+>runner.run : <E, A>(fa: Either<E, A>) => A
+>runner : Runner<Either<Forall, _>>
+>run : <E, A>(fa: Either<E, A>) => A
+>input : Either<string, number>
+
+const run = runner.run;
+>run : <E, A>(fa: Either<E, A>) => A
+>runner.run : <E, A>(fa: Either<E, A>) => A
+>runner : Runner<Either<Forall, _>>
+>run : <E, A>(fa: Either<E, A>) => A
+
+interface Cell<F extends Kind<_>> { value: F<number> }
+>value : F<number>
+
+declare const cell: Cell<Either<Forall, _>>;
+>cell : Cell<Either<Forall, _>>
+
+const unsafeCell: Cell<Either<string, _>> = cell;
+>unsafeCell : Cell<Either<string, _>>
+>cell : Cell<Either<Forall, _>>
+
+declare const bounded: Cell<Box<Forall, _>>;
+>bounded : Cell<Box<Forall, _>>
+
+const unsafeBound: Cell<Box<string, _>> = bounded;
+>unsafeBound : Cell<Box<string, _>>
+>bounded : Cell<Box<Forall, _>>
+
+const same: Cell<Box<Forall, _>> = bounded;
+>same : Cell<Box<Forall, _>>
+>bounded : Cell<Box<Forall, _>>
+
+interface Derived<F extends Kind<_>> extends Cell<F> {}
+declare const derived: Derived<Box<Forall, _>>;
+>derived : Derived<Box<Forall, _>>
+
+const unsafeBase: Cell<Box<string, _>> = derived;
+>unsafeBase : Cell<Box<string, _>>
+>derived : Derived<Box<Forall, _>>
+
+interface Monad<F extends Kind<_>> { pure<A>(a: A): F<A> }
+>pure : <A>(a: A) => F<A>
+>a : A
+
+interface SubMonad<F extends Kind<_>> extends Monad<F> {}
+declare const sub: SubMonad<Either<Forall, _>>;
+>sub : SubMonad<Either<Forall, _>>
+
+const safe: Monad<Either<string, _>> = sub;
+>safe : Monad<Either<string, _>>
+>sub : SubMonad<Either<Forall, _>>
+
+interface Dict<F extends Kind<_>> { [key: string]: F<number> }
+>key : string
+
+declare const dict: Dict<Box<Forall, _>>;
+>dict : Dict<Box<Forall, _>>
+
+const unsafeIndex: Dict<Box<string, _>> = dict;
+>unsafeIndex : Dict<Box<string, _>>
+>dict : Dict<Box<Forall, _>>
+
+interface Hybrid<F extends Kind<_>> { run: { <A>(fa: F<A>): A; value: F<number> } }
+>run : { <A>(fa: F<A>): A; value: F<number>; }
+>fa : F<A>
+>value : F<number>
+
+declare const hybrid: Hybrid<Box<Forall, _>>;
+>hybrid : Hybrid<Box<Forall, _>>
+
+const unsafeHybrid: Hybrid<Box<string, _>> = hybrid;
+>unsafeHybrid : Hybrid<Box<string, _>>
+>hybrid : Hybrid<Box<Forall, _>>
+
+type Chain<T> = { next?: Chain<T>; current: T };
+>Chain : Chain<T>
+>next : Chain<T> | undefined
+>current : T
+
+interface Outer<F extends Kind<_>> {
+    nested: Cell<F>;
+>nested : Cell<F>
+
+    wrap(): Cell<F>;
+>wrap : () => Cell<F>
+
+    bound(): <E>(x: Either<E, number>) => E;
+>bound : () => <E>(x: Either<E, number>) => E
+>x : Either<E, number>
+
+    recurse(): Chain<F<number>>;
+>recurse : () => Chain<F<number>>
+
+    get(): F<number>;
+>get : () => F<number>
+}
+declare const outer: Outer<Either<Forall, _>>;
+>outer : Outer<Either<Forall, _>>
+
+const nested = outer.nested;
+>nested : Cell<Either<Forall, _>>
+>outer.nested : Cell<Either<Forall, _>>
+>outer : Outer<Either<Forall, _>>
+>nested : Cell<Either<Forall, _>>
+
+const wrap = outer.wrap;
+>wrap : () => Cell<Either<Forall, _>>
+>outer.wrap : () => Cell<Either<Forall, _>>
+>outer : Outer<Either<Forall, _>>
+>wrap : () => Cell<Either<Forall, _>>
+
+const wrapped = wrap();
+>wrapped : Cell<Either<Forall, _>>
+>wrap() : Cell<Either<Forall, _>>
+>wrap : () => Cell<Either<Forall, _>>
+
+const bound = outer.bound;
+>bound : () => <E>(x: Either<E, number>) => E
+>outer.bound : () => <E>(x: Either<E, number>) => E
+>outer : Outer<Either<Forall, _>>
+>bound : () => <E>(x: Either<E, number>) => E
+
+const inherited = sub.pure;
+>inherited : <E, A>(a: A) => Either<E, A>
+>sub.pure : <E, A>(a: A) => Either<E, A>
+>sub : SubMonad<Either<Forall, _>>
+>pure : <E, A>(a: A) => Either<E, A>
+
+const recurse = outer.recurse;
+>recurse : <E>() => Chain<Either<E, number>>
+>outer.recurse : <E>() => Chain<Either<E, number>>
+>outer : Outer<Either<Forall, _>>
+>recurse : <E>() => Chain<Either<E, number>>
+
+const get = outer.get;
+>get : <E>() => Either<E, number>
+>outer.get : <E>() => Either<E, number>
+>outer : Outer<Either<Forall, _>>
+>get : <E>() => Either<E, number>
+
+const chosen = get<string>();
+>chosen : Either<string, number>
+>get<string>() : Either<string, number>
+>get : <E>() => Either<E, number>
+
+interface Ops<F extends Kind<_>> extends Monad<F> {
+    context(this: F<number>): void;
+>context : (this: F<number>) => void
+>this : F<number>
+
+    constrained<T extends F<number>>(x: T): T;
+>constrained : <T extends F<number>>(x: T) => T
+>x : T
+
+    defaulted<T = F<number>>(): T;
+>defaulted : <T = F<number>>() => T
+
+    test(x: unknown): x is F<number>;
+>test : (x: unknown) => x is F<number>
+>x : unknown
+
+    assert(x: unknown): asserts x is F<number>;
+>assert : (x: unknown) => asserts x is F<number>
+>x : unknown
+
+    present(x: unknown): asserts x;
+>present : (x: unknown) => asserts x
+>x : unknown
+
+    maker: { new (x: F<number>): F<number> };
+>maker : new (x: F<number>) => F<number>
+>x : F<number>
+
+    both: { (x: F<number>): number; new (x: F<number>): F<number> };
+>both : { (x: F<number>): number; new (x: F<number>): F<number>; }
+>x : F<number>
+>x : F<number>
+
+    mixed(x: string): string;
+>mixed : { (x: string): string; (x: F<number>): number; }
+>x : string
+
+    mixed(x: F<number>): number;
+>mixed : { (x: string): string; (x: F<number>): number; }
+>x : F<number>
+}
+declare const ops: Ops<Either<Forall, _>>;
+>ops : Ops<Either<Forall, _>>
+
+const context = ops.context;
+>context : <E>(this: Either<E, number>) => void
+>ops.context : <E>(this: Either<E, number>) => void
+>ops : Ops<Either<Forall, _>>
+>context : <E>(this: Either<E, number>) => void
+
+const constrained = ops.constrained;
+>constrained : <E, T extends Either<E, number>>(x: T) => T
+>ops.constrained : <E, T extends Either<E, number>>(x: T) => T
+>ops : Ops<Either<Forall, _>>
+>constrained : <E, T extends Either<E, number>>(x: T) => T
+
+const defaulted = ops.defaulted;
+>defaulted : <E, T = Either<E, number>>() => T
+>ops.defaulted : <E, T = Either<E, number>>() => T
+>ops : Ops<Either<Forall, _>>
+>defaulted : <E, T = Either<E, number>>() => T
+
+const test = ops.test;
+>test : <E>(x: unknown) => x is Either<E, number>
+>ops.test : <E>(x: unknown) => x is Either<E, number>
+>ops : Ops<Either<Forall, _>>
+>test : <E>(x: unknown) => x is Either<E, number>
+
+const assertValue = ops.assert;
+>assertValue : <E>(x: unknown) => asserts x is Either<E, number>
+>ops.assert : <E>(x: unknown) => asserts x is Either<E, number>
+>ops : Ops<Either<Forall, _>>
+>assert : <E>(x: unknown) => asserts x is Either<E, number>
+
+const present = ops.present;
+>present : (x: unknown) => asserts x
+>ops.present : (x: unknown) => asserts x
+>ops : Ops<Either<Forall, _>>
+>present : (x: unknown) => asserts x
+
+const maker = ops.maker;
+>maker : new <E>(x: Either<E, number>) => Either<E, number>
+>ops.maker : new <E>(x: Either<E, number>) => Either<E, number>
+>ops : Ops<Either<Forall, _>>
+>maker : new <E>(x: Either<E, number>) => Either<E, number>
+
+const both = ops.both;
+>both : { <E>(x: Either<E, number>): number; new <E>(x: Either<E, number>): Either<E, number>; }
+>ops.both : { <E>(x: Either<E, number>): number; new <E>(x: Either<E, number>): Either<E, number>; }
+>ops : Ops<Either<Forall, _>>
+>both : { <E>(x: Either<E, number>): number; new <E>(x: Either<E, number>): Either<E, number>; }
+
+const mixed = ops.mixed;
+>mixed : { (x: string): string; <E>(x: Either<E, number>): number; }
+>ops.mixed : { (x: string): string; <E>(x: Either<E, number>): number; }
+>ops : Ops<Either<Forall, _>>
+>mixed : { (x: string): string; <E>(x: Either<E, number>): number; }
+
+const made = new maker(input);
+>made : Either<string, number>
+>new maker(input) : Either<string, number>
+>maker : new <E>(x: Either<E, number>) => Either<E, number>
+>input : Either<string, number>
+
+const called = both(input);
+>called : number
+>both(input) : number
+>both : { <E>(x: Either<E, number>): number; new <E>(x: Either<E, number>): Either<E, number>; }
+>input : Either<string, number>
+
+const constructed = new both(input);
+>constructed : Either<string, number>
+>new both(input) : Either<string, number>
+>both : { <E>(x: Either<E, number>): number; new <E>(x: Either<E, number>): Either<E, number>; }
+>input : Either<string, number>
+
+const simple = mixed("text");
+>simple : string
+>mixed("text") : string
+>mixed : { (x: string): string; <E>(x: Either<E, number>): number; }
+>"text" : "text"
+
+const lifted = mixed(input);
+>lifted : number
+>mixed(input) : number
+>mixed : { (x: string): string; <E>(x: Either<E, number>): number; }
+>input : Either<string, number>
+
+interface InterfaceOps<F extends Kind<_>> { run(x: F<number>): void }
+>run : (x: F<number>) => void
+>x : F<number>
+
+type AliasOps<F extends Kind<_>> = { run(x: F<number>): void };
+>AliasOps : AliasOps<F>
+>run : (x: F<number>) => void
+>x : F<number>
+
+type TaggedOps<F extends Kind<_>> = { run(x: F<number>): void } & { tag: string };
+>TaggedOps : TaggedOps<F>
+>run : (x: F<number>) => void
+>x : F<number>
+>tag : string
+
+type MaybeOps<F extends Kind<_>> = { run(x: F<number>): void } | null;
+>MaybeOps : MaybeOps<F>
+>run : (x: F<number>) => void
+>x : F<number>
+
+declare const iface: InterfaceOps<Either<Forall, _>>;
+>iface : InterfaceOps<Either<Forall, _>>
+
+declare const aliasOps: AliasOps<Either<Forall, _>>;
+>aliasOps : AliasOps<Either<Forall, _>>
+
+declare const tagged: TaggedOps<Either<Forall, _>>;
+>tagged : TaggedOps<Either<Forall, _>>
+
+declare const maybe: MaybeOps<Either<Forall, _>>;
+>maybe : MaybeOps<Either<Forall, _>>
+
+const interfaceRun = iface.run;
+>interfaceRun : <E>(x: Either<E, number>) => void
+>iface.run : <E>(x: Either<E, number>) => void
+>iface : InterfaceOps<Either<Forall, _>>
+>run : <E>(x: Either<E, number>) => void
+
+const aliasRun = aliasOps.run;
+>aliasRun : <E>(x: Either<E, number>) => void
+>aliasOps.run : <E>(x: Either<E, number>) => void
+>aliasOps : AliasOps<Either<Forall, _>>
+>run : <E>(x: Either<E, number>) => void
+
+const taggedRun = tagged.run;
+>taggedRun : <E>(x: Either<E, number>) => void
+>tagged.run : <E>(x: Either<E, number>) => void
+>tagged : TaggedOps<Either<Forall, _>>
+>run : <E>(x: Either<E, number>) => void
+
+const tag = tagged.tag;
+>tag : string
+>tagged.tag : string
+>tagged : TaggedOps<Either<Forall, _>>
+>tag : string
+
+if (maybe) {
+>maybe : MaybeOps<Either<Forall, _>>
+
+    const narrowedRun = maybe.run;
+>narrowedRun : <E>(x: Either<E, number>) => void
+>maybe.run : <E>(x: Either<E, number>) => void
+>maybe : { run<E>(x: Either<E, number>): void; }
+>run : <E>(x: Either<E, number>) => void
+
+    narrowedRun(input);
+>narrowedRun(input) : void
+>narrowedRun : <E>(x: Either<E, number>) => void
+>input : Either<string, number>
+}
+
+type AliasCell<F extends Kind<_>> = { value: F<number>; label: string };
+>AliasCell : AliasCell<F>
+>value : F<number>
+>label : string
+
+type TaggedCell<F extends Kind<_>> = { value: F<number> } & { tag: string };
+>TaggedCell : TaggedCell<F>
+>value : F<number>
+>tag : string
+
+type MaybeCell<F extends Kind<_>> = { value: F<number>; label: string } | null;
+>MaybeCell : MaybeCell<F>
+>value : F<number>
+>label : string
+
+declare const direct: AliasCell<Box<Forall, _>>;
+>direct : AliasCell<Box<Forall, _>>
+
+const badDirect: AliasCell<Box<string, _>> = direct;
+>badDirect : AliasCell<Box<string, _>>
+>direct : AliasCell<Box<Forall, _>>
+
+const sameDirect: AliasCell<Box<Forall, _>> = direct;
+>sameDirect : AliasCell<Box<Forall, _>>
+>direct : AliasCell<Box<Forall, _>>
+
+declare const taggedCell: TaggedCell<Box<Forall, _>>;
+>taggedCell : TaggedCell<Box<Forall, _>>
+
+const cellTag = taggedCell.tag;
+>cellTag : string
+>taggedCell.tag : string
+>taggedCell : TaggedCell<Box<Forall, _>>
+>tag : string
+
+const badTagged: TaggedCell<Box<string, _>> = taggedCell;
+>badTagged : TaggedCell<Box<string, _>>
+>taggedCell : TaggedCell<Box<Forall, _>>
+
+declare const maybeCell: MaybeCell<Box<Forall, _>>;
+>maybeCell : MaybeCell<Box<Forall, _>>
+
+const badMaybe: MaybeCell<Box<string, _>> = maybeCell;
+>badMaybe : MaybeCell<Box<string, _>>
+>maybeCell : MaybeCell<Box<Forall, _>>
+
+if (maybeCell) {
+>maybeCell : MaybeCell<Box<Forall, _>>
+
+    const label = maybeCell.label;
+>label : string
+>maybeCell.label : string
+>maybeCell : { value: Box<E, number>; label: string; }
+>label : string
+
+    const badNarrowed: NonNullable<MaybeCell<Box<string, _>>> = maybeCell;
+>badNarrowed : { value: Box<string, number>; label: string; }
+>maybeCell : { value: Box<E, number>; label: string; }
+}
+const badInherited: Derived<Box<string, _>> = derived;
+>badInherited : Derived<Box<string, _>>
+>derived : Derived<Box<Forall, _>>
+
+declare const boundedOps: AliasOps<Box<Forall, _>>;
+>boundedOps : AliasOps<Box<Forall, _>>
+
+const safeOps: AliasOps<Box<string, _>> = boundedOps;
+>safeOps : AliasOps<Box<string, _>>
+>boundedOps : AliasOps<Box<Forall, _>>
+
+type Whole = AliasCell<Box<Forall, _>>;
+>Whole : Whole
+
+type Concrete = AliasCell<Box<string, _>>;
+>Concrete : Concrete
+
+declare const whole: Whole;
+>whole : Whole
+
+const badSourceAlias: AliasCell<Box<string, _>> = whole;
+>badSourceAlias : AliasCell<Box<string, _>>
+>whole : Whole
+
+const badTargetAlias: Concrete = direct;
+>badTargetAlias : Concrete
+>direct : AliasCell<Box<Forall, _>>
+
+const badBothAliases: Concrete = whole;
+>badBothAliases : Concrete
+>whole : Whole
+
+const unchanged: Whole = direct;
+>unchanged : Whole
+>direct : AliasCell<Box<Forall, _>>
+
+function captured<T>() {
+>captured : <T>() => void
+
+    type Local<F extends Kind<_>> = { value: F<number>; outer: T };
+>Local : { value: F<number>; outer: T; }
+>value : F<number>
+>outer : T
+
+    type Renamed = Local<Box<Forall, _>>;
+>Renamed : { value: Box<E, number>; outer: T; }
+
+    function compare(w: Renamed, d: Local<Box<Forall, _>>) {
+>compare : (w: { value: Box<E, number>; outer: T; }, d: { value: Box<E_1, number>; outer: T; }) => void
+>w : { value: Box<E, number>; outer: T; }
+>d : { value: Box<E, number>; outer: T; }
+
+        const bad: Local<Box<string, _>> = w;
+>bad : { value: Box<string, number>; outer: T; }
+>w : { value: Box<E, number>; outer: T; }
+
+        const same: Renamed = d;
+>same : { value: Box<E, number>; outer: T; }
+>d : { value: Box<E, number>; outer: T; }
+
+        const reverse: Local<Box<Forall, _>> = w;
+>reverse : { value: Box<E, number>; outer: T; }
+>w : { value: Box<E, number>; outer: T; }
+    }
+}
+
+interface MappedOps<F extends Kind<_>> {
+    get(): Readonly<F<number>>;
+>get : () => Readonly<F<number>>
+
+    take(x: Readonly<F<number>>): void;
+>take : (x: Readonly<F<number>>) => void
+>x : Readonly<F<number>>
+}
+declare const mapped: MappedOps<Either<Forall, _>>;
+>mapped : MappedOps<Either<Forall, _>>
+
+const mappedGet = mapped.get;
+>mappedGet : <E>() => Readonly<Either<E, number>>
+>mapped.get : <E>() => Readonly<Either<E, number>>
+>mapped : MappedOps<Either<Forall, _>>
+>get : <E>() => Readonly<Either<E, number>>
+
+const mappedTake = mapped.take;
+>mappedTake : <E>(x: Readonly<Either<E, number>>) => void
+>mapped.take : <E>(x: Readonly<Either<E, number>>) => void
+>mapped : MappedOps<Either<Forall, _>>
+>take : <E>(x: Readonly<Either<E, number>>) => void
+
+const readonlyResult = mappedGet<string>();
+>readonlyResult : Readonly<Either<string, number>>
+>mappedGet<string>() : Readonly<Either<string, number>>
+>mappedGet : <E>() => Readonly<Either<E, number>>
+
+mappedTake(input);
+>mappedTake(input) : void
+>mappedTake : <E>(x: Readonly<Either<E, number>>) => void
+>input : Either<string, number>
+
+type Keyed<E extends string, A> = { [K in E]: A };
+>Keyed : Keyed<E, A>
+
+declare const keyed: MappedOps<Keyed<Forall, _>>;
+>keyed : MappedOps<Keyed<Forall, _>>
+
+const keyedGet = keyed.get;
+>keyedGet : <E extends string>() => Readonly<Keyed<E, number>>
+>keyed.get : <E extends string>() => Readonly<Keyed<E, number>>
+>keyed : MappedOps<Keyed<Forall, _>>
+>get : <E extends string>() => Readonly<Keyed<E, number>>
+
+const keyedTake = keyed.take;
+>keyedTake : <E extends string>(x: Readonly<Keyed<E, number>>) => void
+>keyed.take : <E extends string>(x: Readonly<Keyed<E, number>>) => void
+>keyed : MappedOps<Keyed<Forall, _>>
+>take : <E extends string>(x: Readonly<Keyed<E, number>>) => void
+
+const keyedResult = keyedGet<"foo">();
+>keyedResult : Readonly<Keyed<"foo", number>>
+>keyedGet<"foo">() : Readonly<Keyed<"foo", number>>
+>keyedGet : <E extends string>() => Readonly<Keyed<E, number>>
+
+keyedTake<"foo">({ foo: 1 });
+>keyedTake<"foo">({ foo: 1 }) : void
+>keyedTake : <E extends string>(x: Readonly<Keyed<E, number>>) => void
+>{ foo: 1 } : { foo: number; }
+>foo : number
+>1 : 1
+

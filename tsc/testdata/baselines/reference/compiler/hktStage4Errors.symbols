@@ -1,0 +1,125 @@
+//// [tests/cases/compiler/hktStage4Errors.ts] ////
+
+=== hktStage4Errors.ts ===
+interface Either<E, A> { left: E; right: A }
+>Either : Symbol(Either, Decl(hktStage4Errors.ts, 0, 0))
+>E : Symbol(E, Decl(hktStage4Errors.ts, 0, 17))
+>A : Symbol(A, Decl(hktStage4Errors.ts, 0, 19))
+>left : Symbol(Either.left, Decl(hktStage4Errors.ts, 0, 24))
+>E : Symbol(E, Decl(hktStage4Errors.ts, 0, 17))
+>right : Symbol(Either.right, Decl(hktStage4Errors.ts, 0, 33))
+>A : Symbol(A, Decl(hktStage4Errors.ts, 0, 19))
+
+type Triple<A, B, C = boolean> = [A, B, C];
+>Triple : Symbol(Triple, Decl(hktStage4Errors.ts, 0, 44))
+>A : Symbol(A, Decl(hktStage4Errors.ts, 1, 12))
+>B : Symbol(B, Decl(hktStage4Errors.ts, 1, 14))
+>C : Symbol(C, Decl(hktStage4Errors.ts, 1, 17))
+>A : Symbol(A, Decl(hktStage4Errors.ts, 1, 12))
+>B : Symbol(B, Decl(hktStage4Errors.ts, 1, 14))
+>C : Symbol(C, Decl(hktStage4Errors.ts, 1, 17))
+
+interface Monad<F extends Kind<_>> { of<A>(a: A): F<A> }
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>F : Symbol(F, Decl(hktStage4Errors.ts, 2, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>of : Symbol(Monad.of, Decl(hktStage4Errors.ts, 2, 36))
+>A : Symbol(A, Decl(hktStage4Errors.ts, 2, 40))
+>a : Symbol(a, Decl(hktStage4Errors.ts, 2, 43))
+>A : Symbol(A, Decl(hktStage4Errors.ts, 2, 40))
+>F : Symbol(F, Decl(hktStage4Errors.ts, 2, 16))
+>A : Symbol(A, Decl(hktStage4Errors.ts, 2, 40))
+
+interface Constrained<E extends string, A extends E> { value: A }
+>Constrained : Symbol(Constrained, Decl(hktStage4Errors.ts, 2, 56))
+>E : Symbol(E, Decl(hktStage4Errors.ts, 3, 22))
+>A : Symbol(A, Decl(hktStage4Errors.ts, 3, 39))
+>E : Symbol(E, Decl(hktStage4Errors.ts, 3, 22))
+>value : Symbol(Constrained.value, Decl(hktStage4Errors.ts, 3, 54))
+>A : Symbol(A, Decl(hktStage4Errors.ts, 3, 39))
+
+type BadFixed = Monad<Constrained<number, _>>;
+>BadFixed : Symbol(BadFixed, Decl(hktStage4Errors.ts, 3, 65))
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>Constrained : Symbol(Constrained, Decl(hktStage4Errors.ts, 2, 56))
+>_ : Symbol(_)
+
+type Missing = Monad<Either<NotFound, _>>;
+>Missing : Symbol(Missing, Decl(hktStage4Errors.ts, 4, 46))
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>Either : Symbol(Either, Decl(hktStage4Errors.ts, 0, 0))
+>NotFound : Symbol(NotFound)
+>_ : Symbol(_)
+
+type Dependent = Monad<Constrained<"a", _>>;
+>Dependent : Symbol(Dependent, Decl(hktStage4Errors.ts, 5, 42))
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>Constrained : Symbol(Constrained, Decl(hktStage4Errors.ts, 2, 56))
+>_ : Symbol(_)
+
+type Short = Monad<Triple<string, _>>;
+>Short : Symbol(Short, Decl(hktStage4Errors.ts, 6, 44))
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>Triple : Symbol(Triple, Decl(hktStage4Errors.ts, 0, 44))
+>_ : Symbol(_)
+
+type Long = Monad<Either<string, _, _>>;
+>Long : Symbol(Long, Decl(hktStage4Errors.ts, 7, 38))
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>Either : Symbol(Either, Decl(hktStage4Errors.ts, 0, 0))
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+type Closed = Monad<Either<string, number>>;
+>Closed : Symbol(Closed, Decl(hktStage4Errors.ts, 8, 40))
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>Either : Symbol(Either, Decl(hktStage4Errors.ts, 0, 0))
+
+declare const strings: Monad<Either<string, _>>;
+>strings : Symbol(strings, Decl(hktStage4Errors.ts, 10, 13))
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>Either : Symbol(Either, Decl(hktStage4Errors.ts, 0, 0))
+>_ : Symbol(_)
+
+const numbers: Monad<Either<number, _>> = strings;
+>numbers : Symbol(numbers, Decl(hktStage4Errors.ts, 11, 5))
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>Either : Symbol(Either, Decl(hktStage4Errors.ts, 0, 0))
+>_ : Symbol(_)
+>strings : Symbol(strings, Decl(hktStage4Errors.ts, 10, 13))
+
+const reversed: Monad<Either<_, string>> = strings;
+>reversed : Symbol(reversed, Decl(hktStage4Errors.ts, 12, 5))
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>Either : Symbol(Either, Decl(hktStage4Errors.ts, 0, 0))
+>_ : Symbol(_)
+>strings : Symbol(strings, Decl(hktStage4Errors.ts, 10, 13))
+
+type Producer<F extends Kind<_>> = F;
+>Producer : Symbol(Producer, Decl(hktStage4Errors.ts, 12, 51))
+>F : Symbol(F, Decl(hktStage4Errors.ts, 13, 14))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktStage4Errors.ts, 13, 14))
+
+declare function useMonad<F extends Kind<_>>(): Monad<F>;
+>useMonad : Symbol(useMonad, Decl(hktStage4Errors.ts, 13, 37))
+>F : Symbol(F, Decl(hktStage4Errors.ts, 14, 26))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Monad : Symbol(Monad, Decl(hktStage4Errors.ts, 1, 43))
+>F : Symbol(F, Decl(hktStage4Errors.ts, 14, 26))
+
+const invalid = useMonad<Triple<string, _>>();
+>invalid : Symbol(invalid, Decl(hktStage4Errors.ts, 15, 5))
+>useMonad : Symbol(useMonad, Decl(hktStage4Errors.ts, 13, 37))
+>Triple : Symbol(Triple, Decl(hktStage4Errors.ts, 0, 44))
+>_ : Symbol(_)
+
+const invalidFixed = useMonad<Constrained<number, _>>;
+>invalidFixed : Symbol(invalidFixed, Decl(hktStage4Errors.ts, 16, 5))
+>useMonad : Symbol(useMonad, Decl(hktStage4Errors.ts, 13, 37))
+>Constrained : Symbol(Constrained, Decl(hktStage4Errors.ts, 2, 56))
+>_ : Symbol(_)
+

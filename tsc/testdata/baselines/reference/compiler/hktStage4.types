@@ -1,0 +1,208 @@
+//// [tests/cases/compiler/hktStage4.ts] ////
+
+=== hktStage4.ts ===
+export interface Either<E, A> { left: E; right: A }
+>left : E
+>right : A
+
+export type Triple<A, B, C> = [A, B, C];
+>Triple : Triple<A, B, C>
+
+export interface Monad<F extends Kind<_>> {
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : <A, B>(fa: F<A>, f: (a: A) => B) => F<B>
+>fa : F<A>
+>f : (a: A) => B
+>a : A
+
+    of<A>(a: A): F<A>;
+>of : <A>(a: A) => F<A>
+>a : A
+}
+declare const eitherMonad: Monad<Either<string, _>>;
+>eitherMonad : Monad<Either<string, _>>
+
+declare const either: Either<string, number>;
+>either : Either<string, number>
+
+export const mapped = eitherMonad.map(either, n => n.toString());
+>mapped : Either<string, string>
+>eitherMonad.map(either, n => n.toString()) : Either<string, string>
+>eitherMonad.map : <A, B>(fa: Either<string, A>, f: (a: A) => B) => Either<string, B>
+>eitherMonad : Monad<Either<string, _>>
+>map : <A, B>(fa: Either<string, A>, f: (a: A) => B) => Either<string, B>
+>either : Either<string, number>
+>n => n.toString() : (n: number) => string
+>n : number
+>n.toString() : string
+>n.toString : (radix?: number) => string
+>n : number
+>toString : (radix?: number) => string
+
+type Pair<F extends Kind<_, _>> = F<number, boolean>;
+>Pair : F<number, boolean>
+
+export declare const first: Pair<Triple<string, _, _>>;
+>first : Triple<string, number, boolean>
+
+export declare const middle: Pair<Triple<_, number, _>>;
+>middle : Triple<number, number, boolean>
+
+export const firstValue: [string, number, boolean] = first;
+>firstValue : [string, number, boolean]
+>first : Triple<string, number, boolean>
+
+export const middleValue: [number, number, boolean] = middle;
+>middleValue : [number, number, boolean]
+>middle : Triple<number, number, boolean>
+
+type FixLeft<F extends Kind<_, _>, E> = Monad<F<E, _>>;
+>FixLeft : FixLeft<F, E>
+
+declare const fixed: FixLeft<Either, string>;
+>fixed : FixLeft<Either, string>
+
+declare const composed: FixLeft<Triple<boolean, _, _>, string>;
+>composed : FixLeft<Triple<boolean, _, _>, string>
+
+export const single = fixed.of(1);
+>single : Either<string, number>
+>fixed.of(1) : Either<string, number>
+>fixed.of : <A>(a: A) => Either<string, A>
+>fixed : FixLeft<Either, string>
+>of : <A>(a: A) => Either<string, A>
+>1 : 1
+
+export const nested = composed.of(1);
+>nested : Triple<boolean, string, number>
+>composed.of(1) : Triple<boolean, string, number>
+>composed.of : <A>(a: A) => Triple<boolean, string, A>
+>composed : FixLeft<Triple<boolean, _, _>, string>
+>of : <A>(a: A) => Triple<boolean, string, A>
+>1 : 1
+
+type Apply<F extends Kind<_>, A> = F<A>;
+>Apply : F<A>
+
+export function deferred<F extends Kind<_, _>, E, A>(x: Apply<F<E, _>, A>) {
+>deferred : <F extends Kind<_, _>, E, A>(x: Apply<F<E, _>, A>) => F<E, A>
+>x : Apply<F<E, _>, A>
+
+    const result: F<E, A> = x;
+>result : F<E, A>
+>x : Apply<F<E, _>, A>
+
+    return result;
+>result : F<E, A>
+}
+export function partial<F extends Kind<_, _>, E>(m: Monad<F<E, _>>) { return m; }
+>partial : <F extends Kind<_, _>, E>(m: Monad<F<E, _>>) => Monad<F<E, _>>
+>m : Monad<F<E, _>>
+>m : Monad<F<E, _>>
+
+interface Dependent<E, A extends E> { value: A }
+>value : A
+
+type Bounded<F extends Kind<"a">> = F<"a">;
+>Bounded : F<"a">
+
+export declare const bounded: Bounded<Dependent<string, _>>;
+>bounded : Bounded<Dependent<string, _>>
+
+declare class Box<E, A> { left: E; right: A }
+>Box : Box<E, A>
+>left : E
+>right : A
+
+declare const boxed: Monad<Box<string, _>>;
+>boxed : Monad<Box<string, _>>
+
+export const box = boxed.of(1);
+>box : Box<string, number>
+>boxed.of(1) : Box<string, number>
+>boxed.of : <A>(a: A) => Box<string, A>
+>boxed : Monad<Box<string, _>>
+>of : <A>(a: A) => Box<string, A>
+>1 : 1
+
+declare function lift<F extends Kind<_>, A, B>(m: Monad<F>, f: (a: A) => B): (fa: F<A>) => F<B>;
+>lift : <F extends Kind<_>, A, B>(m: Monad<F>, f: (a: A) => B) => (fa: F<A>) => F<B>
+>m : Monad<F>
+>f : (a: A) => B
+>a : A
+>fa : F<A>
+
+declare const arrays: Monad<Array>;
+>arrays : Monad<Array>
+
+const stringify = (n: number) => n.toString();
+>stringify : (n: number) => string
+>(n: number) => n.toString() : (n: number) => string
+>n : number
+>n.toString() : string
+>n.toString : (radix?: number) => string
+>n : number
+>toString : (radix?: number) => string
+
+export const inferred = lift(eitherMonad, stringify);
+>inferred : (fa: Either<string, number>) => Either<string, string>
+>lift(eitherMonad, stringify) : (fa: Either<string, number>) => Either<string, string>
+>lift : <F extends Kind<_>, A, B>(m: Monad<F>, f: (a: A) => B) => (fa: F<A>) => F<B>
+>eitherMonad : Monad<Either<string, _>>
+>stringify : (n: number) => string
+
+export const explicit = lift<Either<string, _>, number, string>(eitherMonad, stringify);
+>explicit : (fa: Either<string, number>) => Either<string, string>
+>lift<Either<string, _>, number, string>(eitherMonad, stringify) : (fa: Either<string, number>) => Either<string, string>
+>lift : <F extends Kind<_>, A, B>(m: Monad<F>, f: (a: A) => B) => (fa: F<A>) => F<B>
+>eitherMonad : Monad<Either<string, _>>
+>stringify : (n: number) => string
+
+export const bare = lift<Array, number, string>(arrays, stringify);
+>bare : (fa: number[]) => string[]
+>lift<Array, number, string>(arrays, stringify) : (fa: number[]) => string[]
+>lift : <F extends Kind<_>, A, B>(m: Monad<F>, f: (a: A) => B) => (fa: F<A>) => F<B>
+>arrays : Monad<Array>
+>stringify : (n: number) => string
+
+export const specialized = lift<Either<string, _>, number, string>;
+>specialized : (m: Monad<Either<string, _>>, f: (a: number) => string) => (fa: Either<string, number>) => Either<string, string>
+>lift<Either<string, _>, number, string> : (m: Monad<Either<string, _>>, f: (a: number) => string) => (fa: Either<string, number>) => Either<string, string>
+>lift : <F extends Kind<_>, A, B>(m: Monad<F>, f: (a: A) => B) => (fa: F<A>) => F<B>
+
+export const specializedArray = lift<Array, number, string>;
+>specializedArray : (m: Monad<Array>, f: (a: number) => string) => (fa: number[]) => string[]
+>lift<Array, number, string> : (m: Monad<Array>, f: (a: number) => string) => (fa: number[]) => string[]
+>lift : <F extends Kind<_>, A, B>(m: Monad<F>, f: (a: A) => B) => (fa: F<A>) => F<B>
+
+declare function choose<F extends Kind<_, _>>(): false;
+>choose : { <F extends Kind<_, _>>(): false; <F_1 extends Kind<_>>(): true; }
+>false : false
+
+declare function choose<F extends Kind<_>>(): true;
+>choose : { <F_1 extends Kind<_, _>>(): false; <F extends Kind<_>>(): true; }
+>true : true
+
+export const chosen = choose<Either<string, _>>();
+>chosen : true
+>choose<Either<string, _>>() : true
+>choose : { <F extends Kind<_, _>>(): false; <F extends Kind<_>>(): true; }
+
+export function ordinary() {
+>ordinary : () => Either<string, boolean>
+
+    type _ = boolean;
+>_ : boolean
+
+    const result: Either<string, _> = { left: "", right: true };
+>result : Either<string, boolean>
+>{ left: "", right: true } : { left: string; right: true; }
+>left : string
+>"" : ""
+>right : true
+>true : true
+
+    return result;
+>result : Either<string, boolean>
+}
+

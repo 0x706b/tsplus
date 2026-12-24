@@ -1,0 +1,43 @@
+qualified.ts(4,16): error TS2304: Cannot find name 'Kind'.
+qualified.ts(5,34): error TS2304: Cannot find name 'Missing'.
+qualified.ts(8,11): error TS2428: All declarations of 'Different' must have identical type parameters.
+qualified.ts(9,11): error TS2428: All declarations of 'Different' must have identical type parameters.
+qualified.ts(10,11): error TS2428: All declarations of 'Arity' must have identical type parameters.
+qualified.ts(11,11): error TS2428: All declarations of 'Arity' must have identical type parameters.
+
+
+==== declared.ts (0 errors) ====
+    export interface Kind<T> { value: T }
+    export interface Box<F extends Kind<number>> { item: F }
+    const box: Box<{ value: number }> = { item: { value: 1 } };
+    
+==== imported.ts (0 errors) ====
+    import type { Kind } from "./declared";
+    interface Box<F extends Kind<string>> { item: F }
+    const box: Box<{ value: string }> = { item: { value: "" } };
+    
+==== qualified.ts (6 errors) ====
+    import type * as ns from "./declared";
+    interface Box<F extends ns.Kind<number>> { item: F }
+    const box: Box<{ value: number }> = { item: { value: 1 } };
+    type Outside = Kind<number>;
+                   ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+    interface Invalid<F extends Kind<Missing>> {}
+                                     ~~~~~~~
+!!! error TS2304: Cannot find name 'Missing'.
+    interface Merged<F extends Kind<_, number>> {}
+    interface Merged<F extends Kind<_, number>> {}
+    interface Different<F extends Kind<number>> {}
+              ~~~~~~~~~
+!!! error TS2428: All declarations of 'Different' must have identical type parameters.
+    interface Different<F extends Kind<string>> {}
+              ~~~~~~~~~
+!!! error TS2428: All declarations of 'Different' must have identical type parameters.
+    interface Arity<F extends Kind<_>> {}
+              ~~~~~
+!!! error TS2428: All declarations of 'Arity' must have identical type parameters.
+    interface Arity<F extends Kind<_, _>> {}
+              ~~~~~
+!!! error TS2428: All declarations of 'Arity' must have identical type parameters.
+    

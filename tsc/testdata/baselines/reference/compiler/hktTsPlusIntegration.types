@@ -1,0 +1,485 @@
+//// [tests/cases/compiler/hktTsPlusIntegration.ts] ////
+
+=== hktTsPlusIntegration.ts ===
+/** @@ type Box
+ * @@ derive nominal
+ */
+export interface Box<A> { value: A }
+>value : A
+
+function box<A>(value: A): Box<A> { return { value }; }
+>box : <A>(value: A) => Box<A>
+>value : A
+>{ value } : { value: A; }
+>value : A
+
+/** @@ getter global contents
+ * @@ fluent global __call
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function contents<F extends Kind<_>, A>(self: F<A>): A { return (self as any).value; }
+>contents : <F extends Kind<_>, A>(self: F<A>) => A
+>self : F<A>
+>(self as any).value : any
+>(self as any) : any
+>self as any : any
+>self : F<A>
+>value : any
+
+/** @@ fluent global map
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function map<F extends Kind<_>, A, B>(self: F<A>, f: (a: A) => B): F<B> {
+>map : <F extends Kind<_>, A, B>(self: F<A>, f: (a: A) => B) => F<B>
+>self : F<A>
+>f : (a: A) => B
+>a : A
+
+    return box(f(contents(self))) as any;
+>box(f(contents(self))) as any : any
+>box(f(contents(self))) : Box<B>
+>box : <A_1>(value: A_1) => Box<A_1>
+>f(contents(self)) : B
+>f : (a: A) => B
+>contents(self) : A
+>contents : <F_1 extends Kind<_>, A_1>(self: F_1<A_1>) => A_1
+>self : F<A>
+}
+/** @@ fluent global flatMap
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function flatMap<F extends Kind<_>, A, B>(self: F<A>, f: (a: A) => F<B>): F<B> {
+>flatMap : <F extends Kind<_>, A, B>(self: F<A>, f: (a: A) => F<B>) => F<B>
+>self : F<A>
+>f : (a: A) => F<B>
+>a : A
+
+    return f(contents(self));
+>f(contents(self)) : F<B>
+>f : (a: A) => F<B>
+>contents(self) : A
+>contents : <F_1 extends Kind<_>, A_1>(self: F_1<A_1>) => A_1
+>self : F<A>
+}
+/** @@ operator Box +
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function add<F extends Kind<_>>(left: F<number>, right: F<number>): F<number> {
+>add : <F extends Kind<_>>(left: F<number>, right: F<number>) => F<number>
+>left : F<number>
+>right : F<number>
+
+    return box(contents(left) + contents(right)) as any;
+>box(contents(left) + contents(right)) as any : any
+>box(contents(left) + contents(right)) : Box<number>
+>box : <A>(value: A) => Box<A>
+>contents(left) + contents(right) : number
+>contents(left) : number
+>contents : <F_1 extends Kind<_>, A>(self: F_1<A>) => A
+>left : F<number>
+>contents(right) : number
+>contents : <F_1 extends Kind<_>, A>(self: F_1<A>) => A
+>right : F<number>
+}
+/** @@ unify Box
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export declare function unify<F extends Kind<_>, A>(self: F<A>): F<A>;
+>unify : <F extends Kind<_>, A>(self: F<A>) => F<A>
+>self : F<A>
+
+export function deferred<G extends Kind<_>>(x: G<number>) {
+>deferred : <G extends Kind<_>>(x: G<number>) => G<number>
+>x : G<number>
+
+    const mapped = x.map(n => n + 1);
+>mapped : G<number>
+>x.map(n => n + 1) : G<number>
+>x.map : <F extends Kind<_>, A, B>(this: F<A>, f: (a: A) => B) => F<B>
+>x : G<number>
+>map : <F extends Kind<_>, A, B>(this: F<A>, f: (a: A) => B) => F<B>
+>n => n + 1 : (n: number) => number
+>n : number
+>n + 1 : number
+>n : number
+>1 : 1
+
+    return Do($ => { const n = $(mapped); return n + x.contents + x(); });
+>Do($ => { const n = $(mapped); return n + x.contents + x(); }) : G<number>
+>Do : {    <A>(f: (_: { <X>(a: X): X; }) => A): A;}
+>$ => { const n = $(mapped); return n + x.contents + x(); } : ($: {    <X>(a: X): X;}) => number
+>$ : {    <X>(a: X): X;}
+>n : number
+>$(mapped) : number
+>$ : {    <X>(a: X): X;}
+>mapped : G<number>
+>n + x.contents + x() : number
+>n + x.contents : number
+>n : number
+>x.contents : number
+>x : G<number>
+>contents : number
+>x() : number
+>x : G<number>
+}
+const x = box(2);
+>x : Box<number>
+>box(2) : Box<number>
+>box : <A>(value: A) => Box<A>
+>2 : 2
+
+export const concrete = Do($ => { const n = $(x); return n * 3; });
+>concrete : Box<number>
+>Do($ => { const n = $(x); return n * 3; }) : Box<number>
+>Do : {    <A>(f: (_: { <X>(a: X): X; }) => A): A;}
+>$ => { const n = $(x); return n * 3; } : ($: {    <X>(a: X): X;}) => number
+>$ : {    <X>(a: X): X;}
+>n : number
+>$(x) : number
+>$ : {    <X>(a: X): X;}
+>x : Box<number>
+>n * 3 : number
+>n : number
+>3 : 3
+
+export const sum = x + box(3);
+>sum : Box<number>
+>x + box(3) : Box<number>
+>x : Box<number>
+>box(3) : Box<number>
+>box : <A>(value: A) => Box<A>
+>3 : 3
+
+export const unified = Math.random() < 0 ? box("s") : box(4);
+>unified : Box<string | number>
+>Math.random() < 0 ? box("s") : box(4) : Box<string | number>
+>Math.random() < 0 : boolean
+>Math.random() : number
+>Math.random : () => number
+>Math : Math
+>random : () => number
+>0 : 0
+>box("s") : Box<string>
+>box : <A>(value: A) => Box<A>
+>"s" : "s"
+>box(4) : Box<number>
+>box : <A>(value: A) => Box<A>
+>4 : 4
+
+/** @@ type Functor
+ * @@ derive nominal
+ */
+export interface Functor<F extends Kind<_>> { lift: (n: number) => F<number> }
+>lift : (n: number) => F<number>
+>n : number
+
+/** @@ derive Functor<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function invalid<A>(...args: []): Functor<Box> { throw new Error(); }
+>invalid : <A>() => Functor<Box>
+>args : []
+>new Error() : Error
+>Error : ErrorConstructor
+
+/** @@ derive Functor<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function wrongArity<F extends Kind<_, _>>(...args: []): Functor<Box> { throw new Error(); }
+>wrongArity : <F extends Kind<_, _>>() => Functor<Box>
+>args : []
+>new Error() : Error
+>Error : ErrorConstructor
+
+/** @@ derive Functor[Box]<_> 1
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function functor<F extends Kind<_>>(...args: []): Functor<F> { return { lift: n => box(n) as any }; }
+>functor : <F extends Kind<_>>() => Functor<F>
+>args : []
+>{ lift: n => box(n) as any } : { lift: (n: number) => any; }
+>lift : (n: number) => any
+>n => box(n) as any : (n: number) => any
+>n : number
+>box(n) as any : any
+>box(n) : Box<number>
+>box : <A>(value: A) => Box<A>
+>n : number
+
+/** @@ type Show
+ * @@ derive nominal
+ */
+export interface Show<A> { show: (a: A) => string }
+>show : (a: A) => string
+>a : A
+
+/** @@ implicit
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export const numberShow: Show<number> = { show: n => "n" + n };
+>numberShow : Show<number>
+>{ show: n => "n" + n } : { show: (n: number) => string; }
+>show : (n: number) => string
+>n => "n" + n : (n: number) => string
+>n : number
+>"n" + n : string
+>"n" : "n"
+>n : number
+
+/** @@ derive Show<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function uninferred<F extends Kind<_>, A>(...args: []): Show<A> { throw new Error(); }
+>uninferred : <F extends Kind<_>, A>() => Show<A>
+>args : []
+>new Error() : Error
+>Error : ErrorConstructor
+
+/** @@ derive Show<_> 1
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function show<F extends Kind<_>, A>(...args: [Functor<F>, Show<A>]): Show<F<A>> {
+>show : <F extends Kind<_>, A>(args_0: Functor<F>, args_1: Show<A>) => Show<F<A>>
+>args : [Functor<F>, Show<A>]
+
+    return { show: a => args[1].show(contents(a)) };
+>{ show: a => args[1].show(contents(a)) } : { show: (a: F<A>) => string; }
+>show : (a: F<A>) => string
+>a => args[1].show(contents(a)) : (a: F<A>) => string
+>a : F<A>
+>args[1].show(contents(a)) : string
+>args[1].show : (a: A) => string
+>args[1] : Show<A>
+>args : [Functor<F>, Show<A>]
+>1 : 1
+>show : (a: A) => string
+>contents(a) : A
+>contents : <F_1 extends Kind<_>, A_1>(self: F_1<A_1>) => A_1
+>a : F<A>
+}
+/** @@ type std/Either
+ * @@ derive nominal
+ */
+export interface Either<E, A> { error?: E; value: A }
+>error : E | undefined
+>value : A
+
+export const Either = {
+>Either : { right<A>(value: A): Either<never, A>; left<E>(error: E): Either<E, never>; }
+>{    right<A>(value: A): Either<never, A> { return { value }; },    left<E>(error: E): Either<E, never> { return { error, get value(): never { throw error; } }; }} : { right<A>(value: A): Either<never, A>; left<E>(error: E): Either<E, never>; }
+
+    right<A>(value: A): Either<never, A> { return { value }; },
+>right : <A>(value: A) => Either<never, A>
+>value : A
+>{ value } : { value: A; }
+>value : A
+
+    left<E>(error: E): Either<E, never> { return { error, get value(): never { throw error; } }; }
+>left : <E>(error: E) => Either<E, never>
+>error : E
+>{ error, get value(): never { throw error; } } : { error: E; readonly value: never; }
+>error : E
+>value : never
+>error : E
+
+};
+const mappedEither = Either.right(21).map(n => n + 1);
+>mappedEither : Either<never, number>
+>Either.right(21).map(n => n + 1) : Either<never, number>
+>Either.right(21).map : <F extends Kind<_>, A, B>(this: F<A>, f: (a: A) => B) => F<B>
+>Either.right(21) : Either<never, number>
+>Either.right : <A>(value: A) => Either<never, A>
+>Either : { right<A>(value: A): Either<never, A>; left<E>(error: E): Either<E, never>; }
+>right : <A>(value: A) => Either<never, A>
+>21 : 21
+>map : <F extends Kind<_>, A, B>(this: F<A>, f: (a: A) => B) => F<B>
+>n => n + 1 : (n: number) => number
+>n : number
+>n + 1 : number
+>n : number
+>1 : 1
+
+const input: Either<string, number> = Either.right(21);
+>input : Either<string, number>
+>Either.right(21) : Either<never, number>
+>Either.right : <A>(value: A) => Either<never, A>
+>Either : { right<A>(value: A): Either<never, A>; left<E>(error: E): Either<E, never>; }
+>right : <A>(value: A) => Either<never, A>
+>21 : 21
+
+const chained = input.flatMap((n): Either<string, number> => n > 0 ? Either.right(n * 2) : Either.left("negative"));
+>chained : Either<string, number>
+>input.flatMap((n): Either<string, number> => n > 0 ? Either.right(n * 2) : Either.left("negative")) : Either<string, number>
+>input.flatMap : <F extends Kind<_>, A, B>(this: F<A>, f: (a: A) => F<B>) => F<B>
+>input : Either<string, number>
+>flatMap : <F extends Kind<_>, A, B>(this: F<A>, f: (a: A) => F<B>) => F<B>
+>(n): Either<string, number> => n > 0 ? Either.right(n * 2) : Either.left("negative") : (n: number) => Either<string, number>
+>n : number
+>n > 0 ? Either.right(n * 2) : Either.left("negative") : Either<string, never> | Either<never, number>
+>n > 0 : boolean
+>n : number
+>0 : 0
+>Either.right(n * 2) : Either<never, number>
+>Either.right : <A>(value: A) => Either<never, A>
+>Either : { right<A>(value: A): Either<never, A>; left<E>(error: E): Either<E, never>; }
+>right : <A>(value: A) => Either<never, A>
+>n * 2 : number
+>n : number
+>2 : 2
+>Either.left("negative") : Either<string, never>
+>Either.left : <E>(error: E) => Either<E, never>
+>Either : { right<A>(value: A): Either<never, A>; left<E>(error: E): Either<E, never>; }
+>left : <E>(error: E) => Either<E, never>
+>"negative" : "negative"
+
+function liftA2<F extends Kind<_>, A, B, C>(fa: F<A>, fb: F<B>, f: (a: A, b: B) => C): F<C> {
+>liftA2 : <F extends Kind<_>, A, B, C>(fa: F<A>, fb: F<B>, f: (a: A, b: B) => C) => F<C>
+>fa : F<A>
+>fb : F<B>
+>f : (a: A, b: B) => C
+>a : A
+>b : B
+
+    return map(fa, a => f(a, contents(fb)));
+>map(fa, a => f(a, contents(fb))) : F<C>
+>map : <F_1 extends Kind<_>, A_1, B_1>(self: F_1<A_1>, f: (a: A_1) => B_1) => F_1<B_1>
+>fa : F<A>
+>a => f(a, contents(fb)) : (a: A) => C
+>a : A
+>f(a, contents(fb)) : C
+>f : (a: A, b: B) => C
+>a : A
+>contents(fb) : B
+>contents : <F_1 extends Kind<_>, A_1>(self: F_1<A_1>) => A_1
+>fb : F<B>
+}
+const combined = liftA2(input, input, (a, b) => a + b);
+>combined : Either<string, number>
+>liftA2(input, input, (a, b) => a + b) : Either<string, number>
+>liftA2 : <F extends Kind<_>, A, B, C>(fa: F<A>, fb: F<B>, f: (a: A, b: B) => C) => F<C>
+>input : Either<string, number>
+>input : Either<string, number>
+>(a, b) => a + b : (a: number, b: number) => number
+>a : number
+>b : number
+>a + b : number
+>a : number
+>b : number
+
+const bound = Do($ => { const n = $(input); return n + 1; });
+>bound : Either<string, number>
+>Do($ => { const n = $(input); return n + 1; }) : Either<string, number>
+>Do : {    <A>(f: (_: { <X>(a: X): X; }) => A): A;}
+>$ => { const n = $(input); return n + 1; } : ($: {    <X>(a: X): X;}) => number
+>$ : {    <X>(a: X): X;}
+>n : number
+>$(input) : number
+>$ : {    <X>(a: X): X;}
+>input : Either<string, number>
+>n + 1 : number
+>n : number
+>1 : 1
+
+export const partialResults = [mappedEither.value, chained.value, combined.value, bound.value];
+>partialResults : number[]
+>[mappedEither.value, chained.value, combined.value, bound.value] : number[]
+>mappedEither.value : number
+>mappedEither : Either<never, number>
+>value : number
+>chained.value : number
+>chained : Either<string, number>
+>value : number
+>combined.value : number
+>combined : Either<string, number>
+>value : number
+>bound.value : number
+>bound : Either<string, number>
+>value : number
+
+/** @@ type std/Monad
+ * @@ derive nominal
+ */
+export interface Monad<F extends Kind<_>> extends Functor<F> { name: string }
+>name : string
+
+/** @@ derive std/Monad[std/Either]<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function constrained<E extends number>(...args: []): Monad<Either<E, _>> { throw new Error(); }
+>constrained : <E extends number>() => Monad<Either<E, _>>
+>args : []
+>new Error() : Error
+>Error : ErrorConstructor
+
+/** @@ derive std/Monad[std/Either]<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function mismatched<E>(...args: []): Monad<Either<_, E>> { throw new Error(); }
+>mismatched : <E>() => Monad<Either<_, E>>
+>args : []
+>new Error() : Error
+>Error : ErrorConstructor
+
+/** @@ derive std/Monad[std/Either]<_> 1
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function deriveEitherMonad<E extends string>(...args: []): Monad<Either<E, _>> {
+>deriveEitherMonad : <E extends string>() => Monad<Either<E, _>>
+>args : []
+
+    return { name: "rule", lift: n => ({ value: n }) };
+>{ name: "rule", lift: n => ({ value: n }) } : { name: string; lift: (n: number) => { value: number; }; }
+>name : string
+>"rule" : "rule"
+>lift : (n: number) => { value: number; }
+>n => ({ value: n }) : (n: number) => { value: number; }
+>n : number
+>({ value: n }) : { value: number; }
+>{ value: n } : { value: number; }
+>value : number
+>n : number
+}
+export const ruleResult = Derive<Monad<Either<string, _>>>().name;
+>ruleResult : string
+>Derive<Monad<Either<string, _>>>().name : string
+>Derive<Monad<Either<string, _>>>() : Monad<Either<string, _>>
+>Derive : {    <A>(explain?: "explain"): A;}
+>name : string
+
+const instance = Derive<Functor<Box>>();
+>instance : Functor<Box>
+>Derive<Functor<Box>>() : Functor<Box>
+>Derive : {    <A>(explain?: "explain"): A;}
+
+const evidence = Derive<Show<Box<number>>>();
+>evidence : Show<Box<number>>
+>Derive<Show<Box<number>>>() : Show<Box<number>>
+>Derive : {    <A>(explain?: "explain"): A;}
+
+export const result = [concrete.value, deferred(x).value, sum.value, unified.value, evidence.show(instance.lift(8))];
+>result : (string | number)[]
+>[concrete.value, deferred(x).value, sum.value, unified.value, evidence.show(instance.lift(8))] : (string | number)[]
+>concrete.value : number
+>concrete : Box<number>
+>value : number
+>deferred(x).value : number
+>deferred(x) : Box<number>
+>deferred : <G extends Kind<_>>(x: G<number>) => G<number>
+>x : Box<number>
+>value : number
+>sum.value : number
+>sum : Box<number>
+>value : number
+>unified.value : string | number
+>unified : Box<string | number>
+>value : string | number
+>evidence.show(instance.lift(8)) : string
+>evidence.show : (a: Box<number>) => string
+>evidence : Show<Box<number>>
+>show : (a: Box<number>) => string
+>instance.lift(8) : Box<number>
+>instance.lift : (n: number) => Box<number>
+>instance : Functor<Box>
+>lift : (n: number) => Box<number>
+>8 : 8
+

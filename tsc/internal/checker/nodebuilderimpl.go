@@ -1443,6 +1443,9 @@ func (b *NodeBuilderImpl) typeParameterToDeclarationWithConstraint(typeParameter
 		modifiersList = b.f.NewModifierList(modifiers)
 	}
 	name := b.typeParameterToName(typeParameter)
+	if kindConstraint := b.kindConstraintToTypeNode(typeParameter); kindConstraint != nil {
+		constraintNode = kindConstraint
+	}
 	defaultParameter := b.ch.getDefaultFromTypeParameter(typeParameter)
 	var defaultParameterDeclarationNode *ast.Node
 	if defaultParameter != nil {
@@ -3572,6 +3575,12 @@ func (b *NodeBuilderImpl) typeToTypeNode(t *Type) *ast.TypeNode {
 		defer func() { b.ctx.depth-- }()
 	}
 
+	if t.flags&TypeFlagsHigherKinded != 0 {
+		if node := b.higherKindedTypeToTypeNode(t); node != nil {
+			return node
+		}
+	}
+
 	objectFlags := t.objectFlags
 
 	if objectFlags&ObjectFlagsReference != 0 {
@@ -3616,7 +3625,7 @@ func (b *NodeBuilderImpl) typeToTypeNode(t *Type) *ast.TypeNode {
 			}
 			return b.f.NewInferTypeNode(b.typeParameterToDeclarationWithConstraint(t, constraintNode))
 		}
-		if b.ctx.flags&nodebuilder.FlagsGenerateNamesForShadowedTypeParams != 0 && t.flags&TypeFlagsTypeParameter != 0 {
+		if t.flags&TypeFlagsTypeParameter != 0 && (b.ctx.flags&nodebuilder.FlagsGenerateNamesForShadowedTypeParams != 0 || b.ch.isQuantifiedTypeParameter(t)) {
 			name := b.typeParameterToName(t)
 			b.ctx.approximateLength += len(name.Text)
 			return b.f.NewTypeReferenceNode(b.newIdentifier(name.Text, t.symbol), nil /*typeArguments*/)

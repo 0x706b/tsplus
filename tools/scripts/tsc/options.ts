@@ -421,6 +421,19 @@ export const options: OptionsModel = {
             },
         },
         {
+            name: "experimentalHigherKindedTypes",
+            type: "Tristate",
+            declaration: {
+                group: "optionsForCompiler",
+                affectsEmit: true,
+                affectsSemanticDiagnostics: true,
+                affectsBuildInfo: true,
+                category: diagnostic("Language and Environment"),
+                description: diagnostic("Enable experimental support for native higher-kinded types."),
+                defaultValueDescription: false,
+            },
+        },
+        {
             name: "forceConsistentCasingInFileNames",
             type: "Tristate",
             declaration: {
@@ -1858,6 +1871,7 @@ export const options: OptionsModel = {
             "mapRoot",
             "inlineSources",
             "experimentalDecorators",
+            "experimentalHigherKindedTypes",
             "emitDecoratorMetadata",
             "jsxFactory",
             "jsxFragmentFactory",

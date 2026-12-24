@@ -1,0 +1,9 @@
+//// [tests/cases/compiler/hktKindFlagOff.ts] ////
+
+=== hktKindFlagOff.ts ===
+interface Box<F extends Kind<_>> {}
+>Box : Symbol(Box, Decl(hktKindFlagOff.ts, 0, 0))
+>F : Symbol(F, Decl(hktKindFlagOff.ts, 0, 14))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+

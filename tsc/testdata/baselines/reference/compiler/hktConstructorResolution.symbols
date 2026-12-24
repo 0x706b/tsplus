@@ -1,0 +1,183 @@
+//// [tests/cases/compiler/hktConstructorResolution.ts] ////
+
+=== lib2.ts ===
+export interface Box<A = string> { value: A }
+>Box : Symbol(Box, Decl(lib2.ts, 0, 0))
+>A : Symbol(A, Decl(lib2.ts, 0, 21))
+>value : Symbol(Box.value, Decl(lib2.ts, 0, 34))
+>A : Symbol(A, Decl(lib2.ts, 0, 21))
+
+export interface Either<E, A> { error: E; value: A }
+>Either : Symbol(Either, Decl(lib2.ts, 0, 45))
+>E : Symbol(E, Decl(lib2.ts, 1, 24))
+>A : Symbol(A, Decl(lib2.ts, 1, 26))
+>error : Symbol(Either.error, Decl(lib2.ts, 1, 31))
+>E : Symbol(E, Decl(lib2.ts, 1, 24))
+>value : Symbol(Either.value, Decl(lib2.ts, 1, 41))
+>A : Symbol(A, Decl(lib2.ts, 1, 26))
+
+=== main.ts ===
+import { Box, Either } from './lib2';
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+>Either : Symbol(Either, Decl(main.ts, 0, 13))
+
+export type Use<F extends Kind<_> = Box> = F<number>;
+>Use : Symbol(Use, Decl(main.ts, 0, 37))
+>F : Symbol(F, Decl(main.ts, 1, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+>F : Symbol(F, Decl(main.ts, 1, 16))
+
+export type Invalid<F extends Kind<_> = Either> = F<number>;
+>Invalid : Symbol(Invalid, Decl(main.ts, 1, 53))
+>F : Symbol(F, Decl(main.ts, 2, 20))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Either : Symbol(Either, Decl(main.ts, 0, 13))
+>F : Symbol(F, Decl(main.ts, 2, 20))
+
+export type WithError<F extends Kind<_> = Either<string, _>> = F<number>;
+>WithError : Symbol(WithError, Decl(main.ts, 2, 60))
+>F : Symbol(F, Decl(main.ts, 3, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Either : Symbol(Either, Decl(main.ts, 0, 13))
+>_ : Symbol(_)
+>F : Symbol(F, Decl(main.ts, 3, 22))
+
+export const ordinary: Use = { value: 1 };
+>ordinary : Symbol(ordinary, Decl(main.ts, 4, 12))
+>Use : Symbol(Use, Decl(main.ts, 0, 37))
+>value : Symbol(value, Decl(main.ts, 4, 30))
+
+export const wrong: Use = { value: 'wrong' };
+>wrong : Symbol(wrong, Decl(main.ts, 5, 12))
+>Use : Symbol(Use, Decl(main.ts, 0, 37))
+>value : Symbol(value, Decl(main.ts, 5, 27))
+
+export const imported: Use<import('./lib2').Box> = ordinary;
+>imported : Symbol(imported, Decl(main.ts, 6, 12))
+>Use : Symbol(Use, Decl(main.ts, 0, 37))
+>Box : Symbol(Box, Decl(lib2.ts, 0, 0))
+>ordinary : Symbol(ordinary, Decl(main.ts, 4, 12))
+
+export const partial: Use<import('./lib2').Either<string, _>> = { error: '', value: 1 };
+>partial : Symbol(partial, Decl(main.ts, 7, 12))
+>Use : Symbol(Use, Decl(main.ts, 0, 37))
+>Either : Symbol(Either, Decl(lib2.ts, 0, 45))
+>_ : Symbol(_)
+>error : Symbol(error, Decl(main.ts, 7, 65))
+>value : Symbol(value, Decl(main.ts, 7, 76))
+
+interface Wrap<T> { make<F extends Kind<T>>(): F<T> }
+>Wrap : Symbol(Wrap, Decl(main.ts, 7, 88))
+>T : Symbol(T, Decl(main.ts, 8, 15))
+>make : Symbol(Wrap.make, Decl(main.ts, 8, 19))
+>F : Symbol(F, Decl(main.ts, 8, 25))
+>Kind : Symbol(Kind)
+>T : Symbol(T, Decl(main.ts, 8, 15))
+>F : Symbol(F, Decl(main.ts, 8, 25))
+>T : Symbol(T, Decl(main.ts, 8, 15))
+
+interface NumBox<A extends number> { value: A }
+>NumBox : Symbol(NumBox, Decl(main.ts, 8, 53))
+>A : Symbol(A, Decl(main.ts, 9, 17))
+>value : Symbol(NumBox.value, Decl(main.ts, 9, 36))
+>A : Symbol(A, Decl(main.ts, 9, 17))
+
+declare const a: Wrap<number>;
+>a : Symbol(a, Decl(main.ts, 10, 13))
+>Wrap : Symbol(Wrap, Decl(main.ts, 7, 88))
+
+export const result = a.make<NumBox>();
+>result : Symbol(result, Decl(main.ts, 11, 12))
+>a.make : Symbol(Wrap.make, Decl(main.ts, 8, 19))
+>a : Symbol(a, Decl(main.ts, 10, 13))
+>make : Symbol(Wrap.make, Decl(main.ts, 8, 19))
+>NumBox : Symbol(NumBox, Decl(main.ts, 8, 53))
+
+export const m = a.make;
+>m : Symbol(m, Decl(main.ts, 12, 12))
+>a.make : Symbol(Wrap.make, Decl(main.ts, 8, 19))
+>a : Symbol(a, Decl(main.ts, 10, 13))
+>make : Symbol(Wrap.make, Decl(main.ts, 8, 19))
+
+interface Arity<F extends Kind<_>> {}
+>Arity : Symbol(Arity, Decl(main.ts, 12, 24), Decl(main.ts, 13, 37))
+>F : Symbol(F, Decl(main.ts, 13, 16), Decl(main.ts, 14, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+interface Arity<F extends Kind<_, _>> {}
+>Arity : Symbol(Arity, Decl(main.ts, 12, 24), Decl(main.ts, 13, 37))
+>F : Symbol(F, Decl(main.ts, 13, 16), Decl(main.ts, 14, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+interface Bound<F extends Kind<string>> {}
+>Bound : Symbol(Bound, Decl(main.ts, 14, 40), Decl(main.ts, 15, 42))
+>F : Symbol(F, Decl(main.ts, 15, 16), Decl(main.ts, 16, 16))
+>Kind : Symbol(Kind)
+
+interface Bound<F extends Kind<number>> {}
+>Bound : Symbol(Bound, Decl(main.ts, 14, 40), Decl(main.ts, 15, 42))
+>F : Symbol(F, Decl(main.ts, 15, 16), Decl(main.ts, 16, 16))
+>Kind : Symbol(Kind)
+
+class Base<F extends Kind<_>> { constructor(readonly value: F<number>) {} }
+>Base : Symbol(Base, Decl(main.ts, 16, 42))
+>F : Symbol(F, Decl(main.ts, 17, 11))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(Base.value, Decl(main.ts, 17, 44))
+>F : Symbol(F, Decl(main.ts, 17, 11))
+
+class Plain<A> { constructor(readonly value: A) {} }
+>Plain : Symbol(Plain, Decl(main.ts, 17, 75))
+>A : Symbol(A, Decl(main.ts, 18, 12))
+>value : Symbol(Plain.value, Decl(main.ts, 18, 29))
+>A : Symbol(A, Decl(main.ts, 18, 12))
+
+class Sub extends Base<Box> {}
+>Sub : Symbol(Sub, Decl(main.ts, 18, 52))
+>Base : Symbol(Base, Decl(main.ts, 16, 42))
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+
+class SubPlain extends Base<Plain> {}
+>SubPlain : Symbol(SubPlain, Decl(main.ts, 19, 30))
+>Base : Symbol(Base, Decl(main.ts, 16, 42))
+>Plain : Symbol(Plain, Decl(main.ts, 17, 75))
+
+const getBase = () => Base;
+>getBase : Symbol(getBase, Decl(main.ts, 21, 5))
+>Base : Symbol(Base, Decl(main.ts, 16, 42))
+
+class SubExpression extends getBase()<Plain> {}
+>SubExpression : Symbol(SubExpression, Decl(main.ts, 21, 27))
+>getBase : Symbol(getBase, Decl(main.ts, 21, 5))
+>Plain : Symbol(Plain, Decl(main.ts, 17, 75))
+
+class SubPartial extends Base<Either<string, _>> {}
+>SubPartial : Symbol(SubPartial, Decl(main.ts, 22, 47))
+>Base : Symbol(Base, Decl(main.ts, 16, 42))
+>Either : Symbol(Either, Decl(main.ts, 0, 13))
+>_ : Symbol(_)
+
+new Sub(ordinary);
+>Sub : Symbol(Sub, Decl(main.ts, 18, 52))
+>ordinary : Symbol(ordinary, Decl(main.ts, 4, 12))
+
+new SubPlain(new Plain(1));
+>SubPlain : Symbol(SubPlain, Decl(main.ts, 19, 30))
+>Plain : Symbol(Plain, Decl(main.ts, 17, 75))
+
+new SubPartial(partial);
+>SubPartial : Symbol(SubPartial, Decl(main.ts, 22, 47))
+>partial : Symbol(partial, Decl(main.ts, 7, 12))
+
+new Sub({ value: 'wrong' });
+>Sub : Symbol(Sub, Decl(main.ts, 18, 52))
+>value : Symbol(value, Decl(main.ts, 27, 9))
+

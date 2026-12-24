@@ -9,6 +9,93 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
+func TestTsPlusNominalAliasDeclarations(t *testing.T) {
+	t.Parallel()
+	const library = `
+/** @@ derive nominal */
+export type Option<A> = { some: A } | { none: true };
+/** @@ derive nominal */
+export type Maybe<A> = { some: A } | { none: true };
+/** @@ derive nominal */
+export type Box<A> = { value: A };
+/** @@ derive nominal */
+export type User = { value: number };
+/** @@ derive nominal */
+export type UserId = string;`
+	options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue, RemoveComments: core.TSTrue, ConfigFilePath: "/src/tsconfig.json", TsPlusConfig: "./maps.json"}
+	p := newProgram(t, map[string]string{"/src/lib.ts": library, "/src/maps.json": `{"importMap":{"^/src/lib\\.ts$":"./lib.js"}}`}, []string{"/src/lib.ts"}, options)
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	declarations := emit(t, p)["/out/lib.d.ts"]
+	if strings.Count(declarations, "@@ derive nominal") != 5 {
+		t.Fatalf("missing nominal annotations:\n%s", declarations)
+	}
+	const source = `import type { Option, Maybe, Box, User, UserId } from "./lib";
+/** @@ derive nominal */
+interface Eq<A> { value: A; name: string }
+type Plain<A> = { some: A } | { none: true };
+type Other<A> = { some: A } | { none: true };
+function select(o: Eq<Option<number>>, m: Eq<Maybe<number>>, b: Eq<Box<number>>, u: Eq<User>, p: Eq<Plain<number>>, id: Eq<UserId>) {
+ return [Derive<Eq<Maybe<number>>>().name, Derive<Eq<User>>().name,
+         Derive<Eq<Other<number>>>().name, Derive<Eq<UserId>>().name];
+}
+export const result = select({value:{some:1},name:"o"}, {value:{some:2},name:"m"},
+ {value:{value:3},name:"b"}, {value:{value:4},name:"u"}, {value:{none:true},name:"p"}, {value:"id",name:"id"});`
+	consumerOptions := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}}
+	consumer := newProgram(t, map[string]string{"/src/lib.d.ts": declarations, "/src/main.ts": source}, []string{"/src/main.ts"}, consumerOptions)
+	requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
+	if got := execute(t, emit(t, consumer), consumerOptions.Module, "m.result"); got != `["m","u","p","id"]` {
+		t.Fatal(got)
+	}
+}
+
+func TestTsPlusAliasRules(t *testing.T) {
+	t.Parallel()
+	const prelude = `/** @@ type Option */
+export type Option<A> = {some:A} | {none:true};
+type Either<E,A> = {left:E} | {right:A};
+/** @@ type Eq
+ * @@ derive nominal */
+export interface Eq<A> { value:A }
+/** @@ implicit */
+export const num:Eq<number> = {value:42};
+/** @@ implicit */
+export const str:Eq<string> = {value:"err"};`
+	for _, test := range []struct{ name, source, want string }{
+		{"outer", `
+/** @@ derive Option<_> 0 */
+export function option<A>(...args:[Eq<A>]):Option<A>{return {some:args[0].value}}
+export const result=Derive<Option<number>>();`, `{"some":42}`},
+		{"option", `
+/** @@ type MyEq */
+export type MyEq<A> = Eq<A>;
+/** @@ derive Eq<_> 0 */
+export function deriveOptionEq<A>(...args:[Eq<A>]):Eq<Option<A>>{return {value:{some:args[0].value}}}
+export const result=Derive<MyEq<Option<number>>>().value;`, `{"some":42}`},
+		{"constraint", `
+/** @@ type MyEq */
+export type MyEq<A> = { value:A };
+/** @@ derive MyEq<_> 0 */
+export function constrained<A extends number>(...args:[Eq<A>]):MyEq<Option<A>>{return {value:{some:args[0].value}}}
+export const result=Derive<MyEq<Option<number>>>().value;`, `{"some":42}`},
+		{"either", `
+/** @@ derive Eq<_> 0 */
+export function deriveEitherEq<E,A>(...args:[Eq<E>,Eq<A>]):Eq<Either<E,A>>{return {value:{left:args[0].value,right:args[1].value}}}
+export const result=Derive<Eq<Either<string,number>>>().value;`, `{"left":"err","right":42}`},
+	} {
+		for _, flag := range []core.Tristate{core.TSFalse, core.TSTrue} {
+			t.Run(fmt.Sprintf("%s/hkt=%v", test.name, flag), func(t *testing.T) {
+				t.Parallel()
+				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, ExperimentalHigherKindedTypes: flag}
+				p := newProgram(t, map[string]string{"/src/main.ts": prelude + test.source}, []string{"/src/main.ts"}, options)
+				requireNoDiagnostics(t, diagnostics(t.Context(), p))
+				if got := execute(t, emit(t, p), options.Module, "m.result"); got != test.want {
+					t.Fatalf("got %s, want %s", got, test.want)
+				}
+			})
+		}
+	}
+}
+
 func TestTsPlusRecursiveDerivation(t *testing.T) {
 	t.Parallel()
 

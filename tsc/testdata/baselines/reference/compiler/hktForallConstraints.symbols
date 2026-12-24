@@ -1,0 +1,197 @@
+//// [tests/cases/compiler/hktForallConstraints.ts] ////
+
+=== hktForallConstraints.ts ===
+interface EitherT<F extends Kind<Out<_>>, E, A> { value: F<A>; error: E }
+>EitherT : Symbol(EitherT, Decl(hktForallConstraints.ts, 0, 0))
+>F : Symbol(F, Decl(hktForallConstraints.ts, 0, 18))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktForallConstraints.ts, 0, 41))
+>A : Symbol(A, Decl(hktForallConstraints.ts, 0, 44))
+>value : Symbol(EitherT.value, Decl(hktForallConstraints.ts, 0, 49))
+>F : Symbol(F, Decl(hktForallConstraints.ts, 0, 18))
+>A : Symbol(A, Decl(hktForallConstraints.ts, 0, 44))
+>error : Symbol(EitherT.error, Decl(hktForallConstraints.ts, 0, 62))
+>E : Symbol(E, Decl(hktForallConstraints.ts, 0, 41))
+
+interface Monad<F extends Kind<_>> { pure<A>(a: A): F<A> }
+>Monad : Symbol(Monad, Decl(hktForallConstraints.ts, 0, 73))
+>F : Symbol(F, Decl(hktForallConstraints.ts, 1, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>pure : Symbol(Monad.pure, Decl(hktForallConstraints.ts, 1, 36))
+>A : Symbol(A, Decl(hktForallConstraints.ts, 1, 42))
+>a : Symbol(a, Decl(hktForallConstraints.ts, 1, 45))
+>A : Symbol(A, Decl(hktForallConstraints.ts, 1, 42))
+>F : Symbol(F, Decl(hktForallConstraints.ts, 1, 16))
+>A : Symbol(A, Decl(hktForallConstraints.ts, 1, 42))
+
+declare const invalid: Monad<EitherT<Forall, string, _>>;
+>invalid : Symbol(invalid, Decl(hktForallConstraints.ts, 2, 13))
+>Monad : Symbol(Monad, Decl(hktForallConstraints.ts, 0, 73))
+>EitherT : Symbol(EitherT, Decl(hktForallConstraints.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+interface Dep<A, B extends A, C> { key: B; value: C }
+>Dep : Symbol(Dep, Decl(hktForallConstraints.ts, 2, 57))
+>A : Symbol(A, Decl(hktForallConstraints.ts, 4, 14))
+>B : Symbol(B, Decl(hktForallConstraints.ts, 4, 16))
+>A : Symbol(A, Decl(hktForallConstraints.ts, 4, 14))
+>C : Symbol(C, Decl(hktForallConstraints.ts, 4, 29))
+>key : Symbol(Dep.key, Decl(hktForallConstraints.ts, 4, 34))
+>B : Symbol(B, Decl(hktForallConstraints.ts, 4, 16))
+>value : Symbol(Dep.value, Decl(hktForallConstraints.ts, 4, 42))
+>C : Symbol(C, Decl(hktForallConstraints.ts, 4, 29))
+
+interface Functor<F extends Kind<_>> { map<X, Y>(x: F<X>, f: (x: X) => Y): F<Y> }
+>Functor : Symbol(Functor, Decl(hktForallConstraints.ts, 4, 53))
+>F : Symbol(F, Decl(hktForallConstraints.ts, 5, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+>X : Symbol(X, Decl(hktForallConstraints.ts, 5, 43))
+>Y : Symbol(Y, Decl(hktForallConstraints.ts, 5, 45))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 5, 49))
+>F : Symbol(F, Decl(hktForallConstraints.ts, 5, 18))
+>X : Symbol(X, Decl(hktForallConstraints.ts, 5, 43))
+>f : Symbol(f, Decl(hktForallConstraints.ts, 5, 57))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 5, 62))
+>X : Symbol(X, Decl(hktForallConstraints.ts, 5, 43))
+>Y : Symbol(Y, Decl(hktForallConstraints.ts, 5, 45))
+>F : Symbol(F, Decl(hktForallConstraints.ts, 5, 18))
+>Y : Symbol(Y, Decl(hktForallConstraints.ts, 5, 45))
+
+interface Binary<F extends Kind<_, _>> {}
+>Binary : Symbol(Binary, Decl(hktForallConstraints.ts, 5, 81))
+>F : Symbol(F, Decl(hktForallConstraints.ts, 6, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+declare const d: Functor<Dep<string, Forall, _>>;
+>d : Symbol(d, Decl(hktForallConstraints.ts, 7, 13))
+>Functor : Symbol(Functor, Decl(hktForallConstraints.ts, 4, 53))
+>Dep : Symbol(Dep, Decl(hktForallConstraints.ts, 2, 57))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+const valid: Functor<Dep<string, "hi", _>> = d;
+>valid : Symbol(valid, Decl(hktForallConstraints.ts, 8, 5))
+>Functor : Symbol(Functor, Decl(hktForallConstraints.ts, 4, 53))
+>Dep : Symbol(Dep, Decl(hktForallConstraints.ts, 2, 57))
+>_ : Symbol(_)
+>d : Symbol(d, Decl(hktForallConstraints.ts, 7, 13))
+
+const bad: Functor<Dep<string, number, _>> = d;
+>bad : Symbol(bad, Decl(hktForallConstraints.ts, 9, 5))
+>Functor : Symbol(Functor, Decl(hktForallConstraints.ts, 4, 53))
+>Dep : Symbol(Dep, Decl(hktForallConstraints.ts, 2, 57))
+>_ : Symbol(_)
+>d : Symbol(d, Decl(hktForallConstraints.ts, 7, 13))
+
+export const map = d.map;
+>map : Symbol(map, Decl(hktForallConstraints.ts, 10, 12))
+>d.map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+>d : Symbol(d, Decl(hktForallConstraints.ts, 7, 13))
+>map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+
+type My<T> = Functor<Dep<T, Forall, _>>;
+>My : Symbol(My, Decl(hktForallConstraints.ts, 10, 25))
+>T : Symbol(T, Decl(hktForallConstraints.ts, 12, 8))
+>Functor : Symbol(Functor, Decl(hktForallConstraints.ts, 4, 53))
+>Dep : Symbol(Dep, Decl(hktForallConstraints.ts, 2, 57))
+>T : Symbol(T, Decl(hktForallConstraints.ts, 12, 8))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const strings: My<string>, numbers: My<number>;
+>strings : Symbol(strings, Decl(hktForallConstraints.ts, 13, 13))
+>My : Symbol(My, Decl(hktForallConstraints.ts, 10, 25))
+>numbers : Symbol(numbers, Decl(hktForallConstraints.ts, 13, 34))
+>My : Symbol(My, Decl(hktForallConstraints.ts, 10, 25))
+
+export const stringMap = strings.map;
+>stringMap : Symbol(stringMap, Decl(hktForallConstraints.ts, 14, 12))
+>strings.map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+>strings : Symbol(strings, Decl(hktForallConstraints.ts, 13, 13))
+>map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+
+export const numberMap = numbers.map;
+>numberMap : Symbol(numberMap, Decl(hktForallConstraints.ts, 15, 12))
+>numbers.map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+>numbers : Symbol(numbers, Decl(hktForallConstraints.ts, 13, 34))
+>map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+
+stringMap({ key: "ok", value: 1 }, x => x);
+>stringMap : Symbol(stringMap, Decl(hktForallConstraints.ts, 14, 12))
+>key : Symbol(key, Decl(hktForallConstraints.ts, 16, 11))
+>value : Symbol(value, Decl(hktForallConstraints.ts, 16, 22))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 16, 34))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 16, 34))
+
+stringMap({ key: 1, value: 1 }, x => x);
+>stringMap : Symbol(stringMap, Decl(hktForallConstraints.ts, 14, 12))
+>key : Symbol(key, Decl(hktForallConstraints.ts, 17, 11))
+>value : Symbol(value, Decl(hktForallConstraints.ts, 17, 19))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 17, 31))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 17, 31))
+
+numberMap({ key: 1, value: 1 }, x => x);
+>numberMap : Symbol(numberMap, Decl(hktForallConstraints.ts, 15, 12))
+>key : Symbol(key, Decl(hktForallConstraints.ts, 18, 11))
+>value : Symbol(value, Decl(hktForallConstraints.ts, 18, 19))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 18, 31))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 18, 31))
+
+numberMap({ key: "bad", value: 1 }, x => x);
+>numberMap : Symbol(numberMap, Decl(hktForallConstraints.ts, 15, 12))
+>key : Symbol(key, Decl(hktForallConstraints.ts, 19, 11))
+>value : Symbol(value, Decl(hktForallConstraints.ts, 19, 23))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 19, 35))
+>x : Symbol(x, Decl(hktForallConstraints.ts, 19, 35))
+
+type Reverse<T> = Functor<Dep<T, Forall, _>>;
+>Reverse : Symbol(Reverse, Decl(hktForallConstraints.ts, 19, 44))
+>T : Symbol(T, Decl(hktForallConstraints.ts, 21, 13))
+>Functor : Symbol(Functor, Decl(hktForallConstraints.ts, 4, 53))
+>Dep : Symbol(Dep, Decl(hktForallConstraints.ts, 2, 57))
+>T : Symbol(T, Decl(hktForallConstraints.ts, 21, 13))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const first: Reverse<number>, second: Reverse<string>;
+>first : Symbol(first, Decl(hktForallConstraints.ts, 22, 13))
+>Reverse : Symbol(Reverse, Decl(hktForallConstraints.ts, 19, 44))
+>second : Symbol(second, Decl(hktForallConstraints.ts, 22, 37))
+>Reverse : Symbol(Reverse, Decl(hktForallConstraints.ts, 19, 44))
+
+export const firstMap = first.map;
+>firstMap : Symbol(firstMap, Decl(hktForallConstraints.ts, 23, 12))
+>first.map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+>first : Symbol(first, Decl(hktForallConstraints.ts, 22, 13))
+>map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+
+export const secondMap = second.map;
+>secondMap : Symbol(secondMap, Decl(hktForallConstraints.ts, 24, 12))
+>second.map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+>second : Symbol(second, Decl(hktForallConstraints.ts, 22, 37))
+>map : Symbol(Functor.map, Decl(hktForallConstraints.ts, 5, 38))
+
+declare const open: Binary<Dep<_, Forall, _>>;
+>open : Symbol(open, Decl(hktForallConstraints.ts, 26, 13))
+>Binary : Symbol(Binary, Decl(hktForallConstraints.ts, 5, 81))
+>Dep : Symbol(Dep, Decl(hktForallConstraints.ts, 2, 57))
+>_ : Symbol(_)
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const dependent: Functor<Dep<Forall, Forall, _>>;
+>dependent : Symbol(dependent, Decl(hktForallConstraints.ts, 27, 13))
+>Functor : Symbol(Functor, Decl(hktForallConstraints.ts, 4, 53))
+>Dep : Symbol(Dep, Decl(hktForallConstraints.ts, 2, 57))
+>Forall : Symbol(Forall)
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+

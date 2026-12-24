@@ -1,0 +1,127 @@
+//// [tests/cases/compiler/hktRelationSoundness.ts] ////
+
+=== hktRelationSoundness.ts ===
+function widen<F extends Kind<_>>(value: F<'foo'>): F<string> { return value; }
+>widen : Symbol(widen, Decl(hktRelationSoundness.ts, 0, 0))
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 0, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(value, Decl(hktRelationSoundness.ts, 0, 34))
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 0, 15))
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 0, 15))
+>value : Symbol(value, Decl(hktRelationSoundness.ts, 0, 34))
+
+type Pair<A, B extends A> = [A, B];
+>Pair : Symbol(Pair, Decl(hktRelationSoundness.ts, 0, 79))
+>A : Symbol(A, Decl(hktRelationSoundness.ts, 1, 10))
+>B : Symbol(B, Decl(hktRelationSoundness.ts, 1, 12))
+>A : Symbol(A, Decl(hktRelationSoundness.ts, 1, 10))
+>A : Symbol(A, Decl(hktRelationSoundness.ts, 1, 10))
+>B : Symbol(B, Decl(hktRelationSoundness.ts, 1, 12))
+
+type Apply<F extends Kind<_, _>> = F<number, string>;
+>Apply : Symbol(Apply, Decl(hktRelationSoundness.ts, 1, 35))
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 2, 11))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 2, 11))
+
+type ApplyOne<F extends Kind<_>> = F<number>;
+>ApplyOne : Symbol(ApplyOne, Decl(hktRelationSoundness.ts, 2, 53))
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 3, 14))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 3, 14))
+
+type Invalid = Apply<Pair>;
+>Invalid : Symbol(Invalid, Decl(hktRelationSoundness.ts, 3, 45))
+>Apply : Symbol(Apply, Decl(hktRelationSoundness.ts, 1, 35))
+>Pair : Symbol(Pair, Decl(hktRelationSoundness.ts, 0, 79))
+
+type InvalidFixed = ApplyOne<Pair<_, string>>;
+>InvalidFixed : Symbol(InvalidFixed, Decl(hktRelationSoundness.ts, 4, 27))
+>ApplyOne : Symbol(ApplyOne, Decl(hktRelationSoundness.ts, 2, 53))
+>Pair : Symbol(Pair, Decl(hktRelationSoundness.ts, 0, 79))
+>_ : Symbol(_)
+
+type ValidFixed = ApplyOne<Pair<unknown, _>>;
+>ValidFixed : Symbol(ValidFixed, Decl(hktRelationSoundness.ts, 5, 46))
+>ApplyOne : Symbol(ApplyOne, Decl(hktRelationSoundness.ts, 2, 53))
+>Pair : Symbol(Pair, Decl(hktRelationSoundness.ts, 0, 79))
+>_ : Symbol(_)
+
+type InvalidBound = ApplyOne<Pair<string, _>>;
+>InvalidBound : Symbol(InvalidBound, Decl(hktRelationSoundness.ts, 6, 45))
+>ApplyOne : Symbol(ApplyOne, Decl(hktRelationSoundness.ts, 2, 53))
+>Pair : Symbol(Pair, Decl(hktRelationSoundness.ts, 0, 79))
+>_ : Symbol(_)
+
+interface A<T> { value: T }
+>A : Symbol(A, Decl(hktRelationSoundness.ts, 7, 46))
+>T : Symbol(T, Decl(hktRelationSoundness.ts, 8, 12))
+>value : Symbol(A.value, Decl(hktRelationSoundness.ts, 8, 16))
+>T : Symbol(T, Decl(hktRelationSoundness.ts, 8, 12))
+
+interface B<T> { value: T }
+>B : Symbol(B, Decl(hktRelationSoundness.ts, 8, 27))
+>T : Symbol(T, Decl(hktRelationSoundness.ts, 9, 12))
+>value : Symbol(B.value, Decl(hktRelationSoundness.ts, 9, 16))
+>T : Symbol(T, Decl(hktRelationSoundness.ts, 9, 12))
+
+interface Functor<F extends Kind<_>> { get(): F<number> }
+>Functor : Symbol(Functor, Decl(hktRelationSoundness.ts, 9, 27))
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 10, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>get : Symbol(Functor.get, Decl(hktRelationSoundness.ts, 10, 38))
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 10, 18))
+
+interface Monad<F extends Kind<_>> extends Functor<F> { name: string }
+>Monad : Symbol(Monad, Decl(hktRelationSoundness.ts, 10, 57))
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 11, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Functor : Symbol(Functor, Decl(hktRelationSoundness.ts, 9, 27))
+>F : Symbol(F, Decl(hktRelationSoundness.ts, 11, 16))
+>name : Symbol(Monad.name, Decl(hktRelationSoundness.ts, 11, 55))
+
+declare const monad: Monad<A>;
+>monad : Symbol(monad, Decl(hktRelationSoundness.ts, 12, 13))
+>Monad : Symbol(Monad, Decl(hktRelationSoundness.ts, 10, 57))
+>A : Symbol(A, Decl(hktRelationSoundness.ts, 7, 46))
+
+const valid: Functor<A> = monad;
+>valid : Symbol(valid, Decl(hktRelationSoundness.ts, 13, 5))
+>Functor : Symbol(Functor, Decl(hktRelationSoundness.ts, 9, 27))
+>A : Symbol(A, Decl(hktRelationSoundness.ts, 7, 46))
+>monad : Symbol(monad, Decl(hktRelationSoundness.ts, 12, 13))
+
+const invalid: Functor<B> = monad;
+>invalid : Symbol(invalid, Decl(hktRelationSoundness.ts, 14, 5))
+>Functor : Symbol(Functor, Decl(hktRelationSoundness.ts, 9, 27))
+>B : Symbol(B, Decl(hktRelationSoundness.ts, 8, 27))
+>monad : Symbol(monad, Decl(hktRelationSoundness.ts, 12, 13))
+
+const literal: Functor<A> = { get: () => ({ value: 1 }) };
+>literal : Symbol(literal, Decl(hktRelationSoundness.ts, 15, 5))
+>Functor : Symbol(Functor, Decl(hktRelationSoundness.ts, 9, 27))
+>A : Symbol(A, Decl(hktRelationSoundness.ts, 7, 46))
+>get : Symbol(get, Decl(hktRelationSoundness.ts, 15, 29))
+>value : Symbol(value, Decl(hktRelationSoundness.ts, 15, 43))
+
+interface Unrelated { get(): A<number> }
+>Unrelated : Symbol(Unrelated, Decl(hktRelationSoundness.ts, 15, 58))
+>get : Symbol(Unrelated.get, Decl(hktRelationSoundness.ts, 16, 21))
+>A : Symbol(A, Decl(hktRelationSoundness.ts, 7, 46))
+
+declare const unrelated: Unrelated;
+>unrelated : Symbol(unrelated, Decl(hktRelationSoundness.ts, 17, 13))
+>Unrelated : Symbol(Unrelated, Decl(hktRelationSoundness.ts, 15, 58))
+
+const noBase: Functor<A> = unrelated;
+>noBase : Symbol(noBase, Decl(hktRelationSoundness.ts, 18, 5))
+>Functor : Symbol(Functor, Decl(hktRelationSoundness.ts, 9, 27))
+>A : Symbol(A, Decl(hktRelationSoundness.ts, 7, 46))
+>unrelated : Symbol(unrelated, Decl(hktRelationSoundness.ts, 17, 13))
+

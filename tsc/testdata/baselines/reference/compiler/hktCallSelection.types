@@ -1,0 +1,119 @@
+//// [tests/cases/compiler/hktCallSelection.ts] ////
+
+=== hktCallSelection.ts ===
+interface Numeric<T extends number> { value: T }
+>value : T
+
+declare const numeric: Numeric<number>;
+>numeric : Numeric<number>
+
+declare function use<F extends Kind<_>, T>(x: F<T>): F<T>;
+>use : <F extends Kind<_>, T>(x: F<T>) => F<T>
+>x : F<T>
+
+use(numeric);
+>use(numeric) : Numeric<number>
+>use : <F extends Kind<_>, T>(x: F<T>) => F<T>
+>numeric : Numeric<number>
+
+declare function choose<F extends Kind<_>, T>(x: F<T>): 'wrong';
+>choose : { <F extends Kind<_>, T>(x: F<T>): 'wrong'; (x: unknown): 'fallback'; }
+>x : F<T>
+
+declare function choose(x: unknown): 'fallback';
+>choose : { <F extends Kind<_>, T>(x: F<T>): 'wrong'; (x: unknown): 'fallback'; }
+>x : unknown
+
+export const selected = choose(numeric);
+>selected : "fallback"
+>choose(numeric) : "fallback"
+>choose : { <F extends Kind<_>, T>(x: F<T>): 'wrong'; (x: unknown): 'fallback'; }
+>numeric : Numeric<number>
+
+declare function failed<F extends Kind<_>, T>(x: F<T>): 'bad';
+>failed : { <F extends Kind<_>, T>(x: F<T>): 'bad'; (x: string): 'other'; }
+>x : F<T>
+
+declare function failed(x: string): 'other';
+>failed : { <F extends Kind<_>, T>(x: F<T>): 'bad'; (x: string): 'other'; }
+>x : string
+
+failed(numeric);
+>failed(numeric) : "bad"
+>failed : { <F extends Kind<_>, T>(x: F<T>): 'bad'; (x: string): 'other'; }
+>numeric : Numeric<number>
+
+declare function bounded<T, F extends Kind<T>>(x: T, y: F<T>): T;
+>bounded : <T, F extends Kind<T>>(x: T, y: F<T>) => T
+>x : T
+>y : F<T>
+
+export const valid = bounded(1, numeric);
+>valid : number
+>bounded(1, numeric) : number
+>bounded : <T, F extends Kind<T>>(x: T, y: F<T>) => T
+>1 : 1
+>numeric : Numeric<number>
+
+declare function create<F extends Kind<_>>(): F<number>;
+>create : <F extends Kind<_>>() => F<number>
+
+export const missing = create();
+>missing : any
+>create() : any
+>create : <F extends Kind<_>>() => F<number>
+
+declare function bare<F extends Kind<_>>(): F;
+>bare : <F extends Kind<_>>() => F
+
+export const escaped = bare<Pair<string, _>>();
+>escaped : any
+>bare<Pair<string, _>>() : any
+>bare : <F extends Kind<_>>() => F
+
+interface Pair<E, A> { error: E; value: A }
+>error : E
+>value : A
+
+declare const nested: Pair<string, Pair<boolean, number>>;
+>nested : Pair<string, Pair<boolean, number>>
+
+declare function first<F extends Kind<_>, G extends Kind<_>, T>(x: F<G<T>>): T;
+>first : <F extends Kind<_>, G extends Kind<_>, T>(x: F<G<T>>) => T
+>x : F<G<T>>
+
+declare function second<G extends Kind<_>, F extends Kind<_>, T>(x: F<G<T>>): T;
+>second : <G extends Kind<_>, F extends Kind<_>, T>(x: F<G<T>>) => T
+>x : F<G<T>>
+
+export const one = first(nested);
+>one : number
+>first(nested) : number
+>first : <F extends Kind<_>, G extends Kind<_>, T>(x: F<G<T>>) => T
+>nested : Pair<string, Pair<boolean, number>>
+
+export const two = second(nested);
+>two : number
+>second(nested) : number
+>second : <G extends Kind<_>, F extends Kind<_>, T>(x: F<G<T>>) => T
+>nested : Pair<string, Pair<boolean, number>>
+
+declare function pick<F extends Kind<_>, A>(x: F<A>): A;
+>pick : { <F extends Kind<_>, A>(x: F<A>): A; <T>(x: number): T; }
+>x : F<A>
+
+declare function pick<T>(x: number): T;
+>pick : { <F extends Kind<_>, A>(x: F<A>): A; <T>(x: number): T; }
+>x : number
+
+export const ordinary = pick<Numeric<string>>(1);
+>ordinary : Numeric<string>
+>pick<Numeric<string>>(1) : Numeric<string>
+>pick : { <F extends Kind<_>, A>(x: F<A>): A; <T>(x: number): T; }
+>1 : 1
+
+export const instantiated = pick<Numeric<string>>;
+>instantiated : (x: number) => Numeric<string>
+>pick<Numeric<string>> : (x: number) => Numeric<string>
+>pick : { <F extends Kind<_>, A>(x: F<A>): A; <T>(x: number): T; }
+

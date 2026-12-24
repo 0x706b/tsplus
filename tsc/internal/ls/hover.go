@@ -609,6 +609,7 @@ func getQuickInfoAndDeclarationAtLocation(c *checker.Checker, symbol *ast.Symbol
 					dpw.WritePunctuation(", ")
 				}
 				writeSymbolClassified(tp.Symbol(), nil, ast.SymbolFlagsNone, symbolFormatFlags)
+				writeKindConstraint(c, dpw, writeTypeClassified, c.GetKindParametersOfTypeParameter(tp), typeFormatFlags)
 				cons := c.GetConstraintOfTypeParameter(tp)
 				if cons != nil {
 					dpw.WriteKeyword(" extends ")
@@ -917,6 +918,7 @@ func getQuickInfoAndDeclarationAtLocation(c *checker.Checker, symbol *ast.Symbol
 			}
 			tp := c.GetDeclaredTypeOfSymbol(symbol)
 			writeSymbolClassified(symbol, container, ast.SymbolFlagsNone, symbolFormatFlags)
+			writeKindConstraint(c, dpw, writeTypeClassified, c.GetKindParametersOfTypeParameter(tp), typeFormatFlags)
 			cons := c.GetConstraintOfTypeParameter(tp)
 			if cons != nil {
 				dpw.WriteKeyword(" extends ")

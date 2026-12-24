@@ -1,0 +1,162 @@
+//// [tests/cases/compiler/hktStage2.ts] ////
+
+=== box.ts ===
+export interface Box<A> { value: A }
+>value : A
+
+=== main.ts ===
+import { Box, Box as Renamed } from "./box";
+>Box : any
+>Box : any
+>Renamed : any
+
+interface Container<A> { value: A }
+>value : A
+
+type NumericBox<A extends number> = Box<A>;
+>NumericBox : NumericBox<A>
+
+type Either<E, A> = { left: E } | { right: A };
+>Either : Either<E, A>
+>left : E
+>right : A
+
+interface Bifunctor<F extends Kind<_, _>> {
+    bimap<E, A, G, B>(fa: F<E, A>, left: (e: E) => G, right: (a: A) => B): F<G, B>;
+>bimap : <E, A, G, B>(fa: F<E, A>, left: (e: E) => G, right: (a: A) => B) => F<G, B>
+>fa : F<E, A>
+>left : (e: E) => G
+>e : E
+>right : (a: A) => B
+>a : A
+}
+declare const bi: Bifunctor<Either>;
+>bi : Bifunctor<Either>
+
+const mapped = bi.bimap<string, number, number, string>({ left: "a" }, s => s.length, n => n.toString());
+>mapped : Either<number, string>
+>bi.bimap<string, number, number, string>({ left: "a" }, s => s.length, n => n.toString()) : Either<number, string>
+>bi.bimap : <E, A, G, B>(fa: Either<E, A>, left: (e: E) => G, right: (a: A) => B) => Either<G, B>
+>bi : Bifunctor<Either>
+>bimap : <E, A, G, B>(fa: Either<E, A>, left: (e: E) => G, right: (a: A) => B) => Either<G, B>
+>{ left: "a" } : { left: string; }
+>left : string
+>"a" : "a"
+>s => s.length : (s: string) => number
+>s : string
+>s.length : number
+>s : string
+>length : number
+>n => n.toString() : (n: number) => string
+>n : number
+>n.toString() : string
+>n.toString : (radix?: number) => string
+>n : number
+>toString : (radix?: number) => string
+
+type TooFew = Bifunctor<Box>;
+>TooFew : TooFew
+
+type Pair<A extends string, B extends number> = [A, B];
+>Pair : Pair<A, B>
+
+type ApplyPair<F extends Kind<string, number>> = F<"a", 1>;
+>ApplyPair : F<"a", 1>
+
+type ValidPair = ApplyPair<Pair>;
+>ValidPair : Pair<"a", 1>
+
+type WrongSecond<F extends Kind<string, number>> = F<"a", string>;
+>WrongSecond : F<"a", string>
+
+type NeedsWider<F extends Kind<string, _>> = F<"a", boolean>;
+>NeedsWider : F<"a", boolean>
+
+type BadPair = NeedsWider<Pair>;
+>BadPair : Pair<"a", boolean>
+
+interface Functor<F extends Kind<_>> {
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : <A, B>(fa: F<A>, f: (a: A) => B) => F<B>
+>fa : F<A>
+>f : (a: A) => B
+>a : A
+}
+declare const boxes: Functor<Box>;
+>boxes : Functor<Box>
+
+const same: Functor<Renamed> = boxes;
+>same : Functor<Box>
+>boxes : Functor<Box>
+
+const distinct: Functor<Container> = boxes;
+>distinct : Functor<Container>
+>boxes : Functor<Box>
+
+type BoxAlias<A> = Box<A>;
+>BoxAlias : BoxAlias<A>
+
+const distinctAlias: Functor<BoxAlias> = boxes;
+>distinctAlias : Functor<BoxAlias>
+>boxes : Functor<Box>
+
+const structural: Container<number> = {} as Box<number>;
+>structural : Container<number>
+>{} as Box<number> : Box<number>
+>{} : {}
+
+class Numeric<A extends number> { value!: A }
+>Numeric : Numeric<A>
+>value : A
+
+type ApplyNumber<F extends Kind<number>> = F<42>;
+>ApplyNumber : F<42>
+
+type Broad = ApplyNumber<Box>;
+>Broad : Box<42>
+
+type BadArity = ApplyNumber<Either>;
+>BadArity : any
+
+type ApplyTo<T, F extends Kind<T>> = F<T>;
+>ApplyTo : F<T>
+
+type ValidDomain = ApplyTo<number, Numeric>;
+>ValidDomain : Numeric<number>
+
+type InvalidDomain = ApplyTo<string, Numeric>;
+>InvalidDomain : Numeric<string>
+
+type Exact = ApplyNumber<Numeric>;
+>Exact : Numeric<42>
+
+type Narrow = Functor<NumericBox>;
+>Narrow : Narrow
+
+type WrongDomain = ApplyNumber<Uppercase>;
+>WrongDomain : 42
+
+type Forward<F extends Kind<number>> = Functor<F>;
+>Forward : Forward<F>
+
+type BadArgument<F extends Kind<number>> = F<string>;
+>BadArgument : F<string>
+
+function deferred<F extends Kind<_>, G extends Kind<_>>(x: F<1>, y: F<number>) {
+>deferred : <F extends Kind<_>, G extends Kind<_>>(x: F<1>, y: F<number>) => void
+>x : F<1>
+>y : F<number>
+
+    const wider: F<number> = x;
+>wider : F<number>
+>x : F<1>
+
+    const narrower: F<1> = y;
+>narrower : F<1>
+>y : F<number>
+
+    const different: G<1> = x;
+>different : G<1>
+>x : F<1>
+}
+

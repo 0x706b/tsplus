@@ -1,0 +1,116 @@
+//// [tests/cases/compiler/hktConstructorArgsMerge.ts] ////
+
+=== hktConstructorArgsMerge.ts ===
+export {};
+interface Option<A> { readonly some: A }
+>some : A
+
+interface Either<E, A> { readonly left: E; readonly right: A }
+>left : E
+>right : A
+
+interface EitherT<F extends Kind<_>, E, A> { readonly value: F<Either<E, A>> }
+>value : F<Either<E, A>>
+
+declare function merge<G extends Kind<_>>(a: G<number>, b: G<number>): G<Date>;
+>merge : <G extends Kind<_>>(a: G<number>, b: G<number>) => G<Date>
+>a : G<number>
+>b : G<number>
+
+declare const text: EitherT<Option, string, number>;
+>text : EitherT<Option, string, number>
+
+declare const numeric: EitherT<Option, number, number>;
+>numeric : EitherT<Option, number, number>
+
+declare const array: EitherT<Array, string, number>;
+>array : EitherT<Array, string, number>
+
+declare const left: EitherT<Either<string, _>, number, number>;
+>left : EitherT<Either<string, _>, number, number>
+
+declare const right: EitherT<Either<boolean, _>, number, number>;
+>right : EitherT<Either<boolean, _>, number, number>
+
+const ordinary = merge(text, numeric);
+>ordinary : EitherT<Option, string | number, Date>
+>merge(text, numeric) : EitherT<Option, string | number, Date>
+>merge : <G extends Kind<_>>(a: G<number>, b: G<number>) => G<Date>
+>text : EitherT<Option, string, number>
+>numeric : EitherT<Option, number, number>
+
+const nested = merge(left, right);
+>nested : EitherT<Either<string | boolean, _>, number, Date>
+>merge(left, right) : EitherT<Either<string | boolean, _>, number, Date>
+>merge : <G extends Kind<_>>(a: G<number>, b: G<number>) => G<Date>
+>left : EitherT<Either<string, _>, number, number>
+>right : EitherT<Either<boolean, _>, number, number>
+
+const incompatible = merge(text, array);
+>incompatible : EitherT<Option, string, Date>
+>merge(text, array) : EitherT<Option, string, Date>
+>merge : <G extends Kind<_>>(a: G<number>, b: G<number>) => G<Date>
+>text : EitherT<Option, string, number>
+>array : EitherT<Array, string, number>
+
+interface Sink<A> { consume: (value: A) => void }
+>consume : (value: A) => void
+>value : A
+
+interface Cell<A> extends Sink<A> { read: A }
+>read : A
+
+declare const sinkX: EitherT<Sink, { x: string }, number>;
+>sinkX : EitherT<Sink, { x: string; }, number>
+>x : string
+
+declare const sinkY: EitherT<Sink, { y: number }, number>;
+>sinkY : EitherT<Sink, { y: number; }, number>
+>y : number
+
+const consumer = merge(sinkX, sinkY);
+>consumer : EitherT<Sink, { x: string; } & { y: number; }, Date>
+>merge(sinkX, sinkY) : EitherT<Sink, { x: string; } & { y: number; }, Date>
+>merge : <G extends Kind<_>>(a: G<number>, b: G<number>) => G<Date>
+>sinkX : EitherT<Sink, { x: string; }, number>
+>sinkY : EitherT<Sink, { y: number; }, number>
+
+declare const cellX: EitherT<Cell, string, number>;
+>cellX : EitherT<Cell, string, number>
+
+declare const cellY: EitherT<Cell, number, number>;
+>cellY : EitherT<Cell, number, number>
+
+const invariant = merge(cellX, cellY);
+>invariant : EitherT<Cell, string, Date>
+>merge(cellX, cellY) : EitherT<Cell, string, Date>
+>merge : <G extends Kind<_>>(a: G<number>, b: G<number>) => G<Date>
+>cellX : EitherT<Cell, string, number>
+>cellY : EitherT<Cell, number, number>
+
+interface Explicit<F extends Kind<_>, in out E> { readonly value: F<E> }
+>value : F<E>
+
+declare let wide: Explicit<Option, string | number>;
+>wide : Explicit<Option, string | number>
+
+declare const narrow: Explicit<Option, string>;
+>narrow : Explicit<Option, string>
+
+wide = narrow;
+>wide = narrow : Explicit<Option, string>
+>wide : Explicit<Option, string | number>
+>narrow : Explicit<Option, string>
+
+function unknown<F extends Kind<_>, G extends Kind<_>>(a: EitherT<F, string, number>, b: EitherT<G, string, number>) {
+>unknown : <F extends Kind<_>, G extends Kind<_>>(a: EitherT<F, string, number>, b: EitherT<G, string, number>) => EitherT<F, string, Date>
+>a : EitherT<F, string, number>
+>b : EitherT<G, string, number>
+
+    return merge(a, b);
+>merge(a, b) : EitherT<F, string, Date>
+>merge : <G_1 extends Kind<_>>(a: G_1<number>, b: G_1<number>) => G_1<Date>
+>a : EitherT<F, string, number>
+>b : EitherT<G, string, number>
+}
+

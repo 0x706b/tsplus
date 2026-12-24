@@ -1,0 +1,76 @@
+hktQuantifiedConstraints.ts(26,7): error TS2322: Type 'Monad<Either<string, _>>' is not assignable to type 'Monad<Either<Forall, _>>'.
+  Types of property 'flatMap' are incompatible.
+    Type '<A, B>(a: Either<string, A>, f: (a: A) => Either<string, B>) => Either<string, B>' is not assignable to type '<E, A, B>(a: Either<E, A>, f: (a: A) => Either<E, B>) => Either<E, B>'.
+      Types of parameters 'a' and 'a' are incompatible.
+        Type 'Either<E, A>' is not assignable to type 'Either<string, A>'.
+          Type 'E' is not assignable to type 'string'.
+hktQuantifiedConstraints.ts(27,16): error TS2304: Cannot find name 'Forall'.
+hktQuantifiedConstraints.ts(37,35): error TS2345: Argument of type 'Witness<Either<Forall, _>>' is not assignable to parameter of type 'Witness<Either<unknown, _>>'.
+hktQuantifiedConstraints.ts(43,32): error TS2345: Argument of type 'Witness<Reader<{ y: number; }, _>>' is not assignable to parameter of type 'Witness<Reader<{ x: string; }, _>>'.
+  Types of property 'value' are incompatible.
+    Type 'Reader<{ y: number; }, boolean>' is not assignable to type 'Reader<{ x: string; }, boolean>'.
+      Property 'y' is missing in type '{ x: string; }' but required in type '{ y: number; }'.
+
+
+==== hktQuantifiedConstraints.ts (4 errors) ====
+    interface Either<E, A> { error: E; value: A }
+    interface IO<R, E, A> extends Either<E, A> { run: (r: R) => A }
+    interface Functor<F extends Kind<Out<_>>> { map<A, B>(a: F<A>, f: (a: A) => B): F<B> }
+    interface Applicative<F extends Kind<Out<_>>> extends Functor<F> { pure<A>(a: A): F<A> }
+    interface Monad<F extends Kind<Out<_>>> extends Applicative<F> {
+        flatMap<A, B>(a: F<A>, f: (a: A) => F<B>): F<B>;
+    }
+    interface ApplicativeExcept<F extends Kind<Out<_>, Out<_>>> {
+        catchAll<E, A, E1, B>(a: F<E, A>, f: (e: E) => F<E1, B>): F<E1, A | B>;
+    }
+    export interface MonadExcept<F extends Kind<Out<_>, Out<_>>> extends Monad<F<Forall, _>>, ApplicativeExcept<F> {}
+    export declare const either: MonadExcept<Either>;
+    export declare const io: MonadExcept<IO<Forall, _, _>>;
+    declare const left: Either<string, number>, next: Either<number, boolean>;
+    declare const first: IO<{ x: string }, string, number>, second: IO<{ y: number }, number, boolean>;
+    export const mapped = either.flatMap(left, n => next);
+    export const recovered = io.catchAll(first, e => second);
+    function specialize<R, E>() {
+        const m: Monad<Either<E, _>> = either;
+        const a: Applicative<Either<E, _>> = either;
+        const f: Functor<Either<E, _>> = either;
+        const ex: MonadExcept<IO<R, _, _>> = io;
+        const im: Monad<IO<R, E, _>> = io;
+    }
+    declare const fixed: Monad<Either<string, _>>;
+    const invalid: Monad<Either<Forall, _>> = fixed;
+          ~~~~~~~
+!!! error TS2322: Type 'Monad<Either<string, _>>' is not assignable to type 'Monad<Either<Forall, _>>'.
+!!! error TS2322:   Types of property 'flatMap' are incompatible.
+!!! error TS2322:     Type '<A, B>(a: Either<string, A>, f: (a: A) => Either<string, B>) => Either<string, B>' is not assignable to type '<E, A, B>(a: Either<E, A>, f: (a: A) => Either<E, B>) => Either<E, B>'.
+!!! error TS2322:       Types of parameters 'a' and 'a' are incompatible.
+!!! error TS2322:         Type 'Either<E, A>' is not assignable to type 'Either<string, A>'.
+!!! error TS2322:           Type 'E' is not assignable to type 'string'.
+    type Outside = Forall;
+                   ~~~~~~
+!!! error TS2304: Cannot find name 'Forall'.
+    namespace Shadow {
+        type Forall = string;
+        const ordinary: Monad<Either<Forall, _>> = fixed;
+    }
+    interface Witness<F extends Kind<Out<_>>> { value: F<boolean> }
+    declare function peel<F extends Kind<Out<_>, Out<_>>, E>(w: Witness<F<E, _>>): F<E, number>;
+    declare const one: Witness<Either<string, _>>, two: Witness<IO<Date, string, _>>, anyError: Witness<Either<Forall, _>>;
+    export const simple = peel(one);
+    export const prefix = peel(two);
+    export const unconstrained = peel(anyError);
+                                      ~~~~~~~~
+!!! error TS2345: Argument of type 'Witness<Either<Forall, _>>' is not assignable to parameter of type 'Witness<Either<unknown, _>>'.
+    declare function inputs<F extends Kind<In<_>, Out<_>>, R>(a: Witness<F<R, _>>, b: Witness<F<R, _>>): R;
+    interface Reader<R, A> { run: (r: R) => A }
+    declare const x: Witness<Reader<{ x: string }, _>>, y: Witness<Reader<{ y: number }, _>>;
+    declare const xy: Witness<Reader<{ x: string; y: number }, _>>;
+    export const narrower = inputs(x, xy);
+    const incompatible = inputs(x, y);
+                                   ~
+!!! error TS2345: Argument of type 'Witness<Reader<{ y: number; }, _>>' is not assignable to parameter of type 'Witness<Reader<{ x: string; }, _>>'.
+!!! error TS2345:   Types of property 'value' are incompatible.
+!!! error TS2345:     Type 'Reader<{ y: number; }, boolean>' is not assignable to type 'Reader<{ x: string; }, boolean>'.
+!!! error TS2345:       Property 'y' is missing in type '{ x: string; }' but required in type '{ y: number; }'.
+!!! related TS2728 hktQuantifiedConstraints.ts:40:73: 'y' is declared here.
+    

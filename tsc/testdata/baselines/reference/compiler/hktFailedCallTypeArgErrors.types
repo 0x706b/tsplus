@@ -1,0 +1,62 @@
+//// [tests/cases/compiler/hktFailedCallTypeArgErrors.ts] ////
+
+=== hktFailedCallTypeArgErrors.ts ===
+interface Box<A> { value: A }
+>value : A
+
+declare function foo<F extends Kind<_>>(x: string): void;
+>foo : { <F extends Kind<_>>(x: string): void; <F_1 extends Kind<_>>(x: number): void; }
+>x : string
+
+declare function foo<F extends Kind<_>>(x: number): void;
+>foo : { <F_1 extends Kind<_>>(x: string): void; <F extends Kind<_>>(x: number): void; }
+>x : number
+
+foo<NonExistent1, NonExistent2>(true);
+>foo<NonExistent1, NonExistent2>(true) : void
+>foo : { <F extends Kind<_>>(x: string): void; <F extends Kind<_>>(x: number): void; }
+>true : true
+
+foo<Box>(true);
+>foo<Box>(true) : void
+>foo : { <F extends Kind<_>>(x: string): void; <F extends Kind<_>>(x: number): void; }
+>true : true
+
+foo<Box, MissingType>(true);
+>foo<Box, MissingType>(true) : void
+>foo : { <F extends Kind<_>>(x: string): void; <F extends Kind<_>>(x: number): void; }
+>true : true
+
+foo<MissingType[], Extra>(true);
+>foo<MissingType[], Extra>(true) : void
+>foo : { <F extends Kind<_>>(x: string): void; <F extends Kind<_>>(x: number): void; }
+>true : true
+
+declare function bar<F extends Kind<_>>(x: F<number>): void;
+>bar : <F extends Kind<_>>(x: F<number>) => void
+>x : F<number>
+
+const missing = bar<NonExistent2, Extra>;
+>missing : {}
+>bar<NonExistent2, Extra> : {}
+>bar : <F extends Kind<_>>(x: F<number>) => void
+
+const extra = bar<Box, Extra>;
+>extra : {}
+>bar<Box, Extra> : {}
+>bar : <F extends Kind<_>>(x: F<number>) => void
+
+const value = 42;
+>value : 42
+>42 : 42
+
+const invalid = value<MissingType>;
+>invalid : 42
+>value<MissingType> : 42
+>value : 42
+
+const unknownFunction = MissingFunction<MissingType>;
+>unknownFunction : any
+>MissingFunction<MissingType> : any
+>MissingFunction : any
+

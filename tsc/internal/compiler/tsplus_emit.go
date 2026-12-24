@@ -143,6 +143,9 @@ func (e *emitter) prepareTsPlusDeclarations(emitResolver printer.EmitResolver, o
 		if record.Kind == tsplus.AnnotationDerive && (ast.IsClassDeclaration(declaration) || ast.IsInterfaceDeclaration(declaration)) {
 			continue
 		}
+		if record.Kind == tsplus.AnnotationImplicit && ast.IsFunctionDeclaration(declaration) && !emitResolver.TsPlusReturnsConstructorArgument(declaration) {
+			continue
+		}
 		declaration = record.DeclarationOwner()
 		if _, found := locations[declaration]; found {
 			continue

@@ -1,0 +1,17 @@
+//// [tests/cases/compiler/hktImportTypeConstructorArg.ts] ////
+
+=== lib.ts ===
+export interface EitherT<F extends Kind<_>, E, A> { value: F<A>; error: E }
+>value : F<A>
+>error : E
+
+=== main.ts ===
+interface Option<A> { value?: A }
+>value : A | undefined
+
+interface Witness<F extends Kind<_>> { value: F<number> }
+>value : F<number>
+
+export declare const witness: Witness<import("./lib").EitherT<Option, string, _>>;
+>witness : Witness<import("./lib").EitherT<Option, string, _>>
+

@@ -1,0 +1,272 @@
+//// [tests/cases/compiler/hktPartialInference.ts] ////
+
+=== hktPartialInference.ts ===
+interface Either<E, A> { left: E; right: A }
+>left : E
+>right : A
+
+interface Other<E, A> { left: E; right: A }
+>left : E
+>right : A
+
+interface Monad<F extends Kind<_>> { value: F<boolean> }
+>value : F<boolean>
+
+declare function fixed<E>(m: Monad<Either<E, _>>): E;
+>fixed : <E>(m: Monad<Either<E, _>>) => E
+>m : Monad<Either<E, _>>
+
+declare function generic<F extends Kind<_, _>, E>(m: Monad<F<E, _>>): [E, F<E, number>];
+>generic : <F extends Kind<_, _>, E>(m: Monad<F<E, _>>) => [E, F<E, number>]
+>m : Monad<F<E, _>>
+
+declare const named: Monad<Either<string, _>>;
+>named : Monad<Either<string, _>>
+
+declare const other: Monad<Other<string, _>>;
+>other : Monad<Other<string, _>>
+
+declare const reversed: Monad<Either<_, string>>;
+>reversed : Monad<Either<_, string>>
+
+const inferred = fixed(named);
+>inferred : string
+>fixed(named) : string
+>fixed : <E>(m: Monad<Either<E, _>>) => E
+>named : Monad<Either<string, _>>
+
+const differentSymbol = fixed(other);
+>differentSymbol : unknown
+>fixed(other) : unknown
+>fixed : <E>(m: Monad<Either<E, _>>) => E
+>other : Monad<Other<string, _>>
+
+const differentLayout = fixed(reversed);
+>differentLayout : unknown
+>fixed(reversed) : unknown
+>fixed : <E>(m: Monad<Either<E, _>>) => E
+>reversed : Monad<Either<_, string>>
+
+function forward<G extends Kind<_, _>>(m: Monad<G<string, _>>) {
+>forward : <G extends Kind<_, _>>(m: Monad<G<string, _>>) => [string, G<string, number>]
+>m : Monad<G<string, _>>
+
+    return generic(m);
+>generic(m) : [string, G<string, number>]
+>generic : <F extends Kind<_, _>, E>(m: Monad<F<E, _>>) => [E, F<E, number>]
+>m : Monad<G<string, _>>
+}
+
+interface Functor<F extends Kind<_>> { map<A, B>(fa: F<A>, f: (a: A) => B): F<B> }
+>map : <A, B>(fa: F<A>, f: (a: A) => B) => F<B>
+>fa : F<A>
+>f : (a: A) => B
+>a : A
+
+declare const either: Either<string, number>;
+>either : Either<string, number>
+
+declare const left: Functor<Either<_, number>>;
+>left : Functor<Either<_, number>>
+
+declare const incompatible: Functor<Either<_, boolean>>;
+>incompatible : Functor<Either<_, boolean>>
+
+declare function use<F extends Kind<_>, A>(fa: F<A>, ev: Functor<F>, extra?: A): A;
+>use : <F extends Kind<_>, A>(fa: F<A>, ev: Functor<F>, extra?: A) => A
+>fa : F<A>
+>ev : Functor<F>
+>extra : A | undefined
+
+declare function first<F extends Kind<_>, A>(ev: Functor<F>, fa: F<A>): A;
+>first : <F extends Kind<_>, A>(ev: Functor<F>, fa: F<A>) => A
+>ev : Functor<F>
+>fa : F<A>
+
+const later = use(either, left);
+>later : string
+>use(either, left) : string
+>use : <F extends Kind<_>, A>(fa: F<A>, ev: Functor<F>, extra?: A) => A
+>either : Either<string, number>
+>left : Functor<Either<_, number>>
+
+const earlier = first(left, either);
+>earlier : string
+>first(left, either) : string
+>first : <F extends Kind<_>, A>(ev: Functor<F>, fa: F<A>) => A
+>left : Functor<Either<_, number>>
+>either : Either<string, number>
+
+declare const extra: string | Date;
+>extra : string | Date
+
+const independent = use(either, left, extra);
+>independent : string | Date
+>use(either, left, extra) : string | Date
+>use : <F extends Kind<_>, A>(fa: F<A>, ev: Functor<F>, extra?: A) => A
+>either : Either<string, number>
+>left : Functor<Either<_, number>>
+>extra : string | Date
+
+use(either, incompatible);
+>use(either, incompatible) : string
+>use : <F extends Kind<_>, A>(fa: F<A>, ev: Functor<F>, extra?: A) => A
+>either : Either<string, number>
+>incompatible : Functor<Either<_, boolean>>
+
+first(incompatible, either);
+>first(incompatible, either) : string
+>first : <F extends Kind<_>, A>(ev: Functor<F>, fa: F<A>) => A
+>incompatible : Functor<Either<_, boolean>>
+>either : Either<string, number>
+
+interface Sink<in E, A> { consume: (e: E) => void; value: A }
+>consume : (e: E) => void
+>e : E
+>value : A
+
+declare const numeric: Either<number, number>;
+>numeric : Either<number, number>
+
+declare const sinkX: Sink<{ x: number }, number>;
+>sinkX : Sink<{ x: number; }, number>
+>x : number
+
+declare const sinkY: Sink<{ y: number }, number>;
+>sinkY : Sink<{ y: number; }, number>
+>y : number
+
+declare function merge<F extends Kind<_>>(a: F<number>, b: F<number>): F<Date>;
+>merge : <F extends Kind<_>>(a: F<number>, b: F<number>) => F<Date>
+>a : F<number>
+>b : F<number>
+
+const union = merge(either, numeric);
+>union : Either<string | number, Date>
+>merge(either, numeric) : Either<string | number, Date>
+>merge : <F extends Kind<_>>(a: F<number>, b: F<number>) => F<Date>
+>either : Either<string, number>
+>numeric : Either<number, number>
+
+const intersection = merge(sinkX, sinkY);
+>intersection : Sink<{ x: number; } & { y: number; }, Date>
+>merge(sinkX, sinkY) : Sink<{ x: number; } & { y: number; }, Date>
+>merge : <F extends Kind<_>>(a: F<number>, b: F<number>) => F<Date>
+>sinkX : Sink<{ x: number; }, number>
+>sinkY : Sink<{ y: number; }, number>
+
+declare function dictionaries<F extends Kind<_>>(a: Monad<F>, b: Monad<F>): F<Date>;
+>dictionaries : <F extends Kind<_>>(a: Monad<F>, b: Monad<F>) => F<Date>
+>a : Monad<F>
+>b : Monad<F>
+
+const layouts = dictionaries(named, reversed);
+>layouts : Either<string, Date>
+>dictionaries(named, reversed) : Either<string, Date>
+>dictionaries : <F extends Kind<_>>(a: Monad<F>, b: Monad<F>) => F<Date>
+>named : Monad<Either<string, _>>
+>reversed : Monad<Either<_, string>>
+
+const symbols = dictionaries(named, other);
+>symbols : Either<string, Date>
+>dictionaries(named, other) : Either<string, Date>
+>dictionaries : <F extends Kind<_>>(a: Monad<F>, b: Monad<F>) => F<Date>
+>named : Monad<Either<string, _>>
+>other : Monad<Other<string, _>>
+
+declare function consumers<F extends Kind<_>>(a: (m: F<number>) => void, b: (m: F<number>) => void): F<Date>;
+>consumers : <F extends Kind<_>>(a: (m: F<number>) => void, b: (m: F<number>) => void) => F<Date>
+>a : (m: F<number>) => void
+>m : F<number>
+>b : (m: F<number>) => void
+>m : F<number>
+
+const consumed = consumers((m: Either<{ x: number }, number>) => {}, (m: Either<{ y: number }, number>) => {});
+>consumed : Either<{ x: number; } & { y: number; }, Date>
+>consumers((m: Either<{ x: number }, number>) => {}, (m: Either<{ y: number }, number>) => {}) : Either<{ x: number; } & { y: number; }, Date>
+>consumers : <F extends Kind<_>>(a: (m: F<number>) => void, b: (m: F<number>) => void) => F<Date>
+>(m: Either<{ x: number }, number>) => {} : (m: Either<{ x: number; }, number>) => void
+>m : Either<{ x: number; }, number>
+>x : number
+>(m: Either<{ y: number }, number>) => {} : (m: Either<{ y: number; }, number>) => void
+>m : Either<{ y: number; }, number>
+>y : number
+
+interface Applicative<F extends Kind<_>> extends Functor<F> {}
+interface Derived<F extends Kind<_>> extends Applicative<F> {}
+declare const rightDerived: Derived<Either<string, _>>;
+>rightDerived : Derived<Either<string, _>>
+
+declare const leftDerived: Derived<Either<_, number>>;
+>leftDerived : Derived<Either<_, number>>
+
+declare function viaBase<F extends Kind<_>>(ev: Functor<F>): F<Date>;
+>viaBase : <F extends Kind<_>>(ev: Functor<F>) => F<Date>
+>ev : Functor<F>
+
+const rightBase = viaBase(rightDerived);
+>rightBase : Either<string, Date>
+>viaBase(rightDerived) : Either<string, Date>
+>viaBase : <F extends Kind<_>>(ev: Functor<F>) => F<Date>
+>rightDerived : Derived<Either<string, _>>
+
+const leftBase = viaBase(leftDerived);
+>leftBase : Either<Date, number>
+>viaBase(leftDerived) : Either<Date, number>
+>viaBase : <F extends Kind<_>>(ev: Functor<F>) => F<Date>
+>leftDerived : Derived<Either<_, number>>
+
+declare class Base<F extends Kind<_>> { map<A, B>(fa: F<A>, f: (a: A) => B): F<B> }
+>Base : Base<F>
+>map : <A, B>(fa: F<A>, f: (a: A) => B) => F<B>
+>fa : F<A>
+>f : (a: A) => B
+>a : A
+
+declare class Middle<F extends Kind<_>> extends Base<F> {}
+>Middle : Middle<F>
+>Base : Base<F>
+
+declare class Child<F extends Kind<_>> extends Middle<F> {}
+>Child : Child<F>
+>Middle : Middle<F>
+
+declare function viaClass<F extends Kind<_>>(ev: Base<F>): F<Date>;
+>viaClass : <F extends Kind<_>>(ev: Base<F>) => F<Date>
+>ev : Base<F>
+
+declare const rightChild: Child<Either<string, _>>;
+>rightChild : Child<Either<string, _>>
+
+declare const leftChild: Child<Either<_, number>>;
+>leftChild : Child<Either<_, number>>
+
+const rightClass = viaClass(rightChild);
+>rightClass : Either<string, Date>
+>viaClass(rightChild) : Either<string, Date>
+>viaClass : <F extends Kind<_>>(ev: Base<F>) => F<Date>
+>rightChild : Child<Either<string, _>>
+
+const leftClass = viaClass(leftChild);
+>leftClass : Either<Date, number>
+>viaClass(leftChild) : Either<Date, number>
+>viaClass : <F extends Kind<_>>(ev: Base<F>) => F<Date>
+>leftChild : Child<Either<_, number>>
+
+interface Ordinary<T> { value: T }
+>value : T
+
+interface OrdinaryChild<T> extends Ordinary<T[]> {}
+declare function ordinary<T>(ev: Ordinary<T>): T;
+>ordinary : <T>(ev: Ordinary<T>) => T
+>ev : Ordinary<T>
+
+declare const child: OrdinaryChild<string>;
+>child : OrdinaryChild<string>
+
+const control = ordinary(child);
+>control : string[]
+>ordinary(child) : string[]
+>ordinary : <T>(ev: Ordinary<T>) => T
+>child : OrdinaryChild<string>
+

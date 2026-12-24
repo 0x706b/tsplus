@@ -1,0 +1,131 @@
+//// [tests/cases/compiler/hktConstructorArgs.ts] ////
+
+=== hktConstructorArgs.ts ===
+interface Option<A> { readonly some: A }
+>Option : Symbol(Option, Decl(hktConstructorArgs.ts, 0, 0))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 0, 17))
+>some : Symbol(Option.some, Decl(hktConstructorArgs.ts, 0, 21))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 0, 17))
+
+interface Either<E, A> { readonly left: E; readonly right: A }
+>Either : Symbol(Either, Decl(hktConstructorArgs.ts, 0, 40))
+>E : Symbol(E, Decl(hktConstructorArgs.ts, 1, 17))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 1, 19))
+>left : Symbol(Either.left, Decl(hktConstructorArgs.ts, 1, 24))
+>E : Symbol(E, Decl(hktConstructorArgs.ts, 1, 17))
+>right : Symbol(Either.right, Decl(hktConstructorArgs.ts, 1, 42))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 1, 19))
+
+interface EitherT<F extends Kind<_>, E, A> { readonly value: F<Either<E, A>> }
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgs.ts, 1, 62))
+>F : Symbol(F, Decl(hktConstructorArgs.ts, 2, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktConstructorArgs.ts, 2, 36))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 2, 39))
+>value : Symbol(EitherT.value, Decl(hktConstructorArgs.ts, 2, 44))
+>F : Symbol(F, Decl(hktConstructorArgs.ts, 2, 18))
+>Either : Symbol(Either, Decl(hktConstructorArgs.ts, 0, 40))
+>E : Symbol(E, Decl(hktConstructorArgs.ts, 2, 36))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 2, 39))
+
+interface Monad<F extends Kind<_>> { readonly value: F<boolean> }
+>Monad : Symbol(Monad, Decl(hktConstructorArgs.ts, 2, 78))
+>F : Symbol(F, Decl(hktConstructorArgs.ts, 3, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(Monad.value, Decl(hktConstructorArgs.ts, 3, 36))
+>F : Symbol(F, Decl(hktConstructorArgs.ts, 3, 16))
+
+interface Bifunctor<B extends Kind<_, _>> { readonly value: B<string, boolean> }
+>Bifunctor : Symbol(Bifunctor, Decl(hktConstructorArgs.ts, 3, 65))
+>B : Symbol(B, Decl(hktConstructorArgs.ts, 4, 20))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>value : Symbol(Bifunctor.value, Decl(hktConstructorArgs.ts, 4, 43))
+>B : Symbol(B, Decl(hktConstructorArgs.ts, 4, 20))
+
+export declare const option: Monad<EitherT<Option, string, _>>;
+>option : Symbol(option, Decl(hktConstructorArgs.ts, 6, 20))
+>Monad : Symbol(Monad, Decl(hktConstructorArgs.ts, 2, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgs.ts, 1, 62))
+>Option : Symbol(Option, Decl(hktConstructorArgs.ts, 0, 0))
+>_ : Symbol(_)
+
+export declare const stacked: Monad<EitherT<Either<number, _>, string, _>>;
+>stacked : Symbol(stacked, Decl(hktConstructorArgs.ts, 7, 20))
+>Monad : Symbol(Monad, Decl(hktConstructorArgs.ts, 2, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgs.ts, 1, 62))
+>Either : Symbol(Either, Decl(hktConstructorArgs.ts, 0, 40))
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+export declare const binary: Bifunctor<EitherT<Option, _, _>>;
+>binary : Symbol(binary, Decl(hktConstructorArgs.ts, 8, 20))
+>Bifunctor : Symbol(Bifunctor, Decl(hktConstructorArgs.ts, 3, 65))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgs.ts, 1, 62))
+>Option : Symbol(Option, Decl(hktConstructorArgs.ts, 0, 0))
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+export declare function transformer<F extends Kind<_>, E>(base: Monad<F>): Monad<EitherT<F, E, _>>;
+>transformer : Symbol(transformer, Decl(hktConstructorArgs.ts, 8, 62))
+>F : Symbol(F, Decl(hktConstructorArgs.ts, 9, 36))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktConstructorArgs.ts, 9, 54))
+>base : Symbol(base, Decl(hktConstructorArgs.ts, 9, 58))
+>Monad : Symbol(Monad, Decl(hktConstructorArgs.ts, 2, 78))
+>F : Symbol(F, Decl(hktConstructorArgs.ts, 9, 36))
+>Monad : Symbol(Monad, Decl(hktConstructorArgs.ts, 2, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgs.ts, 1, 62))
+>F : Symbol(F, Decl(hktConstructorArgs.ts, 9, 36))
+>E : Symbol(E, Decl(hktConstructorArgs.ts, 9, 54))
+>_ : Symbol(_)
+
+declare function unary<G extends Kind<_>, A>(value: G<A>): [Monad<G>, A];
+>unary : Symbol(unary, Decl(hktConstructorArgs.ts, 9, 99))
+>G : Symbol(G, Decl(hktConstructorArgs.ts, 11, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 11, 41))
+>value : Symbol(value, Decl(hktConstructorArgs.ts, 11, 45))
+>G : Symbol(G, Decl(hktConstructorArgs.ts, 11, 23))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 11, 41))
+>Monad : Symbol(Monad, Decl(hktConstructorArgs.ts, 2, 78))
+>G : Symbol(G, Decl(hktConstructorArgs.ts, 11, 23))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 11, 41))
+
+declare function pair<B extends Kind<_, _>, E, A>(value: B<E, A>): [Bifunctor<B>, E, A];
+>pair : Symbol(pair, Decl(hktConstructorArgs.ts, 11, 73))
+>B : Symbol(B, Decl(hktConstructorArgs.ts, 12, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktConstructorArgs.ts, 12, 43))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 12, 46))
+>value : Symbol(value, Decl(hktConstructorArgs.ts, 12, 50))
+>B : Symbol(B, Decl(hktConstructorArgs.ts, 12, 22))
+>E : Symbol(E, Decl(hktConstructorArgs.ts, 12, 43))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 12, 46))
+>Bifunctor : Symbol(Bifunctor, Decl(hktConstructorArgs.ts, 3, 65))
+>B : Symbol(B, Decl(hktConstructorArgs.ts, 12, 22))
+>E : Symbol(E, Decl(hktConstructorArgs.ts, 12, 43))
+>A : Symbol(A, Decl(hktConstructorArgs.ts, 12, 46))
+
+declare const value: EitherT<Option, string, number>;
+>value : Symbol(value, Decl(hktConstructorArgs.ts, 13, 13))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgs.ts, 1, 62))
+>Option : Symbol(Option, Decl(hktConstructorArgs.ts, 0, 0))
+
+export const inferredUnary = unary(value);
+>inferredUnary : Symbol(inferredUnary, Decl(hktConstructorArgs.ts, 14, 12))
+>unary : Symbol(unary, Decl(hktConstructorArgs.ts, 9, 99))
+>value : Symbol(value, Decl(hktConstructorArgs.ts, 13, 13))
+
+export const inferredBinary = pair(value);
+>inferredBinary : Symbol(inferredBinary, Decl(hktConstructorArgs.ts, 15, 12))
+>pair : Symbol(pair, Decl(hktConstructorArgs.ts, 11, 73))
+>value : Symbol(value, Decl(hktConstructorArgs.ts, 13, 13))
+

@@ -1,0 +1,26 @@
+hktParserDisabled.ts(2,29): error TS2304: Cannot find name 'Kind'.
+hktParserDisabled.ts(2,34): error TS2304: Cannot find name '_'.
+hktParserDisabled.ts(3,26): error TS2304: Cannot find name 'Kind'.
+hktParserDisabled.ts(3,31): error TS2304: Cannot find name '_'.
+hktParserDisabled.ts(3,34): error TS2304: Cannot find name '_'.
+hktParserDisabled.ts(4,28): error TS2304: Cannot find name 'Kind'.
+
+
+==== hktParserDisabled.ts (6 errors) ====
+    // With the flag omitted, these are ordinary constraints with unresolved names.
+    interface Functor<F extends Kind<_>> {}
+                                ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                     ~
+!!! error TS2304: Cannot find name '_'.
+    type Bifunctor<F extends Kind<_, _>> = unknown;
+                             ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                  ~
+!!! error TS2304: Cannot find name '_'.
+                                     ~
+!!! error TS2304: Cannot find name '_'.
+    type Constrained<F extends Kind<number>> = unknown;
+                               ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+    

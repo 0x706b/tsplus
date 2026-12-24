@@ -1,0 +1,836 @@
+//// [tests/cases/compiler/hktForallMemberAccess.ts] ////
+
+=== lookup.ts ===
+export type ImportedValue<T extends { value: unknown }> = T["value"];
+>ImportedValue : Symbol(ImportedValue, Decl(lookup.ts, 0, 0))
+>T : Symbol(T, Decl(lookup.ts, 0, 26))
+>value : Symbol(value, Decl(lookup.ts, 0, 37))
+>T : Symbol(T, Decl(lookup.ts, 0, 26))
+
+export type ImportedLabel<T extends { label: unknown }> = T["label"];
+>ImportedLabel : Symbol(ImportedLabel, Decl(lookup.ts, 0, 69))
+>T : Symbol(T, Decl(lookup.ts, 1, 26))
+>label : Symbol(label, Decl(lookup.ts, 1, 37))
+>T : Symbol(T, Decl(lookup.ts, 1, 26))
+
+=== main.ts ===
+interface Duo<E, A> { err: E; val: A }
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>E : Symbol(E, Decl(main.ts, 0, 14))
+>A : Symbol(A, Decl(main.ts, 0, 16))
+>err : Symbol(Duo.err, Decl(main.ts, 0, 21))
+>E : Symbol(E, Decl(main.ts, 0, 14))
+>val : Symbol(Duo.val, Decl(main.ts, 0, 29))
+>A : Symbol(A, Decl(main.ts, 0, 16))
+
+interface Cell<F extends Kind<_>> { value: F<number>; label: string; get(): F<number> }
+>Cell : Symbol(Cell, Decl(main.ts, 0, 38))
+>F : Symbol(F, Decl(main.ts, 1, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>F : Symbol(F, Decl(main.ts, 1, 15))
+>label : Symbol(Cell.label, Decl(main.ts, 1, 53))
+>get : Symbol(Cell.get, Decl(main.ts, 1, 68))
+>F : Symbol(F, Decl(main.ts, 1, 15))
+
+interface Derived<F extends Kind<_>> extends Cell<F> {}
+>Derived : Symbol(Derived, Decl(main.ts, 1, 87))
+>F : Symbol(F, Decl(main.ts, 2, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Cell : Symbol(Cell, Decl(main.ts, 0, 38))
+>F : Symbol(F, Decl(main.ts, 2, 18))
+
+interface Outer<F extends Kind<_>> { nested: Cell<F>; wrap(): Cell<F> }
+>Outer : Symbol(Outer, Decl(main.ts, 2, 55))
+>F : Symbol(F, Decl(main.ts, 3, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>nested : Symbol(Outer.nested, Decl(main.ts, 3, 36))
+>Cell : Symbol(Cell, Decl(main.ts, 0, 38))
+>F : Symbol(F, Decl(main.ts, 3, 16))
+>wrap : Symbol(Outer.wrap, Decl(main.ts, 3, 53))
+>Cell : Symbol(Cell, Decl(main.ts, 0, 38))
+>F : Symbol(F, Decl(main.ts, 3, 16))
+
+interface Dict<F extends Kind<_>> { [key: string]: F<number> }
+>Dict : Symbol(Dict, Decl(main.ts, 3, 71))
+>F : Symbol(F, Decl(main.ts, 4, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>key : Symbol(key, Decl(main.ts, 4, 37))
+>F : Symbol(F, Decl(main.ts, 4, 15))
+
+type AliasCell<F extends Kind<_>> = { value: F<number>; label: string };
+>AliasCell : Symbol(AliasCell, Decl(main.ts, 4, 62))
+>F : Symbol(F, Decl(main.ts, 5, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(value, Decl(main.ts, 5, 37))
+>F : Symbol(F, Decl(main.ts, 5, 15))
+>label : Symbol(label, Decl(main.ts, 5, 55))
+
+type TaggedCell<F extends Kind<_>> = { value: F<number> } & { tag: string };
+>TaggedCell : Symbol(TaggedCell, Decl(main.ts, 5, 72))
+>F : Symbol(F, Decl(main.ts, 6, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(value, Decl(main.ts, 6, 38))
+>F : Symbol(F, Decl(main.ts, 6, 16))
+>tag : Symbol(tag, Decl(main.ts, 6, 61))
+
+type MaybeCell<F extends Kind<_>> = { value: F<number>; label: string } | null;
+>MaybeCell : Symbol(MaybeCell, Decl(main.ts, 6, 76))
+>F : Symbol(F, Decl(main.ts, 7, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(value, Decl(main.ts, 7, 37))
+>F : Symbol(F, Decl(main.ts, 7, 15))
+>label : Symbol(label, Decl(main.ts, 7, 55))
+
+type Whole = AliasCell<Duo<Forall, _>>;
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+>AliasCell : Symbol(AliasCell, Decl(main.ts, 4, 62))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const cell: Cell<Duo<Forall, _>>;
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>Cell : Symbol(Cell, Decl(main.ts, 0, 38))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const derived: Derived<Duo<Forall, _>>;
+>derived : Symbol(derived, Decl(main.ts, 10, 13))
+>Derived : Symbol(Derived, Decl(main.ts, 1, 87))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const outer: Outer<Duo<Forall, _>>;
+>outer : Symbol(outer, Decl(main.ts, 11, 13))
+>Outer : Symbol(Outer, Decl(main.ts, 2, 55))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const dict: Dict<Duo<Forall, _>>;
+>dict : Symbol(dict, Decl(main.ts, 12, 13))
+>Dict : Symbol(Dict, Decl(main.ts, 3, 71))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const alias: Whole;
+>alias : Symbol(alias, Decl(main.ts, 13, 13))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+
+declare const tagged: TaggedCell<Duo<Forall, _>>;
+>tagged : Symbol(tagged, Decl(main.ts, 14, 13))
+>TaggedCell : Symbol(TaggedCell, Decl(main.ts, 5, 72))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const maybe: MaybeCell<Duo<Forall, _>>;
+>maybe : Symbol(maybe, Decl(main.ts, 15, 13))
+>MaybeCell : Symbol(MaybeCell, Decl(main.ts, 6, 76))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+const whole: Whole = alias;
+>whole : Symbol(whole, Decl(main.ts, 16, 5))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+>alias : Symbol(alias, Decl(main.ts, 13, 13))
+
+const label = cell.label;
+>label : Symbol(label, Decl(main.ts, 17, 5))
+>cell.label : Symbol(Cell.label, Decl(main.ts, 1, 53))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>label : Symbol(Cell.label, Decl(main.ts, 1, 53))
+
+const stringResult = cell.get<string>();
+>stringResult : Symbol(stringResult, Decl(main.ts, 18, 5))
+>cell.get : Symbol(Cell.get, Decl(main.ts, 1, 68))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>get : Symbol(Cell.get, Decl(main.ts, 1, 68))
+
+const numberResult = cell.get<number>();
+>numberResult : Symbol(numberResult, Decl(main.ts, 19, 5))
+>cell.get : Symbol(Cell.get, Decl(main.ts, 1, 68))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>get : Symbol(Cell.get, Decl(main.ts, 1, 68))
+
+const nested = outer.nested;
+>nested : Symbol(nested, Decl(main.ts, 20, 5))
+>outer.nested : Symbol(Outer.nested, Decl(main.ts, 3, 36))
+>outer : Symbol(outer, Decl(main.ts, 11, 13))
+>nested : Symbol(Outer.nested, Decl(main.ts, 3, 36))
+
+const wrapped = outer.wrap();
+>wrapped : Symbol(wrapped, Decl(main.ts, 21, 5))
+>outer.wrap : Symbol(Outer.wrap, Decl(main.ts, 3, 53))
+>outer : Symbol(outer, Decl(main.ts, 11, 13))
+>wrap : Symbol(Outer.wrap, Decl(main.ts, 3, 53))
+
+const maybeLabel = maybe?.label;
+>maybeLabel : Symbol(maybeLabel, Decl(main.ts, 22, 5))
+>maybe?.label : Symbol(label, Decl(main.ts, 7, 55))
+>maybe : Symbol(maybe, Decl(main.ts, 15, 13))
+>label : Symbol(label, Decl(main.ts, 7, 55))
+
+const tag = tagged.tag;
+>tag : Symbol(tag, Decl(main.ts, 23, 5))
+>tagged.tag : Symbol(tag, Decl(main.ts, 6, 61))
+>tagged : Symbol(tagged, Decl(main.ts, 14, 13))
+>tag : Symbol(tag, Decl(main.ts, 6, 61))
+
+cell.value;
+>cell.value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+
+cell["value"];
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>"value" : Symbol(Cell.value, Decl(main.ts, 1, 35))
+
+cell.value.val;
+>cell.value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+
+cell.value = { err: "oops", val: 1 };
+>cell.value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>err : Symbol(err, Decl(main.ts, 27, 14))
+>val : Symbol(val, Decl(main.ts, 27, 27))
+
+cell["value"] = { err: "oops", val: 1 };
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>"value" : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>err : Symbol(err, Decl(main.ts, 28, 17))
+>val : Symbol(val, Decl(main.ts, 28, 30))
+
+const { value } = cell;
+>value : Symbol(value, Decl(main.ts, 29, 7))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+
+let assigned: unknown;
+>assigned : Symbol(assigned, Decl(main.ts, 30, 3))
+
+({ value: assigned } = cell);
+>value : Symbol(value, Decl(main.ts, 31, 2))
+>assigned : Symbol(assigned, Decl(main.ts, 30, 3))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+
+derived.value;
+>derived.value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>derived : Symbol(derived, Decl(main.ts, 10, 13))
+>value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+
+outer.nested.value;
+>outer.nested.value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>outer.nested : Symbol(Outer.nested, Decl(main.ts, 3, 36))
+>outer : Symbol(outer, Decl(main.ts, 11, 13))
+>nested : Symbol(Outer.nested, Decl(main.ts, 3, 36))
+>value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+
+outer.wrap().value;
+>outer.wrap().value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>outer.wrap : Symbol(Outer.wrap, Decl(main.ts, 3, 53))
+>outer : Symbol(outer, Decl(main.ts, 11, 13))
+>wrap : Symbol(Outer.wrap, Decl(main.ts, 3, 53))
+>value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+
+dict.item;
+>dict.item : Symbol(Dict.__index, Decl(main.ts, 4, 35))
+>dict : Symbol(dict, Decl(main.ts, 12, 13))
+>item : Symbol(Dict.__index, Decl(main.ts, 4, 35))
+
+dict["item"];
+>dict : Symbol(dict, Decl(main.ts, 12, 13))
+
+declare const key: string;
+>key : Symbol(key, Decl(main.ts, 37, 13))
+
+dict[key];
+>dict : Symbol(dict, Decl(main.ts, 12, 13))
+>key : Symbol(key, Decl(main.ts, 37, 13))
+
+dict[key] = { err: "oops", val: 1 };
+>dict : Symbol(dict, Decl(main.ts, 12, 13))
+>key : Symbol(key, Decl(main.ts, 37, 13))
+>err : Symbol(err, Decl(main.ts, 39, 13))
+>val : Symbol(val, Decl(main.ts, 39, 26))
+
+alias.value;
+>alias.value : Symbol(value, Decl(main.ts, 5, 37))
+>alias : Symbol(alias, Decl(main.ts, 13, 13))
+>value : Symbol(value, Decl(main.ts, 5, 37))
+
+tagged.value;
+>tagged.value : Symbol(value, Decl(main.ts, 6, 38))
+>tagged : Symbol(tagged, Decl(main.ts, 14, 13))
+>value : Symbol(value, Decl(main.ts, 6, 38))
+
+maybe?.value;
+>maybe?.value : Symbol(value, Decl(main.ts, 7, 37))
+>maybe : Symbol(maybe, Decl(main.ts, 15, 13))
+>value : Symbol(value, Decl(main.ts, 7, 37))
+
+if (maybe) maybe.value;
+>maybe : Symbol(maybe, Decl(main.ts, 15, 13))
+>maybe.value : Symbol(value, Decl(main.ts, 7, 37))
+>maybe : Symbol(maybe, Decl(main.ts, 15, 13))
+>value : Symbol(value, Decl(main.ts, 7, 37))
+
+interface Hybrid<F extends Kind<_>> {
+>Hybrid : Symbol(Hybrid, Decl(main.ts, 43, 23))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    run: { <A>(x: F<A>): A; value: F<number> };
+>run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>A : Symbol(A, Decl(main.ts, 46, 12))
+>x : Symbol(x, Decl(main.ts, 46, 15))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+>A : Symbol(A, Decl(main.ts, 46, 12))
+>A : Symbol(A, Decl(main.ts, 46, 12))
+>value : Symbol(value, Decl(main.ts, 46, 27))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+
+    maker: { new (x: F<number>): F<number>; value: F<number> };
+>maker : Symbol(Hybrid.maker, Decl(main.ts, 46, 47))
+>x : Symbol(x, Decl(main.ts, 47, 18))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+>value : Symbol(value, Decl(main.ts, 47, 43))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+
+    optional?: { (x: F<number>): number; value: F<number> };
+>optional : Symbol(Hybrid.optional, Decl(main.ts, 47, 63))
+>x : Symbol(x, Decl(main.ts, 48, 18))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+>value : Symbol(value, Decl(main.ts, 48, 40))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+
+    overloaded: { (x: string): string; (x: F<number>): number; value: F<number> };
+>overloaded : Symbol(Hybrid.overloaded, Decl(main.ts, 48, 60))
+>x : Symbol(x, Decl(main.ts, 49, 19))
+>x : Symbol(x, Decl(main.ts, 49, 40))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+>value : Symbol(value, Decl(main.ts, 49, 62))
+>F : Symbol(F, Decl(main.ts, 45, 17))
+}
+declare const hybrid: Hybrid<Duo<Forall, _>>;
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>Hybrid : Symbol(Hybrid, Decl(main.ts, 43, 23))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const input: Duo<string, number>;
+>input : Symbol(input, Decl(main.ts, 52, 13))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+
+const called = hybrid.run(input);
+>called : Symbol(called, Decl(main.ts, 53, 5))
+>hybrid.run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+const bracket = hybrid["run"](input);
+>bracket : Symbol(bracket, Decl(main.ts, 54, 5))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>"run" : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+const made = new hybrid.maker(input);
+>made : Symbol(made, Decl(main.ts, 55, 5))
+>hybrid.maker : Symbol(Hybrid.maker, Decl(main.ts, 46, 47))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>maker : Symbol(Hybrid.maker, Decl(main.ts, 46, 47))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+const parens = (hybrid.run)(input);
+>parens : Symbol(parens, Decl(main.ts, 56, 5))
+>hybrid.run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+const constructed = new (hybrid.maker)(input);
+>constructed : Symbol(constructed, Decl(main.ts, 57, 5))
+>hybrid.maker : Symbol(Hybrid.maker, Decl(main.ts, 46, 47))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>maker : Symbol(Hybrid.maker, Decl(main.ts, 46, 47))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+const optional = hybrid.optional?.(input);
+>optional : Symbol(optional, Decl(main.ts, 58, 5))
+>hybrid.optional : Symbol(Hybrid.optional, Decl(main.ts, 47, 63))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>optional : Symbol(Hybrid.optional, Decl(main.ts, 47, 63))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+const optionalChain = hybrid?.run(input);
+>optionalChain : Symbol(optionalChain, Decl(main.ts, 59, 5))
+>hybrid?.run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+const first = hybrid.overloaded("ok");
+>first : Symbol(first, Decl(main.ts, 60, 5))
+>hybrid.overloaded : Symbol(Hybrid.overloaded, Decl(main.ts, 48, 60))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>overloaded : Symbol(Hybrid.overloaded, Decl(main.ts, 48, 60))
+
+const second = hybrid.overloaded(input);
+>second : Symbol(second, Decl(main.ts, 61, 5))
+>hybrid.overloaded : Symbol(Hybrid.overloaded, Decl(main.ts, 48, 60))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>overloaded : Symbol(Hybrid.overloaded, Decl(main.ts, 48, 60))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+hybrid.run(42);
+>hybrid.run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+
+cell.value();
+>cell.value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+>value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+
+new hybrid.run(input);
+>hybrid.run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+hybrid.maker(input);
+>hybrid.maker : Symbol(Hybrid.maker, Decl(main.ts, 46, 47))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>maker : Symbol(Hybrid.maker, Decl(main.ts, 46, 47))
+>input : Symbol(input, Decl(main.ts, 52, 13))
+
+const extracted = hybrid.run;
+>extracted : Symbol(extracted, Decl(main.ts, 66, 5))
+>hybrid.run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+
+const constructorValue = hybrid.maker;
+>constructorValue : Symbol(constructorValue, Decl(main.ts, 67, 5))
+>hybrid.maker : Symbol(Hybrid.maker, Decl(main.ts, 46, 47))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>maker : Symbol(Hybrid.maker, Decl(main.ts, 46, 47))
+
+const { run } = hybrid;
+>run : Symbol(run, Decl(main.ts, 68, 7))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+
+declare function accept(x: unknown): void;
+>accept : Symbol(accept, Decl(main.ts, 68, 23))
+>x : Symbol(x, Decl(main.ts, 69, 24))
+
+accept(hybrid.run);
+>accept : Symbol(accept, Decl(main.ts, 68, 23))
+>hybrid.run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+
+hybrid.run.value;
+>hybrid.run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>run : Symbol(Hybrid.run, Decl(main.ts, 45, 37))
+
+const overloads = hybrid.overloaded;
+>overloads : Symbol(overloads, Decl(main.ts, 72, 5))
+>hybrid.overloaded : Symbol(Hybrid.overloaded, Decl(main.ts, 48, 60))
+>hybrid : Symbol(hybrid, Decl(main.ts, 51, 13))
+>overloaded : Symbol(Hybrid.overloaded, Decl(main.ts, 48, 60))
+
+export const exportedCopy = { ...cell };
+>exportedCopy : Symbol(exportedCopy, Decl(main.ts, 74, 12))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+
+const localCopy = { ...alias };
+>localCopy : Symbol(localCopy, Decl(main.ts, 75, 5))
+>alias : Symbol(alias, Decl(main.ts, 13, 13))
+
+const indexCopy = { ...dict };
+>indexCopy : Symbol(indexCopy, Decl(main.ts, 76, 5))
+>dict : Symbol(dict, Decl(main.ts, 12, 13))
+
+const unionCopy = { ...maybe };
+>unionCopy : Symbol(unionCopy, Decl(main.ts, 77, 5))
+>maybe : Symbol(maybe, Decl(main.ts, 15, 13))
+
+const { label: safeLabel, ...rest } = cell;
+>label : Symbol(Cell.label, Decl(main.ts, 1, 53))
+>safeLabel : Symbol(safeLabel, Decl(main.ts, 78, 7))
+>rest : Symbol(rest, Decl(main.ts, 78, 25))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+
+const { value: unsafeRead, ...safeRest } = alias;
+>value : Symbol(value, Decl(main.ts, 5, 37))
+>unsafeRead : Symbol(unsafeRead, Decl(main.ts, 79, 7))
+>safeRest : Symbol(safeRest, Decl(main.ts, 79, 26))
+>alias : Symbol(alias, Decl(main.ts, 13, 13))
+
+const { ...indexRest } = dict;
+>indexRest : Symbol(indexRest, Decl(main.ts, 80, 7))
+>dict : Symbol(dict, Decl(main.ts, 12, 13))
+
+let target: unknown;
+>target : Symbol(target, Decl(main.ts, 81, 3))
+
+let other: unknown;
+>other : Symbol(other, Decl(main.ts, 82, 3))
+
+({ label: other, ...target } = cell);
+>label : Symbol(label, Decl(main.ts, 83, 2))
+>other : Symbol(other, Decl(main.ts, 82, 3))
+>target : Symbol(target, Decl(main.ts, 81, 3))
+>cell : Symbol(cell, Decl(main.ts, 9, 13))
+
+({ value: other, ...target } = alias);
+>value : Symbol(value, Decl(main.ts, 84, 2))
+>other : Symbol(other, Decl(main.ts, 82, 3))
+>target : Symbol(target, Decl(main.ts, 81, 3))
+>alias : Symbol(alias, Decl(main.ts, 13, 13))
+
+declare const union: Whole | { label: string };
+>union : Symbol(union, Decl(main.ts, 85, 13))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+>label : Symbol(label, Decl(main.ts, 85, 30))
+
+const { label: unionLabel, ...unionRest } = union;
+>label : Symbol(label, Decl(main.ts, 5, 55), Decl(main.ts, 85, 30))
+>unionLabel : Symbol(unionLabel, Decl(main.ts, 86, 7))
+>unionRest : Symbol(unionRest, Decl(main.ts, 86, 26))
+>union : Symbol(union, Decl(main.ts, 85, 13))
+
+const safeCopy = { ...safeRest };
+>safeCopy : Symbol(safeCopy, Decl(main.ts, 87, 5))
+>safeRest : Symbol(safeRest, Decl(main.ts, 79, 26))
+
+const copiedLabel = safeCopy.label;
+>copiedLabel : Symbol(copiedLabel, Decl(main.ts, 88, 5))
+>safeCopy.label : Symbol(label, Decl(main.ts, 5, 55))
+>safeCopy : Symbol(safeCopy, Decl(main.ts, 87, 5))
+>label : Symbol(label, Decl(main.ts, 5, 55))
+
+import type { ImportedValue } from "./lookup";
+>ImportedValue : Symbol(ImportedValue, Decl(main.ts, 90, 13))
+
+type Value<T extends { value: unknown }> = T["value"];
+>Value : Symbol(Value, Decl(main.ts, 90, 46))
+>T : Symbol(T, Decl(main.ts, 91, 11))
+>value : Symbol(value, Decl(main.ts, 91, 22))
+>T : Symbol(T, Decl(main.ts, 91, 11))
+
+type InterfaceWhole = Cell<Duo<Forall, _>>;
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>Cell : Symbol(Cell, Decl(main.ts, 0, 38))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const wholeInterface: InterfaceWhole;
+>wholeInterface : Symbol(wholeInterface, Decl(main.ts, 93, 13))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+
+declare const wholeAlias: Whole;
+>wholeAlias : Symbol(wholeAlias, Decl(main.ts, 94, 13))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+
+type Direct = Whole["value"];
+>Direct : Symbol(Direct, Decl(main.ts, 94, 32))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+
+type DirectInterface = InterfaceWhole["value"];
+>DirectInterface : Symbol(DirectInterface, Decl(main.ts, 95, 29))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+
+type Deferred = Value<Whole>;
+>Deferred : Symbol(Deferred, Decl(main.ts, 96, 47))
+>Value : Symbol(Value, Decl(main.ts, 90, 46))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+
+type Again = Value<Whole>;
+>Again : Symbol(Again, Decl(main.ts, 97, 29))
+>Value : Symbol(Value, Decl(main.ts, 90, 46))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+
+type DeferredInterface = Value<InterfaceWhole>;
+>DeferredInterface : Symbol(DeferredInterface, Decl(main.ts, 98, 26))
+>Value : Symbol(Value, Decl(main.ts, 90, 46))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+
+type Imported = ImportedValue<Whole>;
+>Imported : Symbol(Imported, Decl(main.ts, 99, 47))
+>ImportedValue : Symbol(ImportedValue, Decl(main.ts, 90, 13))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+
+type InlineImport = import("./lookup").ImportedValue<Whole>;
+>InlineImport : Symbol(InlineImport, Decl(main.ts, 100, 37))
+>ImportedValue : Symbol(ImportedValue, Decl(lookup.ts, 0, 0))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+
+type SafeImport = import("./lookup").ImportedLabel<Whole>;
+>SafeImport : Symbol(SafeImport, Decl(main.ts, 101, 60))
+>ImportedLabel : Symbol(ImportedLabel, Decl(lookup.ts, 0, 69))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+
+type SafeLabel = Whole["label"];
+>SafeLabel : Symbol(SafeLabel, Decl(main.ts, 102, 58))
+>Whole : Symbol(Whole, Decl(main.ts, 7, 79))
+
+type SafeInterfaceLabel = InterfaceWhole["label"];
+>SafeInterfaceLabel : Symbol(SafeInterfaceLabel, Decl(main.ts, 103, 32))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+
+type Concrete = Value<Cell<Duo<string, _>>>;
+>Concrete : Symbol(Concrete, Decl(main.ts, 104, 50))
+>Value : Symbol(Value, Decl(main.ts, 90, 46))
+>Cell : Symbol(Cell, Decl(main.ts, 0, 38))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>_ : Symbol(_)
+
+type ConcreteAlias = Value<AliasCell<Duo<string, _>>>;
+>ConcreteAlias : Symbol(ConcreteAlias, Decl(main.ts, 105, 44))
+>Value : Symbol(Value, Decl(main.ts, 90, 46))
+>AliasCell : Symbol(AliasCell, Decl(main.ts, 4, 62))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>_ : Symbol(_)
+
+type Nested = Outer<Duo<Forall, _>>["nested"];
+>Nested : Symbol(Nested, Decl(main.ts, 106, 54))
+>Outer : Symbol(Outer, Decl(main.ts, 2, 55))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare function choose<T extends { value: unknown }>(obj: T, value: Value<T>): 1;
+>choose : Symbol(choose, Decl(main.ts, 107, 46), Decl(main.ts, 108, 82))
+>T : Symbol(T, Decl(main.ts, 108, 24))
+>value : Symbol(value, Decl(main.ts, 108, 35))
+>obj : Symbol(obj, Decl(main.ts, 108, 54))
+>T : Symbol(T, Decl(main.ts, 108, 24))
+>value : Symbol(value, Decl(main.ts, 108, 61))
+>Value : Symbol(Value, Decl(main.ts, 90, 46))
+>T : Symbol(T, Decl(main.ts, 108, 24))
+
+declare function choose(obj: unknown, value: string): 2;
+>choose : Symbol(choose, Decl(main.ts, 107, 46), Decl(main.ts, 108, 82))
+>obj : Symbol(obj, Decl(main.ts, 109, 24))
+>value : Symbol(value, Decl(main.ts, 109, 37))
+
+const fallback = choose(wholeAlias, "ok");
+>fallback : Symbol(fallback, Decl(main.ts, 110, 5))
+>choose : Symbol(choose, Decl(main.ts, 107, 46), Decl(main.ts, 108, 82))
+>wholeAlias : Symbol(wholeAlias, Decl(main.ts, 94, 13))
+
+type Wrapped<T> = AliasCell<Duo<Forall, _>>;
+>Wrapped : Symbol(Wrapped, Decl(main.ts, 110, 42))
+>T : Symbol(T, Decl(main.ts, 112, 13))
+>AliasCell : Symbol(AliasCell, Decl(main.ts, 4, 62))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+declare const wrappedCell: Wrapped<string>;
+>wrappedCell : Symbol(wrappedCell, Decl(main.ts, 113, 13))
+>Wrapped : Symbol(Wrapped, Decl(main.ts, 110, 42))
+
+const wrappedLabel = wrappedCell.label;
+>wrappedLabel : Symbol(wrappedLabel, Decl(main.ts, 114, 5))
+>wrappedCell.label : Symbol(label, Decl(main.ts, 5, 55))
+>wrappedCell : Symbol(wrappedCell, Decl(main.ts, 113, 13))
+>label : Symbol(label, Decl(main.ts, 5, 55))
+
+wrappedCell.value;
+>wrappedCell.value : Symbol(value, Decl(main.ts, 5, 37))
+>wrappedCell : Symbol(wrappedCell, Decl(main.ts, 113, 13))
+>value : Symbol(value, Decl(main.ts, 5, 37))
+
+type WrappedValue = Wrapped<string>["value"];
+>WrappedValue : Symbol(WrappedValue, Decl(main.ts, 115, 18))
+>Wrapped : Symbol(Wrapped, Decl(main.ts, 110, 42))
+
+function copy<T extends InterfaceWhole>(x: T) { return { ...x }; }
+>copy : Symbol(copy, Decl(main.ts, 116, 45))
+>T : Symbol(T, Decl(main.ts, 118, 14))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 118, 40))
+>T : Symbol(T, Decl(main.ts, 118, 14))
+>x : Symbol(x, Decl(main.ts, 118, 40))
+
+function restOf<T extends InterfaceWhole>(x: T) {
+>restOf : Symbol(restOf, Decl(main.ts, 118, 66))
+>T : Symbol(T, Decl(main.ts, 119, 16))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 119, 42))
+>T : Symbol(T, Decl(main.ts, 119, 16))
+
+    const { label, ...rest } = x;
+>label : Symbol(label, Decl(main.ts, 120, 11))
+>rest : Symbol(rest, Decl(main.ts, 120, 18))
+>x : Symbol(x, Decl(main.ts, 119, 42))
+
+    return rest;
+>rest : Symbol(rest, Decl(main.ts, 120, 18))
+}
+function excluded<T extends InterfaceWhole>(x: T) {
+>excluded : Symbol(excluded, Decl(main.ts, 122, 1))
+>T : Symbol(T, Decl(main.ts, 123, 18))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 123, 44))
+>T : Symbol(T, Decl(main.ts, 123, 18))
+
+    const { value, ...safe } = x;
+>value : Symbol(value, Decl(main.ts, 124, 11))
+>safe : Symbol(safe, Decl(main.ts, 124, 18))
+>x : Symbol(x, Decl(main.ts, 123, 44))
+
+    return safe;
+>safe : Symbol(safe, Decl(main.ts, 124, 18))
+}
+function read<T extends InterfaceWhole>(x: T) { return x.value; }
+>read : Symbol(read, Decl(main.ts, 126, 1))
+>T : Symbol(T, Decl(main.ts, 127, 14))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 127, 40))
+>T : Symbol(T, Decl(main.ts, 127, 14))
+>x.value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>x : Symbol(x, Decl(main.ts, 127, 40))
+>value : Symbol(Cell.value, Decl(main.ts, 1, 35))
+
+function bracketRead<T extends InterfaceWhole>(x: T) { return x["value"]; }
+>bracketRead : Symbol(bracketRead, Decl(main.ts, 127, 65))
+>T : Symbol(T, Decl(main.ts, 128, 21))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 128, 47))
+>T : Symbol(T, Decl(main.ts, 128, 21))
+>x : Symbol(x, Decl(main.ts, 128, 47))
+>"value" : Symbol(Cell.value, Decl(main.ts, 1, 35))
+
+function bracketWrite<T extends InterfaceWhole>(x: T) { x["value"] = { err: "oops", val: 1 }; }
+>bracketWrite : Symbol(bracketWrite, Decl(main.ts, 128, 75))
+>T : Symbol(T, Decl(main.ts, 129, 22))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 129, 48))
+>T : Symbol(T, Decl(main.ts, 129, 22))
+>x : Symbol(x, Decl(main.ts, 129, 48))
+>"value" : Symbol(Cell.value, Decl(main.ts, 1, 35))
+>err : Symbol(err, Decl(main.ts, 129, 70))
+>val : Symbol(val, Decl(main.ts, 129, 83))
+
+function bracketLabel<T extends InterfaceWhole>(x: T) { return x["label"]; }
+>bracketLabel : Symbol(bracketLabel, Decl(main.ts, 129, 95))
+>T : Symbol(T, Decl(main.ts, 130, 22))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 130, 48))
+>T : Symbol(T, Decl(main.ts, 130, 22))
+>x : Symbol(x, Decl(main.ts, 130, 48))
+>"label" : Symbol(Cell.label, Decl(main.ts, 1, 53))
+
+function copyTagged<T extends InterfaceWhole>(x: T & { tag: string }) { return { ...x }; }
+>copyTagged : Symbol(copyTagged, Decl(main.ts, 130, 76))
+>T : Symbol(T, Decl(main.ts, 131, 20))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 131, 46))
+>T : Symbol(T, Decl(main.ts, 131, 20))
+>tag : Symbol(tag, Decl(main.ts, 131, 54))
+>x : Symbol(x, Decl(main.ts, 131, 46))
+
+function restTagged<T extends InterfaceWhole>(x: T & { tag: string }) {
+>restTagged : Symbol(restTagged, Decl(main.ts, 131, 90))
+>T : Symbol(T, Decl(main.ts, 132, 20))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 132, 46))
+>T : Symbol(T, Decl(main.ts, 132, 20))
+>tag : Symbol(tag, Decl(main.ts, 132, 54))
+
+    const { ...r } = x;
+>r : Symbol(r, Decl(main.ts, 133, 11))
+>x : Symbol(x, Decl(main.ts, 132, 46))
+
+    return r;
+>r : Symbol(r, Decl(main.ts, 133, 11))
+}
+function excludedTagged<T extends InterfaceWhole>(x: T & { tag: string }) {
+>excludedTagged : Symbol(excludedTagged, Decl(main.ts, 135, 1))
+>T : Symbol(T, Decl(main.ts, 136, 24))
+>InterfaceWhole : Symbol(InterfaceWhole, Decl(main.ts, 91, 54))
+>x : Symbol(x, Decl(main.ts, 136, 50))
+>T : Symbol(T, Decl(main.ts, 136, 24))
+>tag : Symbol(tag, Decl(main.ts, 136, 58))
+
+    const { value, ...safe } = x;
+>value : Symbol(value, Decl(main.ts, 137, 11))
+>safe : Symbol(safe, Decl(main.ts, 137, 18))
+>x : Symbol(x, Decl(main.ts, 136, 50))
+
+    return safe.tag;
+>safe.tag : Symbol(tag, Decl(main.ts, 136, 58))
+>safe : Symbol(safe, Decl(main.ts, 137, 18))
+>tag : Symbol(tag, Decl(main.ts, 136, 58))
+}
+
+function factory<F extends Kind<_>>() {
+>factory : Symbol(factory, Decl(main.ts, 139, 1))
+>F : Symbol(F, Decl(main.ts, 141, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    type Local = { value: F<number>; get(): F<number> };
+>Local : Symbol(Local, Decl(main.ts, 141, 39))
+>value : Symbol(value, Decl(main.ts, 142, 18))
+>F : Symbol(F, Decl(main.ts, 141, 17))
+>get : Symbol(get, Decl(main.ts, 142, 36))
+>F : Symbol(F, Decl(main.ts, 141, 17))
+
+    type WrappedLocal = Local;
+>WrappedLocal : Symbol(WrappedLocal, Decl(main.ts, 142, 56))
+>Local : Symbol(Local, Decl(main.ts, 141, 39))
+
+    return null! as WrappedLocal;
+>WrappedLocal : Symbol(WrappedLocal, Decl(main.ts, 142, 56))
+}
+const local = factory<Duo<Forall, _>>();
+>local : Symbol(local, Decl(main.ts, 146, 5))
+>factory : Symbol(factory, Decl(main.ts, 139, 1))
+>Duo : Symbol(Duo, Decl(main.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+const localGet = local.get;
+>localGet : Symbol(localGet, Decl(main.ts, 147, 5))
+>local.get : Symbol(get, Decl(main.ts, 142, 36))
+>local : Symbol(local, Decl(main.ts, 146, 5))
+>get : Symbol(get, Decl(main.ts, 142, 36))
+
+const localResult = localGet<string>();
+>localResult : Symbol(localResult, Decl(main.ts, 148, 5))
+>localGet : Symbol(localGet, Decl(main.ts, 147, 5))
+
+local.value;
+>local.value : Symbol(value, Decl(main.ts, 142, 18))
+>local : Symbol(local, Decl(main.ts, 146, 5))
+>value : Symbol(value, Decl(main.ts, 142, 18))
+
+const localSpread = { ...local };
+>localSpread : Symbol(localSpread, Decl(main.ts, 150, 5))
+>local : Symbol(local, Decl(main.ts, 146, 5))
+

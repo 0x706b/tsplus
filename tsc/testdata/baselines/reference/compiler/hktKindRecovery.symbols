@@ -1,0 +1,23 @@
+//// [tests/cases/compiler/hktKindRecovery.ts] ////
+
+=== hktKindRecovery.ts ===
+type Invalid<F extends Kind<BadType>> = F<number>;
+>Invalid : Symbol(Invalid, Decl(hktKindRecovery.ts, 0, 0))
+>F : Symbol(F, Decl(hktKindRecovery.ts, 0, 13))
+>Kind : Symbol(Kind)
+>BadType : Symbol(BadType)
+>F : Symbol(F, Decl(hktKindRecovery.ts, 0, 13))
+
+type MissingArguments<F extends Kind> = F;
+>MissingArguments : Symbol(MissingArguments, Decl(hktKindRecovery.ts, 0, 50))
+>F : Symbol(F, Decl(hktKindRecovery.ts, 1, 22))
+>Kind : Symbol(Kind)
+>F : Symbol(F, Decl(hktKindRecovery.ts, 1, 22))
+
+type Recovered<F extends Kind<_>> = F<number>;
+>Recovered : Symbol(Recovered, Decl(hktKindRecovery.ts, 1, 42))
+>F : Symbol(F, Decl(hktKindRecovery.ts, 2, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktKindRecovery.ts, 2, 15))
+

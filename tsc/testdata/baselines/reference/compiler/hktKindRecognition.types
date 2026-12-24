@@ -1,0 +1,62 @@
+//// [tests/cases/compiler/hktKindRecognition.ts] ////
+
+=== declared.ts ===
+export interface Kind<T> { value: T }
+>value : T
+
+export interface Box<F extends Kind<number>> { item: F }
+>item : F
+
+const box: Box<{ value: number }> = { item: { value: 1 } };
+>box : Box<{ value: number; }>
+>value : number
+>{ item: { value: 1 } } : { item: { value: number; }; }
+>item : { value: number; }
+>{ value: 1 } : { value: number; }
+>value : number
+>1 : 1
+
+=== imported.ts ===
+import type { Kind } from "./declared";
+>Kind : Kind<T>
+
+interface Box<F extends Kind<string>> { item: F }
+>item : F
+
+const box: Box<{ value: string }> = { item: { value: "" } };
+>box : Box<{ value: string; }>
+>value : string
+>{ item: { value: "" } } : { item: { value: string; }; }
+>item : { value: string; }
+>{ value: "" } : { value: string; }
+>value : string
+>"" : ""
+
+=== qualified.ts ===
+import type * as ns from "./declared";
+>ns : typeof ns
+
+interface Box<F extends ns.Kind<number>> { item: F }
+>ns : any
+>item : F
+
+const box: Box<{ value: number }> = { item: { value: 1 } };
+>box : Box<{ value: number; }>
+>value : number
+>{ item: { value: 1 } } : { item: { value: number; }; }
+>item : { value: number; }
+>{ value: 1 } : { value: number; }
+>value : number
+>1 : 1
+
+type Outside = Kind<number>;
+>Outside : Kind<number>
+
+interface Invalid<F extends Kind<Missing>> {}
+interface Merged<F extends Kind<_, number>> {}
+interface Merged<F extends Kind<_, number>> {}
+interface Different<F extends Kind<number>> {}
+interface Different<F extends Kind<string>> {}
+interface Arity<F extends Kind<_>> {}
+interface Arity<F extends Kind<_, _>> {}
+

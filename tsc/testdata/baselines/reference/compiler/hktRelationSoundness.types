@@ -1,0 +1,72 @@
+//// [tests/cases/compiler/hktRelationSoundness.ts] ////
+
+=== hktRelationSoundness.ts ===
+function widen<F extends Kind<_>>(value: F<'foo'>): F<string> { return value; }
+>widen : <F extends Kind<_>>(value: F<'foo'>) => F<string>
+>value : F<"foo">
+>value : F<"foo">
+
+type Pair<A, B extends A> = [A, B];
+>Pair : Pair<A, B>
+
+type Apply<F extends Kind<_, _>> = F<number, string>;
+>Apply : F<number, string>
+
+type ApplyOne<F extends Kind<_>> = F<number>;
+>ApplyOne : F<number>
+
+type Invalid = Apply<Pair>;
+>Invalid : Pair<number, string>
+
+type InvalidFixed = ApplyOne<Pair<_, string>>;
+>InvalidFixed : Pair<number, string>
+
+type ValidFixed = ApplyOne<Pair<unknown, _>>;
+>ValidFixed : Pair<unknown, number>
+
+type InvalidBound = ApplyOne<Pair<string, _>>;
+>InvalidBound : Pair<string, number>
+
+interface A<T> { value: T }
+>value : T
+
+interface B<T> { value: T }
+>value : T
+
+interface Functor<F extends Kind<_>> { get(): F<number> }
+>get : () => F<number>
+
+interface Monad<F extends Kind<_>> extends Functor<F> { name: string }
+>name : string
+
+declare const monad: Monad<A>;
+>monad : Monad<A>
+
+const valid: Functor<A> = monad;
+>valid : Functor<A>
+>monad : Monad<A>
+
+const invalid: Functor<B> = monad;
+>invalid : Functor<B>
+>monad : Monad<A>
+
+const literal: Functor<A> = { get: () => ({ value: 1 }) };
+>literal : Functor<A>
+>{ get: () => ({ value: 1 }) } : { get: () => { value: number; }; }
+>get : () => { value: number; }
+>() => ({ value: 1 }) : () => { value: number; }
+>({ value: 1 }) : { value: number; }
+>{ value: 1 } : { value: number; }
+>value : number
+>1 : 1
+
+interface Unrelated { get(): A<number> }
+>get : () => A<number>
+
+declare const unrelated: Unrelated;
+>unrelated : Unrelated
+
+const noBase: Functor<A> = unrelated;
+>noBase : Functor<A>
+>unrelated : Unrelated
+

@@ -17,14 +17,14 @@ import (
 // file. It uses the parser's concurrency-safe lazy JSDoc cache and reports
 // ts-plus validation diagnostics itself: lazy JSDoc parsing does not return them.
 // Neither the source's parse diagnostics nor its declarations are modified.
-func ExtractTsPlusAnnotations(file *ast.SourceFile, enabled bool) ([]tsplus.Annotation, []*ast.Diagnostic) {
+func ExtractTsPlusAnnotations(file *ast.SourceFile, enabled bool, hkt bool) ([]tsplus.Annotation, []*ast.Diagnostic) {
 	if !enabled || file.ScriptKind == core.ScriptKindJSON {
 		return nil, nil
 	}
 	if !strings.Contains(file.Text(), "@@") {
 		return nil, nil
 	}
-	e := tsPlusExtractor{file: file, registry: make(map[*ast.Node]bool)}
+	e := tsPlusExtractor{file: file, hkt: hkt, registry: make(map[*ast.Node]bool)}
 	e.collect(file.Statements.Nodes, false)
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
@@ -38,6 +38,7 @@ func ExtractTsPlusAnnotations(file *ast.SourceFile, enabled bool) ([]tsplus.Anno
 
 type tsPlusExtractor struct {
 	file        *ast.SourceFile
+	hkt         bool
 	registry    map[*ast.Node]bool
 	records     []tsplus.Annotation
 	diagnostics []*ast.Diagnostic
@@ -244,6 +245,9 @@ func (e *tsPlusExtractor) valueTags(declaration, owner *ast.Node) {
 			e.add(declaration, tag, tsplus.AnnotationDerive, payload, target, name, 0)
 			return
 		case "implicit":
+			if e.hkt && ast.IsFunctionDeclaration(declaration) && declaration.Parent.Kind == ast.KindSourceFile && len(declaration.TypeParameters()) != 0 && payload == "implicit" {
+				e.add(declaration, tag, tsplus.AnnotationImplicit, payload, "", "", 0)
+			}
 			if declaration.Kind == ast.KindVariableDeclaration {
 				kind = tsplus.AnnotationImplicit
 				if strings.Contains(payload, "local") {
@@ -316,9 +320,6 @@ func (e *tsPlusExtractor) typeTags(node *ast.Node) {
 			kind, message = tsplus.AnnotationStatic, diagnostics.Annotation_of_a_static_extension_must_have_the_form_static_typename_name
 			valid = valid && name != ""
 		case "derive":
-			if node.Kind == ast.KindTypeAliasDeclaration {
-				return
-			}
 			kind, message = tsplus.AnnotationDerive, diagnostics.Annotation_of_a_derive_extension_on_a_type_must_have_the_form_derive_nominal
 			valid = target == "nominal"
 		default:

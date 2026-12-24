@@ -141,6 +141,10 @@
                     "type": "boolean",
                     "description": "Enable experimental support for legacy experimental decorators."
                 },
+                "experimentalHigherKindedTypes": {
+                    "type": "boolean",
+                    "description": "Enable experimental support for native higher-kinded types."
+                },
                 "forceConsistentCasingInFileNames": {
                     "type": "boolean",
                     "description": "Ensure that casing is correct in imports."

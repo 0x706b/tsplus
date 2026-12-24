@@ -1,0 +1,13 @@
+hktKindRecovery.ts(1,29): error TS2304: Cannot find name 'BadType'.
+hktKindRecovery.ts(2,33): error TS2304: Cannot find name 'Kind'.
+
+
+==== hktKindRecovery.ts (2 errors) ====
+    type Invalid<F extends Kind<BadType>> = F<number>;
+                                ~~~~~~~
+!!! error TS2304: Cannot find name 'BadType'.
+    type MissingArguments<F extends Kind> = F;
+                                    ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+    type Recovered<F extends Kind<_>> = F<number>;
+    

@@ -20,6 +20,37 @@ import (
 	"gotest.tools/v3/assert"
 )
 
+func TestPartialConstructorVariance(t *testing.T) {
+	t.Parallel()
+	fs := bundled.WrapFS(vfstest.FromMap(map[string]string{
+		"/tsconfig.json": `{"compilerOptions":{"strict":true,"experimentalHigherKindedTypes":true},"files":["main.ts"]}`,
+		"/main.ts": `interface Holder<F extends Kind<_>> {}
+interface Either<E, A> { left: E; right: A }
+type Consumer<E, A> = (e: E) => A;
+type Narrow = Holder<Either<"a", _>>;
+type Wide = Holder<Either<string, _>>;
+type Moved = Holder<Either<_, string>>;
+type ConsumeNarrow = Holder<Consumer<"a", _>>;
+type ConsumeWide = Holder<Consumer<string, _>>;`,
+	}, tspath.CaseSensitive))
+	config, errors := tsoptions.GetParsedCommandLineOfConfigFile("/tsconfig.json", &core.CompilerOptions{}, nil, tsoptions.NewDefaultParseConfigHost(fs), nil)
+	assert.Equal(t, len(errors), 0)
+	p, err := compiler.NewProgram(t.Context(), compiler.ProgramOptions{Config: config, Host: compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)})
+	assert.NilError(t, err)
+	p.BindSourceFiles()
+	c, done := p.GetTypeChecker(t.Context())
+	defer done()
+	ctors := map[string]*checker.Type{}
+	for _, decl := range p.GetSourceFile("/main.ts").Statements.Nodes[3:] {
+		ctors[decl.Name().Text()] = c.GetTypeArguments(c.GetTypeFromTypeNode(decl.Type()))[0]
+	}
+	assert.Assert(t, c.IsTypeAssignableTo(ctors["Narrow"], ctors["Wide"]))
+	assert.Assert(t, !c.IsTypeAssignableTo(ctors["Wide"], ctors["Narrow"]))
+	assert.Assert(t, !c.IsTypeAssignableTo(ctors["Wide"], ctors["Moved"]))
+	assert.Assert(t, c.IsTypeAssignableTo(ctors["ConsumeWide"], ctors["ConsumeNarrow"]))
+	assert.Assert(t, !c.IsTypeAssignableTo(ctors["ConsumeNarrow"], ctors["ConsumeWide"]))
+}
+
 func TestGetSymbolAtLocation(t *testing.T) {
 	t.Parallel()
 

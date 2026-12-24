@@ -1,0 +1,59 @@
+main.ts(3,41): error TS50259: Type constructor 'Either' takes 2 type argument(s), but kind parameter 'F' expects 1.
+main.ts(6,29): error TS2322: Type 'string' is not assignable to type 'number'.
+main.ts(14,11): error TS2428: All declarations of 'Arity' must have identical type parameters.
+main.ts(15,11): error TS2428: All declarations of 'Arity' must have identical type parameters.
+main.ts(16,11): error TS2428: All declarations of 'Bound' must have identical type parameters.
+main.ts(17,11): error TS2428: All declarations of 'Bound' must have identical type parameters.
+main.ts(28,11): error TS2322: Type 'string' is not assignable to type 'number'.
+
+
+==== lib2.ts (0 errors) ====
+    export interface Box<A = string> { value: A }
+    export interface Either<E, A> { error: E; value: A }
+    
+==== main.ts (7 errors) ====
+    import { Box, Either } from './lib2';
+    export type Use<F extends Kind<_> = Box> = F<number>;
+    export type Invalid<F extends Kind<_> = Either> = F<number>;
+                                            ~~~~~~
+!!! error TS50259: Type constructor 'Either' takes 2 type argument(s), but kind parameter 'F' expects 1.
+    export type WithError<F extends Kind<_> = Either<string, _>> = F<number>;
+    export const ordinary: Use = { value: 1 };
+    export const wrong: Use = { value: 'wrong' };
+                                ~~~~~
+!!! error TS2322: Type 'string' is not assignable to type 'number'.
+!!! related TS6500 lib2.ts:1:36: The expected type comes from property 'value' which is declared here on type 'Use'
+    export const imported: Use<import('./lib2').Box> = ordinary;
+    export const partial: Use<import('./lib2').Either<string, _>> = { error: '', value: 1 };
+    interface Wrap<T> { make<F extends Kind<T>>(): F<T> }
+    interface NumBox<A extends number> { value: A }
+    declare const a: Wrap<number>;
+    export const result = a.make<NumBox>();
+    export const m = a.make;
+    interface Arity<F extends Kind<_>> {}
+              ~~~~~
+!!! error TS2428: All declarations of 'Arity' must have identical type parameters.
+    interface Arity<F extends Kind<_, _>> {}
+              ~~~~~
+!!! error TS2428: All declarations of 'Arity' must have identical type parameters.
+    interface Bound<F extends Kind<string>> {}
+              ~~~~~
+!!! error TS2428: All declarations of 'Bound' must have identical type parameters.
+    interface Bound<F extends Kind<number>> {}
+              ~~~~~
+!!! error TS2428: All declarations of 'Bound' must have identical type parameters.
+    class Base<F extends Kind<_>> { constructor(readonly value: F<number>) {} }
+    class Plain<A> { constructor(readonly value: A) {} }
+    class Sub extends Base<Box> {}
+    class SubPlain extends Base<Plain> {}
+    const getBase = () => Base;
+    class SubExpression extends getBase()<Plain> {}
+    class SubPartial extends Base<Either<string, _>> {}
+    new Sub(ordinary);
+    new SubPlain(new Plain(1));
+    new SubPartial(partial);
+    new Sub({ value: 'wrong' });
+              ~~~~~
+!!! error TS2322: Type 'string' is not assignable to type 'number'.
+!!! related TS6500 lib2.ts:1:36: The expected type comes from property 'value' which is declared here on type 'Box<number>'
+    

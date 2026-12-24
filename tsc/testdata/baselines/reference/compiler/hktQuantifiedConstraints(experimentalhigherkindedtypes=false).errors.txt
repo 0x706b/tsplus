@@ -1,0 +1,269 @@
+hktQuantifiedConstraints.ts(3,29): error TS2304: Cannot find name 'Kind'.
+hktQuantifiedConstraints.ts(3,34): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(3,38): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(3,58): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(3,81): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(4,33): error TS2304: Cannot find name 'Kind'.
+hktQuantifiedConstraints.ts(4,38): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(4,42): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(4,83): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(5,27): error TS2304: Cannot find name 'Kind'.
+hktQuantifiedConstraints.ts(5,32): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(5,36): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(6,22): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(6,41): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(6,48): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(8,39): error TS2304: Cannot find name 'Kind'.
+hktQuantifiedConstraints.ts(8,44): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(8,48): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(8,52): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(8,56): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(9,30): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(9,52): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(9,63): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(11,40): error TS2304: Cannot find name 'Kind'.
+hktQuantifiedConstraints.ts(11,45): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(11,49): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(11,53): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(11,57): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(11,76): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(11,78): error TS2304: Cannot find name 'Forall'.
+hktQuantifiedConstraints.ts(11,86): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(12,42): error TS2314: Generic type 'Either<E, A>' requires 2 type argument(s).
+hktQuantifiedConstraints.ts(13,41): error TS2304: Cannot find name 'Forall'.
+hktQuantifiedConstraints.ts(13,49): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(13,52): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(19,30): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(20,36): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(21,32): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(22,33): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(22,36): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(23,30): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(25,43): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(26,29): error TS2304: Cannot find name 'Forall'.
+hktQuantifiedConstraints.ts(26,37): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(27,16): error TS2304: Cannot find name 'Forall'.
+hktQuantifiedConstraints.ts(30,42): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(32,29): error TS2304: Cannot find name 'Kind'.
+hktQuantifiedConstraints.ts(32,34): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(32,38): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(32,52): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(33,33): error TS2304: Cannot find name 'Kind'.
+hktQuantifiedConstraints.ts(33,38): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(33,42): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(33,46): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(33,50): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(33,69): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(33,74): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(33,80): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(34,43): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(34,78): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(34,108): error TS2304: Cannot find name 'Forall'.
+hktQuantifiedConstraints.ts(34,116): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(38,35): error TS2304: Cannot find name 'Kind'.
+hktQuantifiedConstraints.ts(38,40): error TS2304: Cannot find name 'In'.
+hktQuantifiedConstraints.ts(38,43): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(38,47): error TS2304: Cannot find name 'Out'.
+hktQuantifiedConstraints.ts(38,51): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(38,70): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(38,75): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(38,91): error TS2315: Type 'F' is not generic.
+hktQuantifiedConstraints.ts(38,96): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(40,48): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(40,86): error TS2304: Cannot find name '_'.
+hktQuantifiedConstraints.ts(41,60): error TS2304: Cannot find name '_'.
+
+
+==== hktQuantifiedConstraints.ts (74 errors) ====
+    interface Either<E, A> { error: E; value: A }
+    interface IO<R, E, A> extends Either<E, A> { run: (r: R) => A }
+    interface Functor<F extends Kind<Out<_>>> { map<A, B>(a: F<A>, f: (a: A) => B): F<B> }
+                                ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                     ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                         ~
+!!! error TS2304: Cannot find name '_'.
+                                                             ~~~~
+!!! error TS2315: Type 'F' is not generic.
+                                                                                    ~~~~
+!!! error TS2315: Type 'F' is not generic.
+    interface Applicative<F extends Kind<Out<_>>> extends Functor<F> { pure<A>(a: A): F<A> }
+                                    ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                         ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                             ~
+!!! error TS2304: Cannot find name '_'.
+                                                                                      ~~~~
+!!! error TS2315: Type 'F' is not generic.
+    interface Monad<F extends Kind<Out<_>>> extends Applicative<F> {
+                              ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                   ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                       ~
+!!! error TS2304: Cannot find name '_'.
+        flatMap<A, B>(a: F<A>, f: (a: A) => F<B>): F<B>;
+                         ~~~~
+!!! error TS2315: Type 'F' is not generic.
+                                            ~~~~
+!!! error TS2315: Type 'F' is not generic.
+                                                   ~~~~
+!!! error TS2315: Type 'F' is not generic.
+    }
+    interface ApplicativeExcept<F extends Kind<Out<_>, Out<_>>> {
+                                          ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                               ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                                   ~
+!!! error TS2304: Cannot find name '_'.
+                                                       ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                                           ~
+!!! error TS2304: Cannot find name '_'.
+        catchAll<E, A, E1, B>(a: F<E, A>, f: (e: E) => F<E1, B>): F<E1, A | B>;
+                                 ~~~~~~~
+!!! error TS2315: Type 'F' is not generic.
+                                                       ~~~~~~~~
+!!! error TS2315: Type 'F' is not generic.
+                                                                  ~~~~~~~~~~~~
+!!! error TS2315: Type 'F' is not generic.
+    }
+    export interface MonadExcept<F extends Kind<Out<_>, Out<_>>> extends Monad<F<Forall, _>>, ApplicativeExcept<F> {}
+                                           ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                                ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                                    ~
+!!! error TS2304: Cannot find name '_'.
+                                                        ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                                            ~
+!!! error TS2304: Cannot find name '_'.
+                                                                               ~~~~~~~~~~~~
+!!! error TS2315: Type 'F' is not generic.
+                                                                                 ~~~~~~
+!!! error TS2304: Cannot find name 'Forall'.
+                                                                                         ~
+!!! error TS2304: Cannot find name '_'.
+    export declare const either: MonadExcept<Either>;
+                                             ~~~~~~
+!!! error TS2314: Generic type 'Either<E, A>' requires 2 type argument(s).
+    export declare const io: MonadExcept<IO<Forall, _, _>>;
+                                            ~~~~~~
+!!! error TS2304: Cannot find name 'Forall'.
+                                                    ~
+!!! error TS2304: Cannot find name '_'.
+                                                       ~
+!!! error TS2304: Cannot find name '_'.
+    declare const left: Either<string, number>, next: Either<number, boolean>;
+    declare const first: IO<{ x: string }, string, number>, second: IO<{ y: number }, number, boolean>;
+    export const mapped = either.flatMap(left, n => next);
+    export const recovered = io.catchAll(first, e => second);
+    function specialize<R, E>() {
+        const m: Monad<Either<E, _>> = either;
+                                 ~
+!!! error TS2304: Cannot find name '_'.
+        const a: Applicative<Either<E, _>> = either;
+                                       ~
+!!! error TS2304: Cannot find name '_'.
+        const f: Functor<Either<E, _>> = either;
+                                   ~
+!!! error TS2304: Cannot find name '_'.
+        const ex: MonadExcept<IO<R, _, _>> = io;
+                                    ~
+!!! error TS2304: Cannot find name '_'.
+                                       ~
+!!! error TS2304: Cannot find name '_'.
+        const im: Monad<IO<R, E, _>> = io;
+                                 ~
+!!! error TS2304: Cannot find name '_'.
+    }
+    declare const fixed: Monad<Either<string, _>>;
+                                              ~
+!!! error TS2304: Cannot find name '_'.
+    const invalid: Monad<Either<Forall, _>> = fixed;
+                                ~~~~~~
+!!! error TS2304: Cannot find name 'Forall'.
+                                        ~
+!!! error TS2304: Cannot find name '_'.
+    type Outside = Forall;
+                   ~~~~~~
+!!! error TS2304: Cannot find name 'Forall'.
+    namespace Shadow {
+        type Forall = string;
+        const ordinary: Monad<Either<Forall, _>> = fixed;
+                                             ~
+!!! error TS2304: Cannot find name '_'.
+    }
+    interface Witness<F extends Kind<Out<_>>> { value: F<boolean> }
+                                ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                     ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                         ~
+!!! error TS2304: Cannot find name '_'.
+                                                       ~~~~~~~~~~
+!!! error TS2315: Type 'F' is not generic.
+    declare function peel<F extends Kind<Out<_>, Out<_>>, E>(w: Witness<F<E, _>>): F<E, number>;
+                                    ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                         ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                             ~
+!!! error TS2304: Cannot find name '_'.
+                                                 ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                                     ~
+!!! error TS2304: Cannot find name '_'.
+                                                                        ~~~~~~~
+!!! error TS2315: Type 'F' is not generic.
+                                                                             ~
+!!! error TS2304: Cannot find name '_'.
+                                                                                   ~~~~~~~~~~~~
+!!! error TS2315: Type 'F' is not generic.
+    declare const one: Witness<Either<string, _>>, two: Witness<IO<Date, string, _>>, anyError: Witness<Either<Forall, _>>;
+                                              ~
+!!! error TS2304: Cannot find name '_'.
+                                                                                 ~
+!!! error TS2304: Cannot find name '_'.
+                                                                                                               ~~~~~~
+!!! error TS2304: Cannot find name 'Forall'.
+                                                                                                                       ~
+!!! error TS2304: Cannot find name '_'.
+    export const simple = peel(one);
+    export const prefix = peel(two);
+    export const unconstrained = peel(anyError);
+    declare function inputs<F extends Kind<In<_>, Out<_>>, R>(a: Witness<F<R, _>>, b: Witness<F<R, _>>): R;
+                                      ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                           ~~
+!!! error TS2304: Cannot find name 'In'.
+                                              ~
+!!! error TS2304: Cannot find name '_'.
+                                                  ~~~
+!!! error TS2304: Cannot find name 'Out'.
+                                                      ~
+!!! error TS2304: Cannot find name '_'.
+                                                                         ~~~~~~~
+!!! error TS2315: Type 'F' is not generic.
+                                                                              ~
+!!! error TS2304: Cannot find name '_'.
+                                                                                              ~~~~~~~
+!!! error TS2315: Type 'F' is not generic.
+                                                                                                   ~
+!!! error TS2304: Cannot find name '_'.
+    interface Reader<R, A> { run: (r: R) => A }
+    declare const x: Witness<Reader<{ x: string }, _>>, y: Witness<Reader<{ y: number }, _>>;
+                                                   ~
+!!! error TS2304: Cannot find name '_'.
+                                                                                         ~
+!!! error TS2304: Cannot find name '_'.
+    declare const xy: Witness<Reader<{ x: string; y: number }, _>>;
+                                                               ~
+!!! error TS2304: Cannot find name '_'.
+    export const narrower = inputs(x, xy);
+    const incompatible = inputs(x, y);
+    

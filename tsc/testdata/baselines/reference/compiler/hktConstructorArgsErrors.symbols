@@ -1,0 +1,149 @@
+//// [tests/cases/compiler/hktConstructorArgsErrors.ts] ////
+
+=== hktConstructorArgsErrors.ts ===
+export {};
+interface Option<A> { readonly some: A }
+>Option : Symbol(Option, Decl(hktConstructorArgsErrors.ts, 0, 10))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 1, 17))
+>some : Symbol(Option.some, Decl(hktConstructorArgsErrors.ts, 1, 21))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 1, 17))
+
+interface Either<E, A> { readonly left: E; readonly right: A }
+>Either : Symbol(Either, Decl(hktConstructorArgsErrors.ts, 1, 40))
+>E : Symbol(E, Decl(hktConstructorArgsErrors.ts, 2, 17))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 2, 19))
+>left : Symbol(Either.left, Decl(hktConstructorArgsErrors.ts, 2, 24))
+>E : Symbol(E, Decl(hktConstructorArgsErrors.ts, 2, 17))
+>right : Symbol(Either.right, Decl(hktConstructorArgsErrors.ts, 2, 42))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 2, 19))
+
+interface NumericBox<A extends number> { value: A }
+>NumericBox : Symbol(NumericBox, Decl(hktConstructorArgsErrors.ts, 2, 62))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 3, 21))
+>value : Symbol(NumericBox.value, Decl(hktConstructorArgsErrors.ts, 3, 40))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 3, 21))
+
+interface EitherT<F extends Kind<_>, E, A> { readonly value: F<Either<E, A>> }
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+>F : Symbol(F, Decl(hktConstructorArgsErrors.ts, 4, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktConstructorArgsErrors.ts, 4, 36))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 4, 39))
+>value : Symbol(EitherT.value, Decl(hktConstructorArgsErrors.ts, 4, 44))
+>F : Symbol(F, Decl(hktConstructorArgsErrors.ts, 4, 18))
+>Either : Symbol(Either, Decl(hktConstructorArgsErrors.ts, 1, 40))
+>E : Symbol(E, Decl(hktConstructorArgsErrors.ts, 4, 36))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 4, 39))
+
+interface Unary<G extends Kind<_>> { value: G<boolean> }
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>G : Symbol(G, Decl(hktConstructorArgsErrors.ts, 5, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(Unary.value, Decl(hktConstructorArgsErrors.ts, 5, 36))
+>G : Symbol(G, Decl(hktConstructorArgsErrors.ts, 5, 16))
+
+interface Ternary<G extends Kind<_, _, _>> { value: G<string, number, boolean> }
+>Ternary : Symbol(Ternary, Decl(hktConstructorArgsErrors.ts, 5, 56))
+>G : Symbol(G, Decl(hktConstructorArgsErrors.ts, 6, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>value : Symbol(Ternary.value, Decl(hktConstructorArgsErrors.ts, 6, 44))
+>G : Symbol(G, Decl(hktConstructorArgsErrors.ts, 6, 18))
+
+type NotConstructor = Unary<EitherT<number, string, _>>;
+>NotConstructor : Symbol(NotConstructor, Decl(hktConstructorArgsErrors.ts, 6, 80))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+>_ : Symbol(_)
+
+type WrongArity = Unary<EitherT<Either, string, _>>;
+>WrongArity : Symbol(WrongArity, Decl(hktConstructorArgsErrors.ts, 8, 56))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+>Either : Symbol(Either, Decl(hktConstructorArgsErrors.ts, 1, 40))
+>_ : Symbol(_)
+
+type Narrow = Unary<EitherT<NumericBox, string, _>>;
+>Narrow : Symbol(Narrow, Decl(hktConstructorArgsErrors.ts, 9, 52))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+>NumericBox : Symbol(NumericBox, Decl(hktConstructorArgsErrors.ts, 2, 62))
+>_ : Symbol(_)
+
+type Open = Unary<EitherT<_, string, number>>;
+>Open : Symbol(Open, Decl(hktConstructorArgsErrors.ts, 10, 52))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+>_ : Symbol(_)
+
+type Bare = Ternary<EitherT>;
+>Bare : Symbol(Bare, Decl(hktConstructorArgsErrors.ts, 11, 46))
+>Ternary : Symbol(Ternary, Decl(hktConstructorArgsErrors.ts, 5, 56))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+
+interface Bounded<T, F extends Kind<T>, A> { value: A }
+>Bounded : Symbol(Bounded, Decl(hktConstructorArgsErrors.ts, 12, 29))
+>T : Symbol(T, Decl(hktConstructorArgsErrors.ts, 14, 18))
+>F : Symbol(F, Decl(hktConstructorArgsErrors.ts, 14, 20))
+>Kind : Symbol(Kind)
+>T : Symbol(T, Decl(hktConstructorArgsErrors.ts, 14, 18))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 14, 39))
+>value : Symbol(Bounded.value, Decl(hktConstructorArgsErrors.ts, 14, 44))
+>A : Symbol(A, Decl(hktConstructorArgsErrors.ts, 14, 39))
+
+type Accepted = Unary<Bounded<number, NumericBox, _>>;
+>Accepted : Symbol(Accepted, Decl(hktConstructorArgsErrors.ts, 14, 55))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>Bounded : Symbol(Bounded, Decl(hktConstructorArgsErrors.ts, 12, 29))
+>NumericBox : Symbol(NumericBox, Decl(hktConstructorArgsErrors.ts, 2, 62))
+>_ : Symbol(_)
+
+type Rejected = Unary<Bounded<string, NumericBox, _>>;
+>Rejected : Symbol(Rejected, Decl(hktConstructorArgsErrors.ts, 15, 54))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>Bounded : Symbol(Bounded, Decl(hktConstructorArgsErrors.ts, 12, 29))
+>NumericBox : Symbol(NumericBox, Decl(hktConstructorArgsErrors.ts, 2, 62))
+>_ : Symbol(_)
+
+declare let option: Unary<EitherT<Option, string, _>>;
+>option : Symbol(option, Decl(hktConstructorArgsErrors.ts, 18, 11))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+>Option : Symbol(Option, Decl(hktConstructorArgsErrors.ts, 0, 10))
+>_ : Symbol(_)
+
+declare let array: Unary<EitherT<Array, string, _>>;
+>array : Symbol(array, Decl(hktConstructorArgsErrors.ts, 19, 11))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+>_ : Symbol(_)
+
+option = array;
+>option : Symbol(option, Decl(hktConstructorArgsErrors.ts, 18, 11))
+>array : Symbol(array, Decl(hktConstructorArgsErrors.ts, 19, 11))
+
+declare let strings: Unary<EitherT<Either<string, _>, number, _>>;
+>strings : Symbol(strings, Decl(hktConstructorArgsErrors.ts, 21, 11))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+>Either : Symbol(Either, Decl(hktConstructorArgsErrors.ts, 1, 40))
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+declare let numbers: Unary<EitherT<Either<number, _>, number, _>>;
+>numbers : Symbol(numbers, Decl(hktConstructorArgsErrors.ts, 22, 11))
+>Unary : Symbol(Unary, Decl(hktConstructorArgsErrors.ts, 4, 78))
+>EitherT : Symbol(EitherT, Decl(hktConstructorArgsErrors.ts, 3, 51))
+>Either : Symbol(Either, Decl(hktConstructorArgsErrors.ts, 1, 40))
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+strings = numbers;
+>strings : Symbol(strings, Decl(hktConstructorArgsErrors.ts, 21, 11))
+>numbers : Symbol(numbers, Decl(hktConstructorArgsErrors.ts, 22, 11))
+

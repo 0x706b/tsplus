@@ -1,0 +1,12 @@
+//// [tests/cases/compiler/hktKindRecovery.ts] ////
+
+=== hktKindRecovery.ts ===
+type Invalid<F extends Kind<BadType>> = F<number>;
+>Invalid : F<number>
+
+type MissingArguments<F extends Kind> = F;
+>MissingArguments : F
+
+type Recovered<F extends Kind<_>> = F<number>;
+>Recovered : F<number>
+

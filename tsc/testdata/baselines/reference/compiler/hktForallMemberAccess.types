@@ -1,0 +1,724 @@
+//// [tests/cases/compiler/hktForallMemberAccess.ts] ////
+
+=== lookup.ts ===
+export type ImportedValue<T extends { value: unknown }> = T["value"];
+>ImportedValue : ImportedValue<T>
+>value : unknown
+
+export type ImportedLabel<T extends { label: unknown }> = T["label"];
+>ImportedLabel : ImportedLabel<T>
+>label : unknown
+
+=== main.ts ===
+interface Duo<E, A> { err: E; val: A }
+>err : E
+>val : A
+
+interface Cell<F extends Kind<_>> { value: F<number>; label: string; get(): F<number> }
+>value : F<number>
+>label : string
+>get : () => F<number>
+
+interface Derived<F extends Kind<_>> extends Cell<F> {}
+interface Outer<F extends Kind<_>> { nested: Cell<F>; wrap(): Cell<F> }
+>nested : Cell<F>
+>wrap : () => Cell<F>
+
+interface Dict<F extends Kind<_>> { [key: string]: F<number> }
+>key : string
+
+type AliasCell<F extends Kind<_>> = { value: F<number>; label: string };
+>AliasCell : AliasCell<F>
+>value : F<number>
+>label : string
+
+type TaggedCell<F extends Kind<_>> = { value: F<number> } & { tag: string };
+>TaggedCell : TaggedCell<F>
+>value : F<number>
+>tag : string
+
+type MaybeCell<F extends Kind<_>> = { value: F<number>; label: string } | null;
+>MaybeCell : MaybeCell<F>
+>value : F<number>
+>label : string
+
+type Whole = AliasCell<Duo<Forall, _>>;
+>Whole : Whole
+
+declare const cell: Cell<Duo<Forall, _>>;
+>cell : Cell<Duo<Forall, _>>
+
+declare const derived: Derived<Duo<Forall, _>>;
+>derived : Derived<Duo<Forall, _>>
+
+declare const outer: Outer<Duo<Forall, _>>;
+>outer : Outer<Duo<Forall, _>>
+
+declare const dict: Dict<Duo<Forall, _>>;
+>dict : Dict<Duo<Forall, _>>
+
+declare const alias: Whole;
+>alias : Whole
+
+declare const tagged: TaggedCell<Duo<Forall, _>>;
+>tagged : TaggedCell<Duo<Forall, _>>
+
+declare const maybe: MaybeCell<Duo<Forall, _>>;
+>maybe : MaybeCell<Duo<Forall, _>>
+
+const whole: Whole = alias;
+>whole : Whole
+>alias : Whole
+
+const label = cell.label;
+>label : string
+>cell.label : string
+>cell : Cell<Duo<Forall, _>>
+>label : string
+
+const stringResult = cell.get<string>();
+>stringResult : Duo<string, number>
+>cell.get<string>() : Duo<string, number>
+>cell.get : <E>() => Duo<E, number>
+>cell : Cell<Duo<Forall, _>>
+>get : <E>() => Duo<E, number>
+
+const numberResult = cell.get<number>();
+>numberResult : Duo<number, number>
+>cell.get<number>() : Duo<number, number>
+>cell.get : <E>() => Duo<E, number>
+>cell : Cell<Duo<Forall, _>>
+>get : <E>() => Duo<E, number>
+
+const nested = outer.nested;
+>nested : Cell<Duo<Forall, _>>
+>outer.nested : Cell<Duo<Forall, _>>
+>outer : Outer<Duo<Forall, _>>
+>nested : Cell<Duo<Forall, _>>
+
+const wrapped = outer.wrap();
+>wrapped : Cell<Duo<Forall, _>>
+>outer.wrap() : Cell<Duo<Forall, _>>
+>outer.wrap : () => Cell<Duo<Forall, _>>
+>outer : Outer<Duo<Forall, _>>
+>wrap : () => Cell<Duo<Forall, _>>
+
+const maybeLabel = maybe?.label;
+>maybeLabel : string | undefined
+>maybe?.label : string | undefined
+>maybe : MaybeCell<Duo<Forall, _>>
+>label : string | undefined
+
+const tag = tagged.tag;
+>tag : string
+>tagged.tag : string
+>tagged : TaggedCell<Duo<Forall, _>>
+>tag : string
+
+cell.value;
+>cell.value : any
+>cell : Cell<Duo<Forall, _>>
+>value : any
+
+cell["value"];
+>cell["value"] : any
+>cell : Cell<Duo<Forall, _>>
+>"value" : "value"
+
+cell.value.val;
+>cell.value.val : any
+>cell.value : any
+>cell : Cell<Duo<Forall, _>>
+>value : any
+>val : any
+
+cell.value = { err: "oops", val: 1 };
+>cell.value = { err: "oops", val: 1 } : { err: string; val: number; }
+>cell.value : any
+>cell : Cell<Duo<Forall, _>>
+>value : any
+>{ err: "oops", val: 1 } : { err: string; val: number; }
+>err : string
+>"oops" : "oops"
+>val : number
+>1 : 1
+
+cell["value"] = { err: "oops", val: 1 };
+>cell["value"] = { err: "oops", val: 1 } : { err: string; val: number; }
+>cell["value"] : any
+>cell : Cell<Duo<Forall, _>>
+>"value" : "value"
+>{ err: "oops", val: 1 } : { err: string; val: number; }
+>err : string
+>"oops" : "oops"
+>val : number
+>1 : 1
+
+const { value } = cell;
+>value : any
+>cell : Cell<Duo<Forall, _>>
+
+let assigned: unknown;
+>assigned : unknown
+
+({ value: assigned } = cell);
+>({ value: assigned } = cell) : Cell<Duo<Forall, _>>
+>{ value: assigned } = cell : Cell<Duo<Forall, _>>
+>{ value: assigned } : { value: unknown; }
+>value : unknown
+>assigned : unknown
+>cell : Cell<Duo<Forall, _>>
+
+derived.value;
+>derived.value : any
+>derived : Derived<Duo<Forall, _>>
+>value : any
+
+outer.nested.value;
+>outer.nested.value : any
+>outer.nested : Cell<Duo<Forall, _>>
+>outer : Outer<Duo<Forall, _>>
+>nested : Cell<Duo<Forall, _>>
+>value : any
+
+outer.wrap().value;
+>outer.wrap().value : any
+>outer.wrap() : Cell<Duo<Forall, _>>
+>outer.wrap : () => Cell<Duo<Forall, _>>
+>outer : Outer<Duo<Forall, _>>
+>wrap : () => Cell<Duo<Forall, _>>
+>value : any
+
+dict.item;
+>dict.item : any
+>dict : Dict<Duo<Forall, _>>
+>item : any
+
+dict["item"];
+>dict["item"] : any
+>dict : Dict<Duo<Forall, _>>
+>"item" : "item"
+
+declare const key: string;
+>key : string
+
+dict[key];
+>dict[key] : any
+>dict : Dict<Duo<Forall, _>>
+>key : string
+
+dict[key] = { err: "oops", val: 1 };
+>dict[key] = { err: "oops", val: 1 } : { err: string; val: number; }
+>dict[key] : any
+>dict : Dict<Duo<Forall, _>>
+>key : string
+>{ err: "oops", val: 1 } : { err: string; val: number; }
+>err : string
+>"oops" : "oops"
+>val : number
+>1 : 1
+
+alias.value;
+>alias.value : any
+>alias : Whole
+>value : any
+
+tagged.value;
+>tagged.value : any
+>tagged : TaggedCell<Duo<Forall, _>>
+>value : any
+
+maybe?.value;
+>maybe?.value : any
+>maybe : MaybeCell<Duo<Forall, _>>
+>value : any
+
+if (maybe) maybe.value;
+>maybe : MaybeCell<Duo<Forall, _>>
+>maybe.value : any
+>maybe : { value: Duo<E, number>; label: string; }
+>value : any
+
+interface Hybrid<F extends Kind<_>> {
+    run: { <A>(x: F<A>): A; value: F<number> };
+>run : { <A>(x: F<A>): A; value: F<number>; }
+>x : F<A>
+>value : F<number>
+
+    maker: { new (x: F<number>): F<number>; value: F<number> };
+>maker : { new (x: F<number>): F<number>; value: F<number>; }
+>x : F<number>
+>value : F<number>
+
+    optional?: { (x: F<number>): number; value: F<number> };
+>optional : { (x: F<number>): number; value: F<number>; } | undefined
+>x : F<number>
+>value : F<number>
+
+    overloaded: { (x: string): string; (x: F<number>): number; value: F<number> };
+>overloaded : { (x: string): string; (x: F<number>): number; value: F<number>; }
+>x : string
+>x : F<number>
+>value : F<number>
+}
+declare const hybrid: Hybrid<Duo<Forall, _>>;
+>hybrid : Hybrid<Duo<Forall, _>>
+
+declare const input: Duo<string, number>;
+>input : Duo<string, number>
+
+const called = hybrid.run(input);
+>called : number
+>hybrid.run(input) : number
+>hybrid.run : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>hybrid : Hybrid<Duo<Forall, _>>
+>run : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>input : Duo<string, number>
+
+const bracket = hybrid["run"](input);
+>bracket : number
+>hybrid["run"](input) : number
+>hybrid["run"] : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>hybrid : Hybrid<Duo<Forall, _>>
+>"run" : "run"
+>input : Duo<string, number>
+
+const made = new hybrid.maker(input);
+>made : Duo<string, number>
+>new hybrid.maker(input) : Duo<string, number>
+>hybrid.maker : { new <E>(x: Duo<E, number>): Duo<E, number>; value: Duo<E, number>; }
+>hybrid : Hybrid<Duo<Forall, _>>
+>maker : { new <E>(x: Duo<E, number>): Duo<E, number>; value: Duo<E, number>; }
+>input : Duo<string, number>
+
+const parens = (hybrid.run)(input);
+>parens : number
+>(hybrid.run)(input) : number
+>(hybrid.run) : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>hybrid.run : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>hybrid : Hybrid<Duo<Forall, _>>
+>run : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>input : Duo<string, number>
+
+const constructed = new (hybrid.maker)(input);
+>constructed : Duo<string, number>
+>new (hybrid.maker)(input) : Duo<string, number>
+>(hybrid.maker) : { new <E>(x: Duo<E, number>): Duo<E, number>; value: Duo<E, number>; }
+>hybrid.maker : { new <E>(x: Duo<E, number>): Duo<E, number>; value: Duo<E, number>; }
+>hybrid : Hybrid<Duo<Forall, _>>
+>maker : { new <E>(x: Duo<E, number>): Duo<E, number>; value: Duo<E, number>; }
+>input : Duo<string, number>
+
+const optional = hybrid.optional?.(input);
+>optional : number | undefined
+>hybrid.optional?.(input) : number | undefined
+>hybrid.optional : { <E>(x: Duo<E, number>): number; value: Duo<E, number>; } | undefined
+>hybrid : Hybrid<Duo<Forall, _>>
+>optional : { <E>(x: Duo<E, number>): number; value: Duo<E, number>; } | undefined
+>input : Duo<string, number>
+
+const optionalChain = hybrid?.run(input);
+>optionalChain : number
+>hybrid?.run(input) : number
+>hybrid?.run : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>hybrid : Hybrid<Duo<Forall, _>>
+>run : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>input : Duo<string, number>
+
+const first = hybrid.overloaded("ok");
+>first : string
+>hybrid.overloaded("ok") : string
+>hybrid.overloaded : { (x: string): string; <E>(x: Duo<E, number>): number; value: Duo<E, number>; }
+>hybrid : Hybrid<Duo<Forall, _>>
+>overloaded : { (x: string): string; <E>(x: Duo<E, number>): number; value: Duo<E, number>; }
+>"ok" : "ok"
+
+const second = hybrid.overloaded(input);
+>second : number
+>hybrid.overloaded(input) : number
+>hybrid.overloaded : { (x: string): string; <E>(x: Duo<E, number>): number; value: Duo<E, number>; }
+>hybrid : Hybrid<Duo<Forall, _>>
+>overloaded : { (x: string): string; <E>(x: Duo<E, number>): number; value: Duo<E, number>; }
+>input : Duo<string, number>
+
+hybrid.run(42);
+>hybrid.run(42) : unknown
+>hybrid.run : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>hybrid : Hybrid<Duo<Forall, _>>
+>run : { <E, A>(x: Duo<E, A>): A; value: Duo<E, number>; }
+>42 : 42
+
+cell.value();
+>cell.value() : any
+>cell.value : any
+>cell : Cell<Duo<Forall, _>>
+>value : any
+
+new hybrid.run(input);
+>new hybrid.run(input) : any
+>hybrid.run : any
+>hybrid : Hybrid<Duo<Forall, _>>
+>run : any
+>input : Duo<string, number>
+
+hybrid.maker(input);
+>hybrid.maker(input) : any
+>hybrid.maker : any
+>hybrid : Hybrid<Duo<Forall, _>>
+>maker : any
+>input : Duo<string, number>
+
+const extracted = hybrid.run;
+>extracted : any
+>hybrid.run : any
+>hybrid : Hybrid<Duo<Forall, _>>
+>run : any
+
+const constructorValue = hybrid.maker;
+>constructorValue : any
+>hybrid.maker : any
+>hybrid : Hybrid<Duo<Forall, _>>
+>maker : any
+
+const { run } = hybrid;
+>run : any
+>hybrid : Hybrid<Duo<Forall, _>>
+
+declare function accept(x: unknown): void;
+>accept : (x: unknown) => void
+>x : unknown
+
+accept(hybrid.run);
+>accept(hybrid.run) : void
+>accept : (x: unknown) => void
+>hybrid.run : any
+>hybrid : Hybrid<Duo<Forall, _>>
+>run : any
+
+hybrid.run.value;
+>hybrid.run.value : any
+>hybrid.run : any
+>hybrid : Hybrid<Duo<Forall, _>>
+>run : any
+>value : any
+
+const overloads = hybrid.overloaded;
+>overloads : any
+>hybrid.overloaded : any
+>hybrid : Hybrid<Duo<Forall, _>>
+>overloaded : any
+
+export const exportedCopy = { ...cell };
+>exportedCopy : any
+>{ ...cell } : any
+>cell : Cell<Duo<Forall, _>>
+
+const localCopy = { ...alias };
+>localCopy : any
+>{ ...alias } : any
+>alias : Whole
+
+const indexCopy = { ...dict };
+>indexCopy : any
+>{ ...dict } : any
+>dict : Dict<Duo<Forall, _>>
+
+const unionCopy = { ...maybe };
+>unionCopy : any
+>{ ...maybe } : any
+>maybe : MaybeCell<Duo<Forall, _>>
+
+const { label: safeLabel, ...rest } = cell;
+>label : any
+>safeLabel : string
+>rest : any
+>cell : Cell<Duo<Forall, _>>
+
+const { value: unsafeRead, ...safeRest } = alias;
+>value : any
+>unsafeRead : any
+>safeRest : { label: string; }
+>alias : Whole
+
+const { ...indexRest } = dict;
+>indexRest : any
+>dict : Dict<Duo<Forall, _>>
+
+let target: unknown;
+>target : unknown
+
+let other: unknown;
+>other : unknown
+
+({ label: other, ...target } = cell);
+>({ label: other, ...target } = cell) : Cell<Duo<Forall, _>>
+>{ label: other, ...target } = cell : Cell<Duo<Forall, _>>
+>{ label: other, ...target } : any
+>label : unknown
+>other : unknown
+>target : unknown
+>cell : Cell<Duo<Forall, _>>
+
+({ value: other, ...target } = alias);
+>({ value: other, ...target } = alias) : Whole
+>{ value: other, ...target } = alias : Whole
+>{ value: other, ...target } : any
+>value : unknown
+>other : unknown
+>target : unknown
+>alias : Whole
+
+declare const union: Whole | { label: string };
+>union : Whole | { label: string; }
+>label : string
+
+const { label: unionLabel, ...unionRest } = union;
+>label : any
+>unionLabel : string
+>unionRest : any
+>union : Whole | { label: string; }
+
+const safeCopy = { ...safeRest };
+>safeCopy : { label: string; }
+>{ ...safeRest } : { label: string; }
+>safeRest : { label: string; }
+
+const copiedLabel = safeCopy.label;
+>copiedLabel : string
+>safeCopy.label : string
+>safeCopy : { label: string; }
+>label : string
+
+import type { ImportedValue } from "./lookup";
+>ImportedValue : ImportedValue<T>
+
+type Value<T extends { value: unknown }> = T["value"];
+>Value : Value<T>
+>value : unknown
+
+type InterfaceWhole = Cell<Duo<Forall, _>>;
+>InterfaceWhole : InterfaceWhole
+
+declare const wholeInterface: InterfaceWhole;
+>wholeInterface : InterfaceWhole
+
+declare const wholeAlias: Whole;
+>wholeAlias : Whole
+
+type Direct = Whole["value"];
+>Direct : Duo<E, number>
+
+type DirectInterface = InterfaceWhole["value"];
+>DirectInterface : Duo<E, number>
+
+type Deferred = Value<Whole>;
+>Deferred : Duo<E, number>
+
+type Again = Value<Whole>;
+>Again : Duo<E, number>
+
+type DeferredInterface = Value<InterfaceWhole>;
+>DeferredInterface : Duo<E, number>
+
+type Imported = ImportedValue<Whole>;
+>Imported : Duo<E, number>
+
+type InlineImport = import("./lookup").ImportedValue<Whole>;
+>InlineImport : Duo<E, number>
+
+type SafeImport = import("./lookup").ImportedLabel<Whole>;
+>SafeImport : string
+
+type SafeLabel = Whole["label"];
+>SafeLabel : string
+
+type SafeInterfaceLabel = InterfaceWhole["label"];
+>SafeInterfaceLabel : string
+
+type Concrete = Value<Cell<Duo<string, _>>>;
+>Concrete : Duo<string, number>
+
+type ConcreteAlias = Value<AliasCell<Duo<string, _>>>;
+>ConcreteAlias : Duo<string, number>
+
+type Nested = Outer<Duo<Forall, _>>["nested"];
+>Nested : Cell<Duo<Forall, _>>
+
+declare function choose<T extends { value: unknown }>(obj: T, value: Value<T>): 1;
+>choose : { <T extends { value: unknown; }>(obj: T, value: Value<T>): 1; (obj: unknown, value: string): 2; }
+>value : unknown
+>obj : T
+>value : Value<T>
+
+declare function choose(obj: unknown, value: string): 2;
+>choose : { <T extends { value: unknown; }>(obj: T, value: Value<T>): 1; (obj: unknown, value: string): 2; }
+>obj : unknown
+>value : string
+
+const fallback = choose(wholeAlias, "ok");
+>fallback : 2
+>choose(wholeAlias, "ok") : 2
+>choose : { <T extends { value: unknown; }>(obj: T, value: Value<T>): 1; (obj: unknown, value: string): 2; }
+>wholeAlias : Whole
+>"ok" : "ok"
+
+type Wrapped<T> = AliasCell<Duo<Forall, _>>;
+>Wrapped : Wrapped<T>
+
+declare const wrappedCell: Wrapped<string>;
+>wrappedCell : Wrapped<string>
+
+const wrappedLabel = wrappedCell.label;
+>wrappedLabel : string
+>wrappedCell.label : string
+>wrappedCell : Wrapped<string>
+>label : string
+
+wrappedCell.value;
+>wrappedCell.value : any
+>wrappedCell : Wrapped<string>
+>value : any
+
+type WrappedValue = Wrapped<string>["value"];
+>WrappedValue : Duo<E, number>
+
+function copy<T extends InterfaceWhole>(x: T) { return { ...x }; }
+>copy : <T extends InterfaceWhole>(x: T) => any
+>x : T
+>{ ...x } : any
+>x : T
+
+function restOf<T extends InterfaceWhole>(x: T) {
+>restOf : <T extends InterfaceWhole>(x: T) => any
+>x : T
+
+    const { label, ...rest } = x;
+>label : string
+>rest : any
+>x : T
+
+    return rest;
+>rest : any
+}
+function excluded<T extends InterfaceWhole>(x: T) {
+>excluded : <T extends InterfaceWhole>(x: T) => Omit<T, "value">
+>x : T
+
+    const { value, ...safe } = x;
+>value : any
+>safe : Omit<T, "value">
+>x : T
+
+    return safe;
+>safe : Omit<T, "value">
+}
+function read<T extends InterfaceWhole>(x: T) { return x.value; }
+>read : <T extends InterfaceWhole>(x: T) => any
+>x : T
+>x.value : any
+>x : T
+>value : any
+
+function bracketRead<T extends InterfaceWhole>(x: T) { return x["value"]; }
+>bracketRead : <T extends InterfaceWhole>(x: T) => any
+>x : T
+>x["value"] : any
+>x : T
+>"value" : "value"
+
+function bracketWrite<T extends InterfaceWhole>(x: T) { x["value"] = { err: "oops", val: 1 }; }
+>bracketWrite : <T extends InterfaceWhole>(x: T) => void
+>x : T
+>x["value"] = { err: "oops", val: 1 } : { err: string; val: number; }
+>x["value"] : any
+>x : T
+>"value" : "value"
+>{ err: "oops", val: 1 } : { err: string; val: number; }
+>err : string
+>"oops" : "oops"
+>val : number
+>1 : 1
+
+function bracketLabel<T extends InterfaceWhole>(x: T) { return x["label"]; }
+>bracketLabel : <T extends InterfaceWhole>(x: T) => string
+>x : T
+>x["label"] : string
+>x : T
+>"label" : "label"
+
+function copyTagged<T extends InterfaceWhole>(x: T & { tag: string }) { return { ...x }; }
+>copyTagged : <T extends InterfaceWhole>(x: T & { tag: string; }) => any
+>x : T & { tag: string; }
+>tag : string
+>{ ...x } : any
+>x : T & { tag: string; }
+
+function restTagged<T extends InterfaceWhole>(x: T & { tag: string }) {
+>restTagged : <T extends InterfaceWhole>(x: T & { tag: string; }) => any
+>x : T & { tag: string; }
+>tag : string
+
+    const { ...r } = x;
+>r : any
+>x : T & { tag: string; }
+
+    return r;
+>r : any
+}
+function excludedTagged<T extends InterfaceWhole>(x: T & { tag: string }) {
+>excludedTagged : <T extends InterfaceWhole>(x: T & { tag: string; }) => (T & { tag: string; })["tag"]
+>x : T & { tag: string; }
+>tag : string
+
+    const { value, ...safe } = x;
+>value : any
+>safe : Omit<T & { tag: string; }, "value">
+>x : T & { tag: string; }
+
+    return safe.tag;
+>safe.tag : (T & { tag: string; })["tag"]
+>safe : Omit<T & { tag: string; }, "value">
+>tag : (T & { tag: string; })["tag"]
+}
+
+function factory<F extends Kind<_>>() {
+>factory : <F extends Kind<_>>() => { value: F<number>; get(): F<number>; }
+
+    type Local = { value: F<number>; get(): F<number> };
+>Local : { value: F<number>; get(): F<number>; }
+>value : F<number>
+>get : () => F<number>
+
+    type WrappedLocal = Local;
+>WrappedLocal : { value: F<number>; get(): F<number>; }
+
+    return null! as WrappedLocal;
+>null! as WrappedLocal : { value: F<number>; get(): F<number>; }
+>null! : never
+}
+const local = factory<Duo<Forall, _>>();
+>local : { value: Duo<E, number>; get<E>(): Duo<E, number>; }
+>factory<Duo<Forall, _>>() : { value: Duo<E, number>; get<E>(): Duo<E, number>; }
+>factory : <F extends Kind<_>>() => { value: F<number>; get(): F<number>; }
+
+const localGet = local.get;
+>localGet : <E>() => Duo<E, number>
+>local.get : <E>() => Duo<E, number>
+>local : { value: Duo<E, number>; get<E>(): Duo<E, number>; }
+>get : <E>() => Duo<E, number>
+
+const localResult = localGet<string>();
+>localResult : Duo<string, number>
+>localGet<string>() : Duo<string, number>
+>localGet : <E>() => Duo<E, number>
+
+local.value;
+>local.value : any
+>local : { value: Duo<E, number>; get<E>(): Duo<E, number>; }
+>value : any
+
+const localSpread = { ...local };
+>localSpread : any
+>{ ...local } : any
+>local : { value: Duo<E, number>; get<E>(): Duo<E, number>; }
+

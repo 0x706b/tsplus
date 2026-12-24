@@ -1,0 +1,289 @@
+//// [tests/cases/compiler/hktKindVariance.ts] ////
+
+=== hktKindVariance.ts ===
+interface Sink<in T> { consume: (value: T) => void }
+>consume : (value: T) => void
+>value : T
+
+interface Ref<in out T> extends Sink<T> { value: T }
+>value : T
+
+interface Listener<T> { handle(value: T): void }
+>handle : (value: T) => void
+>value : T
+
+interface Phantom<T> { name: string }
+>name : string
+
+type Unmeasurable<T> = { value: { [K in keyof T]-?: T[K] } };
+>Unmeasurable : Unmeasurable<T>
+>value : { [K in keyof T]-?: T[K]; }
+
+type Fn<A, B> = (a: A) => B;
+>Fn : Fn<A, B>
+>a : A
+
+export interface Producer<F extends Kind<Out<_>>> { value: F<string> }
+>value : F<string>
+
+export interface Consumer<F extends Kind<In<_>>> { value: F<string> }
+>value : F<string>
+
+interface AnyKind<F extends Kind<InOut<_>>> { value: F<string> }
+>value : F<string>
+
+type Outputs = [Producer<Array>, Producer<Listener>, Producer<Phantom>, Producer<Fn<number, _>>];
+>Outputs : Outputs
+
+type Inputs = [Consumer<Sink>, Consumer<Listener>, Consumer<Phantom>, Consumer<Fn<_, number>>];
+>Inputs : Inputs
+
+type EitherWay = [AnyKind<Ref>, AnyKind<Unmeasurable>, AnyKind<Array>, AnyKind<Sink>];
+>EitherWay : EitherWay
+
+type BadOut = [Producer<Sink>, Producer<Ref>, Producer<Unmeasurable>, Producer<Fn<_, number>>];
+>BadOut : BadOut
+
+type BadIn = [Consumer<Array>, Consumer<Ref>, Consumer<Unmeasurable>, Consumer<Fn<number, _>>];
+>BadIn : BadIn
+
+type Forward<G extends Kind<Out<_>>, H extends Kind<In<_>>, I extends Kind<_>> =
+>Forward : Forward<G, H, I>
+
+    [Producer<G>, Consumer<H>, AnyKind<I>, Consumer<G>, Producer<H>, Producer<I>, Consumer<I>];
+
+interface Same<F extends Kind<InOut<_>>> {}
+interface Same<F extends Kind<_>> {}
+interface Different<F extends Kind<In<_>>> {}
+interface Different<F extends Kind<Out<_>>> {}
+type Outside = Out<string>;
+>Outside : Out<string>
+
+interface Malformed<F extends Kind<Out<In<_>>, In<number, string>, InOut>> {}
+namespace Shadow {
+    type Out<T> = { out: T };
+>Out : { out: T; }
+>out : T
+
+    type In<T> = { input: T };
+>In : { input: T; }
+>input : T
+
+    type InOut<T> = { both: T };
+>InOut : { both: T; }
+>both : T
+
+    interface Local<F extends Kind<Out<number>, In<string>, InOut<boolean>>> {
+        ok: F<{ out: number }, { input: string }, { both: boolean }>;
+>ok : F<{ out: number; }, { input: string; }, { both: boolean; }>
+>out : number
+>input : string
+>both : boolean
+
+        badOut: F<number, { input: string }, { both: boolean }>;
+>badOut : F<number, { input: string; }, { both: boolean; }>
+>input : string
+>both : boolean
+
+        badIn: F<{ out: number }, string, { both: boolean }>;
+>badIn : F<{ out: number; }, string, { both: boolean; }>
+>out : number
+>both : boolean
+
+        badInOut: F<{ out: number }, { input: string }, boolean>;
+>badInOut : F<{ out: number; }, { input: string; }, boolean>
+>out : number
+>input : string
+    }
+}
+
+export const bounded = <F extends Kind<Out<number>>>(x: F<1>): F<number> => x;
+>bounded : <F extends Kind<Out<number>>>(x: F<1>) => F<number>
+><F extends Kind<Out<number>>>(x: F<1>): F<number> => x : <F extends Kind<Out<number>>>(x: F<1>) => F<number>
+>x : F<1>
+>x : F<1>
+
+export const mixed = <F extends Kind<In<_>, Out<_>>>(x: F<number, 1>): F<1, number> => x;
+>mixed : <F extends Kind<In<_>, Out<_>>>(x: F<number, 1>) => F<1, number>
+><F extends Kind<In<_>, Out<_>>>(x: F<number, 1>): F<1, number> => x : <F extends Kind<In<_>, Out<_>>>(x: F<number, 1>) => F<1, number>
+>x : F<number, 1>
+>x : F<number, 1>
+
+export const invariant = <F extends Kind<InOut<_>>>(x: F<string>) => x;
+>invariant : <F extends Kind<_>>(x: F<string>) => F<string>
+><F extends Kind<InOut<_>>>(x: F<string>) => x : <F extends Kind<_>>(x: F<string>) => F<string>
+>x : F<string>
+>x : F<string>
+
+export function rebuilt() {
+>rebuilt : () => <F extends Kind<InOut<number>, _>>(x: F<1, string>) => F<1, string>
+
+    return <F extends Kind<InOut<number>, _>>(x: F<1, string>) => x;
+><F extends Kind<InOut<number>, _>>(x: F<1, string>) => x : <F extends Kind<number, _>>(x: F<1, string>) => F<1, string>
+>x : F<1, string>
+>x : F<1, string>
+}
+export function output<F extends Kind<Out<_>>>(a: F<string>, b: F<number>, flag: boolean) {
+>output : <F extends Kind<Out<_>>>(a: F<string>, b: F<number>, flag: boolean) => F<string | number>
+>a : F<string>
+>b : F<number>
+>flag : boolean
+
+    const wide: F<string | number> = a;
+>wide : F<string | number>
+>a : F<string>
+
+    const narrow: F<string> = wide;
+>narrow : F<string>
+>wide : F<string | number>
+
+    return flag ? a : b;
+>flag ? a : b : F<string | number>
+>flag : boolean
+>a : F<string>
+>b : F<number>
+}
+export function input<F extends Kind<In<_>>>(a: F<string>, b: F<number>, wide: F<string | number>, flag: boolean) {
+>input : <F extends Kind<In<_>>>(a: F<string>, b: F<number>, wide: F<string | number>, flag: boolean) => F<string> | F<number>
+>a : F<string>
+>b : F<number>
+>wide : F<string | number>
+>flag : boolean
+
+    const narrow: F<string> = wide;
+>narrow : F<string>
+>wide : F<string | number>
+
+    const bad: F<string | number> = a;
+>bad : F<string | number>
+>a : F<string>
+
+    return flag ? a : b;
+>flag ? a : b : F<string> | F<number>
+>flag : boolean
+>a : F<string>
+>b : F<number>
+}
+export function bare<F extends Kind<_>>(a: F<string>, b: F<number>, flag: boolean) {
+>bare : <F extends Kind<_>>(a: F<string>, b: F<number>, flag: boolean) => F<string> | F<number>
+>a : F<string>
+>b : F<number>
+>flag : boolean
+
+    const bad: F<string | number> = a;
+>bad : F<string | number>
+>a : F<string>
+
+    return flag ? a : b;
+>flag ? a : b : F<string> | F<number>
+>flag : boolean
+>a : F<string>
+>b : F<number>
+}
+export function both<F extends Kind<InOut<_>>>(a: F<string>, b: F<number>, flag: boolean) {
+>both : <F extends Kind<_>>(a: F<string>, b: F<number>, flag: boolean) => F<string> | F<number>
+>a : F<string>
+>b : F<number>
+>flag : boolean
+
+    const bad: F<string | number> = a;
+>bad : F<string | number>
+>a : F<string>
+
+    return flag ? a : b;
+>flag ? a : b : F<string> | F<number>
+>flag : boolean
+>a : F<string>
+>b : F<number>
+}
+export function pair<F extends Kind<Out<_>, Out<_>>>(a: F<string, 1>, b: F<number, 2>, flag: boolean) {
+>pair : <F extends Kind<Out<_>, Out<_>>>(a: F<string, 1>, b: F<number, 2>, flag: boolean) => F<string | number, 1 | 2>
+>a : F<string, 1>
+>b : F<number, 2>
+>flag : boolean
+
+    return flag ? a : b;
+>flag ? a : b : F<string | number, 1 | 2>
+>flag : boolean
+>a : F<string, 1>
+>b : F<number, 2>
+}
+declare function extract<F extends Kind<_>, A>(value: F<A>): A;
+>extract : <F extends Kind<_>, A>(value: F<A>) => A
+>value : F<A>
+
+declare function intersect<F extends Kind<In<_>>, A>(a: F<A>, b: F<A>): A;
+>intersect : <F extends Kind<In<_>>, A>(a: F<A>, b: F<A>) => A
+>a : F<A>
+>b : F<A>
+
+export function infer(value: Array<string> | Array<number>) {
+>infer : (value: Array<string> | Array<number>) => string | number
+>value : string[] | number[]
+
+    return extract(value);
+>extract(value) : string | number
+>extract : <F extends Kind<_>, A>(value: F<A>) => A
+>value : string[] | number[]
+}
+export function invariantUnion<F extends Kind<_>>(value: F<string> | F<number>) {
+>invariantUnion : <F extends Kind<_>>(value: F<string> | F<number>) => string | number
+>value : F<string> | F<number>
+
+    return extract(value); // Inference combines the candidates, but the argument is still invariant.
+>extract(value) : string | number
+>extract : <F_1 extends Kind<_>, A>(value: F_1<A>) => A
+>value : F<string> | F<number>
+}
+declare function extractInput<F extends Kind<In<_>>, A>(value: F<A>): A;
+>extractInput : <F extends Kind<In<_>>, A>(value: F<A>) => A
+>value : F<A>
+
+export function inferInput<F extends Kind<In<_>>>(value: F<{ a: string }> | F<{ b: number }>) {
+>inferInput : <F extends Kind<In<_>>>(value: F<{ a: string; }> | F<{ b: number; }>) => { a: string; } & { b: number; }
+>value : F<{ a: string; }> | F<{ b: number; }>
+>a : string
+>b : number
+
+    return extractInput(value);
+>extractInput(value) : { a: string; } & { b: number; }
+>extractInput : <F_1 extends Kind<In<_>>, A>(value: F_1<A>) => A
+>value : F<{ a: string; }> | F<{ b: number; }>
+}
+export function contra<F extends Kind<In<_>>>(a: F<string | number>, b: F<string>) {
+>contra : <F extends Kind<In<_>>>(a: F<string | number>, b: F<string>) => string
+>a : F<string | number>
+>b : F<string>
+
+    return intersect(a, b);
+>intersect(a, b) : string
+>intersect : <F_1 extends Kind<In<_>>, A>(a: F_1<A>, b: F_1<A>) => A
+>a : F<string | number>
+>b : F<string>
+}
+
+/** @@ type fncts.Either */
+export interface Either<E, B> { error: E; value: B }
+>error : E
+>value : B
+
+/** @@ unify fncts.Either
+ * @@ location "./hktKindVariance.js"
+ */
+export declare function unify<F extends Kind<_, _>, E, B>(self: F<E, B>): F<E, B>;
+>unify : <F extends Kind<_, _>, E, B>(self: F<E, B>) => F<E, B>
+>self : F<E, B>
+
+export function nested<F extends Kind<Out<_>>, E, E1, B>(a: F<Either<E, B>>, b: F<Either<E1, B>>, flag: boolean) {
+>nested : <F extends Kind<Out<_>>, E, E1, B>(a: F<Either<E, B>>, b: F<Either<E1, B>>, flag: boolean) => F<Either<E | E1, B>>
+>a : F<Either<E, B>>
+>b : F<Either<E1, B>>
+>flag : boolean
+
+    return flag ? a : b;
+>flag ? a : b : F<Either<E | E1, B>>
+>flag : boolean
+>a : F<Either<E, B>>
+>b : F<Either<E1, B>>
+}
+

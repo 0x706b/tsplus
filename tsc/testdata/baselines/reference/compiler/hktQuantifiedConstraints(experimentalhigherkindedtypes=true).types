@@ -1,0 +1,181 @@
+//// [tests/cases/compiler/hktQuantifiedConstraints.ts] ////
+
+=== hktQuantifiedConstraints.ts ===
+interface Either<E, A> { error: E; value: A }
+>error : E
+>value : A
+
+interface IO<R, E, A> extends Either<E, A> { run: (r: R) => A }
+>run : (r: R) => A
+>r : R
+
+interface Functor<F extends Kind<Out<_>>> { map<A, B>(a: F<A>, f: (a: A) => B): F<B> }
+>map : <A, B>(a: F<A>, f: (a: A) => B) => F<B>
+>a : F<A>
+>f : (a: A) => B
+>a : A
+
+interface Applicative<F extends Kind<Out<_>>> extends Functor<F> { pure<A>(a: A): F<A> }
+>pure : <A>(a: A) => F<A>
+>a : A
+
+interface Monad<F extends Kind<Out<_>>> extends Applicative<F> {
+    flatMap<A, B>(a: F<A>, f: (a: A) => F<B>): F<B>;
+>flatMap : <A, B>(a: F<A>, f: (a: A) => F<B>) => F<B>
+>a : F<A>
+>f : (a: A) => F<B>
+>a : A
+}
+interface ApplicativeExcept<F extends Kind<Out<_>, Out<_>>> {
+    catchAll<E, A, E1, B>(a: F<E, A>, f: (e: E) => F<E1, B>): F<E1, A | B>;
+>catchAll : <E, A, E1, B>(a: F<E, A>, f: (e: E) => F<E1, B>) => F<E1, A | B>
+>a : F<E, A>
+>f : (e: E) => F<E1, B>
+>e : E
+}
+export interface MonadExcept<F extends Kind<Out<_>, Out<_>>> extends Monad<F<Forall, _>>, ApplicativeExcept<F> {}
+export declare const either: MonadExcept<Either>;
+>either : MonadExcept<Either>
+
+export declare const io: MonadExcept<IO<Forall, _, _>>;
+>io : MonadExcept<IO<Forall, _, _>>
+
+declare const left: Either<string, number>, next: Either<number, boolean>;
+>left : Either<string, number>
+>next : Either<number, boolean>
+
+declare const first: IO<{ x: string }, string, number>, second: IO<{ y: number }, number, boolean>;
+>first : IO<{ x: string; }, string, number>
+>x : string
+>second : IO<{ y: number; }, number, boolean>
+>y : number
+
+export const mapped = either.flatMap(left, n => next);
+>mapped : Either<string | number, boolean>
+>either.flatMap(left, n => next) : Either<string | number, boolean>
+>either.flatMap : <Forall, A, B>(a: Either<Forall, A>, f: (a: A) => Either<Forall, B>) => Either<Forall, B>
+>either : MonadExcept<Either>
+>flatMap : <Forall, A, B>(a: Either<Forall, A>, f: (a: A) => Either<Forall, B>) => Either<Forall, B>
+>left : Either<string, number>
+>n => next : (n: number) => Either<number, boolean>
+>n : number
+>next : Either<number, boolean>
+
+export const recovered = io.catchAll(first, e => second);
+>recovered : IO<{ x: string; } & { y: number; }, number, number | boolean>
+>io.catchAll(first, e => second) : IO<{ x: string; } & { y: number; }, number, number | boolean>
+>io.catchAll : <R, E, A, E1, B>(a: IO<R, E, A>, f: (e: E) => IO<R, E1, B>) => IO<R, E1, A | B>
+>io : MonadExcept<IO<Forall, _, _>>
+>catchAll : <R, E, A, E1, B>(a: IO<R, E, A>, f: (e: E) => IO<R, E1, B>) => IO<R, E1, A | B>
+>first : IO<{ x: string; }, string, number>
+>e => second : (e: string) => IO<{ y: number; }, number, boolean>
+>e : string
+>second : IO<{ y: number; }, number, boolean>
+
+function specialize<R, E>() {
+>specialize : <R, E>() => void
+
+    const m: Monad<Either<E, _>> = either;
+>m : Monad<Either<E, _>>
+>either : MonadExcept<Either>
+
+    const a: Applicative<Either<E, _>> = either;
+>a : Applicative<Either<E, _>>
+>either : MonadExcept<Either>
+
+    const f: Functor<Either<E, _>> = either;
+>f : Functor<Either<E, _>>
+>either : MonadExcept<Either>
+
+    const ex: MonadExcept<IO<R, _, _>> = io;
+>ex : MonadExcept<IO<R, _, _>>
+>io : MonadExcept<IO<Forall, _, _>>
+
+    const im: Monad<IO<R, E, _>> = io;
+>im : Monad<IO<R, E, _>>
+>io : MonadExcept<IO<Forall, _, _>>
+}
+declare const fixed: Monad<Either<string, _>>;
+>fixed : Monad<Either<string, _>>
+
+const invalid: Monad<Either<Forall, _>> = fixed;
+>invalid : Monad<Either<Forall, _>>
+>fixed : Monad<Either<string, _>>
+
+type Outside = Forall;
+>Outside : Forall
+
+namespace Shadow {
+>Shadow : typeof Shadow
+
+    type Forall = string;
+>Forall : string
+
+    const ordinary: Monad<Either<Forall, _>> = fixed;
+>ordinary : Monad<Either<string, _>>
+>fixed : Monad<Either<string, _>>
+}
+interface Witness<F extends Kind<Out<_>>> { value: F<boolean> }
+>value : F<boolean>
+
+declare function peel<F extends Kind<Out<_>, Out<_>>, E>(w: Witness<F<E, _>>): F<E, number>;
+>peel : <F extends Kind<Out<_>, Out<_>>, E>(w: Witness<F<E, _>>) => F<E, number>
+>w : Witness<F<E, _>>
+
+declare const one: Witness<Either<string, _>>, two: Witness<IO<Date, string, _>>, anyError: Witness<Either<Forall, _>>;
+>one : Witness<Either<string, _>>
+>two : Witness<IO<Date, string, _>>
+>anyError : Witness<Either<Forall, _>>
+
+export const simple = peel(one);
+>simple : Either<string, number>
+>peel(one) : Either<string, number>
+>peel : <F extends Kind<Out<_>, Out<_>>, E>(w: Witness<F<E, _>>) => F<E, number>
+>one : Witness<Either<string, _>>
+
+export const prefix = peel(two);
+>prefix : IO<Date, string, number>
+>peel(two) : IO<Date, string, number>
+>peel : <F extends Kind<Out<_>, Out<_>>, E>(w: Witness<F<E, _>>) => F<E, number>
+>two : Witness<IO<Date, string, _>>
+
+export const unconstrained = peel(anyError);
+>unconstrained : Either<unknown, number>
+>peel(anyError) : Either<unknown, number>
+>peel : <F extends Kind<Out<_>, Out<_>>, E>(w: Witness<F<E, _>>) => F<E, number>
+>anyError : Witness<Either<Forall, _>>
+
+declare function inputs<F extends Kind<In<_>, Out<_>>, R>(a: Witness<F<R, _>>, b: Witness<F<R, _>>): R;
+>inputs : <F extends Kind<In<_>, Out<_>>, R>(a: Witness<F<R, _>>, b: Witness<F<R, _>>) => R
+>a : Witness<F<R, _>>
+>b : Witness<F<R, _>>
+
+interface Reader<R, A> { run: (r: R) => A }
+>run : (r: R) => A
+>r : R
+
+declare const x: Witness<Reader<{ x: string }, _>>, y: Witness<Reader<{ y: number }, _>>;
+>x : Witness<Reader<{ x: string; }, _>>
+>x : string
+>y : Witness<Reader<{ y: number; }, _>>
+>y : number
+
+declare const xy: Witness<Reader<{ x: string; y: number }, _>>;
+>xy : Witness<Reader<{ x: string; y: number; }, _>>
+>x : string
+>y : number
+
+export const narrower = inputs(x, xy);
+>narrower : { x: string; y: number; }
+>inputs(x, xy) : { x: string; y: number; }
+>inputs : <F extends Kind<In<_>, Out<_>>, R>(a: Witness<F<R, _>>, b: Witness<F<R, _>>) => R
+>x : Witness<Reader<{ x: string; }, _>>
+>xy : Witness<Reader<{ x: string; y: number; }, _>>
+
+const incompatible = inputs(x, y);
+>incompatible : { x: string; }
+>inputs(x, y) : { x: string; }
+>inputs : <F extends Kind<In<_>, Out<_>>, R>(a: Witness<F<R, _>>, b: Witness<F<R, _>>) => R
+>x : Witness<Reader<{ x: string; }, _>>
+>y : Witness<Reader<{ y: number; }, _>>
+

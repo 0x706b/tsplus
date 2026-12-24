@@ -5,6 +5,12 @@ import "github.com/microsoft/TypeScript/tsc/internal/tsplus"
 // Union unification is deliberately limited to newly constructed, reduced,
 // unaliased unions. It is not a general normalization pass over all types.
 func (c *Checker) unifyTsPlusUnion(union *Type) *Type {
+	if c.hktEnabled() {
+		union = c.unifyHigherKindedUnion(union)
+		if union.flags&TypeFlagsUnion == 0 {
+			return union
+		}
+	}
 	if !c.tsPlus.registryReady || c.tsPlus.unifying || !c.tsPlus.registry.hasUnifier {
 		return union
 	}
@@ -36,7 +42,15 @@ func (c *Checker) unifyTsPlusUnion(union *Type) *Type {
 				continue
 			}
 			context := c.newInferenceContext(signature.TypeParameters(), signature, InferenceFlagsNone, nil)
-			c.inferTypes(context.inferences, union, c.getTypeOfSymbol(signature.parameters[0]), InferencePriorityNone, false)
+			parameter := c.getTypeOfSymbol(signature.parameters[0])
+			if parameter.kind == typeKindTypeApplication {
+				// Match each constructor and combine the inferred arguments into a union.
+				for _, member := range union.Types() {
+					c.inferTypes(context.inferences, member, parameter, InferencePriorityReturnType, false)
+				}
+			} else {
+				c.inferTypes(context.inferences, union, parameter, InferencePriorityNone, false)
+			}
 			instantiated := c.getSignatureInstantiation(signature, c.getInferredTypes(context), false, nil)
 			if c.isTypeAssignableTo(union, c.getTypeOfSymbol(instantiated.parameters[0])) {
 				result := c.getReturnTypeOfSignature(instantiated)

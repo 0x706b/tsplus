@@ -1,0 +1,113 @@
+//// [tests/cases/compiler/hktPartialInferenceRecursion.ts] ////
+
+=== hktPartialInferenceRecursion.ts ===
+interface Either<E, A> { left: E; right: A }
+>Either : Symbol(Either, Decl(hktPartialInferenceRecursion.ts, 0, 0))
+>E : Symbol(E, Decl(hktPartialInferenceRecursion.ts, 0, 17))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 0, 19))
+>left : Symbol(Either.left, Decl(hktPartialInferenceRecursion.ts, 0, 24))
+>E : Symbol(E, Decl(hktPartialInferenceRecursion.ts, 0, 17))
+>right : Symbol(Either.right, Decl(hktPartialInferenceRecursion.ts, 0, 33))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 0, 19))
+
+declare function extract<F extends Kind<_>, A>(fa: F<A>): A;
+>extract : Symbol(extract, Decl(hktPartialInferenceRecursion.ts, 0, 44))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 1, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 1, 43))
+>fa : Symbol(fa, Decl(hktPartialInferenceRecursion.ts, 1, 47))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 1, 25))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 1, 43))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 1, 43))
+
+declare const value: Either<string, number>;
+>value : Symbol(value, Decl(hktPartialInferenceRecursion.ts, 2, 13))
+>Either : Symbol(Either, Decl(hktPartialInferenceRecursion.ts, 0, 0))
+
+const single = extract(value);
+>single : Symbol(single, Decl(hktPartialInferenceRecursion.ts, 3, 5))
+>extract : Symbol(extract, Decl(hktPartialInferenceRecursion.ts, 0, 44))
+>value : Symbol(value, Decl(hktPartialInferenceRecursion.ts, 2, 13))
+
+declare function nested<F extends Kind<_>, A>(fa: F<F<A>>): A;
+>nested : Symbol(nested, Decl(hktPartialInferenceRecursion.ts, 3, 30))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 5, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 5, 42))
+>fa : Symbol(fa, Decl(hktPartialInferenceRecursion.ts, 5, 46))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 5, 24))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 5, 24))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 5, 42))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 5, 42))
+
+declare const pair: Either<string, Either<string, number>>;
+>pair : Symbol(pair, Decl(hktPartialInferenceRecursion.ts, 6, 13))
+>Either : Symbol(Either, Decl(hktPartialInferenceRecursion.ts, 0, 0))
+>Either : Symbol(Either, Decl(hktPartialInferenceRecursion.ts, 0, 0))
+
+const double = nested(pair);
+>double : Symbol(double, Decl(hktPartialInferenceRecursion.ts, 7, 5))
+>nested : Symbol(nested, Decl(hktPartialInferenceRecursion.ts, 3, 30))
+>pair : Symbol(pair, Decl(hktPartialInferenceRecursion.ts, 6, 13))
+
+interface Target<F extends Kind<_>> { value: F<Target<F>> }
+>Target : Symbol(Target, Decl(hktPartialInferenceRecursion.ts, 7, 28))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 9, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(Target.value, Decl(hktPartialInferenceRecursion.ts, 9, 37))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 9, 17))
+>Target : Symbol(Target, Decl(hktPartialInferenceRecursion.ts, 7, 28))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 9, 17))
+
+declare function match<F extends Kind<_>>(input: Target<F>): void;
+>match : Symbol(match, Decl(hktPartialInferenceRecursion.ts, 9, 59))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 10, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>input : Symbol(input, Decl(hktPartialInferenceRecursion.ts, 10, 42))
+>Target : Symbol(Target, Decl(hktPartialInferenceRecursion.ts, 7, 28))
+>F : Symbol(F, Decl(hktPartialInferenceRecursion.ts, 10, 23))
+
+interface Self<E, A> { value: Self<E, Self<E, A>> }
+>Self : Symbol(Self, Decl(hktPartialInferenceRecursion.ts, 10, 66))
+>E : Symbol(E, Decl(hktPartialInferenceRecursion.ts, 11, 15))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 11, 17))
+>value : Symbol(Self.value, Decl(hktPartialInferenceRecursion.ts, 11, 22))
+>Self : Symbol(Self, Decl(hktPartialInferenceRecursion.ts, 10, 66))
+>E : Symbol(E, Decl(hktPartialInferenceRecursion.ts, 11, 15))
+>Self : Symbol(Self, Decl(hktPartialInferenceRecursion.ts, 10, 66))
+>E : Symbol(E, Decl(hktPartialInferenceRecursion.ts, 11, 15))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 11, 17))
+
+interface Growing<E, A> { value: Growing<E, Growing<E, Growing<E, A>>> }
+>Growing : Symbol(Growing, Decl(hktPartialInferenceRecursion.ts, 11, 51))
+>E : Symbol(E, Decl(hktPartialInferenceRecursion.ts, 12, 18))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 12, 20))
+>value : Symbol(Growing.value, Decl(hktPartialInferenceRecursion.ts, 12, 25))
+>Growing : Symbol(Growing, Decl(hktPartialInferenceRecursion.ts, 11, 51))
+>E : Symbol(E, Decl(hktPartialInferenceRecursion.ts, 12, 18))
+>Growing : Symbol(Growing, Decl(hktPartialInferenceRecursion.ts, 11, 51))
+>E : Symbol(E, Decl(hktPartialInferenceRecursion.ts, 12, 18))
+>Growing : Symbol(Growing, Decl(hktPartialInferenceRecursion.ts, 11, 51))
+>E : Symbol(E, Decl(hktPartialInferenceRecursion.ts, 12, 18))
+>A : Symbol(A, Decl(hktPartialInferenceRecursion.ts, 12, 20))
+
+declare const recursive: Self<string, number>;
+>recursive : Symbol(recursive, Decl(hktPartialInferenceRecursion.ts, 13, 13))
+>Self : Symbol(Self, Decl(hktPartialInferenceRecursion.ts, 10, 66))
+
+declare const growing: Growing<string, number>;
+>growing : Symbol(growing, Decl(hktPartialInferenceRecursion.ts, 14, 13))
+>Growing : Symbol(Growing, Decl(hktPartialInferenceRecursion.ts, 11, 51))
+
+match(recursive);
+>match : Symbol(match, Decl(hktPartialInferenceRecursion.ts, 9, 59))
+>recursive : Symbol(recursive, Decl(hktPartialInferenceRecursion.ts, 13, 13))
+
+match(growing);
+>match : Symbol(match, Decl(hktPartialInferenceRecursion.ts, 9, 59))
+>growing : Symbol(growing, Decl(hktPartialInferenceRecursion.ts, 14, 13))
+

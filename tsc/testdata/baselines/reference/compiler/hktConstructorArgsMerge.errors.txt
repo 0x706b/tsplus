@@ -1,0 +1,66 @@
+hktConstructorArgsMerge.ts(14,34): error TS2345: Argument of type 'EitherT<Array, string, number>' is not assignable to parameter of type 'EitherT<Option, string, number>'.
+  The types of 'value.some' are incompatible between these types.
+    Type '(predicate: (value: Either<string, number>, index: number, array: Either<string, number>[]) => unknown, thisArg?: any) => boolean' is not assignable to type 'Either<string, number>'.
+hktConstructorArgsMerge.ts(23,32): error TS2345: Argument of type 'EitherT<Cell, number, number>' is not assignable to parameter of type 'EitherT<Cell, string, number>'.
+  The types of 'value.read' are incompatible between these types.
+    Type 'Either<number, number>' is not assignable to type 'Either<string, number>'.
+      Type 'number' is not assignable to type 'string'.
+hktConstructorArgsMerge.ts(28,1): error TS2322: Type 'Explicit<Option, string>' is not assignable to type 'Explicit<Option, string | number>'.
+  Type 'string | number' is not assignable to type 'string'.
+    Type 'number' is not assignable to type 'string'.
+hktConstructorArgsMerge.ts(31,21): error TS2345: Argument of type 'EitherT<G, string, number>' is not assignable to parameter of type 'EitherT<F, string, number>'.
+  Types of property 'value' are incompatible.
+    Type 'G<Either<string, number>>' is not assignable to type 'F<Either<string, number>>'.
+
+
+==== hktConstructorArgsMerge.ts (4 errors) ====
+    export {};
+    interface Option<A> { readonly some: A }
+    interface Either<E, A> { readonly left: E; readonly right: A }
+    interface EitherT<F extends Kind<_>, E, A> { readonly value: F<Either<E, A>> }
+    declare function merge<G extends Kind<_>>(a: G<number>, b: G<number>): G<Date>;
+    
+    declare const text: EitherT<Option, string, number>;
+    declare const numeric: EitherT<Option, number, number>;
+    declare const array: EitherT<Array, string, number>;
+    declare const left: EitherT<Either<string, _>, number, number>;
+    declare const right: EitherT<Either<boolean, _>, number, number>;
+    const ordinary = merge(text, numeric);
+    const nested = merge(left, right);
+    const incompatible = merge(text, array);
+                                     ~~~~~
+!!! error TS2345: Argument of type 'EitherT<Array, string, number>' is not assignable to parameter of type 'EitherT<Option, string, number>'.
+!!! error TS2345:   The types of 'value.some' are incompatible between these types.
+!!! error TS2345:     Type '(predicate: (value: Either<string, number>, index: number, array: Either<string, number>[]) => unknown, thisArg?: any) => boolean' is not assignable to type 'Either<string, number>'.
+    
+    interface Sink<A> { consume: (value: A) => void }
+    interface Cell<A> extends Sink<A> { read: A }
+    declare const sinkX: EitherT<Sink, { x: string }, number>;
+    declare const sinkY: EitherT<Sink, { y: number }, number>;
+    const consumer = merge(sinkX, sinkY);
+    declare const cellX: EitherT<Cell, string, number>;
+    declare const cellY: EitherT<Cell, number, number>;
+    const invariant = merge(cellX, cellY);
+                                   ~~~~~
+!!! error TS2345: Argument of type 'EitherT<Cell, number, number>' is not assignable to parameter of type 'EitherT<Cell, string, number>'.
+!!! error TS2345:   The types of 'value.read' are incompatible between these types.
+!!! error TS2345:     Type 'Either<number, number>' is not assignable to type 'Either<string, number>'.
+!!! error TS2345:       Type 'number' is not assignable to type 'string'.
+    
+    interface Explicit<F extends Kind<_>, in out E> { readonly value: F<E> }
+    declare let wide: Explicit<Option, string | number>;
+    declare const narrow: Explicit<Option, string>;
+    wide = narrow;
+    ~~~~
+!!! error TS2322: Type 'Explicit<Option, string>' is not assignable to type 'Explicit<Option, string | number>'.
+!!! error TS2322:   Type 'string | number' is not assignable to type 'string'.
+!!! error TS2322:     Type 'number' is not assignable to type 'string'.
+    
+    function unknown<F extends Kind<_>, G extends Kind<_>>(a: EitherT<F, string, number>, b: EitherT<G, string, number>) {
+        return merge(a, b);
+                        ~
+!!! error TS2345: Argument of type 'EitherT<G, string, number>' is not assignable to parameter of type 'EitherT<F, string, number>'.
+!!! error TS2345:   Types of property 'value' are incompatible.
+!!! error TS2345:     Type 'G<Either<string, number>>' is not assignable to type 'F<Either<string, number>>'.
+    }
+    

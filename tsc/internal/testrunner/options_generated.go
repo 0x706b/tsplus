@@ -34,6 +34,7 @@ var compilerVaryBy = collections.NewSetFromItems(
 	"esmoduleinterop",
 	"exactoptionalpropertytypes",
 	"experimentaldecorators",
+	"experimentalhigherkindedtypes",
 	"explainfiles",
 	"extendeddiagnostics",
 	"forceconsistentcasinginfilenames",

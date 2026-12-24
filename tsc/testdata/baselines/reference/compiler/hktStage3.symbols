@@ -1,0 +1,306 @@
+//// [tests/cases/compiler/hktStage3.ts] ////
+
+=== hktStage3.ts ===
+interface Functor<F extends Kind<_>> {
+>Functor : Symbol(Functor, Decl(hktStage3.ts, 0, 0))
+>F : Symbol(F, Decl(hktStage3.ts, 0, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : Symbol(Functor.map, Decl(hktStage3.ts, 0, 38))
+>A : Symbol(A, Decl(hktStage3.ts, 1, 8))
+>B : Symbol(B, Decl(hktStage3.ts, 1, 10))
+>fa : Symbol(fa, Decl(hktStage3.ts, 1, 14))
+>F : Symbol(F, Decl(hktStage3.ts, 0, 18))
+>A : Symbol(A, Decl(hktStage3.ts, 1, 8))
+>f : Symbol(f, Decl(hktStage3.ts, 1, 23))
+>a : Symbol(a, Decl(hktStage3.ts, 1, 28))
+>A : Symbol(A, Decl(hktStage3.ts, 1, 8))
+>B : Symbol(B, Decl(hktStage3.ts, 1, 10))
+>F : Symbol(F, Decl(hktStage3.ts, 0, 18))
+>B : Symbol(B, Decl(hktStage3.ts, 1, 10))
+}
+declare const ArrayFunctor: Functor<Array>;
+>ArrayFunctor : Symbol(ArrayFunctor, Decl(hktStage3.ts, 3, 13))
+>Functor : Symbol(Functor, Decl(hktStage3.ts, 0, 0))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+
+declare function lift<F extends Kind<_>, A, B>(functor: Functor<F>, f: (a: A) => B): (fa: F<A>) => F<B>;
+>lift : Symbol(lift, Decl(hktStage3.ts, 3, 43))
+>F : Symbol(F, Decl(hktStage3.ts, 4, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage3.ts, 4, 40))
+>B : Symbol(B, Decl(hktStage3.ts, 4, 43))
+>functor : Symbol(functor, Decl(hktStage3.ts, 4, 47))
+>Functor : Symbol(Functor, Decl(hktStage3.ts, 0, 0))
+>F : Symbol(F, Decl(hktStage3.ts, 4, 22))
+>f : Symbol(f, Decl(hktStage3.ts, 4, 67))
+>a : Symbol(a, Decl(hktStage3.ts, 4, 72))
+>A : Symbol(A, Decl(hktStage3.ts, 4, 40))
+>B : Symbol(B, Decl(hktStage3.ts, 4, 43))
+>fa : Symbol(fa, Decl(hktStage3.ts, 4, 86))
+>F : Symbol(F, Decl(hktStage3.ts, 4, 22))
+>A : Symbol(A, Decl(hktStage3.ts, 4, 40))
+>F : Symbol(F, Decl(hktStage3.ts, 4, 22))
+>B : Symbol(B, Decl(hktStage3.ts, 4, 43))
+
+const stringify = lift(ArrayFunctor, (n: number) => n.toString());
+>stringify : Symbol(stringify, Decl(hktStage3.ts, 5, 5))
+>lift : Symbol(lift, Decl(hktStage3.ts, 3, 43))
+>ArrayFunctor : Symbol(ArrayFunctor, Decl(hktStage3.ts, 3, 13))
+>n : Symbol(n, Decl(hktStage3.ts, 5, 38))
+>n.toString : Symbol(Number.toString, Decl(lib.es5.d.ts, --, --))
+>n : Symbol(n, Decl(hktStage3.ts, 5, 38))
+>toString : Symbol(Number.toString, Decl(lib.es5.d.ts, --, --))
+
+const strings = stringify([1, 2]);
+>strings : Symbol(strings, Decl(hktStage3.ts, 6, 5))
+>stringify : Symbol(stringify, Decl(hktStage3.ts, 5, 5))
+
+function forward<G extends Kind<_>>(functor: Functor<G>) {
+>forward : Symbol(forward, Decl(hktStage3.ts, 6, 34))
+>G : Symbol(G, Decl(hktStage3.ts, 7, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>functor : Symbol(functor, Decl(hktStage3.ts, 7, 36))
+>Functor : Symbol(Functor, Decl(hktStage3.ts, 0, 0))
+>G : Symbol(G, Decl(hktStage3.ts, 7, 17))
+
+    return lift(functor, (s: string) => s.length);
+>lift : Symbol(lift, Decl(hktStage3.ts, 3, 43))
+>functor : Symbol(functor, Decl(hktStage3.ts, 7, 36))
+>s : Symbol(s, Decl(hktStage3.ts, 8, 26))
+>s.length : Symbol(String.length, Decl(lib.es5.d.ts, --, --))
+>s : Symbol(s, Decl(hktStage3.ts, 8, 26))
+>length : Symbol(String.length, Decl(lib.es5.d.ts, --, --))
+}
+
+type Option<A> = { value: A } | { empty: true };
+>Option : Symbol(Option, Decl(lib.dom.d.ts, --, --), Decl(hktStage3.ts, 9, 1))
+>A : Symbol(A, Decl(hktStage3.ts, 11, 12))
+>value : Symbol(value, Decl(hktStage3.ts, 11, 18))
+>A : Symbol(A, Decl(hktStage3.ts, 11, 12))
+>empty : Symbol(empty, Decl(hktStage3.ts, 11, 33))
+
+declare const option: Option<number>;
+>option : Symbol(option, Decl(hktStage3.ts, 12, 13))
+>Option : Symbol(Option, Decl(lib.dom.d.ts, --, --), Decl(hktStage3.ts, 9, 1))
+
+declare function extract<F extends Kind<_>, A>(fa: F<A>): A;
+>extract : Symbol(extract, Decl(hktStage3.ts, 12, 37))
+>F : Symbol(F, Decl(hktStage3.ts, 13, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage3.ts, 13, 43))
+>fa : Symbol(fa, Decl(hktStage3.ts, 13, 47))
+>F : Symbol(F, Decl(hktStage3.ts, 13, 25))
+>A : Symbol(A, Decl(hktStage3.ts, 13, 43))
+>A : Symbol(A, Decl(hktStage3.ts, 13, 43))
+
+const value = extract(option);
+>value : Symbol(value, Decl(hktStage3.ts, 14, 5))
+>extract : Symbol(extract, Decl(hktStage3.ts, 12, 37))
+>option : Symbol(option, Decl(hktStage3.ts, 12, 13))
+
+declare function replace<F extends Kind<_>, A>(fa: F<A>): F<boolean>;
+>replace : Symbol(replace, Decl(hktStage3.ts, 14, 30))
+>F : Symbol(F, Decl(hktStage3.ts, 15, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage3.ts, 15, 43))
+>fa : Symbol(fa, Decl(hktStage3.ts, 15, 47))
+>F : Symbol(F, Decl(hktStage3.ts, 15, 25))
+>A : Symbol(A, Decl(hktStage3.ts, 15, 43))
+>F : Symbol(F, Decl(hktStage3.ts, 15, 25))
+
+const replaced = replace(option);
+>replaced : Symbol(replaced, Decl(hktStage3.ts, 16, 5))
+>replace : Symbol(replace, Decl(hktStage3.ts, 14, 30))
+>option : Symbol(option, Decl(hktStage3.ts, 12, 13))
+
+function local<T>(outer: T) {
+>local : Symbol(local, Decl(hktStage3.ts, 16, 33))
+>T : Symbol(T, Decl(hktStage3.ts, 18, 15))
+>outer : Symbol(outer, Decl(hktStage3.ts, 18, 18))
+>T : Symbol(T, Decl(hktStage3.ts, 18, 15))
+
+    class Local<A> { constructor(readonly first: T, readonly second: A) {} }
+>Local : Symbol(Local, Decl(hktStage3.ts, 18, 29))
+>A : Symbol(A, Decl(hktStage3.ts, 19, 16))
+>first : Symbol(Local.first, Decl(hktStage3.ts, 19, 33))
+>T : Symbol(T, Decl(hktStage3.ts, 18, 15))
+>second : Symbol(Local.second, Decl(hktStage3.ts, 19, 51))
+>A : Symbol(A, Decl(hktStage3.ts, 19, 16))
+
+    return extract(new Local(outer, 1));
+>extract : Symbol(extract, Decl(hktStage3.ts, 12, 37))
+>Local : Symbol(Local, Decl(hktStage3.ts, 18, 29))
+>outer : Symbol(outer, Decl(hktStage3.ts, 18, 18))
+}
+
+class Box<A> { value!: A }
+>Box : Symbol(Box, Decl(hktStage3.ts, 21, 1))
+>A : Symbol(A, Decl(hktStage3.ts, 23, 10))
+>value : Symbol(Box.value, Decl(hktStage3.ts, 23, 14))
+>A : Symbol(A, Decl(hktStage3.ts, 23, 10))
+
+declare function nested<F extends Kind<_>, G extends Kind<_>, A>(fga: F<G<A>>): G<F<A>>;
+>nested : Symbol(nested, Decl(hktStage3.ts, 23, 26))
+>F : Symbol(F, Decl(hktStage3.ts, 24, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>G : Symbol(G, Decl(hktStage3.ts, 24, 42))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage3.ts, 24, 61))
+>fga : Symbol(fga, Decl(hktStage3.ts, 24, 65))
+>F : Symbol(F, Decl(hktStage3.ts, 24, 24))
+>G : Symbol(G, Decl(hktStage3.ts, 24, 42))
+>A : Symbol(A, Decl(hktStage3.ts, 24, 61))
+>G : Symbol(G, Decl(hktStage3.ts, 24, 42))
+>F : Symbol(F, Decl(hktStage3.ts, 24, 24))
+>A : Symbol(A, Decl(hktStage3.ts, 24, 61))
+
+declare const boxes: Box<string>[];
+>boxes : Symbol(boxes, Decl(hktStage3.ts, 25, 13))
+>Box : Symbol(Box, Decl(hktStage3.ts, 21, 1))
+
+const swapped = nested(boxes);
+>swapped : Symbol(swapped, Decl(hktStage3.ts, 26, 5))
+>nested : Symbol(nested, Decl(hktStage3.ts, 23, 26))
+>boxes : Symbol(boxes, Decl(hktStage3.ts, 25, 13))
+
+interface Either<E, A> { left: E; right: A }
+>Either : Symbol(Either, Decl(hktStage3.ts, 26, 30))
+>E : Symbol(E, Decl(hktStage3.ts, 28, 17))
+>A : Symbol(A, Decl(hktStage3.ts, 28, 19))
+>left : Symbol(Either.left, Decl(hktStage3.ts, 28, 24))
+>E : Symbol(E, Decl(hktStage3.ts, 28, 17))
+>right : Symbol(Either.right, Decl(hktStage3.ts, 28, 33))
+>A : Symbol(A, Decl(hktStage3.ts, 28, 19))
+
+declare const either: Either<string, number>;
+>either : Symbol(either, Decl(hktStage3.ts, 29, 13))
+>Either : Symbol(Either, Decl(hktStage3.ts, 26, 30))
+
+declare function flip<F extends Kind<_, _>, E, A>(fea: F<E, A>): F<A, E>;
+>flip : Symbol(flip, Decl(hktStage3.ts, 29, 45))
+>F : Symbol(F, Decl(hktStage3.ts, 30, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktStage3.ts, 30, 43))
+>A : Symbol(A, Decl(hktStage3.ts, 30, 46))
+>fea : Symbol(fea, Decl(hktStage3.ts, 30, 50))
+>F : Symbol(F, Decl(hktStage3.ts, 30, 22))
+>E : Symbol(E, Decl(hktStage3.ts, 30, 43))
+>A : Symbol(A, Decl(hktStage3.ts, 30, 46))
+>F : Symbol(F, Decl(hktStage3.ts, 30, 22))
+>A : Symbol(A, Decl(hktStage3.ts, 30, 46))
+>E : Symbol(E, Decl(hktStage3.ts, 30, 43))
+
+const flipped = flip(either);
+>flipped : Symbol(flipped, Decl(hktStage3.ts, 31, 5))
+>flip : Symbol(flip, Decl(hktStage3.ts, 29, 45))
+>either : Symbol(either, Decl(hktStage3.ts, 29, 13))
+
+const extracted = extract(either);
+>extracted : Symbol(extracted, Decl(hktStage3.ts, 32, 5))
+>extract : Symbol(extract, Decl(hktStage3.ts, 12, 37))
+>either : Symbol(either, Decl(hktStage3.ts, 29, 13))
+
+const partial = replace(either);
+>partial : Symbol(partial, Decl(hktStage3.ts, 33, 5))
+>replace : Symbol(replace, Decl(hktStage3.ts, 14, 30))
+>either : Symbol(either, Decl(hktStage3.ts, 29, 13))
+
+const mismatch = flip(option);
+>mismatch : Symbol(mismatch, Decl(hktStage3.ts, 34, 5))
+>flip : Symbol(flip, Decl(hktStage3.ts, 29, 45))
+>option : Symbol(option, Decl(hktStage3.ts, 12, 13))
+
+interface Effect<R, E, A> { env: R; error: E; value: A }
+>Effect : Symbol(Effect, Decl(hktStage3.ts, 34, 30))
+>R : Symbol(R, Decl(hktStage3.ts, 36, 17))
+>E : Symbol(E, Decl(hktStage3.ts, 36, 19))
+>A : Symbol(A, Decl(hktStage3.ts, 36, 22))
+>env : Symbol(Effect.env, Decl(hktStage3.ts, 36, 27))
+>R : Symbol(R, Decl(hktStage3.ts, 36, 17))
+>error : Symbol(Effect.error, Decl(hktStage3.ts, 36, 35))
+>E : Symbol(E, Decl(hktStage3.ts, 36, 19))
+>value : Symbol(Effect.value, Decl(hktStage3.ts, 36, 45))
+>A : Symbol(A, Decl(hktStage3.ts, 36, 22))
+
+declare const effect: Effect<Date, string, number>;
+>effect : Symbol(effect, Decl(hktStage3.ts, 37, 13))
+>Effect : Symbol(Effect, Decl(hktStage3.ts, 34, 30))
+>Date : Symbol(Date, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.scripthost.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 1 more)
+
+const flippedEffect = flip(effect);
+>flippedEffect : Symbol(flippedEffect, Decl(hktStage3.ts, 38, 5))
+>flip : Symbol(flip, Decl(hktStage3.ts, 29, 45))
+>effect : Symbol(effect, Decl(hktStage3.ts, 37, 13))
+
+type Defaulted<E, A = number> = { error: E; result: A };
+>Defaulted : Symbol(Defaulted, Decl(hktStage3.ts, 38, 35))
+>E : Symbol(E, Decl(hktStage3.ts, 40, 15))
+>A : Symbol(A, Decl(hktStage3.ts, 40, 17))
+>error : Symbol(error, Decl(hktStage3.ts, 40, 33))
+>E : Symbol(E, Decl(hktStage3.ts, 40, 15))
+>result : Symbol(result, Decl(hktStage3.ts, 40, 43))
+>A : Symbol(A, Decl(hktStage3.ts, 40, 17))
+
+declare const defaulted: Defaulted<string>;
+>defaulted : Symbol(defaulted, Decl(hktStage3.ts, 41, 13))
+>Defaulted : Symbol(Defaulted, Decl(hktStage3.ts, 38, 35))
+
+const aliasValue = extract(defaulted);
+>aliasValue : Symbol(aliasValue, Decl(hktStage3.ts, 42, 5))
+>extract : Symbol(extract, Decl(hktStage3.ts, 12, 37))
+>defaulted : Symbol(defaulted, Decl(hktStage3.ts, 41, 13))
+
+function partialForward<G extends Kind<_, _>, E, A>(source: G<E, A>) {
+>partialForward : Symbol(partialForward, Decl(hktStage3.ts, 42, 38))
+>G : Symbol(G, Decl(hktStage3.ts, 44, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktStage3.ts, 44, 45))
+>A : Symbol(A, Decl(hktStage3.ts, 44, 48))
+>source : Symbol(source, Decl(hktStage3.ts, 44, 52))
+>G : Symbol(G, Decl(hktStage3.ts, 44, 24))
+>E : Symbol(E, Decl(hktStage3.ts, 44, 45))
+>A : Symbol(A, Decl(hktStage3.ts, 44, 48))
+
+    return [extract(source), replace(source)] as const;
+>extract : Symbol(extract, Decl(hktStage3.ts, 12, 37))
+>source : Symbol(source, Decl(hktStage3.ts, 44, 52))
+>replace : Symbol(replace, Decl(hktStage3.ts, 14, 30))
+>source : Symbol(source, Decl(hktStage3.ts, 44, 52))
+>const : Symbol(const)
+}
+function partialLocal<T>(outer: T) {
+>partialLocal : Symbol(partialLocal, Decl(hktStage3.ts, 46, 1))
+>T : Symbol(T, Decl(hktStage3.ts, 47, 22))
+>outer : Symbol(outer, Decl(hktStage3.ts, 47, 25))
+>T : Symbol(T, Decl(hktStage3.ts, 47, 22))
+
+    class Local<E, A> { constructor(readonly env: T, readonly error: E, readonly value: A) {} }
+>Local : Symbol(Local, Decl(hktStage3.ts, 47, 36))
+>E : Symbol(E, Decl(hktStage3.ts, 48, 16))
+>A : Symbol(A, Decl(hktStage3.ts, 48, 18))
+>env : Symbol(Local.env, Decl(hktStage3.ts, 48, 36))
+>T : Symbol(T, Decl(hktStage3.ts, 47, 22))
+>error : Symbol(Local.error, Decl(hktStage3.ts, 48, 52))
+>E : Symbol(E, Decl(hktStage3.ts, 48, 16))
+>value : Symbol(Local.value, Decl(hktStage3.ts, 48, 71))
+>A : Symbol(A, Decl(hktStage3.ts, 48, 18))
+
+    return extract(new Local(outer, "error", 1));
+>extract : Symbol(extract, Decl(hktStage3.ts, 12, 37))
+>Local : Symbol(Local, Decl(hktStage3.ts, 47, 36))
+>outer : Symbol(outer, Decl(hktStage3.ts, 47, 25))
+}
+

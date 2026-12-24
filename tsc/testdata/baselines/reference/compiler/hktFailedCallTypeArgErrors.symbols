@@ -1,0 +1,74 @@
+//// [tests/cases/compiler/hktFailedCallTypeArgErrors.ts] ////
+
+=== hktFailedCallTypeArgErrors.ts ===
+interface Box<A> { value: A }
+>Box : Symbol(Box, Decl(hktFailedCallTypeArgErrors.ts, 0, 0))
+>A : Symbol(A, Decl(hktFailedCallTypeArgErrors.ts, 0, 14))
+>value : Symbol(Box.value, Decl(hktFailedCallTypeArgErrors.ts, 0, 18))
+>A : Symbol(A, Decl(hktFailedCallTypeArgErrors.ts, 0, 14))
+
+declare function foo<F extends Kind<_>>(x: string): void;
+>foo : Symbol(foo, Decl(hktFailedCallTypeArgErrors.ts, 0, 29), Decl(hktFailedCallTypeArgErrors.ts, 1, 57))
+>F : Symbol(F, Decl(hktFailedCallTypeArgErrors.ts, 1, 21))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>x : Symbol(x, Decl(hktFailedCallTypeArgErrors.ts, 1, 40))
+
+declare function foo<F extends Kind<_>>(x: number): void;
+>foo : Symbol(foo, Decl(hktFailedCallTypeArgErrors.ts, 0, 29), Decl(hktFailedCallTypeArgErrors.ts, 1, 57))
+>F : Symbol(F, Decl(hktFailedCallTypeArgErrors.ts, 2, 21))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>x : Symbol(x, Decl(hktFailedCallTypeArgErrors.ts, 2, 40))
+
+foo<NonExistent1, NonExistent2>(true);
+>foo : Symbol(foo, Decl(hktFailedCallTypeArgErrors.ts, 0, 29), Decl(hktFailedCallTypeArgErrors.ts, 1, 57))
+>NonExistent1 : Symbol(NonExistent1)
+>NonExistent2 : Symbol(NonExistent2)
+
+foo<Box>(true);
+>foo : Symbol(foo, Decl(hktFailedCallTypeArgErrors.ts, 0, 29), Decl(hktFailedCallTypeArgErrors.ts, 1, 57))
+>Box : Symbol(Box, Decl(hktFailedCallTypeArgErrors.ts, 0, 0))
+
+foo<Box, MissingType>(true);
+>foo : Symbol(foo, Decl(hktFailedCallTypeArgErrors.ts, 0, 29), Decl(hktFailedCallTypeArgErrors.ts, 1, 57))
+>Box : Symbol(Box, Decl(hktFailedCallTypeArgErrors.ts, 0, 0))
+>MissingType : Symbol(MissingType)
+
+foo<MissingType[], Extra>(true);
+>foo : Symbol(foo, Decl(hktFailedCallTypeArgErrors.ts, 0, 29), Decl(hktFailedCallTypeArgErrors.ts, 1, 57))
+>MissingType : Symbol(MissingType)
+>Extra : Symbol(Extra)
+
+declare function bar<F extends Kind<_>>(x: F<number>): void;
+>bar : Symbol(bar, Decl(hktFailedCallTypeArgErrors.ts, 6, 32))
+>F : Symbol(F, Decl(hktFailedCallTypeArgErrors.ts, 8, 21))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>x : Symbol(x, Decl(hktFailedCallTypeArgErrors.ts, 8, 40))
+>F : Symbol(F, Decl(hktFailedCallTypeArgErrors.ts, 8, 21))
+
+const missing = bar<NonExistent2, Extra>;
+>missing : Symbol(missing, Decl(hktFailedCallTypeArgErrors.ts, 9, 5))
+>bar : Symbol(bar, Decl(hktFailedCallTypeArgErrors.ts, 6, 32))
+>NonExistent2 : Symbol(NonExistent2)
+>Extra : Symbol(Extra)
+
+const extra = bar<Box, Extra>;
+>extra : Symbol(extra, Decl(hktFailedCallTypeArgErrors.ts, 10, 5))
+>bar : Symbol(bar, Decl(hktFailedCallTypeArgErrors.ts, 6, 32))
+>Box : Symbol(Box, Decl(hktFailedCallTypeArgErrors.ts, 0, 0))
+>Extra : Symbol(Extra)
+
+const value = 42;
+>value : Symbol(value, Decl(hktFailedCallTypeArgErrors.ts, 11, 5))
+
+const invalid = value<MissingType>;
+>invalid : Symbol(invalid, Decl(hktFailedCallTypeArgErrors.ts, 12, 5))
+>value : Symbol(value, Decl(hktFailedCallTypeArgErrors.ts, 11, 5))
+>MissingType : Symbol(MissingType)
+
+const unknownFunction = MissingFunction<MissingType>;
+>unknownFunction : Symbol(unknownFunction, Decl(hktFailedCallTypeArgErrors.ts, 13, 5))
+>MissingType : Symbol(MissingType)
+

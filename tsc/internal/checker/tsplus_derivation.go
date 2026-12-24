@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/jsnum"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
@@ -204,6 +205,11 @@ func (d *tsPlusDeriver) fail(t *Type, chain []*Type, cyclic bool) tsplus.Derivat
 
 func (c *Checker) tsPlusImplicitTags(t *Type) []string {
 	var tags []string
+	isNominal := func(symbol *ast.Symbol) bool {
+		return symbol != nil && slices.ContainsFunc(symbol.Declarations(), func(decl *ast.Node) bool {
+			return c.hasTsPlusAnnotation(decl, tsplus.AnnotationDerive, "derive nominal")
+		})
+	}
 	var visit func(*Type, string, int)
 	visit = func(t *Type, prefix string, depth int) {
 		if depth > 64 {
@@ -215,29 +221,37 @@ func (c *Checker) tsPlusImplicitTags(t *Type) []string {
 			}
 			tags = appendTsPlusUnique(tags, tag)
 		}
+		visitArguments := func(name string, args []*Type) {
+			if prefix != "" {
+				name = prefix + "." + name
+			}
+			for _, arg := range args {
+				visit(arg, name, depth+1)
+			}
+		}
+		if alias := tsPlusAliasSymbol(t); isNominal(alias) {
+			if len(t.alias.typeArguments) > 0 {
+				visitArguments(alias.Name(), t.alias.typeArguments)
+			} else {
+				add(alias.Name())
+			}
+			return
+		}
 		if t.flags&TypeFlagsUnionOrIntersection != 0 {
 			for _, part := range t.Types() {
 				visit(part, prefix, depth+1)
 			}
 			return
 		}
-		nominal := false
-		if t.symbol != nil {
-			for _, decl := range t.symbol.Declarations() {
-				nominal = nominal || c.hasTsPlusAnnotation(decl, tsplus.AnnotationDerive, "derive nominal")
-			}
+		symbol := t.symbol
+		if t.flags&TypeFlagsHigherKinded != 0 {
+			symbol, _ = c.tsPlusConstructorTarget(t)
 		}
-		if nominal {
+		if isNominal(symbol) {
 			if t.ObjectFlags()&ObjectFlagsReference != 0 {
-				name := t.symbol.Name()
-				if prefix != "" {
-					name = prefix + "." + name
-				}
-				for _, arg := range c.getTypeArguments(t) {
-					visit(arg, name, depth+1)
-				}
+				visitArguments(symbol.Name(), c.getTypeArguments(t))
 			} else {
-				add(t.symbol.Name())
+				add(symbol.Name())
 			}
 		} else if t.flags&(TypeFlagsIntrinsic|TypeFlagsStringLiteral|TypeFlagsNumberLiteral|TypeFlagsTypeParameter) != 0 {
 			add(c.TypeToString(t))
@@ -271,19 +285,20 @@ func tsPlusInitializing(declaration, location *ast.Node) bool {
 func (d *tsPlusDeriver) evidence(t *Type) *tsplus.Derivation {
 	c := d.c
 	tags := c.tsPlusImplicitTags(t)
+	matchesTags := func(typ *Type) bool {
+		implicitTags := c.tsPlusImplicitTags(typ)
+		return core.Every(tags, func(tag string) bool { return slices.Contains(implicitTags, tag) })
+	}
 	eligible := func(symbol *ast.Symbol) bool {
 		decl := symbol.ValueDeclaration()
 		if decl == nil || decl.Name() == nil || !ast.IsIdentifier(decl.Name()) || tsPlusInitializing(decl, d.location) || !c.isBlockScopedNameDeclaredBeforeUse(decl, d.location) {
 			return false
 		}
 		typ := c.getTypeOfSymbol(symbol)
-		implicitTags := c.tsPlusImplicitTags(typ)
-		for _, tag := range tags {
-			if !slices.Contains(implicitTags, tag) {
-				return false
-			}
+		if base := c.instantiatedBaseFor(typ, t); base != nil {
+			typ = base
 		}
-		return c.isTypeAssignableTo(typ, t)
+		return matchesTags(typ) && c.isTypeAssignableTo(typ, t)
 	}
 	for scope := ast.GetEnclosingBlockScopeContainer(d.location); scope != nil; scope = ast.GetEnclosingBlockScopeContainer(scope) {
 		var symbols []*ast.Symbol
@@ -325,15 +340,49 @@ func (d *tsPlusDeriver) evidence(t *Type) *tsplus.Derivation {
 			return &tsplus.Derivation{Kind: tsplus.DerivationLocal, Expression: decl.Name()}
 		}
 	}
+	allowFactory := c.hktEnabled() && c.hasConstructorArgument(t)
 	for _, registration := range c.tsPlus.registry.defining {
-		if registration.Annotation.Kind != tsplus.AnnotationImplicit || !ast.IsVariableDeclaration(registration.Operation.Declaration) {
+		if registration.Annotation.Kind != tsplus.AnnotationImplicit {
 			continue
 		}
 		decl := registration.Operation.Declaration
-		if decl.Parent.Parent.Parent.Kind != ast.KindSourceFile || !eligible(registration.Symbol) {
+		if ast.IsVariableDeclaration(decl) {
+			if decl.Parent.Parent.Parent.Kind != ast.KindSourceFile || !c.isBlockScopedNameDeclaredBeforeUse(decl, d.location) {
+				continue
+			}
+			if eligible(registration.Symbol) {
+				return &tsplus.Derivation{Kind: tsplus.DerivationExported, Operation: registration.Operation}
+			}
+		} else if !ast.IsFunctionDeclaration(decl) || decl.Parent.Kind != ast.KindSourceFile {
 			continue
 		}
-		return &tsplus.Derivation{Kind: tsplus.DerivationExported, Operation: registration.Operation}
+		if !allowFactory || tsPlusInitializing(decl, d.location) {
+			continue
+		}
+		for _, signature := range c.getSignaturesOfType(c.getTypeOfSymbol(registration.Symbol), SignatureKindCall) {
+			if len(signature.TypeParameters()) == 0 || c.getMinArgumentCount(signature) != 0 || slices.ContainsFunc(signature.parameters, func(p *ast.Symbol) bool {
+				return c.isTsPlusAutoParameter(p.ValueDeclaration())
+			}) {
+				continue
+			}
+			instantiated := d.inferProvider(t, signature)
+			if instantiated == nil || c.getMinArgumentCount(instantiated) != 0 {
+				continue
+			}
+			if thisType := c.getThisTypeOfSignature(instantiated); thisType != nil && !c.isTypeAssignableTo(c.voidType, thisType) {
+				continue
+			}
+			if signatureHasRestParameter(instantiated) && !c.isTypeAssignableTo(c.createTupleType(nil), c.getTypeOfSymbol(core.LastOrNil(instantiated.parameters))) {
+				continue
+			}
+			result := c.getReturnTypeOfSignature(instantiated)
+			if base := c.instantiatedBaseFor(result, t); base != nil {
+				result = base
+			}
+			if matchesTags(result) {
+				return &tsplus.Derivation{Kind: tsplus.DerivationRule, Operation: registration.Operation}
+			}
+		}
 	}
 	return nil
 }
@@ -412,10 +461,10 @@ func (c *Checker) registerTsPlusDeriveRule(registration TsPlusRegistration) {
 	})
 }
 
-func (d *tsPlusDeriver) rules(t *Type, args []*Type) ([]tsPlusRule, *tsplus.Operation) {
+func (d *tsPlusDeriver) rules(targetSymbol *ast.Symbol, args []*Type) ([]tsPlusRule, *tsplus.Operation) {
 	c := d.c
 	var keys []string
-	tags := c.tsPlus.registry.tags[t.symbol]
+	tags := c.tsPlus.registry.tags[targetSymbol]
 	for _, tag := range tags {
 		keys = appendTsPlusUnique(keys, tag)
 		products := []string{""}
@@ -485,9 +534,15 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 	if len(chain) > 100 {
 		return d.fail(t, chain, true)
 	}
+	var targetSymbol *ast.Symbol
+	var args []*Type
 	if t.flags&TypeFlagsObject != 0 && t.ObjectFlags()&ObjectFlagsReference != 0 && !isTupleType(t) && t.symbol != nil {
-		args := c.getTypeArguments(t)
-		rules, lazy := d.rules(t, args)
+		targetSymbol, args = t.symbol, c.getTypeArguments(t)
+	} else if alias := tsPlusAliasSymbol(t); alias != nil {
+		targetSymbol, args = alias, t.alias.typeArguments
+	}
+	if targetSymbol != nil {
+		rules, lazy := d.rules(targetSymbol, args)
 		for _, rule := range rules {
 			if len(rule.actions) != len(args) {
 				continue
@@ -527,31 +582,23 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 			}
 			for _, signature := range c.getSignaturesOfType(c.getTypeOfSymbol(rule.registration.Symbol), SignatureKindCall) {
 				parameters := signature.TypeParameters()
-				if len(parameters) != len(transformed) {
-					continue
+				var instantiated *Signature
+				inferFirst := c.hktEnabled() && c.hasConstructorArgument(t)
+				if !inferFirst && len(parameters) == len(transformed) && d.validRuleArguments(parameters, transformed) {
+					instantiated = c.getSignatureInstantiation(signature, transformed, false, nil)
+				} else {
+					instantiated = d.inferProvider(t, signature)
 				}
-				mapper := newTypeMapper(parameters, transformed)
-				valid := true
-				for i, parameter := range parameters {
-					if constraint := c.getConstraintOfTypeParameter(parameter); constraint != nil && !c.isTypeAssignableTo(transformed[i], c.instantiateType(constraint, mapper)) {
-						valid = false
-						break
-					}
-				}
-				if !valid {
-					continue
-				}
-				instantiated := c.getSignatureInstantiation(signature, transformed, false, nil)
-				if len(instantiated.parameters) != 1 || instantiated.parameters[0].ValueDeclaration() == nil || !isRestParameter(instantiated.parameters[0].ValueDeclaration()) {
-					continue
-				}
-				dependencies := c.getTypeOfSymbol(instantiated.parameters[0])
-				if !isTupleType(dependencies) || dependencies.TargetTupleType().combinedFlags&ElementFlagsVariable != 0 {
+				dependencies := c.tsPlusRuleDependencies(instantiated)
+				if dependencies == nil {
 					continue
 				}
 				if !c.isTypeAssignableTo(c.getReturnTypeOfSignature(instantiated), t) {
-					c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(rule.registration.Operation.Declaration, diagnostics.The_instantiated_derivation_rule_result_is_not_assignable_to_the_requested_type))
-					return d.fail(t, chain, false)
+					dependencies = c.tsPlusRuleDependencies(d.inferProvider(t, signature))
+					if dependencies == nil {
+						c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(rule.registration.Operation.Declaration, diagnostics.The_instantiated_derivation_rule_result_is_not_assignable_to_the_requested_type))
+						return d.fail(t, chain, false)
+					}
 				}
 				id := d.nextID
 				d.nextID++
@@ -626,6 +673,67 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 	return result
 }
 
+func (c *Checker) inferFromRequestedTypeToReturnType(context *InferenceContext, request, result *Type) {
+	if c.hasConstructorArgument(request) && c.getTargetType(result) != request.Target() {
+		if base := c.instantiatedBaseFor(result, request); base != nil {
+			result = base
+		}
+	}
+	c.inferTypes(context.inferences, request, result, InferencePriorityNone, false)
+}
+
+func (c *Checker) tsPlusRuleDependencies(signature *Signature) *Type {
+	if signature == nil || len(signature.parameters) != 1 {
+		return nil
+	}
+	parameter := signature.parameters[0]
+	if decl := parameter.ValueDeclaration(); decl == nil || !isRestParameter(decl) {
+		return nil
+	}
+	dependencies := c.getTypeOfSymbol(parameter)
+	if !isTupleType(dependencies) || dependencies.TargetTupleType().combinedFlags&ElementFlagsVariable != 0 {
+		return nil
+	}
+	return dependencies
+}
+
+func (d *tsPlusDeriver) inferProvider(request *Type, signature *Signature) *Signature {
+	c := d.c
+	parameters := signature.TypeParameters()
+	context := c.newInferenceContext(parameters, signature, InferenceFlagsNoConstraintChecks, nil)
+	c.inferFromRequestedTypeToReturnType(context, request, c.getReturnTypeOfSignature(signature))
+	arguments := c.getInferredTypes(context)
+	if !core.Every(context.inferences, hasInferenceCandidatesOrDefault) || len(parameters) != len(arguments) || !d.validRuleArguments(parameters, arguments) {
+		return nil
+	}
+	instantiated := c.getSignatureInstantiation(signature, arguments, false, nil)
+	if !c.isTypeAssignableTo(c.getReturnTypeOfSignature(instantiated), request) {
+		return nil
+	}
+	return instantiated
+}
+
+func (d *tsPlusDeriver) validRuleArguments(parameters, arguments []*Type) bool {
+	c := d.c
+	mapper := newTypeMapper(parameters, arguments)
+	for i, parameter := range parameters {
+		arg := arguments[i]
+		if c.isConstructorTypeParameter(parameter) {
+			if arg == parameter || !c.isValidTypeConstructorArgument(arg, parameter, mapper) {
+				return false
+			}
+			continue
+		}
+		if arg.kind == typeKindTypeConstructor {
+			return false
+		}
+		if constraint := c.getConstraintOfTypeParameter(parameter); constraint != nil && !c.isTypeAssignableTo(arg, c.instantiateType(constraint, mapper)) {
+			return false
+		}
+	}
+	return true
+}
+
 func (d *tsPlusDeriver) validLazyRule(operation *tsplus.Operation, arguments []*Type, target *Type) bool {
 	if operation == nil {
 		return false
@@ -634,18 +742,7 @@ func (d *tsPlusDeriver) validLazyRule(operation *tsplus.Operation, arguments []*
 	symbol := c.getSymbolOfDeclaration(operation.Declaration)
 	for _, signature := range c.getSignaturesOfType(c.getTypeOfSymbol(symbol), SignatureKindCall) {
 		parameters := signature.TypeParameters()
-		if len(parameters) != len(arguments) {
-			continue
-		}
-		mapper := newTypeMapper(parameters, arguments)
-		valid := true
-		for i, parameter := range parameters {
-			if constraint := c.getConstraintOfTypeParameter(parameter); constraint != nil && !c.isTypeAssignableTo(arguments[i], c.instantiateType(constraint, mapper)) {
-				valid = false
-				break
-			}
-		}
-		if !valid {
+		if len(parameters) != len(arguments) || !d.validRuleArguments(parameters, arguments) {
 			continue
 		}
 		instantiated := c.getSignatureInstantiation(signature, arguments, false, nil)

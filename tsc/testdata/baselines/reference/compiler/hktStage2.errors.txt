@@ -1,0 +1,103 @@
+main.ts(11,25): error TS50259: Type constructor 'Box' takes 1 type argument(s), but kind parameter 'F' expects 2.
+main.ts(15,59): error TS2344: Type 'string' does not satisfy the constraint 'number'.
+main.ts(17,27): error TS50261: Type constructor 'Pair' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+main.ts(24,7): error TS2322: Type 'Functor<Box>' is not assignable to type 'Functor<Container>'.
+  Type 'Box' is not assignable to type 'Container'.
+main.ts(26,7): error TS2322: Type 'Functor<Box>' is not assignable to type 'Functor<BoxAlias>'.
+  Type 'Box' is not assignable to type 'BoxAlias'.
+main.ts(32,29): error TS50259: Type constructor 'Either' takes 2 type argument(s), but kind parameter 'F' expects 1.
+main.ts(35,38): error TS50261: Type constructor 'Numeric' has parameter constraint 'number', which does not accept kind constraint 'string'.
+main.ts(37,23): error TS50261: Type constructor 'NumericBox' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+main.ts(38,32): error TS50261: Type constructor 'Uppercase' has parameter constraint 'string', which does not accept kind constraint 'number'.
+main.ts(39,48): error TS50261: Type constructor 'F' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+main.ts(40,46): error TS2344: Type 'string' does not satisfy the constraint 'number'.
+main.ts(43,11): error TS2322: Type 'F<1>' is not assignable to type 'F<number>'.
+  Type 'number' is not assignable to type '1'.
+main.ts(44,11): error TS2322: Type 'F<number>' is not assignable to type 'F<1>'.
+  Type 'number' is not assignable to type '1'.
+main.ts(45,11): error TS2322: Type 'F<1>' is not assignable to type 'G<1>'.
+
+
+==== box.ts (0 errors) ====
+    export interface Box<A> { value: A }
+    
+==== main.ts (14 errors) ====
+    import { Box, Box as Renamed } from "./box";
+    
+    interface Container<A> { value: A }
+    type NumericBox<A extends number> = Box<A>;
+    type Either<E, A> = { left: E } | { right: A };
+    interface Bifunctor<F extends Kind<_, _>> {
+        bimap<E, A, G, B>(fa: F<E, A>, left: (e: E) => G, right: (a: A) => B): F<G, B>;
+    }
+    declare const bi: Bifunctor<Either>;
+    const mapped = bi.bimap<string, number, number, string>({ left: "a" }, s => s.length, n => n.toString());
+    type TooFew = Bifunctor<Box>;
+                            ~~~
+!!! error TS50259: Type constructor 'Box' takes 1 type argument(s), but kind parameter 'F' expects 2.
+    type Pair<A extends string, B extends number> = [A, B];
+    type ApplyPair<F extends Kind<string, number>> = F<"a", 1>;
+    type ValidPair = ApplyPair<Pair>;
+    type WrongSecond<F extends Kind<string, number>> = F<"a", string>;
+                                                              ~~~~~~
+!!! error TS2344: Type 'string' does not satisfy the constraint 'number'.
+    type NeedsWider<F extends Kind<string, _>> = F<"a", boolean>;
+    type BadPair = NeedsWider<Pair>;
+                              ~~~~
+!!! error TS50261: Type constructor 'Pair' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+    
+    interface Functor<F extends Kind<_>> {
+        map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+    }
+    declare const boxes: Functor<Box>;
+    const same: Functor<Renamed> = boxes;
+    const distinct: Functor<Container> = boxes;
+          ~~~~~~~~
+!!! error TS2322: Type 'Functor<Box>' is not assignable to type 'Functor<Container>'.
+!!! error TS2322:   Type 'Box' is not assignable to type 'Container'.
+    type BoxAlias<A> = Box<A>;
+    const distinctAlias: Functor<BoxAlias> = boxes;
+          ~~~~~~~~~~~~~
+!!! error TS2322: Type 'Functor<Box>' is not assignable to type 'Functor<BoxAlias>'.
+!!! error TS2322:   Type 'Box' is not assignable to type 'BoxAlias'.
+    const structural: Container<number> = {} as Box<number>;
+    
+    class Numeric<A extends number> { value!: A }
+    type ApplyNumber<F extends Kind<number>> = F<42>;
+    type Broad = ApplyNumber<Box>;
+    type BadArity = ApplyNumber<Either>;
+                                ~~~~~~
+!!! error TS50259: Type constructor 'Either' takes 2 type argument(s), but kind parameter 'F' expects 1.
+    type ApplyTo<T, F extends Kind<T>> = F<T>;
+    type ValidDomain = ApplyTo<number, Numeric>;
+    type InvalidDomain = ApplyTo<string, Numeric>;
+                                         ~~~~~~~
+!!! error TS50261: Type constructor 'Numeric' has parameter constraint 'number', which does not accept kind constraint 'string'.
+    type Exact = ApplyNumber<Numeric>;
+    type Narrow = Functor<NumericBox>;
+                          ~~~~~~~~~~
+!!! error TS50261: Type constructor 'NumericBox' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+    type WrongDomain = ApplyNumber<Uppercase>;
+                                   ~~~~~~~~~
+!!! error TS50261: Type constructor 'Uppercase' has parameter constraint 'string', which does not accept kind constraint 'number'.
+    type Forward<F extends Kind<number>> = Functor<F>;
+                                                   ~
+!!! error TS50261: Type constructor 'F' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+    type BadArgument<F extends Kind<number>> = F<string>;
+                                                 ~~~~~~
+!!! error TS2344: Type 'string' does not satisfy the constraint 'number'.
+    
+    function deferred<F extends Kind<_>, G extends Kind<_>>(x: F<1>, y: F<number>) {
+        const wider: F<number> = x;
+              ~~~~~
+!!! error TS2322: Type 'F<1>' is not assignable to type 'F<number>'.
+!!! error TS2322:   Type 'number' is not assignable to type '1'.
+        const narrower: F<1> = y;
+              ~~~~~~~~
+!!! error TS2322: Type 'F<number>' is not assignable to type 'F<1>'.
+!!! error TS2322:   Type 'number' is not assignable to type '1'.
+        const different: G<1> = x;
+              ~~~~~~~~~
+!!! error TS2322: Type 'F<1>' is not assignable to type 'G<1>'.
+    }
+    

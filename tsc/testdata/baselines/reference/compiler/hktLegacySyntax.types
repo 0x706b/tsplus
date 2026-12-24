@@ -1,0 +1,9 @@
+//// [tests/cases/compiler/hktLegacySyntax.ts] ////
+
+=== hktLegacySyntax.ts ===
+interface Legacy<F<_>> {}
+><_>> {} : boolean
+><_> : _
+> : any
+>{} : {}
+

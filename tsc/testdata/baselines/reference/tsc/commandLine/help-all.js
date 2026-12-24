@@ -533,6 +533,11 @@ Enable experimental support for legacy experimental decorators.
 type: boolean
 default: false
 
+[94m--experimentalHigherKindedTypes[39m
+Enable experimental support for native higher-kinded types.
+type: boolean
+default: false
+
 [94m--jsx[39m
 Specify what JSX code is generated.
 one of: preserve, react-native, react-jsx, react-jsxdev, react

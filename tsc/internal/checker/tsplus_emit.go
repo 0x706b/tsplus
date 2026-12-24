@@ -35,6 +35,13 @@ func (r *EmitResolver) PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFi
 	return nil
 }
 
+func (r *EmitResolver) TsPlusReturnsConstructorArgument(declaration *ast.Node) bool {
+	r.checkerMu.Lock()
+	defer r.checkerMu.Unlock()
+	c := r.checker
+	return c.hasConstructorArgument(c.getReturnTypeOfSignature(c.getSignatureFromDeclaration(declaration)))
+}
+
 func (r *EmitResolver) TsPlusEmitPlan(file *ast.SourceFile, kind tsplus.EmitKind) *tsplus.PreparedFile {
 	return r.tsPlusPrepared[tsPlusEmitKey{file: file, kind: kind}]
 }

@@ -550,6 +550,8 @@ const (
 	TypeFlagsReserved1       TypeFlags = 1 << 29 // Used by union/intersection type construction
 	TypeFlagsReserved2       TypeFlags = 1 << 30 // Used by union/intersection type construction
 	TypeFlagsReserved3       TypeFlags = 1 << 31
+	// shortcut: uses last TypeFlags bit; widen to uint64 if upstream claims bit 31
+	TypeFlagsHigherKinded = TypeFlagsReserved3
 
 	TypeFlagsAnyOrUnknown                  = TypeFlagsAny | TypeFlagsUnknown
 	TypeFlagsNullable                      = TypeFlagsUndefined | TypeFlagsNull
@@ -574,7 +576,7 @@ const (
 	TypeFlagsUnionOrIntersection           = TypeFlagsUnion | TypeFlagsIntersection
 	TypeFlagsStructuredType                = TypeFlagsObject | TypeFlagsUnion | TypeFlagsIntersection
 	TypeFlagsTypeVariable                  = TypeFlagsTypeParameter | TypeFlagsIndexedAccess
-	TypeFlagsInstantiableNonPrimitive      = TypeFlagsTypeVariable | TypeFlagsConditional | TypeFlagsSubstitution
+	TypeFlagsInstantiableNonPrimitive      = TypeFlagsTypeVariable | TypeFlagsConditional | TypeFlagsSubstitution | TypeFlagsHigherKinded
 	TypeFlagsInstantiablePrimitive         = TypeFlagsIndex | TypeFlagsTemplateLiteral | TypeFlagsStringMapping
 	TypeFlagsInstantiable                  = TypeFlagsInstantiableNonPrimitive | TypeFlagsInstantiablePrimitive
 	TypeFlagsStructuredOrInstantiable      = TypeFlagsStructuredType | TypeFlagsInstantiable
@@ -630,6 +632,7 @@ var typeFlagNames = [...]struct {
 	{TypeFlagsConditional, "Conditional"},
 	{TypeFlagsUnion, "Union"},
 	{TypeFlagsIntersection, "Intersection"},
+	{TypeFlagsHigherKinded, "HigherKinded"},
 }
 
 // FormatTypeFlags returns the individual flag names as a slice of strings.
@@ -790,6 +793,8 @@ const (
 	typeKindEvolvingArray
 	typeKindUnion
 	typeKindIntersection
+	typeKindTypeConstructor
+	typeKindTypeApplication
 )
 
 type Type struct {
@@ -824,6 +829,8 @@ var (
 	_ [0 - unsafe.Offsetof(EvolvingArrayType{}.Type)]byte
 	_ [0 - unsafe.Offsetof(UnionType{}.Type)]byte
 	_ [0 - unsafe.Offsetof(IntersectionType{}.Type)]byte
+	_ [0 - unsafe.Offsetof(TypeConstructorType{}.Type)]byte
+	_ [0 - unsafe.Offsetof(TypeApplicationType{}.Type)]byte
 )
 
 func castType[T any](t *Type, kind typeKind) *T {
@@ -893,6 +900,14 @@ func (t *Type) AsSubstitutionType() *SubstitutionType {
 
 func (t *Type) AsConditionalType() *ConditionalType {
 	return castType[ConditionalType](t, typeKindConditional)
+}
+
+func (t *Type) AsTypeConstructorType() *TypeConstructorType {
+	return castType[TypeConstructorType](t, typeKindTypeConstructor)
+}
+
+func (t *Type) AsTypeApplicationType() *TypeApplicationType {
+	return castType[TypeApplicationType](t, typeKindTypeApplication)
 }
 
 // Casts for embedded struct types
@@ -1140,7 +1155,8 @@ type StructuredType struct {
 
 type structuredTypeExtra struct {
 	signatures         []*Signature // Signatures (call + construct)
-	callSignatureCount int          // Count of call signatures
+	callSignatureCount uint32       // Count of call signatures
+	unliftedQuantified bool
 	indexInfos         []*IndexInfo
 
 	objectTypeWithoutAbstractConstructSignatures *Type
@@ -1517,9 +1533,29 @@ type TypeParameter struct {
 	isDistributed       bool
 	resolvedDefaultType *Type
 	distributedType     *Type
+	kindParameters      []*Type
+	kindVariance        VarianceFlags
+	quantified          bool // Lifted signatures bind this Forall parameter. Constructor application does not supply it.
 }
 
 func (t *TypeParameter) IsThisType() bool { return t.isThisType }
+
+// TypeConstructorType represents a bare or partially applied generic type constructor (e.g., Option, Either<string, _>).
+// Forall slots hold quantified parameters, not nil holes, so they do not contribute to arity.
+type TypeConstructorType struct {
+	Type
+	targetSymbol   *ast.Symbol // resolved class, interface, or type alias symbol
+	targetType     *Type       // constructor type parameter instead of a concrete symbol
+	fixedArguments []*Type     // nil for bare constructor; len == target arity with nil at '_' slots for partial
+	arity          int         // open slot count
+}
+
+// TypeApplicationType represents a deferred application of a higher-kinded type parameter (e.g., F<A>).
+type TypeApplicationType struct {
+	Type
+	target        *Type   // constructor TypeParameter
+	typeArguments []*Type // len == target arity
+}
 
 // IndexFlags
 

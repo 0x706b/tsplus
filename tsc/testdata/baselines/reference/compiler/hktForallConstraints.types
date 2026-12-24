@@ -1,0 +1,134 @@
+//// [tests/cases/compiler/hktForallConstraints.ts] ////
+
+=== hktForallConstraints.ts ===
+interface EitherT<F extends Kind<Out<_>>, E, A> { value: F<A>; error: E }
+>value : F<A>
+>error : E
+
+interface Monad<F extends Kind<_>> { pure<A>(a: A): F<A> }
+>pure : <A>(a: A) => F<A>
+>a : A
+
+declare const invalid: Monad<EitherT<Forall, string, _>>;
+>invalid : Monad<any>
+
+interface Dep<A, B extends A, C> { key: B; value: C }
+>key : B
+>value : C
+
+interface Functor<F extends Kind<_>> { map<X, Y>(x: F<X>, f: (x: X) => Y): F<Y> }
+>map : <X, Y>(x: F<X>, f: (x: X) => Y) => F<Y>
+>x : F<X>
+>f : (x: X) => Y
+>x : X
+
+interface Binary<F extends Kind<_, _>> {}
+declare const d: Functor<Dep<string, Forall, _>>;
+>d : Functor<Dep<string, Forall, _>>
+
+const valid: Functor<Dep<string, "hi", _>> = d;
+>valid : Functor<Dep<string, "hi", _>>
+>d : Functor<Dep<string, Forall, _>>
+
+const bad: Functor<Dep<string, number, _>> = d;
+>bad : Functor<Dep<string, number, _>>
+>d : Functor<Dep<string, Forall, _>>
+
+export const map = d.map;
+>map : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+>d.map : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+>d : Functor<Dep<string, Forall, _>>
+>map : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+
+type My<T> = Functor<Dep<T, Forall, _>>;
+>My : My<T>
+
+declare const strings: My<string>, numbers: My<number>;
+>strings : My<string>
+>numbers : My<number>
+
+export const stringMap = strings.map;
+>stringMap : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+>strings.map : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+>strings : My<string>
+>map : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+
+export const numberMap = numbers.map;
+>numberMap : <B extends number, X, Y>(x: Dep<number, B, X>, f: (x: X) => Y) => Dep<number, B, Y>
+>numbers.map : <B extends number, X, Y>(x: Dep<number, B, X>, f: (x: X) => Y) => Dep<number, B, Y>
+>numbers : My<number>
+>map : <B extends number, X, Y>(x: Dep<number, B, X>, f: (x: X) => Y) => Dep<number, B, Y>
+
+stringMap({ key: "ok", value: 1 }, x => x);
+>stringMap({ key: "ok", value: 1 }, x => x) : Dep<string, "ok", number>
+>stringMap : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+>{ key: "ok", value: 1 } : { key: "ok"; value: number; }
+>key : "ok"
+>"ok" : "ok"
+>value : number
+>1 : 1
+>x => x : (x: number) => number
+>x : number
+>x : number
+
+stringMap({ key: 1, value: 1 }, x => x);
+>stringMap({ key: 1, value: 1 }, x => x) : Dep<string, string, unknown>
+>stringMap : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+>{ key: 1, value: 1 } : { key: number; value: number; }
+>key : number
+>1 : 1
+>value : number
+>1 : 1
+>x => x : (x: number) => number
+>x : number
+>x : number
+
+numberMap({ key: 1, value: 1 }, x => x);
+>numberMap({ key: 1, value: 1 }, x => x) : Dep<number, 1, number>
+>numberMap : <B extends number, X, Y>(x: Dep<number, B, X>, f: (x: X) => Y) => Dep<number, B, Y>
+>{ key: 1, value: 1 } : { key: 1; value: number; }
+>key : 1
+>1 : 1
+>value : number
+>1 : 1
+>x => x : (x: number) => number
+>x : number
+>x : number
+
+numberMap({ key: "bad", value: 1 }, x => x);
+>numberMap({ key: "bad", value: 1 }, x => x) : Dep<number, number, unknown>
+>numberMap : <B extends number, X, Y>(x: Dep<number, B, X>, f: (x: X) => Y) => Dep<number, B, Y>
+>{ key: "bad", value: 1 } : { key: string; value: number; }
+>key : string
+>"bad" : "bad"
+>value : number
+>1 : 1
+>x => x : (x: number) => number
+>x : number
+>x : number
+
+type Reverse<T> = Functor<Dep<T, Forall, _>>;
+>Reverse : Reverse<T>
+
+declare const first: Reverse<number>, second: Reverse<string>;
+>first : Reverse<number>
+>second : Reverse<string>
+
+export const firstMap = first.map;
+>firstMap : <B extends number, X, Y>(x: Dep<number, B, X>, f: (x: X) => Y) => Dep<number, B, Y>
+>first.map : <B extends number, X, Y>(x: Dep<number, B, X>, f: (x: X) => Y) => Dep<number, B, Y>
+>first : Reverse<number>
+>map : <B extends number, X, Y>(x: Dep<number, B, X>, f: (x: X) => Y) => Dep<number, B, Y>
+
+export const secondMap = second.map;
+>secondMap : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+>second.map : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+>second : Reverse<string>
+>map : <B extends string, X, Y>(x: Dep<string, B, X>, f: (x: X) => Y) => Dep<string, B, Y>
+
+declare const open: Binary<Dep<_, Forall, _>>;
+>open : Binary<any>
+
+declare const dependent: Functor<Dep<Forall, Forall, _>>;
+>dependent : Functor<any>
+

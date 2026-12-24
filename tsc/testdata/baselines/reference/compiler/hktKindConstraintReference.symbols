@@ -1,0 +1,124 @@
+//// [tests/cases/compiler/hktKindConstraintReference.ts] ////
+
+=== main.ts ===
+export interface Nested<F extends Kind<_>> {
+>Nested : Symbol(Nested, Decl(main.ts, 0, 0))
+>F : Symbol(F, Decl(main.ts, 0, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    callback: <G extends Kind<_>, A>(x: F<A>) => G<A>;
+>callback : Symbol(Nested.callback, Decl(main.ts, 0, 44))
+>G : Symbol(G, Decl(main.ts, 1, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(main.ts, 1, 33))
+>x : Symbol(x, Decl(main.ts, 1, 37))
+>F : Symbol(F, Decl(main.ts, 0, 24))
+>A : Symbol(A, Decl(main.ts, 1, 33))
+>G : Symbol(G, Decl(main.ts, 1, 15))
+>A : Symbol(A, Decl(main.ts, 1, 33))
+}
+
+export interface Plain<T> {
+>Plain : Symbol(Plain, Decl(main.ts, 2, 1))
+>T : Symbol(T, Decl(main.ts, 4, 23))
+
+    callback: <G extends Kind<_>>(x: T) => G<T>;
+>callback : Symbol(Plain.callback, Decl(main.ts, 4, 27))
+>G : Symbol(G, Decl(main.ts, 5, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>x : Symbol(x, Decl(main.ts, 5, 34))
+>T : Symbol(T, Decl(main.ts, 4, 23))
+>G : Symbol(G, Decl(main.ts, 5, 15))
+>T : Symbol(T, Decl(main.ts, 4, 23))
+}
+
+export type OuterKind = Nested<Array>["callback"];
+>OuterKind : Symbol(OuterKind, Decl(main.ts, 6, 1))
+>Nested : Symbol(Nested, Decl(main.ts, 0, 0))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+
+export type OuterType = Plain<number>["callback"];
+>OuterType : Symbol(OuterType, Decl(main.ts, 8, 50))
+>Plain : Symbol(Plain, Decl(main.ts, 2, 1))
+
+export interface Dependent<T> {
+>Dependent : Symbol(Dependent, Decl(main.ts, 9, 50))
+>T : Symbol(T, Decl(main.ts, 11, 27))
+
+    callback: <G extends Kind<T>>() => G<never>;
+>callback : Symbol(Dependent.callback, Decl(main.ts, 11, 31))
+>G : Symbol(G, Decl(main.ts, 12, 15))
+>Kind : Symbol(Kind)
+>T : Symbol(T, Decl(main.ts, 11, 27))
+>G : Symbol(G, Decl(main.ts, 12, 15))
+}
+
+export interface MultiSlot<T> {
+>MultiSlot : Symbol(MultiSlot, Decl(main.ts, 13, 1))
+>T : Symbol(T, Decl(main.ts, 15, 27))
+
+    callback: <G extends Kind<_, T>>() => G<string, never>;
+>callback : Symbol(MultiSlot.callback, Decl(main.ts, 15, 31))
+>G : Symbol(G, Decl(main.ts, 16, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>T : Symbol(T, Decl(main.ts, 15, 27))
+>G : Symbol(G, Decl(main.ts, 16, 15))
+}
+
+export type Dep = Dependent<number>["callback"];
+>Dep : Symbol(Dep, Decl(main.ts, 17, 1))
+>Dependent : Symbol(Dependent, Decl(main.ts, 9, 50))
+
+export type Multi = MultiSlot<number>["callback"];
+>Multi : Symbol(Multi, Decl(main.ts, 19, 48))
+>MultiSlot : Symbol(MultiSlot, Decl(main.ts, 13, 1))
+
+=== shadowed.ts ===
+export interface Kind<T> {
+>Kind : Symbol(Kind, Decl(shadowed.ts, 0, 0))
+>T : Symbol(T, Decl(shadowed.ts, 0, 22))
+
+    value: T;
+>value : Symbol(Kind.value, Decl(shadowed.ts, 0, 26))
+>T : Symbol(T, Decl(shadowed.ts, 0, 22))
+}
+
+export interface Shadowed<T> {
+>Shadowed : Symbol(Shadowed, Decl(shadowed.ts, 2, 1))
+>T : Symbol(T, Decl(shadowed.ts, 4, 26))
+
+    callback: <G extends Kind<T>>(x: T) => G;
+>callback : Symbol(Shadowed.callback, Decl(shadowed.ts, 4, 30))
+>G : Symbol(G, Decl(shadowed.ts, 5, 15))
+>Kind : Symbol(Kind, Decl(shadowed.ts, 0, 0))
+>T : Symbol(T, Decl(shadowed.ts, 4, 26))
+>x : Symbol(x, Decl(shadowed.ts, 5, 34))
+>T : Symbol(T, Decl(shadowed.ts, 4, 26))
+>G : Symbol(G, Decl(shadowed.ts, 5, 15))
+}
+
+export type ShadowedOut = Shadowed<number>["callback"];
+>ShadowedOut : Symbol(ShadowedOut, Decl(shadowed.ts, 6, 1))
+>Shadowed : Symbol(Shadowed, Decl(shadowed.ts, 2, 1))
+
+=== outside.ts ===
+export interface Outside<T> {
+>Outside : Symbol(Outside, Decl(outside.ts, 0, 0))
+>T : Symbol(T, Decl(outside.ts, 0, 25))
+
+    callback: (x: T) => Kind<_>;
+>callback : Symbol(Outside.callback, Decl(outside.ts, 0, 29))
+>x : Symbol(x, Decl(outside.ts, 1, 15))
+>T : Symbol(T, Decl(outside.ts, 0, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+}
+
+export type OutsideOut = Outside<number>["callback"];
+>OutsideOut : Symbol(OutsideOut, Decl(outside.ts, 2, 1))
+>Outside : Symbol(Outside, Decl(outside.ts, 0, 0))
+

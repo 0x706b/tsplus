@@ -80,6 +80,8 @@ func parseCompilerOptions(key string, value any, allOptions *core.CompilerOption
 		allOptions.ExactOptionalPropertyTypes = ParseTristate(value)
 	case "experimentalDecorators":
 		allOptions.ExperimentalDecorators = ParseTristate(value)
+	case "experimentalHigherKindedTypes":
+		allOptions.ExperimentalHigherKindedTypes = ParseTristate(value)
 	case "forceConsistentCasingInFileNames":
 		allOptions.ForceConsistentCasingInFileNames = ParseTristate(value)
 	case "isolatedModules":
@@ -442,6 +444,9 @@ func CompilerOptionsAffectSemanticDiagnostics(oldOptions *core.CompilerOptions, 
 	if oldOptions.ExperimentalDecorators != newOptions.ExperimentalDecorators {
 		return true
 	}
+	if oldOptions.ExperimentalHigherKindedTypes != newOptions.ExperimentalHigherKindedTypes {
+		return true
+	}
 	if oldOptions.IsolatedModules != newOptions.IsolatedModules {
 		return true
 	}
@@ -651,6 +656,9 @@ func CompilerOptionsAffectEmit(oldOptions *core.CompilerOptions, newOptions *cor
 		return true
 	}
 	if oldOptions.ExperimentalDecorators != newOptions.ExperimentalDecorators {
+		return true
+	}
+	if oldOptions.ExperimentalHigherKindedTypes != newOptions.ExperimentalHigherKindedTypes {
 		return true
 	}
 	if oldOptions.IsolatedModules != newOptions.IsolatedModules {
@@ -875,6 +883,9 @@ func ForEachCompilerOptionAffectingBuildInfo(options *core.CompilerOptions, fn f
 	}
 	if options.ExperimentalDecorators != core.TSUnknown {
 		fn(CommandLineCompilerOptionsMap.Get("experimentalDecorators"), options.ExperimentalDecorators)
+	}
+	if options.ExperimentalHigherKindedTypes != core.TSUnknown {
+		fn(CommandLineCompilerOptionsMap.Get("experimentalHigherKindedTypes"), options.ExperimentalHigherKindedTypes)
 	}
 	if options.IsolatedModules != core.TSUnknown {
 		fn(CommandLineCompilerOptionsMap.Get("isolatedModules"), options.IsolatedModules)
@@ -1212,6 +1223,11 @@ func mergeCompilerOptionFields(targetOptions, sourceOptions *core.CompilerOption
 		targetOptions.ExperimentalDecorators = core.TSUnknown
 	} else if sourceOptions.ExperimentalDecorators != core.TSUnknown {
 		targetOptions.ExperimentalDecorators = sourceOptions.ExperimentalDecorators
+	}
+	if explicitNullFields.Has("experimentalHigherKindedTypes") {
+		targetOptions.ExperimentalHigherKindedTypes = core.TSUnknown
+	} else if sourceOptions.ExperimentalHigherKindedTypes != core.TSUnknown {
+		targetOptions.ExperimentalHigherKindedTypes = sourceOptions.ExperimentalHigherKindedTypes
 	}
 	if explicitNullFields.Has("forceConsistentCasingInFileNames") {
 		targetOptions.ForceConsistentCasingInFileNames = core.TSUnknown
@@ -1870,6 +1886,9 @@ func serializeCompilerOptions(options *core.CompilerOptions, configFilePath tspa
 	}
 	if options.ExperimentalDecorators == core.TSTrue || options.ExperimentalDecorators == core.TSFalse {
 		result.Set("experimentalDecorators", options.ExperimentalDecorators == core.TSTrue)
+	}
+	if options.ExperimentalHigherKindedTypes == core.TSTrue || options.ExperimentalHigherKindedTypes == core.TSFalse {
+		result.Set("experimentalHigherKindedTypes", options.ExperimentalHigherKindedTypes == core.TSTrue)
 	}
 	if options.ForceConsistentCasingInFileNames == core.TSTrue || options.ForceConsistentCasingInFileNames == core.TSFalse {
 		result.Set("forceConsistentCasingInFileNames", options.ForceConsistentCasingInFileNames == core.TSTrue)

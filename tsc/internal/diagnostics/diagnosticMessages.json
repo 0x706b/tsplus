@@ -9423,5 +9423,49 @@
     "A 'using' declaration cannot span a Bind continuation.": {
         "category": "Error",
         "code": 50256
+    },
+    "Enable experimental support for native higher-kinded types.": {
+        "category": "Message",
+        "code": 50257
+    },
+    "Type constructor '{0}' takes {1} type argument(s), but kind parameter '{2}' expects {3}.": {
+        "category": "Error",
+        "code": 50259
+    },
+    "Type '{0}' is not a valid type constructor for kind parameter '{1}'.": {
+        "category": "Error",
+        "code": 50260
+    },
+    "Type constructor '{0}' has parameter constraint '{1}', which does not accept kind constraint '{2}'.": {
+        "category": "Error",
+        "code": 50261
+    },
+    "Cannot infer type constructor '{0}'. Specify a type argument explicitly.": {
+        "category": "Error",
+        "code": 50262
+    },
+    "Type constructor '{0}' has incompatible variance for kind parameter '{1}'.": {
+        "category": "Error",
+        "code": 50263
+    },
+    "Cannot specialize a 'Forall' parameter because a data member exposes it outside a generic signature.": {
+        "category": "Error",
+        "code": 50264
+    },
+    "Cannot access property '{0}' because its type contains an unbound 'Forall' parameter. Use a generic accessor instead.": {
+        "category": "Error",
+        "code": 50265
+    },
+    "Cannot use this index because its result contains an unbound 'Forall' parameter. Use a generic accessor instead.": {
+        "category": "Error",
+        "code": 50266
+    },
+    "Cannot copy this object because a copied member contains an unbound 'Forall' parameter.": {
+        "category": "Error",
+        "code": 50267
+    },
+    "Cannot use this type lookup because its result contains an unbound 'Forall' parameter.": {
+        "category": "Error",
+        "code": 50268
     }
 }

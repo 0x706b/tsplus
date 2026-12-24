@@ -1,0 +1,69 @@
+//// [tests/cases/compiler/hktParserSyntax.ts] ////
+
+=== hktParserSyntax.ts ===
+export interface Functor<F extends Kind<_>> {}
+>Functor : Symbol(Functor, Decl(hktParserSyntax.ts, 0, 0))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 0, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+export interface Bifunctor<F extends Kind<_, _>> {}
+>Bifunctor : Symbol(Bifunctor, Decl(hktParserSyntax.ts, 0, 46))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 1, 27))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+export interface Constrained<F extends Kind<number>> {}
+>Constrained : Symbol(Constrained, Decl(hktParserSyntax.ts, 1, 51))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 2, 29))
+>Kind : Symbol(Kind)
+
+export interface NestedConstraint<F extends Kind<Array<number>>> {}
+>NestedConstraint : Symbol(NestedConstraint, Decl(hktParserSyntax.ts, 2, 55))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 3, 34))
+>Kind : Symbol(Kind)
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+
+export type Apply<F extends Kind<_> = Array> = F<string>;
+>Apply : Symbol(Apply, Decl(hktParserSyntax.ts, 3, 67))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 4, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+>F : Symbol(F, Decl(hktParserSyntax.ts, 4, 18))
+
+export class Container<F extends Kind<_>> {
+>Container : Symbol(Container, Decl(hktParserSyntax.ts, 4, 57))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 5, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    map<G extends Kind<_>>(value: G<number>): G<number> { return value; }
+>map : Symbol(Container.map, Decl(hktParserSyntax.ts, 5, 43))
+>G : Symbol(G, Decl(hktParserSyntax.ts, 6, 8))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(value, Decl(hktParserSyntax.ts, 6, 27))
+>G : Symbol(G, Decl(hktParserSyntax.ts, 6, 8))
+>G : Symbol(G, Decl(hktParserSyntax.ts, 6, 8))
+>value : Symbol(value, Decl(hktParserSyntax.ts, 6, 27))
+}
+export interface Callable { <F extends Kind<_>>(value: F<number>): F<number>; }
+>Callable : Symbol(Callable, Decl(hktParserSyntax.ts, 7, 1))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 8, 29))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(value, Decl(hktParserSyntax.ts, 8, 48))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 8, 29))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 8, 29))
+
+export function identity<F extends Kind<_>>(value: F<number>) { return value; }
+>identity : Symbol(identity, Decl(hktParserSyntax.ts, 8, 79))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 9, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(value, Decl(hktParserSyntax.ts, 9, 44))
+>F : Symbol(F, Decl(hktParserSyntax.ts, 9, 25))
+>value : Symbol(value, Decl(hktParserSyntax.ts, 9, 44))
+

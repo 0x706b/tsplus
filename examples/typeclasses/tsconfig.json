@@ -1,0 +1,17 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "strict": true,
+        "declaration": true,
+        "rootDir": "./src",
+        "outDir": "./dist",
+        "tsPlusEnabled": true,
+        "experimentalHigherKindedTypes": true,
+        "tsPlusConfig": "./tsplus.config.json",
+        "skipLibCheck": true,
+        "types": ["node"]
+    },
+    "include": ["src/**/*.ts"]
+}

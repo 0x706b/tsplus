@@ -1,0 +1,22 @@
+//// [tests/cases/compiler/hktParserDisabled.ts] ////
+
+=== hktParserDisabled.ts ===
+// With the flag omitted, these are ordinary constraints with unresolved names.
+interface Functor<F extends Kind<_>> {}
+>Functor : Symbol(Functor, Decl(hktParserDisabled.ts, 0, 0))
+>F : Symbol(F, Decl(hktParserDisabled.ts, 1, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+type Bifunctor<F extends Kind<_, _>> = unknown;
+>Bifunctor : Symbol(Bifunctor, Decl(hktParserDisabled.ts, 1, 39))
+>F : Symbol(F, Decl(hktParserDisabled.ts, 2, 15))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+type Constrained<F extends Kind<number>> = unknown;
+>Constrained : Symbol(Constrained, Decl(hktParserDisabled.ts, 2, 47))
+>F : Symbol(F, Decl(hktParserDisabled.ts, 3, 17))
+>Kind : Symbol(Kind)
+

@@ -28,14 +28,14 @@ export const second = 2;`, core.ScriptKindTS)
 	for _, statement := range source.Statements.Nodes {
 		statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Parent = nil
 	}
-	sourceRecords, sourceErrors := parser.ExtractTsPlusAnnotations(source, true)
+	sourceRecords, sourceErrors := parser.ExtractTsPlusAnnotations(source, true, false)
 	externalRecords, externalErrors := parser.ExtractTsPlusExternalAnnotations(source, metadata, "./library.js", span, []tsplus.ExternalDefinition{
 		{Name: "second", Kind: "const", Tags: []tsplus.ExternalTag{{Payload: "macro remove", Span: span}}},
 	})
 	if len(sourceErrors)+len(externalErrors) != 0 {
 		t.Fatalf("unexpected diagnostics: %v %v", sourceErrors, externalErrors)
 	}
-	plainRecords, _ := parser.ExtractTsPlusAnnotations(plain, true)
+	plainRecords, _ := parser.ExtractTsPlusAnnotations(plain, true, false)
 	index := tsplus.NewIndex([]tsplus.FileAnnotations{
 		tsplus.NewFileAnnotations(tsplus.FileKey{Source: source}, sourceRecords, externalRecords),
 		tsplus.NewFileAnnotations(tsplus.FileKey{Source: other}, []tsplus.Annotation{{Kind: tsplus.AnnotationAuto, Declaration: other.Statements.Nodes[0]}}, nil),

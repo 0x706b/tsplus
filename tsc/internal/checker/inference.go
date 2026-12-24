@@ -181,6 +181,9 @@ func (c *Checker) inferFromTypes(n *InferenceState, source *Type, target *Type) 
 				if candidate == c.blockedStringType {
 					return
 				}
+				if c.hktEnabled() && !c.matchesConstructorParameterArity(candidate, target) {
+					return
+				}
 				if n.priority < inference.priority {
 					inference.candidates = nil
 					inference.contraCandidates = nil
@@ -248,11 +251,21 @@ func (c *Checker) inferFromTypes(n *InferenceState, source *Type, target *Type) 
 		c.invokeOnce(n, source, target, (*Checker).inferToConditionalType)
 	case target.flags&TypeFlagsUnionOrIntersection != 0:
 		c.inferToMultipleTypes(n, source, target.Types(), target.flags)
+	case source.kind == typeKindTypeConstructor && target.kind == typeKindTypeConstructor:
+		c.invokeOnce(n, source, target, (*Checker).inferFromTypeConstructors)
+	case target.kind == typeKindTypeApplication && (source.flags&TypeFlagsUnion == 0 || source.alias != nil && len(source.alias.typeArguments) != 0):
+		// Match a generic alias before splitting a union into its constituents.
+		c.invokeOnce(n, source, target, (*Checker).inferFromObjectTypes)
 	case source.flags&TypeFlagsUnion != 0:
-		// Source is a union or intersection type, infer from each constituent type
+		priority := n.priority
+		if target.kind == typeKindTypeApplication {
+			// Each constituent contributes to the same application slot.
+			n.priority |= InferencePriorityTypeApplicationUnion
+		}
 		for _, sourceType := range source.Types() {
 			c.inferFromTypes(n, sourceType, target)
 		}
+		n.priority = priority
 	case target.flags&TypeFlagsTemplateLiteral != 0:
 		c.inferToTemplateLiteralType(n, source, target.AsTemplateLiteralType())
 	default:
@@ -709,10 +722,20 @@ func (c *Checker) inferFromGenericMappedTypes(n *InferenceState, source *Type, t
 }
 
 func (c *Checker) inferFromObjectTypes(n *InferenceState, source *Type, target *Type) {
+	if target.kind == typeKindTypeApplication {
+		c.inferFromTypeApplication(n, source, target.AsTypeApplicationType())
+		return
+	}
 	if source.objectFlags&ObjectFlagsReference != 0 && target.objectFlags&ObjectFlagsReference != 0 && (source.Target() == target.Target() || c.isArrayType(source) && c.isArrayType(target)) {
 		// If source and target are references to the same generic type, infer from type arguments
 		c.inferFromReferenceTypeArguments(n, source, target)
 		return
+	}
+	if c.hktEnabled() && c.hasConstructorArgument(target) {
+		if base := c.instantiatedBaseFor(source, target); base != nil {
+			c.inferFromReferenceTypeArguments(n, base, target)
+			return
+		}
 	}
 	if c.isGenericMappedType(source) && c.isGenericMappedType(target) {
 		c.inferFromGenericMappedTypes(n, source, target)
@@ -1388,6 +1411,10 @@ func (c *Checker) getInferredType(n *InferenceContext, index int) *Type {
 		} else {
 			inferredType = c.getTypeFromInference(inference)
 		}
+		// Keep uninferred applications deferred so argument checking can report a mismatch.
+		if inferredType == nil && c.hktEnabled() && c.isConstructorTypeParameter(inference.typeParameter) {
+			inferredType = inference.typeParameter
+		}
 		inference.inferredType = inferredType
 		if inference.inferredType == nil {
 			inference.inferredType = core.IfElse(n.flags&InferenceFlagsAnyDefault != 0, c.anyType, c.unknownType)
@@ -1422,6 +1449,9 @@ func (c *Checker) getInferredType(n *InferenceContext, index int) *Type {
 }
 
 func (c *Checker) getInferredTypes(n *InferenceContext) []*Type {
+	if c.hktEnabled() {
+		c.resolvePartialSites(n)
+	}
 	result := make([]*Type, len(n.inferences))
 	for i := range n.inferences {
 		result[i] = c.getInferredType(n, i)
@@ -1450,6 +1480,9 @@ func (c *Checker) createOuterReturnMapper(context *InferenceContext) *TypeMapper
 }
 
 func (c *Checker) getCovariantInference(inference *InferenceInfo, signature *Signature) *Type {
+	if ctor := c.mergeConstructorCandidates(inference.candidates, false); ctor != nil {
+		return ctor
+	}
 	// Extract all object and array literal types and replace them with a single widened and normalized type.
 	candidates := c.unionObjectAndArrayLiteralCandidates(inference.candidates)
 	// We widen inferred literal types if
@@ -1470,7 +1503,7 @@ func (c *Checker) getCovariantInference(inference *InferenceInfo, signature *Sig
 	// If all inferences were made from a position that implies a combined result, infer a union type.
 	// Otherwise, infer a common supertype.
 	var unwidenedType *Type
-	if inference.priority&InferencePriorityPriorityImpliesCombination != 0 {
+	if inference.priority&InferencePriorityPriorityImpliesCombination != 0 || c.isQuantifiedTypeParameter(inference.typeParameter) {
 		unwidenedType = c.getUnionTypeEx(baseCandidates, UnionReductionSubtype, nil, nil)
 	} else {
 		unwidenedType = c.getCommonSupertype(baseCandidates)
@@ -1479,7 +1512,10 @@ func (c *Checker) getCovariantInference(inference *InferenceInfo, signature *Sig
 }
 
 func (c *Checker) getContravariantInference(inference *InferenceInfo) *Type {
-	if inference.priority&InferencePriorityPriorityImpliesCombination != 0 {
+	if ctor := c.mergeConstructorCandidates(inference.contraCandidates, true); ctor != nil {
+		return ctor
+	}
+	if inference.priority&InferencePriorityPriorityImpliesCombination != 0 || c.isQuantifiedTypeParameter(inference.typeParameter) {
 		return c.getIntersectionType(inference.contraCandidates)
 	}
 	return c.getCommonSubtype(inference.contraCandidates)
@@ -1655,6 +1691,7 @@ func cloneInferenceInfo(info *InferenceInfo) *InferenceInfo {
 		topLevel:         info.topLevel,
 		isFixed:          info.isFixed,
 		impliedArity:     info.impliedArity,
+		partialSites:     slices.Clone(info.partialSites),
 	}
 }
 

@@ -1,0 +1,49 @@
+outside.ts(2,25): error TS2304: Cannot find name 'Kind'.
+outside.ts(2,30): error TS2304: Cannot find name '_'.
+
+
+==== main.ts (0 errors) ====
+    export interface Nested<F extends Kind<_>> {
+        callback: <G extends Kind<_>, A>(x: F<A>) => G<A>;
+    }
+    
+    export interface Plain<T> {
+        callback: <G extends Kind<_>>(x: T) => G<T>;
+    }
+    
+    export type OuterKind = Nested<Array>["callback"];
+    export type OuterType = Plain<number>["callback"];
+    
+    export interface Dependent<T> {
+        callback: <G extends Kind<T>>() => G<never>;
+    }
+    
+    export interface MultiSlot<T> {
+        callback: <G extends Kind<_, T>>() => G<string, never>;
+    }
+    
+    export type Dep = Dependent<number>["callback"];
+    export type Multi = MultiSlot<number>["callback"];
+    
+==== shadowed.ts (0 errors) ====
+    export interface Kind<T> {
+        value: T;
+    }
+    
+    export interface Shadowed<T> {
+        callback: <G extends Kind<T>>(x: T) => G;
+    }
+    
+    export type ShadowedOut = Shadowed<number>["callback"];
+    
+==== outside.ts (2 errors) ====
+    export interface Outside<T> {
+        callback: (x: T) => Kind<_>;
+                            ~~~~
+!!! error TS2304: Cannot find name 'Kind'.
+                                 ~
+!!! error TS2304: Cannot find name '_'.
+    }
+    
+    export type OutsideOut = Outside<number>["callback"];
+    

@@ -1,0 +1,61 @@
+hktStage1Errors.ts(19,23): error TS2314: Generic type 'Box<A>' requires 1 type argument(s).
+hktStage1Errors.ts(22,32): error TS50259: Type constructor 'Either' takes 2 type argument(s), but kind parameter 'F' expects 1.
+hktStage1Errors.ts(25,36): error TS50260: Type 'number' is not a valid type constructor for kind parameter 'F'.
+hktStage1Errors.ts(26,37): error TS50260: Type 'Plain' is not a valid type constructor for kind parameter 'F'.
+hktStage1Errors.ts(29,49): error TS2314: Generic type 'F' requires 1 type argument(s).
+hktStage1Errors.ts(32,13): error TS2456: Type alias 'Rec' circularly references itself.
+hktStage1Errors.ts(32,41): error TS2315: Type 'Rec' is not generic.
+hktStage1Errors.ts(33,22): error TS2315: Type 'Rec' is not generic.
+
+
+==== hktStage1Errors.ts (8 errors) ====
+    export interface Box<A> {
+        value: A;
+    }
+    
+    export interface Either<E, A> {
+        left?: E;
+        right?: A;
+    }
+    
+    export interface Plain {
+        x: number;
+    }
+    
+    export interface Functor<F extends Kind<_>> {
+        map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+    }
+    
+    // Ordinary bare generic still requires type arguments (TS2314).
+    export type BareBox = Box;
+                          ~~~
+!!! error TS2314: Generic type 'Box<A>' requires 1 type argument(s).
+    
+    // Arity mismatch: Either takes 2 arguments, F expects 1 (TS50259).
+    export type BadArity = Functor<Either>;
+                                   ~~~~~~
+!!! error TS50259: Type constructor 'Either' takes 2 type argument(s), but kind parameter 'F' expects 1.
+    
+    // Non-constructors rejected (TS50260).
+    export type BadPrimitive = Functor<number>;
+                                       ~~~~~~
+!!! error TS50260: Type 'number' is not a valid type constructor for kind parameter 'F'.
+    export type BadNonGeneric = Functor<Plain>;
+                                        ~~~~~
+!!! error TS50260: Type 'Plain' is not a valid type constructor for kind parameter 'F'.
+    
+    // Wrong application arity on constructor parameter (TS2314).
+    export type BadApply<F extends Kind<_>, A, B> = F<A, B>;
+                                                    ~~~~~~~
+!!! error TS2314: Generic type 'F' requires 1 type argument(s).
+    
+    // Recursive alias with deferred application should terminate cleanly.
+    export type Rec<F extends Kind<_>, A> = Rec<F, F<A>>;
+                ~~~
+!!! error TS2456: Type alias 'Rec' circularly references itself.
+                                            ~~~~~~~~~~~~
+!!! error TS2315: Type 'Rec' is not generic.
+    export type RecBox = Rec<Box, number>;
+                         ~~~~~~~~~~~~~~~~
+!!! error TS2315: Type 'Rec' is not generic.
+    

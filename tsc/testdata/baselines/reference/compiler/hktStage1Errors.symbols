@@ -1,0 +1,104 @@
+//// [tests/cases/compiler/hktStage1Errors.ts] ////
+
+=== hktStage1Errors.ts ===
+export interface Box<A> {
+>Box : Symbol(Box, Decl(hktStage1Errors.ts, 0, 0))
+>A : Symbol(A, Decl(hktStage1Errors.ts, 0, 21))
+
+    value: A;
+>value : Symbol(Box.value, Decl(hktStage1Errors.ts, 0, 25))
+>A : Symbol(A, Decl(hktStage1Errors.ts, 0, 21))
+}
+
+export interface Either<E, A> {
+>Either : Symbol(Either, Decl(hktStage1Errors.ts, 2, 1))
+>E : Symbol(E, Decl(hktStage1Errors.ts, 4, 24))
+>A : Symbol(A, Decl(hktStage1Errors.ts, 4, 26))
+
+    left?: E;
+>left : Symbol(Either.left, Decl(hktStage1Errors.ts, 4, 31))
+>E : Symbol(E, Decl(hktStage1Errors.ts, 4, 24))
+
+    right?: A;
+>right : Symbol(Either.right, Decl(hktStage1Errors.ts, 5, 13))
+>A : Symbol(A, Decl(hktStage1Errors.ts, 4, 26))
+}
+
+export interface Plain {
+>Plain : Symbol(Plain, Decl(hktStage1Errors.ts, 7, 1))
+
+    x: number;
+>x : Symbol(Plain.x, Decl(hktStage1Errors.ts, 9, 24))
+}
+
+export interface Functor<F extends Kind<_>> {
+>Functor : Symbol(Functor, Decl(hktStage1Errors.ts, 11, 1))
+>F : Symbol(F, Decl(hktStage1Errors.ts, 13, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : Symbol(Functor.map, Decl(hktStage1Errors.ts, 13, 45))
+>A : Symbol(A, Decl(hktStage1Errors.ts, 14, 8))
+>B : Symbol(B, Decl(hktStage1Errors.ts, 14, 10))
+>fa : Symbol(fa, Decl(hktStage1Errors.ts, 14, 14))
+>F : Symbol(F, Decl(hktStage1Errors.ts, 13, 25))
+>A : Symbol(A, Decl(hktStage1Errors.ts, 14, 8))
+>f : Symbol(f, Decl(hktStage1Errors.ts, 14, 23))
+>a : Symbol(a, Decl(hktStage1Errors.ts, 14, 28))
+>A : Symbol(A, Decl(hktStage1Errors.ts, 14, 8))
+>B : Symbol(B, Decl(hktStage1Errors.ts, 14, 10))
+>F : Symbol(F, Decl(hktStage1Errors.ts, 13, 25))
+>B : Symbol(B, Decl(hktStage1Errors.ts, 14, 10))
+}
+
+// Ordinary bare generic still requires type arguments (TS2314).
+export type BareBox = Box;
+>BareBox : Symbol(BareBox, Decl(hktStage1Errors.ts, 15, 1))
+>Box : Symbol(Box, Decl(hktStage1Errors.ts, 0, 0))
+
+// Arity mismatch: Either takes 2 arguments, F expects 1 (TS50259).
+export type BadArity = Functor<Either>;
+>BadArity : Symbol(BadArity, Decl(hktStage1Errors.ts, 18, 26))
+>Functor : Symbol(Functor, Decl(hktStage1Errors.ts, 11, 1))
+>Either : Symbol(Either, Decl(hktStage1Errors.ts, 2, 1))
+
+// Non-constructors rejected (TS50260).
+export type BadPrimitive = Functor<number>;
+>BadPrimitive : Symbol(BadPrimitive, Decl(hktStage1Errors.ts, 21, 39))
+>Functor : Symbol(Functor, Decl(hktStage1Errors.ts, 11, 1))
+
+export type BadNonGeneric = Functor<Plain>;
+>BadNonGeneric : Symbol(BadNonGeneric, Decl(hktStage1Errors.ts, 24, 43))
+>Functor : Symbol(Functor, Decl(hktStage1Errors.ts, 11, 1))
+>Plain : Symbol(Plain, Decl(hktStage1Errors.ts, 7, 1))
+
+// Wrong application arity on constructor parameter (TS2314).
+export type BadApply<F extends Kind<_>, A, B> = F<A, B>;
+>BadApply : Symbol(BadApply, Decl(hktStage1Errors.ts, 25, 43))
+>F : Symbol(F, Decl(hktStage1Errors.ts, 28, 21))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage1Errors.ts, 28, 39))
+>B : Symbol(B, Decl(hktStage1Errors.ts, 28, 42))
+>F : Symbol(F, Decl(hktStage1Errors.ts, 28, 21))
+>A : Symbol(A, Decl(hktStage1Errors.ts, 28, 39))
+>B : Symbol(B, Decl(hktStage1Errors.ts, 28, 42))
+
+// Recursive alias with deferred application should terminate cleanly.
+export type Rec<F extends Kind<_>, A> = Rec<F, F<A>>;
+>Rec : Symbol(Rec, Decl(hktStage1Errors.ts, 28, 56))
+>F : Symbol(F, Decl(hktStage1Errors.ts, 31, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage1Errors.ts, 31, 34))
+>Rec : Symbol(Rec, Decl(hktStage1Errors.ts, 28, 56))
+>F : Symbol(F, Decl(hktStage1Errors.ts, 31, 16))
+>F : Symbol(F, Decl(hktStage1Errors.ts, 31, 16))
+>A : Symbol(A, Decl(hktStage1Errors.ts, 31, 34))
+
+export type RecBox = Rec<Box, number>;
+>RecBox : Symbol(RecBox, Decl(hktStage1Errors.ts, 31, 53))
+>Rec : Symbol(Rec, Decl(hktStage1Errors.ts, 28, 56))
+>Box : Symbol(Box, Decl(hktStage1Errors.ts, 0, 0))
+

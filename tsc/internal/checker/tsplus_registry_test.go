@@ -25,7 +25,7 @@ func (p tsPlusRegistryTestProgram) TsPlusAnnotations() *tsplus.Index { return p.
 func tsPlusRegistryTestFile(t *testing.T, path, text string) (*ast.SourceFile, tsplus.FileAnnotations) {
 	t.Helper()
 	file := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: tspath.RootedFilePathFromNormalized(path)}, text, core.ScriptKindTS)
-	annotations, diagnostics := parser.ExtractTsPlusAnnotations(file, true)
+	annotations, diagnostics := parser.ExtractTsPlusAnnotations(file, true, false)
 	if len(diagnostics) != 0 {
 		t.Fatalf("extract annotations from %s: %v", path, diagnostics)
 	}

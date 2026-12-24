@@ -1,0 +1,50 @@
+//// [tests/cases/compiler/hktPartialInferenceVariance.ts] ////
+
+=== hktPartialInferenceVariance.ts ===
+interface Reader<in R, A> { run: (env: R) => A }
+>run : (env: R) => A
+>env : R
+
+interface Evidence<F extends Kind<_>> { value: F<number> }
+>value : F<number>
+
+interface A { a: string }
+>a : string
+
+interface B { b: string }
+>b : string
+
+declare const source: Reader<A, number> | Reader<B, number>;
+>source : Reader<A, number> | Reader<B, number>
+
+// Allow both readers even when the outer R is unconstrained.
+type Input<F extends Kind<_>> = F<number> | Reader<never, number>;
+>Input : Input<F>
+
+// The recursive call keeps the fixed slot R in the inference context.
+function infer<R, F extends Kind<_>>(ev: Evidence<F>, x: Input<F>): R {
+>infer : <R, F extends Kind<_>>(ev: Evidence<F>, x: Input<F>) => R
+>ev : Evidence<F>
+>x : Input<F>
+
+    const reader = {} as Evidence<Reader<R, _>>;
+>reader : Evidence<Reader<R, _>>
+>{} as Evidence<Reader<R, _>> : Evidence<Reader<R, _>>
+>{} : {}
+
+    const inferred = infer(reader, source);
+>inferred : A & B
+>infer(reader, source) : A & B
+>infer : <R, F extends Kind<_>>(ev: Evidence<F>, x: Input<F>) => R
+>reader : Evidence<Reader<R, _>>
+>source : Reader<A, number> | Reader<B, number>
+
+    const check: A & B = inferred;
+>check : A & B
+>inferred : A & B
+
+    throw new Error();
+>new Error() : Error
+>Error : ErrorConstructor
+}
+

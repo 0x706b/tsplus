@@ -1,0 +1,30 @@
+hktSignatureCompatibility.ts(5,7): error TS2322: Type 'Producer' is not assignable to type '<F extends Kind<_>>(x: F<string>) => void'.
+hktSignatureCompatibility.ts(7,7): error TS2322: Type '<F extends Kind<string>>(x: F<never>) => void' is not assignable to type '<F extends Kind<number>>(x: F<never>) => void'.
+hktSignatureCompatibility.ts(11,1): error TS2349: This expression is not callable.
+  Each member of the union type 'Consumer | Producer' has signatures, but none of those signatures are compatible with each other.
+
+
+==== hktSignatureCompatibility.ts (3 errors) ====
+    interface Box<A> { value: A }
+    type Producer = <F extends Kind<Out<_>>>(x: F<string>) => void;
+    type Consumer = <F extends Kind<In<_>>>(x: F<string>) => void;
+    declare const producer: Producer;
+    const unrestricted: <F extends Kind<_>>(x: F<string>) => void = producer;
+          ~~~~~~~~~~~~
+!!! error TS2322: Type 'Producer' is not assignable to type '<F extends Kind<_>>(x: F<string>) => void'.
+    declare const strings: <F extends Kind<string>>(x: F<never>) => void;
+    const numbers: <F extends Kind<number>>(x: F<never>) => void = strings;
+          ~~~~~~~
+!!! error TS2322: Type '<F extends Kind<string>>(x: F<never>) => void' is not assignable to type '<F extends Kind<number>>(x: F<never>) => void'.
+    
+    declare const mixed: Producer | Consumer;
+    declare const box: Box<string>;
+    mixed(box);
+    ~~~~~
+!!! error TS2349: This expression is not callable.
+!!! error TS2349:   Each member of the union type 'Consumer | Producer' has signatures, but none of those signatures are compatible with each other.
+    type First = <T, F extends Kind<T>>(x: F<T>) => void;
+    type Second = <U, G extends Kind<U>>(x: G<U>) => void;
+    declare const same: First | Second;
+    same<string, Box>({ value: "test" });
+    

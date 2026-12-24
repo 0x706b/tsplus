@@ -29,4 +29,5 @@ func (c *EmitContext) HasTsPlusDeclarationGlobals() bool {
 type TsPlusEmitResolver interface {
 	PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFile, kind tsplus.EmitKind) error
 	TsPlusEmitPlan(file *ast.SourceFile, kind tsplus.EmitKind) *tsplus.PreparedFile
+	TsPlusReturnsConstructorArgument(declaration *ast.Node) bool
 }

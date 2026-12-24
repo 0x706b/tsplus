@@ -1,0 +1,444 @@
+//// [tests/cases/compiler/hktPartialInference.ts] ////
+
+=== hktPartialInference.ts ===
+interface Either<E, A> { left: E; right: A }
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>E : Symbol(E, Decl(hktPartialInference.ts, 0, 17))
+>A : Symbol(A, Decl(hktPartialInference.ts, 0, 19))
+>left : Symbol(Either.left, Decl(hktPartialInference.ts, 0, 24))
+>E : Symbol(E, Decl(hktPartialInference.ts, 0, 17))
+>right : Symbol(Either.right, Decl(hktPartialInference.ts, 0, 33))
+>A : Symbol(A, Decl(hktPartialInference.ts, 0, 19))
+
+interface Other<E, A> { left: E; right: A }
+>Other : Symbol(Other, Decl(hktPartialInference.ts, 0, 44))
+>E : Symbol(E, Decl(hktPartialInference.ts, 1, 16))
+>A : Symbol(A, Decl(hktPartialInference.ts, 1, 18))
+>left : Symbol(Other.left, Decl(hktPartialInference.ts, 1, 23))
+>E : Symbol(E, Decl(hktPartialInference.ts, 1, 16))
+>right : Symbol(Other.right, Decl(hktPartialInference.ts, 1, 32))
+>A : Symbol(A, Decl(hktPartialInference.ts, 1, 18))
+
+interface Monad<F extends Kind<_>> { value: F<boolean> }
+>Monad : Symbol(Monad, Decl(hktPartialInference.ts, 1, 43))
+>F : Symbol(F, Decl(hktPartialInference.ts, 2, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>value : Symbol(Monad.value, Decl(hktPartialInference.ts, 2, 36))
+>F : Symbol(F, Decl(hktPartialInference.ts, 2, 16))
+
+declare function fixed<E>(m: Monad<Either<E, _>>): E;
+>fixed : Symbol(fixed, Decl(hktPartialInference.ts, 2, 56))
+>E : Symbol(E, Decl(hktPartialInference.ts, 3, 23))
+>m : Symbol(m, Decl(hktPartialInference.ts, 3, 26))
+>Monad : Symbol(Monad, Decl(hktPartialInference.ts, 1, 43))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>E : Symbol(E, Decl(hktPartialInference.ts, 3, 23))
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktPartialInference.ts, 3, 23))
+
+declare function generic<F extends Kind<_, _>, E>(m: Monad<F<E, _>>): [E, F<E, number>];
+>generic : Symbol(generic, Decl(hktPartialInference.ts, 3, 53))
+>F : Symbol(F, Decl(hktPartialInference.ts, 4, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktPartialInference.ts, 4, 46))
+>m : Symbol(m, Decl(hktPartialInference.ts, 4, 50))
+>Monad : Symbol(Monad, Decl(hktPartialInference.ts, 1, 43))
+>F : Symbol(F, Decl(hktPartialInference.ts, 4, 25))
+>E : Symbol(E, Decl(hktPartialInference.ts, 4, 46))
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktPartialInference.ts, 4, 46))
+>F : Symbol(F, Decl(hktPartialInference.ts, 4, 25))
+>E : Symbol(E, Decl(hktPartialInference.ts, 4, 46))
+
+declare const named: Monad<Either<string, _>>;
+>named : Symbol(named, Decl(hktPartialInference.ts, 5, 13))
+>Monad : Symbol(Monad, Decl(hktPartialInference.ts, 1, 43))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>_ : Symbol(_)
+
+declare const other: Monad<Other<string, _>>;
+>other : Symbol(other, Decl(hktPartialInference.ts, 6, 13))
+>Monad : Symbol(Monad, Decl(hktPartialInference.ts, 1, 43))
+>Other : Symbol(Other, Decl(hktPartialInference.ts, 0, 44))
+>_ : Symbol(_)
+
+declare const reversed: Monad<Either<_, string>>;
+>reversed : Symbol(reversed, Decl(hktPartialInference.ts, 7, 13))
+>Monad : Symbol(Monad, Decl(hktPartialInference.ts, 1, 43))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>_ : Symbol(_)
+
+const inferred = fixed(named);
+>inferred : Symbol(inferred, Decl(hktPartialInference.ts, 8, 5))
+>fixed : Symbol(fixed, Decl(hktPartialInference.ts, 2, 56))
+>named : Symbol(named, Decl(hktPartialInference.ts, 5, 13))
+
+const differentSymbol = fixed(other);
+>differentSymbol : Symbol(differentSymbol, Decl(hktPartialInference.ts, 9, 5))
+>fixed : Symbol(fixed, Decl(hktPartialInference.ts, 2, 56))
+>other : Symbol(other, Decl(hktPartialInference.ts, 6, 13))
+
+const differentLayout = fixed(reversed);
+>differentLayout : Symbol(differentLayout, Decl(hktPartialInference.ts, 10, 5))
+>fixed : Symbol(fixed, Decl(hktPartialInference.ts, 2, 56))
+>reversed : Symbol(reversed, Decl(hktPartialInference.ts, 7, 13))
+
+function forward<G extends Kind<_, _>>(m: Monad<G<string, _>>) {
+>forward : Symbol(forward, Decl(hktPartialInference.ts, 10, 40))
+>G : Symbol(G, Decl(hktPartialInference.ts, 11, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>m : Symbol(m, Decl(hktPartialInference.ts, 11, 39))
+>Monad : Symbol(Monad, Decl(hktPartialInference.ts, 1, 43))
+>G : Symbol(G, Decl(hktPartialInference.ts, 11, 17))
+>_ : Symbol(_)
+
+    return generic(m);
+>generic : Symbol(generic, Decl(hktPartialInference.ts, 3, 53))
+>m : Symbol(m, Decl(hktPartialInference.ts, 11, 39))
+}
+
+interface Functor<F extends Kind<_>> { map<A, B>(fa: F<A>, f: (a: A) => B): F<B> }
+>Functor : Symbol(Functor, Decl(hktPartialInference.ts, 13, 1))
+>F : Symbol(F, Decl(hktPartialInference.ts, 15, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>map : Symbol(Functor.map, Decl(hktPartialInference.ts, 15, 38))
+>A : Symbol(A, Decl(hktPartialInference.ts, 15, 43))
+>B : Symbol(B, Decl(hktPartialInference.ts, 15, 45))
+>fa : Symbol(fa, Decl(hktPartialInference.ts, 15, 49))
+>F : Symbol(F, Decl(hktPartialInference.ts, 15, 18))
+>A : Symbol(A, Decl(hktPartialInference.ts, 15, 43))
+>f : Symbol(f, Decl(hktPartialInference.ts, 15, 58))
+>a : Symbol(a, Decl(hktPartialInference.ts, 15, 63))
+>A : Symbol(A, Decl(hktPartialInference.ts, 15, 43))
+>B : Symbol(B, Decl(hktPartialInference.ts, 15, 45))
+>F : Symbol(F, Decl(hktPartialInference.ts, 15, 18))
+>B : Symbol(B, Decl(hktPartialInference.ts, 15, 45))
+
+declare const either: Either<string, number>;
+>either : Symbol(either, Decl(hktPartialInference.ts, 16, 13))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+
+declare const left: Functor<Either<_, number>>;
+>left : Symbol(left, Decl(hktPartialInference.ts, 17, 13))
+>Functor : Symbol(Functor, Decl(hktPartialInference.ts, 13, 1))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>_ : Symbol(_)
+
+declare const incompatible: Functor<Either<_, boolean>>;
+>incompatible : Symbol(incompatible, Decl(hktPartialInference.ts, 18, 13))
+>Functor : Symbol(Functor, Decl(hktPartialInference.ts, 13, 1))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>_ : Symbol(_)
+
+declare function use<F extends Kind<_>, A>(fa: F<A>, ev: Functor<F>, extra?: A): A;
+>use : Symbol(use, Decl(hktPartialInference.ts, 18, 56))
+>F : Symbol(F, Decl(hktPartialInference.ts, 19, 21))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktPartialInference.ts, 19, 39))
+>fa : Symbol(fa, Decl(hktPartialInference.ts, 19, 43))
+>F : Symbol(F, Decl(hktPartialInference.ts, 19, 21))
+>A : Symbol(A, Decl(hktPartialInference.ts, 19, 39))
+>ev : Symbol(ev, Decl(hktPartialInference.ts, 19, 52))
+>Functor : Symbol(Functor, Decl(hktPartialInference.ts, 13, 1))
+>F : Symbol(F, Decl(hktPartialInference.ts, 19, 21))
+>extra : Symbol(extra, Decl(hktPartialInference.ts, 19, 68))
+>A : Symbol(A, Decl(hktPartialInference.ts, 19, 39))
+>A : Symbol(A, Decl(hktPartialInference.ts, 19, 39))
+
+declare function first<F extends Kind<_>, A>(ev: Functor<F>, fa: F<A>): A;
+>first : Symbol(first, Decl(hktPartialInference.ts, 19, 83))
+>F : Symbol(F, Decl(hktPartialInference.ts, 20, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktPartialInference.ts, 20, 41))
+>ev : Symbol(ev, Decl(hktPartialInference.ts, 20, 45))
+>Functor : Symbol(Functor, Decl(hktPartialInference.ts, 13, 1))
+>F : Symbol(F, Decl(hktPartialInference.ts, 20, 23))
+>fa : Symbol(fa, Decl(hktPartialInference.ts, 20, 60))
+>F : Symbol(F, Decl(hktPartialInference.ts, 20, 23))
+>A : Symbol(A, Decl(hktPartialInference.ts, 20, 41))
+>A : Symbol(A, Decl(hktPartialInference.ts, 20, 41))
+
+const later = use(either, left);
+>later : Symbol(later, Decl(hktPartialInference.ts, 21, 5))
+>use : Symbol(use, Decl(hktPartialInference.ts, 18, 56))
+>either : Symbol(either, Decl(hktPartialInference.ts, 16, 13))
+>left : Symbol(left, Decl(hktPartialInference.ts, 17, 13))
+
+const earlier = first(left, either);
+>earlier : Symbol(earlier, Decl(hktPartialInference.ts, 22, 5))
+>first : Symbol(first, Decl(hktPartialInference.ts, 19, 83))
+>left : Symbol(left, Decl(hktPartialInference.ts, 17, 13))
+>either : Symbol(either, Decl(hktPartialInference.ts, 16, 13))
+
+declare const extra: string | Date;
+>extra : Symbol(extra, Decl(hktPartialInference.ts, 23, 13))
+>Date : Symbol(Date, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.scripthost.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 1 more)
+
+const independent = use(either, left, extra);
+>independent : Symbol(independent, Decl(hktPartialInference.ts, 24, 5))
+>use : Symbol(use, Decl(hktPartialInference.ts, 18, 56))
+>either : Symbol(either, Decl(hktPartialInference.ts, 16, 13))
+>left : Symbol(left, Decl(hktPartialInference.ts, 17, 13))
+>extra : Symbol(extra, Decl(hktPartialInference.ts, 23, 13))
+
+use(either, incompatible);
+>use : Symbol(use, Decl(hktPartialInference.ts, 18, 56))
+>either : Symbol(either, Decl(hktPartialInference.ts, 16, 13))
+>incompatible : Symbol(incompatible, Decl(hktPartialInference.ts, 18, 13))
+
+first(incompatible, either);
+>first : Symbol(first, Decl(hktPartialInference.ts, 19, 83))
+>incompatible : Symbol(incompatible, Decl(hktPartialInference.ts, 18, 13))
+>either : Symbol(either, Decl(hktPartialInference.ts, 16, 13))
+
+interface Sink<in E, A> { consume: (e: E) => void; value: A }
+>Sink : Symbol(Sink, Decl(hktPartialInference.ts, 26, 28))
+>E : Symbol(E, Decl(hktPartialInference.ts, 28, 15))
+>A : Symbol(A, Decl(hktPartialInference.ts, 28, 20))
+>consume : Symbol(Sink.consume, Decl(hktPartialInference.ts, 28, 25))
+>e : Symbol(e, Decl(hktPartialInference.ts, 28, 36))
+>E : Symbol(E, Decl(hktPartialInference.ts, 28, 15))
+>value : Symbol(Sink.value, Decl(hktPartialInference.ts, 28, 50))
+>A : Symbol(A, Decl(hktPartialInference.ts, 28, 20))
+
+declare const numeric: Either<number, number>;
+>numeric : Symbol(numeric, Decl(hktPartialInference.ts, 29, 13))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+
+declare const sinkX: Sink<{ x: number }, number>;
+>sinkX : Symbol(sinkX, Decl(hktPartialInference.ts, 30, 13))
+>Sink : Symbol(Sink, Decl(hktPartialInference.ts, 26, 28))
+>x : Symbol(x, Decl(hktPartialInference.ts, 30, 27))
+
+declare const sinkY: Sink<{ y: number }, number>;
+>sinkY : Symbol(sinkY, Decl(hktPartialInference.ts, 31, 13))
+>Sink : Symbol(Sink, Decl(hktPartialInference.ts, 26, 28))
+>y : Symbol(y, Decl(hktPartialInference.ts, 31, 27))
+
+declare function merge<F extends Kind<_>>(a: F<number>, b: F<number>): F<Date>;
+>merge : Symbol(merge, Decl(hktPartialInference.ts, 31, 49))
+>F : Symbol(F, Decl(hktPartialInference.ts, 32, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktPartialInference.ts, 32, 42))
+>F : Symbol(F, Decl(hktPartialInference.ts, 32, 23))
+>b : Symbol(b, Decl(hktPartialInference.ts, 32, 55))
+>F : Symbol(F, Decl(hktPartialInference.ts, 32, 23))
+>F : Symbol(F, Decl(hktPartialInference.ts, 32, 23))
+>Date : Symbol(Date, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.scripthost.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 1 more)
+
+const union = merge(either, numeric);
+>union : Symbol(union, Decl(hktPartialInference.ts, 33, 5))
+>merge : Symbol(merge, Decl(hktPartialInference.ts, 31, 49))
+>either : Symbol(either, Decl(hktPartialInference.ts, 16, 13))
+>numeric : Symbol(numeric, Decl(hktPartialInference.ts, 29, 13))
+
+const intersection = merge(sinkX, sinkY);
+>intersection : Symbol(intersection, Decl(hktPartialInference.ts, 34, 5))
+>merge : Symbol(merge, Decl(hktPartialInference.ts, 31, 49))
+>sinkX : Symbol(sinkX, Decl(hktPartialInference.ts, 30, 13))
+>sinkY : Symbol(sinkY, Decl(hktPartialInference.ts, 31, 13))
+
+declare function dictionaries<F extends Kind<_>>(a: Monad<F>, b: Monad<F>): F<Date>;
+>dictionaries : Symbol(dictionaries, Decl(hktPartialInference.ts, 34, 41))
+>F : Symbol(F, Decl(hktPartialInference.ts, 35, 30))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktPartialInference.ts, 35, 49))
+>Monad : Symbol(Monad, Decl(hktPartialInference.ts, 1, 43))
+>F : Symbol(F, Decl(hktPartialInference.ts, 35, 30))
+>b : Symbol(b, Decl(hktPartialInference.ts, 35, 61))
+>Monad : Symbol(Monad, Decl(hktPartialInference.ts, 1, 43))
+>F : Symbol(F, Decl(hktPartialInference.ts, 35, 30))
+>F : Symbol(F, Decl(hktPartialInference.ts, 35, 30))
+>Date : Symbol(Date, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.scripthost.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 1 more)
+
+const layouts = dictionaries(named, reversed);
+>layouts : Symbol(layouts, Decl(hktPartialInference.ts, 36, 5))
+>dictionaries : Symbol(dictionaries, Decl(hktPartialInference.ts, 34, 41))
+>named : Symbol(named, Decl(hktPartialInference.ts, 5, 13))
+>reversed : Symbol(reversed, Decl(hktPartialInference.ts, 7, 13))
+
+const symbols = dictionaries(named, other);
+>symbols : Symbol(symbols, Decl(hktPartialInference.ts, 37, 5))
+>dictionaries : Symbol(dictionaries, Decl(hktPartialInference.ts, 34, 41))
+>named : Symbol(named, Decl(hktPartialInference.ts, 5, 13))
+>other : Symbol(other, Decl(hktPartialInference.ts, 6, 13))
+
+declare function consumers<F extends Kind<_>>(a: (m: F<number>) => void, b: (m: F<number>) => void): F<Date>;
+>consumers : Symbol(consumers, Decl(hktPartialInference.ts, 37, 43))
+>F : Symbol(F, Decl(hktPartialInference.ts, 39, 27))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>a : Symbol(a, Decl(hktPartialInference.ts, 39, 46))
+>m : Symbol(m, Decl(hktPartialInference.ts, 39, 50))
+>F : Symbol(F, Decl(hktPartialInference.ts, 39, 27))
+>b : Symbol(b, Decl(hktPartialInference.ts, 39, 72))
+>m : Symbol(m, Decl(hktPartialInference.ts, 39, 77))
+>F : Symbol(F, Decl(hktPartialInference.ts, 39, 27))
+>F : Symbol(F, Decl(hktPartialInference.ts, 39, 27))
+>Date : Symbol(Date, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.scripthost.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 1 more)
+
+const consumed = consumers((m: Either<{ x: number }, number>) => {}, (m: Either<{ y: number }, number>) => {});
+>consumed : Symbol(consumed, Decl(hktPartialInference.ts, 40, 5))
+>consumers : Symbol(consumers, Decl(hktPartialInference.ts, 37, 43))
+>m : Symbol(m, Decl(hktPartialInference.ts, 40, 28))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>x : Symbol(x, Decl(hktPartialInference.ts, 40, 39))
+>m : Symbol(m, Decl(hktPartialInference.ts, 40, 70))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>y : Symbol(y, Decl(hktPartialInference.ts, 40, 81))
+
+interface Applicative<F extends Kind<_>> extends Functor<F> {}
+>Applicative : Symbol(Applicative, Decl(hktPartialInference.ts, 40, 111))
+>F : Symbol(F, Decl(hktPartialInference.ts, 42, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Functor : Symbol(Functor, Decl(hktPartialInference.ts, 13, 1))
+>F : Symbol(F, Decl(hktPartialInference.ts, 42, 22))
+
+interface Derived<F extends Kind<_>> extends Applicative<F> {}
+>Derived : Symbol(Derived, Decl(hktPartialInference.ts, 42, 62))
+>F : Symbol(F, Decl(hktPartialInference.ts, 43, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Applicative : Symbol(Applicative, Decl(hktPartialInference.ts, 40, 111))
+>F : Symbol(F, Decl(hktPartialInference.ts, 43, 18))
+
+declare const rightDerived: Derived<Either<string, _>>;
+>rightDerived : Symbol(rightDerived, Decl(hktPartialInference.ts, 44, 13))
+>Derived : Symbol(Derived, Decl(hktPartialInference.ts, 42, 62))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>_ : Symbol(_)
+
+declare const leftDerived: Derived<Either<_, number>>;
+>leftDerived : Symbol(leftDerived, Decl(hktPartialInference.ts, 45, 13))
+>Derived : Symbol(Derived, Decl(hktPartialInference.ts, 42, 62))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>_ : Symbol(_)
+
+declare function viaBase<F extends Kind<_>>(ev: Functor<F>): F<Date>;
+>viaBase : Symbol(viaBase, Decl(hktPartialInference.ts, 45, 54))
+>F : Symbol(F, Decl(hktPartialInference.ts, 46, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>ev : Symbol(ev, Decl(hktPartialInference.ts, 46, 44))
+>Functor : Symbol(Functor, Decl(hktPartialInference.ts, 13, 1))
+>F : Symbol(F, Decl(hktPartialInference.ts, 46, 25))
+>F : Symbol(F, Decl(hktPartialInference.ts, 46, 25))
+>Date : Symbol(Date, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.scripthost.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 1 more)
+
+const rightBase = viaBase(rightDerived);
+>rightBase : Symbol(rightBase, Decl(hktPartialInference.ts, 47, 5))
+>viaBase : Symbol(viaBase, Decl(hktPartialInference.ts, 45, 54))
+>rightDerived : Symbol(rightDerived, Decl(hktPartialInference.ts, 44, 13))
+
+const leftBase = viaBase(leftDerived);
+>leftBase : Symbol(leftBase, Decl(hktPartialInference.ts, 48, 5))
+>viaBase : Symbol(viaBase, Decl(hktPartialInference.ts, 45, 54))
+>leftDerived : Symbol(leftDerived, Decl(hktPartialInference.ts, 45, 13))
+
+declare class Base<F extends Kind<_>> { map<A, B>(fa: F<A>, f: (a: A) => B): F<B> }
+>Base : Symbol(Base, Decl(hktPartialInference.ts, 48, 38))
+>F : Symbol(F, Decl(hktPartialInference.ts, 50, 19))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>map : Symbol(Base.map, Decl(hktPartialInference.ts, 50, 39))
+>A : Symbol(A, Decl(hktPartialInference.ts, 50, 44))
+>B : Symbol(B, Decl(hktPartialInference.ts, 50, 46))
+>fa : Symbol(fa, Decl(hktPartialInference.ts, 50, 50))
+>F : Symbol(F, Decl(hktPartialInference.ts, 50, 19))
+>A : Symbol(A, Decl(hktPartialInference.ts, 50, 44))
+>f : Symbol(f, Decl(hktPartialInference.ts, 50, 59))
+>a : Symbol(a, Decl(hktPartialInference.ts, 50, 64))
+>A : Symbol(A, Decl(hktPartialInference.ts, 50, 44))
+>B : Symbol(B, Decl(hktPartialInference.ts, 50, 46))
+>F : Symbol(F, Decl(hktPartialInference.ts, 50, 19))
+>B : Symbol(B, Decl(hktPartialInference.ts, 50, 46))
+
+declare class Middle<F extends Kind<_>> extends Base<F> {}
+>Middle : Symbol(Middle, Decl(hktPartialInference.ts, 50, 83))
+>F : Symbol(F, Decl(hktPartialInference.ts, 51, 21))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Base : Symbol(Base, Decl(hktPartialInference.ts, 48, 38))
+>F : Symbol(F, Decl(hktPartialInference.ts, 51, 21))
+
+declare class Child<F extends Kind<_>> extends Middle<F> {}
+>Child : Symbol(Child, Decl(hktPartialInference.ts, 51, 58))
+>F : Symbol(F, Decl(hktPartialInference.ts, 52, 20))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Middle : Symbol(Middle, Decl(hktPartialInference.ts, 50, 83))
+>F : Symbol(F, Decl(hktPartialInference.ts, 52, 20))
+
+declare function viaClass<F extends Kind<_>>(ev: Base<F>): F<Date>;
+>viaClass : Symbol(viaClass, Decl(hktPartialInference.ts, 52, 59))
+>F : Symbol(F, Decl(hktPartialInference.ts, 53, 26))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>ev : Symbol(ev, Decl(hktPartialInference.ts, 53, 45))
+>Base : Symbol(Base, Decl(hktPartialInference.ts, 48, 38))
+>F : Symbol(F, Decl(hktPartialInference.ts, 53, 26))
+>F : Symbol(F, Decl(hktPartialInference.ts, 53, 26))
+>Date : Symbol(Date, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.scripthost.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 1 more)
+
+declare const rightChild: Child<Either<string, _>>;
+>rightChild : Symbol(rightChild, Decl(hktPartialInference.ts, 54, 13))
+>Child : Symbol(Child, Decl(hktPartialInference.ts, 51, 58))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>_ : Symbol(_)
+
+declare const leftChild: Child<Either<_, number>>;
+>leftChild : Symbol(leftChild, Decl(hktPartialInference.ts, 55, 13))
+>Child : Symbol(Child, Decl(hktPartialInference.ts, 51, 58))
+>Either : Symbol(Either, Decl(hktPartialInference.ts, 0, 0))
+>_ : Symbol(_)
+
+const rightClass = viaClass(rightChild);
+>rightClass : Symbol(rightClass, Decl(hktPartialInference.ts, 56, 5))
+>viaClass : Symbol(viaClass, Decl(hktPartialInference.ts, 52, 59))
+>rightChild : Symbol(rightChild, Decl(hktPartialInference.ts, 54, 13))
+
+const leftClass = viaClass(leftChild);
+>leftClass : Symbol(leftClass, Decl(hktPartialInference.ts, 57, 5))
+>viaClass : Symbol(viaClass, Decl(hktPartialInference.ts, 52, 59))
+>leftChild : Symbol(leftChild, Decl(hktPartialInference.ts, 55, 13))
+
+interface Ordinary<T> { value: T }
+>Ordinary : Symbol(Ordinary, Decl(hktPartialInference.ts, 57, 38))
+>T : Symbol(T, Decl(hktPartialInference.ts, 59, 19))
+>value : Symbol(Ordinary.value, Decl(hktPartialInference.ts, 59, 23))
+>T : Symbol(T, Decl(hktPartialInference.ts, 59, 19))
+
+interface OrdinaryChild<T> extends Ordinary<T[]> {}
+>OrdinaryChild : Symbol(OrdinaryChild, Decl(hktPartialInference.ts, 59, 34))
+>T : Symbol(T, Decl(hktPartialInference.ts, 60, 24))
+>Ordinary : Symbol(Ordinary, Decl(hktPartialInference.ts, 57, 38))
+>T : Symbol(T, Decl(hktPartialInference.ts, 60, 24))
+
+declare function ordinary<T>(ev: Ordinary<T>): T;
+>ordinary : Symbol(ordinary, Decl(hktPartialInference.ts, 60, 51))
+>T : Symbol(T, Decl(hktPartialInference.ts, 61, 26))
+>ev : Symbol(ev, Decl(hktPartialInference.ts, 61, 29))
+>Ordinary : Symbol(Ordinary, Decl(hktPartialInference.ts, 57, 38))
+>T : Symbol(T, Decl(hktPartialInference.ts, 61, 26))
+>T : Symbol(T, Decl(hktPartialInference.ts, 61, 26))
+
+declare const child: OrdinaryChild<string>;
+>child : Symbol(child, Decl(hktPartialInference.ts, 62, 13))
+>OrdinaryChild : Symbol(OrdinaryChild, Decl(hktPartialInference.ts, 59, 34))
+
+const control = ordinary(child);
+>control : Symbol(control, Decl(hktPartialInference.ts, 63, 5))
+>ordinary : Symbol(ordinary, Decl(hktPartialInference.ts, 60, 51))
+>child : Symbol(child, Decl(hktPartialInference.ts, 62, 13))
+

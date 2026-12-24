@@ -1,0 +1,371 @@
+//// [tests/cases/compiler/hktQuantifiedConstraints.ts] ////
+
+=== hktQuantifiedConstraints.ts ===
+interface Either<E, A> { error: E; value: A }
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 0, 17))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 0, 19))
+>error : Symbol(Either.error, Decl(hktQuantifiedConstraints.ts, 0, 24))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 0, 17))
+>value : Symbol(Either.value, Decl(hktQuantifiedConstraints.ts, 0, 34))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 0, 19))
+
+interface IO<R, E, A> extends Either<E, A> { run: (r: R) => A }
+>IO : Symbol(IO, Decl(hktQuantifiedConstraints.ts, 0, 45))
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 1, 13))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 1, 15))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 1, 18))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 1, 15))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 1, 18))
+>run : Symbol(IO.run, Decl(hktQuantifiedConstraints.ts, 1, 44))
+>r : Symbol(r, Decl(hktQuantifiedConstraints.ts, 1, 51))
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 1, 13))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 1, 18))
+
+interface Functor<F extends Kind<Out<_>>> { map<A, B>(a: F<A>, f: (a: A) => B): F<B> }
+>Functor : Symbol(Functor, Decl(hktQuantifiedConstraints.ts, 1, 63))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 2, 18))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>map : Symbol(Functor.map, Decl(hktQuantifiedConstraints.ts, 2, 43))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 2, 48))
+>B : Symbol(B, Decl(hktQuantifiedConstraints.ts, 2, 50))
+>a : Symbol(a, Decl(hktQuantifiedConstraints.ts, 2, 54))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 2, 18))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 2, 48))
+>f : Symbol(f, Decl(hktQuantifiedConstraints.ts, 2, 62))
+>a : Symbol(a, Decl(hktQuantifiedConstraints.ts, 2, 67))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 2, 48))
+>B : Symbol(B, Decl(hktQuantifiedConstraints.ts, 2, 50))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 2, 18))
+>B : Symbol(B, Decl(hktQuantifiedConstraints.ts, 2, 50))
+
+interface Applicative<F extends Kind<Out<_>>> extends Functor<F> { pure<A>(a: A): F<A> }
+>Applicative : Symbol(Applicative, Decl(hktQuantifiedConstraints.ts, 2, 86))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 3, 22))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>Functor : Symbol(Functor, Decl(hktQuantifiedConstraints.ts, 1, 63))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 3, 22))
+>pure : Symbol(Applicative.pure, Decl(hktQuantifiedConstraints.ts, 3, 66))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 3, 72))
+>a : Symbol(a, Decl(hktQuantifiedConstraints.ts, 3, 75))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 3, 72))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 3, 22))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 3, 72))
+
+interface Monad<F extends Kind<Out<_>>> extends Applicative<F> {
+>Monad : Symbol(Monad, Decl(hktQuantifiedConstraints.ts, 3, 88))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 4, 16))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>Applicative : Symbol(Applicative, Decl(hktQuantifiedConstraints.ts, 2, 86))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 4, 16))
+
+    flatMap<A, B>(a: F<A>, f: (a: A) => F<B>): F<B>;
+>flatMap : Symbol(Monad.flatMap, Decl(hktQuantifiedConstraints.ts, 4, 64))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 5, 12))
+>B : Symbol(B, Decl(hktQuantifiedConstraints.ts, 5, 14))
+>a : Symbol(a, Decl(hktQuantifiedConstraints.ts, 5, 18))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 4, 16))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 5, 12))
+>f : Symbol(f, Decl(hktQuantifiedConstraints.ts, 5, 26))
+>a : Symbol(a, Decl(hktQuantifiedConstraints.ts, 5, 31))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 5, 12))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 4, 16))
+>B : Symbol(B, Decl(hktQuantifiedConstraints.ts, 5, 14))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 4, 16))
+>B : Symbol(B, Decl(hktQuantifiedConstraints.ts, 5, 14))
+}
+interface ApplicativeExcept<F extends Kind<Out<_>, Out<_>>> {
+>ApplicativeExcept : Symbol(ApplicativeExcept, Decl(hktQuantifiedConstraints.ts, 6, 1))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 7, 28))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+
+    catchAll<E, A, E1, B>(a: F<E, A>, f: (e: E) => F<E1, B>): F<E1, A | B>;
+>catchAll : Symbol(ApplicativeExcept.catchAll, Decl(hktQuantifiedConstraints.ts, 7, 61))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 8, 13))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 8, 15))
+>E1 : Symbol(E1, Decl(hktQuantifiedConstraints.ts, 8, 18))
+>B : Symbol(B, Decl(hktQuantifiedConstraints.ts, 8, 22))
+>a : Symbol(a, Decl(hktQuantifiedConstraints.ts, 8, 26))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 7, 28))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 8, 13))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 8, 15))
+>f : Symbol(f, Decl(hktQuantifiedConstraints.ts, 8, 37))
+>e : Symbol(e, Decl(hktQuantifiedConstraints.ts, 8, 42))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 8, 13))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 7, 28))
+>E1 : Symbol(E1, Decl(hktQuantifiedConstraints.ts, 8, 18))
+>B : Symbol(B, Decl(hktQuantifiedConstraints.ts, 8, 22))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 7, 28))
+>E1 : Symbol(E1, Decl(hktQuantifiedConstraints.ts, 8, 18))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 8, 15))
+>B : Symbol(B, Decl(hktQuantifiedConstraints.ts, 8, 22))
+}
+export interface MonadExcept<F extends Kind<Out<_>, Out<_>>> extends Monad<F<Forall, _>>, ApplicativeExcept<F> {}
+>MonadExcept : Symbol(MonadExcept, Decl(hktQuantifiedConstraints.ts, 9, 1))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 10, 29))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>Monad : Symbol(Monad, Decl(hktQuantifiedConstraints.ts, 3, 88))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 10, 29))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+>ApplicativeExcept : Symbol(ApplicativeExcept, Decl(hktQuantifiedConstraints.ts, 6, 1))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 10, 29))
+
+export declare const either: MonadExcept<Either>;
+>either : Symbol(either, Decl(hktQuantifiedConstraints.ts, 11, 20))
+>MonadExcept : Symbol(MonadExcept, Decl(hktQuantifiedConstraints.ts, 9, 1))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+
+export declare const io: MonadExcept<IO<Forall, _, _>>;
+>io : Symbol(io, Decl(hktQuantifiedConstraints.ts, 12, 20))
+>MonadExcept : Symbol(MonadExcept, Decl(hktQuantifiedConstraints.ts, 9, 1))
+>IO : Symbol(IO, Decl(hktQuantifiedConstraints.ts, 0, 45))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+declare const left: Either<string, number>, next: Either<number, boolean>;
+>left : Symbol(left, Decl(hktQuantifiedConstraints.ts, 13, 13))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>next : Symbol(next, Decl(hktQuantifiedConstraints.ts, 13, 43))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+
+declare const first: IO<{ x: string }, string, number>, second: IO<{ y: number }, number, boolean>;
+>first : Symbol(first, Decl(hktQuantifiedConstraints.ts, 14, 13))
+>IO : Symbol(IO, Decl(hktQuantifiedConstraints.ts, 0, 45))
+>x : Symbol(x, Decl(hktQuantifiedConstraints.ts, 14, 25))
+>second : Symbol(second, Decl(hktQuantifiedConstraints.ts, 14, 55))
+>IO : Symbol(IO, Decl(hktQuantifiedConstraints.ts, 0, 45))
+>y : Symbol(y, Decl(hktQuantifiedConstraints.ts, 14, 68))
+
+export const mapped = either.flatMap(left, n => next);
+>mapped : Symbol(mapped, Decl(hktQuantifiedConstraints.ts, 15, 12))
+>either.flatMap : Symbol(Monad.flatMap, Decl(hktQuantifiedConstraints.ts, 4, 64))
+>either : Symbol(either, Decl(hktQuantifiedConstraints.ts, 11, 20))
+>flatMap : Symbol(Monad.flatMap, Decl(hktQuantifiedConstraints.ts, 4, 64))
+>left : Symbol(left, Decl(hktQuantifiedConstraints.ts, 13, 13))
+>n : Symbol(n, Decl(hktQuantifiedConstraints.ts, 15, 42))
+>next : Symbol(next, Decl(hktQuantifiedConstraints.ts, 13, 43))
+
+export const recovered = io.catchAll(first, e => second);
+>recovered : Symbol(recovered, Decl(hktQuantifiedConstraints.ts, 16, 12))
+>io.catchAll : Symbol(ApplicativeExcept.catchAll, Decl(hktQuantifiedConstraints.ts, 7, 61))
+>io : Symbol(io, Decl(hktQuantifiedConstraints.ts, 12, 20))
+>catchAll : Symbol(ApplicativeExcept.catchAll, Decl(hktQuantifiedConstraints.ts, 7, 61))
+>first : Symbol(first, Decl(hktQuantifiedConstraints.ts, 14, 13))
+>e : Symbol(e, Decl(hktQuantifiedConstraints.ts, 16, 43))
+>second : Symbol(second, Decl(hktQuantifiedConstraints.ts, 14, 55))
+
+function specialize<R, E>() {
+>specialize : Symbol(specialize, Decl(hktQuantifiedConstraints.ts, 16, 57))
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 17, 20))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 17, 22))
+
+    const m: Monad<Either<E, _>> = either;
+>m : Symbol(m, Decl(hktQuantifiedConstraints.ts, 18, 9))
+>Monad : Symbol(Monad, Decl(hktQuantifiedConstraints.ts, 3, 88))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 17, 22))
+>_ : Symbol(_)
+>either : Symbol(either, Decl(hktQuantifiedConstraints.ts, 11, 20))
+
+    const a: Applicative<Either<E, _>> = either;
+>a : Symbol(a, Decl(hktQuantifiedConstraints.ts, 19, 9))
+>Applicative : Symbol(Applicative, Decl(hktQuantifiedConstraints.ts, 2, 86))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 17, 22))
+>_ : Symbol(_)
+>either : Symbol(either, Decl(hktQuantifiedConstraints.ts, 11, 20))
+
+    const f: Functor<Either<E, _>> = either;
+>f : Symbol(f, Decl(hktQuantifiedConstraints.ts, 20, 9))
+>Functor : Symbol(Functor, Decl(hktQuantifiedConstraints.ts, 1, 63))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 17, 22))
+>_ : Symbol(_)
+>either : Symbol(either, Decl(hktQuantifiedConstraints.ts, 11, 20))
+
+    const ex: MonadExcept<IO<R, _, _>> = io;
+>ex : Symbol(ex, Decl(hktQuantifiedConstraints.ts, 21, 9))
+>MonadExcept : Symbol(MonadExcept, Decl(hktQuantifiedConstraints.ts, 9, 1))
+>IO : Symbol(IO, Decl(hktQuantifiedConstraints.ts, 0, 45))
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 17, 20))
+>_ : Symbol(_)
+>_ : Symbol(_)
+>io : Symbol(io, Decl(hktQuantifiedConstraints.ts, 12, 20))
+
+    const im: Monad<IO<R, E, _>> = io;
+>im : Symbol(im, Decl(hktQuantifiedConstraints.ts, 22, 9))
+>Monad : Symbol(Monad, Decl(hktQuantifiedConstraints.ts, 3, 88))
+>IO : Symbol(IO, Decl(hktQuantifiedConstraints.ts, 0, 45))
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 17, 20))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 17, 22))
+>_ : Symbol(_)
+>io : Symbol(io, Decl(hktQuantifiedConstraints.ts, 12, 20))
+}
+declare const fixed: Monad<Either<string, _>>;
+>fixed : Symbol(fixed, Decl(hktQuantifiedConstraints.ts, 24, 13))
+>Monad : Symbol(Monad, Decl(hktQuantifiedConstraints.ts, 3, 88))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>_ : Symbol(_)
+
+const invalid: Monad<Either<Forall, _>> = fixed;
+>invalid : Symbol(invalid, Decl(hktQuantifiedConstraints.ts, 25, 5))
+>Monad : Symbol(Monad, Decl(hktQuantifiedConstraints.ts, 3, 88))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+>fixed : Symbol(fixed, Decl(hktQuantifiedConstraints.ts, 24, 13))
+
+type Outside = Forall;
+>Outside : Symbol(Outside, Decl(hktQuantifiedConstraints.ts, 25, 48))
+>Forall : Symbol(Forall)
+
+namespace Shadow {
+>Shadow : Symbol(Shadow, Decl(hktQuantifiedConstraints.ts, 26, 22))
+
+    type Forall = string;
+>Forall : Symbol(Forall, Decl(hktQuantifiedConstraints.ts, 27, 18))
+
+    const ordinary: Monad<Either<Forall, _>> = fixed;
+>ordinary : Symbol(ordinary, Decl(hktQuantifiedConstraints.ts, 29, 9))
+>Monad : Symbol(Monad, Decl(hktQuantifiedConstraints.ts, 3, 88))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>Forall : Symbol(Forall, Decl(hktQuantifiedConstraints.ts, 27, 18))
+>_ : Symbol(_)
+>fixed : Symbol(fixed, Decl(hktQuantifiedConstraints.ts, 24, 13))
+}
+interface Witness<F extends Kind<Out<_>>> { value: F<boolean> }
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 31, 18))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>value : Symbol(Witness.value, Decl(hktQuantifiedConstraints.ts, 31, 43))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 31, 18))
+
+declare function peel<F extends Kind<Out<_>, Out<_>>, E>(w: Witness<F<E, _>>): F<E, number>;
+>peel : Symbol(peel, Decl(hktQuantifiedConstraints.ts, 31, 63))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 32, 22))
+>Kind : Symbol(Kind)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 32, 53))
+>w : Symbol(w, Decl(hktQuantifiedConstraints.ts, 32, 57))
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 32, 22))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 32, 53))
+>_ : Symbol(_)
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 32, 22))
+>E : Symbol(E, Decl(hktQuantifiedConstraints.ts, 32, 53))
+
+declare const one: Witness<Either<string, _>>, two: Witness<IO<Date, string, _>>, anyError: Witness<Either<Forall, _>>;
+>one : Symbol(one, Decl(hktQuantifiedConstraints.ts, 33, 13))
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>_ : Symbol(_)
+>two : Symbol(two, Decl(hktQuantifiedConstraints.ts, 33, 46))
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>IO : Symbol(IO, Decl(hktQuantifiedConstraints.ts, 0, 45))
+>Date : Symbol(Date, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.scripthost.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 1 more)
+>_ : Symbol(_)
+>anyError : Symbol(anyError, Decl(hktQuantifiedConstraints.ts, 33, 81))
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>Either : Symbol(Either, Decl(hktQuantifiedConstraints.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+export const simple = peel(one);
+>simple : Symbol(simple, Decl(hktQuantifiedConstraints.ts, 34, 12))
+>peel : Symbol(peel, Decl(hktQuantifiedConstraints.ts, 31, 63))
+>one : Symbol(one, Decl(hktQuantifiedConstraints.ts, 33, 13))
+
+export const prefix = peel(two);
+>prefix : Symbol(prefix, Decl(hktQuantifiedConstraints.ts, 35, 12))
+>peel : Symbol(peel, Decl(hktQuantifiedConstraints.ts, 31, 63))
+>two : Symbol(two, Decl(hktQuantifiedConstraints.ts, 33, 46))
+
+export const unconstrained = peel(anyError);
+>unconstrained : Symbol(unconstrained, Decl(hktQuantifiedConstraints.ts, 36, 12))
+>peel : Symbol(peel, Decl(hktQuantifiedConstraints.ts, 31, 63))
+>anyError : Symbol(anyError, Decl(hktQuantifiedConstraints.ts, 33, 81))
+
+declare function inputs<F extends Kind<In<_>, Out<_>>, R>(a: Witness<F<R, _>>, b: Witness<F<R, _>>): R;
+>inputs : Symbol(inputs, Decl(hktQuantifiedConstraints.ts, 36, 44))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 37, 24))
+>Kind : Symbol(Kind)
+>In : Symbol(In)
+>_ : Symbol(_)
+>Out : Symbol(Out)
+>_ : Symbol(_)
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 37, 54))
+>a : Symbol(a, Decl(hktQuantifiedConstraints.ts, 37, 58))
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 37, 24))
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 37, 54))
+>_ : Symbol(_)
+>b : Symbol(b, Decl(hktQuantifiedConstraints.ts, 37, 78))
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>F : Symbol(F, Decl(hktQuantifiedConstraints.ts, 37, 24))
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 37, 54))
+>_ : Symbol(_)
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 37, 54))
+
+interface Reader<R, A> { run: (r: R) => A }
+>Reader : Symbol(Reader, Decl(hktQuantifiedConstraints.ts, 37, 103))
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 38, 17))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 38, 19))
+>run : Symbol(Reader.run, Decl(hktQuantifiedConstraints.ts, 38, 24))
+>r : Symbol(r, Decl(hktQuantifiedConstraints.ts, 38, 31))
+>R : Symbol(R, Decl(hktQuantifiedConstraints.ts, 38, 17))
+>A : Symbol(A, Decl(hktQuantifiedConstraints.ts, 38, 19))
+
+declare const x: Witness<Reader<{ x: string }, _>>, y: Witness<Reader<{ y: number }, _>>;
+>x : Symbol(x, Decl(hktQuantifiedConstraints.ts, 39, 13))
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>Reader : Symbol(Reader, Decl(hktQuantifiedConstraints.ts, 37, 103))
+>x : Symbol(x, Decl(hktQuantifiedConstraints.ts, 39, 33))
+>_ : Symbol(_)
+>y : Symbol(y, Decl(hktQuantifiedConstraints.ts, 39, 51))
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>Reader : Symbol(Reader, Decl(hktQuantifiedConstraints.ts, 37, 103))
+>y : Symbol(y, Decl(hktQuantifiedConstraints.ts, 39, 71))
+>_ : Symbol(_)
+
+declare const xy: Witness<Reader<{ x: string; y: number }, _>>;
+>xy : Symbol(xy, Decl(hktQuantifiedConstraints.ts, 40, 13))
+>Witness : Symbol(Witness, Decl(hktQuantifiedConstraints.ts, 30, 1))
+>Reader : Symbol(Reader, Decl(hktQuantifiedConstraints.ts, 37, 103))
+>x : Symbol(x, Decl(hktQuantifiedConstraints.ts, 40, 34))
+>y : Symbol(y, Decl(hktQuantifiedConstraints.ts, 40, 45))
+>_ : Symbol(_)
+
+export const narrower = inputs(x, xy);
+>narrower : Symbol(narrower, Decl(hktQuantifiedConstraints.ts, 41, 12))
+>inputs : Symbol(inputs, Decl(hktQuantifiedConstraints.ts, 36, 44))
+>x : Symbol(x, Decl(hktQuantifiedConstraints.ts, 39, 13))
+>xy : Symbol(xy, Decl(hktQuantifiedConstraints.ts, 40, 13))
+
+const incompatible = inputs(x, y);
+>incompatible : Symbol(incompatible, Decl(hktQuantifiedConstraints.ts, 42, 5))
+>inputs : Symbol(inputs, Decl(hktQuantifiedConstraints.ts, 36, 44))
+>x : Symbol(x, Decl(hktQuantifiedConstraints.ts, 39, 13))
+>y : Symbol(y, Decl(hktQuantifiedConstraints.ts, 39, 51))
+

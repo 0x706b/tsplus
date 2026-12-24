@@ -300,27 +300,30 @@ type InferenceInfo struct {
 	topLevel         bool              // True if all inferences are to top level occurrences
 	isFixed          bool              // True if inferences are fixed
 	impliedArity     int               // Implied arity (or -1)
+	partialSites     []partialInferenceSite
 }
 
 type InferencePriority int32
 
 const (
 	InferencePriorityNone                         InferencePriority = 0
-	InferencePriorityNakedTypeVariable            InferencePriority = 1 << 0  // Naked type variable in union or intersection type
-	InferencePrioritySpeculativeTuple             InferencePriority = 1 << 1  // Speculative tuple inference
-	InferencePrioritySubstituteSource             InferencePriority = 1 << 2  // Source of inference originated within a substitution type's substitute
-	InferencePriorityHomomorphicMappedType        InferencePriority = 1 << 3  // Reverse inference for homomorphic mapped type
-	InferencePriorityPartialHomomorphicMappedType InferencePriority = 1 << 4  // Partial reverse inference for homomorphic mapped type
-	InferencePriorityMappedTypeConstraint         InferencePriority = 1 << 5  // Reverse inference for mapped type
-	InferencePriorityContravariantConditional     InferencePriority = 1 << 6  // Conditional type in contravariant position
-	InferencePriorityReturnType                   InferencePriority = 1 << 7  // Inference made from return type of generic function
-	InferencePriorityLiteralKeyof                 InferencePriority = 1 << 8  // Inference made from a string literal to a keyof T
-	InferencePriorityNoConstraints                InferencePriority = 1 << 9  // Don't infer from constraints of instantiable types
-	InferencePriorityAlwaysStrict                 InferencePriority = 1 << 10 // Always use strict rules for contravariant inferences
-	InferencePriorityMaxValue                     InferencePriority = 1 << 11 // Seed for inference priority tracking
+	InferencePriorityNakedTypeVariable            InferencePriority = 1 << 0 // Naked type variable in union or intersection type
+	InferencePriorityTypeApplicationUnion         InferencePriority = 1 << 1 // Candidates from separate members of a union matched against F<A>
+	InferencePrioritySpeculativeTuple             InferencePriority = 1 << 2 // Speculative tuple inference
+	InferencePriorityPartialConstructor           InferencePriority = InferencePrioritySpeculativeTuple
+	InferencePrioritySubstituteSource             InferencePriority = 1 << 3  // Source of inference originated within a substitution type's substitute
+	InferencePriorityHomomorphicMappedType        InferencePriority = 1 << 4  // Reverse inference for homomorphic mapped type
+	InferencePriorityPartialHomomorphicMappedType InferencePriority = 1 << 5  // Partial reverse inference for homomorphic mapped type
+	InferencePriorityMappedTypeConstraint         InferencePriority = 1 << 6  // Reverse inference for mapped type
+	InferencePriorityContravariantConditional     InferencePriority = 1 << 7  // Conditional type in contravariant position
+	InferencePriorityReturnType                   InferencePriority = 1 << 8  // Inference made from return type of generic function
+	InferencePriorityLiteralKeyof                 InferencePriority = 1 << 9  // Inference made from a string literal to a keyof T
+	InferencePriorityNoConstraints                InferencePriority = 1 << 10 // Don't infer from constraints of instantiable types
+	InferencePriorityAlwaysStrict                 InferencePriority = 1 << 11 // Always use strict rules for contravariant inferences
+	InferencePriorityMaxValue                     InferencePriority = 1 << 12 // Seed for inference priority tracking
 	InferencePriorityCircularity                  InferencePriority = -1      // Inference circularity (value less than all other priorities)
 
-	InferencePriorityPriorityImpliesCombination = InferencePriorityReturnType | InferencePriorityMappedTypeConstraint | InferencePriorityLiteralKeyof // These priorities imply that the resulting type should be a combination of all candidates
+	InferencePriorityPriorityImpliesCombination = InferencePriorityTypeApplicationUnion | InferencePriorityReturnType | InferencePriorityMappedTypeConstraint | InferencePriorityLiteralKeyof // These priorities imply that the resulting type should be a combination of all candidates
 )
 
 type IntraExpressionInferenceSite struct {
@@ -679,6 +682,7 @@ type Checker struct {
 	unionOfUnionTypes                           map[UnionOfUnionKey]*Type
 	intersectionTypes                           map[CacheHashKey]*Type
 	propertiesTypes                             map[PropertiesTypesKey]*Type
+	hkt                                         hktState
 	diagnostics                                 ast.DiagnosticsCollection
 	suggestionDiagnostics                       ast.DiagnosticsCollection
 	symbolArena                                 core.Arena[ast.Symbol]
@@ -2597,7 +2601,12 @@ func (c *Checker) checkDeferredNode(node *ast.Node) {
 	case ast.KindCallExpression, ast.KindNewExpression, ast.KindTaggedTemplateExpression, ast.KindDecorator, ast.KindJsxOpeningElement:
 		// These node kinds are deferred checked when overload resolution fails. To save on work,
 		// we ensure the arguments are checked just once in a deferred way.
-		c.resolveUntypedCall(node)
+		if c.hktEnabled() {
+			// resolveCall already checked the type arguments in their signature-specific positions.
+			c.checkUntypedCallArguments(node)
+		} else {
+			c.resolveUntypedCall(node)
+		}
 	case ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration, ast.KindMethodSignature:
 		c.checkFunctionExpressionOrObjectLiteralMethodDeferred(node)
 	case ast.KindGetAccessor, ast.KindSetAccessor:
@@ -2695,9 +2704,13 @@ func (c *Checker) checkTypeParameter(node *ast.Node) {
 		c.grammarErrorOnFirstToken(expr, diagnostics.Type_expected)
 	}
 	tpNode := node.AsTypeParameterDeclaration()
-	c.checkSourceElement(tpNode.Constraint)
-	c.checkSourceElement(tpNode.DefaultType)
+	if !c.checkKindConstraintNode(tpNode.Constraint) {
+		c.checkSourceElement(tpNode.Constraint)
+	}
 	typeParameter := c.getDeclaredTypeOfTypeParameter(c.getSymbolOfDeclaration(node))
+	if !c.checkHigherKindedTypeParameterDefault(tpNode.DefaultType, typeParameter) {
+		c.checkSourceElement(tpNode.DefaultType)
+	}
 	// Resolve base constraint to reveal circularity errors
 	c.getBaseConstraintOfType(typeParameter)
 	if c.getResolvedTypeParameterDefault(typeParameter) == c.circularConstraintType {
@@ -3084,7 +3097,7 @@ func (c *Checker) checkTypeReferenceNode(node *ast.Node) {
 			}
 		}
 	}
-	c.checkSourceElements(node.TypeArguments())
+	c.checkReferenceArgumentNodes(node)
 	if !(isConstTypeReference(node) && ast.IsAssertionExpression(node.Parent)) {
 		c.checkTypeReferenceOrImport(node)
 	}
@@ -3092,6 +3105,8 @@ func (c *Checker) checkTypeReferenceNode(node *ast.Node) {
 
 func (c *Checker) checkTypeReferenceOrImport(node *ast.Node) {
 	t := c.getTypeFromTypeNode(node)
+	c.checkQuantifiedLookup(node, t)
+	c.checkFailedTypeReferenceConstructors(node, t)
 	if !c.isErrorType(t) {
 		if len(node.TypeArguments()) != 0 {
 			typeParameters := c.getTypeParametersForTypeReferenceOrImport(node)
@@ -3113,12 +3128,20 @@ func (c *Checker) checkTypeArgumentConstraints(node *ast.Node, typeParameters []
 	var mapper *TypeMapper
 	result := true
 	for i, typeParameter := range typeParameters {
+		isConstructor := c.hktEnabled() && c.isConstructorTypeParameter(typeParameter)
 		constraint := c.getConstraintOfTypeParameter(typeParameter)
-		if constraint != nil {
-			if typeArguments == nil {
-				typeArguments = c.getEffectiveTypeArguments(node, typeParameters)
-				mapper = newTypeMapper(typeParameters, typeArguments)
+		if !isConstructor && constraint == nil {
+			continue
+		}
+		if typeArguments == nil {
+			typeArguments = c.getEffectiveTypeArguments(node, typeParameters)
+			mapper = newTypeMapper(typeParameters, typeArguments)
+		}
+		if isConstructor {
+			if i < len(node.TypeArguments()) && !c.checkTypeConstructorArgument(node.TypeArguments()[i], typeParameter, mapper) {
+				result = false
 			}
+		} else {
 			result = result && c.checkTypeAssignableTo(typeArguments[i], c.instantiateType(constraint, mapper), core.ElementOrNil(node.TypeArguments(), i), diagnostics.Type_0_does_not_satisfy_the_constraint_1)
 		}
 	}
@@ -3453,7 +3476,8 @@ func (c *Checker) checkNamedTupleMember(node *ast.Node) {
 
 func (c *Checker) checkIndexedAccessType(node *ast.Node) {
 	node.ForEachChild(c.checkSourceElement)
-	c.checkIndexedAccessIndexType(c.getTypeFromIndexedAccessTypeNode(node), node)
+	t := c.checkIndexedAccessIndexType(c.getTypeFromIndexedAccessTypeNode(node), node)
+	c.checkQuantifiedLookup(node, t)
 }
 
 func (c *Checker) checkMappedType(node *ast.Node) {
@@ -4404,7 +4428,7 @@ func (c *Checker) checkClassLikeDeclaration(node *ast.Node) {
 
 	baseTypeNode := ast.GetClassExtendsHeritageElement(node)
 	if baseTypeNode != nil {
-		c.checkSourceElements(baseTypeNode.TypeArguments())
+		c.checkReferenceArgumentNodes(baseTypeNode)
 		baseTypes := c.getBaseTypes(classType)
 		if len(baseTypes) != 0 {
 			baseType := baseTypes[0]
@@ -4414,7 +4438,6 @@ func (c *Checker) checkClassLikeDeclaration(node *ast.Node) {
 			c.checkBaseTypeAccessibility(staticBaseType, baseTypeNode)
 			c.checkSourceElement(baseTypeNode.Expression())
 			if len(baseTypeNode.TypeArguments()) != 0 {
-				c.checkSourceElements(baseTypeNode.TypeArguments())
 				for _, constructor := range c.getConstructorsForTypeArguments(staticBaseType, baseTypeNode.TypeArguments(), baseTypeNode) {
 					if !c.checkTypeArgumentConstraints(baseTypeNode, constructor.TypeParameters()) {
 						break
@@ -4554,6 +4577,11 @@ func (c *Checker) areTypeParametersIdentical(declarations []*ast.Node, targetPar
 			// If the type parameter node does not have an identical constraintNode as the resolved
 			// type parameter at this position, we report an error.
 			constraintNode := source.AsTypeParameterDeclaration().Constraint
+			if identical, isKind := c.areKindConstraintsIdentical(source, target); !identical {
+				return false
+			} else if isKind {
+				constraintNode = nil
+			}
 			targetConstraint := c.getConstraintOfTypeParameter(target)
 			// relax check if later interface augmentation has no constraint, it's more broad and is OK to merge with
 			// a more constrained interface (this could be generalized to a full hierarchy check, but that's maybe overkill)
@@ -4564,7 +4592,7 @@ func (c *Checker) areTypeParametersIdentical(declarations []*ast.Node, targetPar
 			// for the type parameter at this position, we report an error.
 			defaultNode := source.AsTypeParameterDeclaration().DefaultType
 			targetDefault := c.getDefaultFromTypeParameter(target)
-			if defaultNode != nil && targetDefault != nil && !c.isTypeIdenticalTo(c.getTypeFromTypeNode(defaultNode), targetDefault) {
+			if defaultNode != nil && targetDefault != nil && !c.isTypeIdenticalTo(c.getTypeArgumentNodeType(defaultNode, target), targetDefault) {
 				return false
 			}
 		}
@@ -7250,13 +7278,21 @@ func (c *Checker) checkTypeParameters(typeParameterDeclarations []*ast.Node) {
 
 // Check that type parameter defaults only reference previously declared type parameters */
 func (c *Checker) checkTypeParametersNotReferenced(root *ast.Node, typeParameters []*ast.Node, index int) {
+	constructorDefault := c.getKindConstraintNode(typeParameters[index]) != nil
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
 		if ast.IsTypeReferenceNode(node) {
-			t := c.getTypeFromTypeReference(node)
-			if t.flags&TypeFlagsTypeParameter != 0 {
+			var symbol *ast.Symbol
+			if constructorDefault && node == root {
+				symbol = c.getSymbolFromTypeReference(node)
+			} else if constructorDefault && node.Parent == root && isTypePlaceholderNode(node) {
+				return false
+			} else if t := c.getTypeFromTypeReference(node); t.flags&TypeFlagsTypeParameter != 0 {
+				symbol = t.symbol
+			}
+			if symbol != nil {
 				for i := index; i < len(typeParameters); i++ {
-					if t.symbol == c.getSymbolOfDeclaration(typeParameters[i]) {
+					if symbol == c.getSymbolOfDeclaration(typeParameters[i]) {
 						c.error(node, diagnostics.Type_parameter_defaults_can_only_reference_previously_declared_type_parameters)
 					}
 				}
@@ -8406,6 +8442,9 @@ func (c *Checker) checkElementAccessExpression(node *ast.Node, exprType *Type, c
 			core.IfElse(c.isGenericObjectType(objectType) && !isThisTypeParameter(objectType), AccessFlagsNoIndexSignatures, 0)
 	}
 	indexedAccessType := core.OrElse(c.getIndexedAccessTypeOrUndefined(objectType, effectiveIndexType, accessFlags, node, nil), c.errorType)
+	if c.hktEnabled() && c.checkQuantifiedAccess(node, objectType, indexedAccessType, c.getPropertyNameFromIndex(effectiveIndexType, node)) {
+		return c.errorType
+	}
 	return c.checkIndexedAccessIndexType(c.getFlowTypeOfAccessExpression(node, c.getResolvedSymbolOrNil(node), indexedAccessType, indexExpression, checkMode), node)
 }
 
@@ -8580,6 +8619,10 @@ func (c *Checker) checkCallExpression(node *ast.Node, checkMode CheckMode) *Type
 		// CheckMode.SkipGenericFunctions is enabled and this is a call to a generic function that
 		// returns a function type. We defer checking and return silentNeverType.
 		return c.silentNeverType
+	}
+	if name, ok := c.hkt.quantifiedInvocations[node]; ok && (quantifiedScope{c: c}).signature(signature) {
+		c.reportQuantifiedAccess(ast.SkipParentheses(node.Expression()), name)
+		return c.errorType
 	}
 	c.checkDeprecatedSignature(signature, node)
 	if node.Expression().Kind == ast.KindSuperKeyword {
@@ -9127,6 +9170,8 @@ type CallState struct {
 	candidatesForArgumentError     []*Signature
 	candidateForArgumentArityError *Signature
 	candidateForTypeArgumentError  *Signature
+	reportConstructorError         func()
+	selectedCandidate              *Signature
 }
 
 func (c *Checker) resolveCall(node *ast.Node, signatures []*Signature, candidatesOutArray *[]*Signature, checkMode CheckMode, callChainFlags SignatureFlags, headMessage *diagnostics.Message) *Signature {
@@ -9142,7 +9187,13 @@ func (c *Checker) resolveCall(node *ast.Node, signatures []*Signature, candidate
 		s.typeArguments = node.TypeArguments()
 		// We already perform checking on the type arguments on the class declaration itself.
 		if isTaggedTemplate || isJsxOpeningOrSelfClosingElement || node.Expression().Kind != ast.KindSuperKeyword {
-			c.checkSourceElements(s.typeArguments)
+			if c.hktEnabled() {
+				if len(signatures) == 1 {
+					c.checkSignatureTypeArgumentNodes(s.typeArguments, signatures[0])
+				}
+			} else {
+				c.checkSourceElements(s.typeArguments)
+			}
 		}
 	}
 	s.candidates = c.reorderCandidates(signatures, callChainFlags)
@@ -9220,6 +9271,13 @@ func (c *Checker) resolveCall(node *ast.Node, signatures []*Signature, candidate
 	}
 	c.callResolutionStack = c.callResolutionStack[:len(c.callResolutionStack)-1]
 	if result != nil {
+		if reportErrors && c.hktEnabled() && s.selectedCandidate != nil {
+			if len(s.typeArguments) != 0 && len(signatures) > 1 {
+				c.checkSignatureTypeArgumentNodes(s.typeArguments, s.selectedCandidate)
+			} else if len(s.typeArguments) == 0 {
+				result = c.checkUninferredConstructors(node, s.selectedCandidate, result)
+			}
+		}
 		if candidatesOutArray == nil {
 			c.selectTsPlusFluent(node, result, checkMode)
 		}
@@ -9241,6 +9299,9 @@ func (c *Checker) resolveCall(node *ast.Node, signatures []*Signature, candidate
 	// If candidate is undefined, it means that no candidates had a suitable arity. In that case,
 	// skip the checkApplicableSignature check.
 	if reportErrors {
+		if c.hktEnabled() && len(signatures) > 1 && len(s.typeArguments) != 0 {
+			c.checkFailedCallConstructorTypeArguments(&s)
+		}
 		// If the call expression is a synthetic call to a `[Symbol.hasInstance]` method then we will produce a head
 		// message when reporting diagnostics that explains how we got to `right[Symbol.hasInstance](left)` from
 		// `left instanceof right`, as it pertains to "Argument" related messages reported for the call.
@@ -9324,6 +9385,7 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 	s.candidatesForArgumentError = nil
 	s.candidateForArgumentArityError = nil
 	s.candidateForTypeArgumentError = nil
+	s.reportConstructorError = nil
 	finishTsPlusAttempt := c.beginTsPlusOverload()
 	defer func() { finishTsPlusAttempt(false) }()
 	if s.isSingleNonGenericCandidate {
@@ -9362,6 +9424,9 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 					core.IfElse(ast.IsInJSFile(s.node), InferenceFlagsAnyDefault, InferenceFlagsNone)
 				inferenceContext = c.newInferenceContext(candidate.TypeParameters(), candidate, inferenceFlags /*flags*/, nil)
 				typeArgumentTypes = c.inferTypeArguments(s.node, candidate, s.args, s.argCheckMode|CheckModeSkipGenericFunctions, inferenceContext)
+				if !c.checkInferredConstructors(s, candidate, typeArgumentTypes) {
+					continue
+				}
 				if inferenceContext.flags&InferenceFlagsSkippedGenericFunction != 0 {
 					s.argCheckMode |= CheckModeSkipGenericFunctions
 				}
@@ -9392,6 +9457,9 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 			s.argCheckMode = CheckModeNormal
 			if inferenceContext != nil {
 				typeArgumentTypes := c.inferTypeArguments(s.node, candidate, s.args, s.argCheckMode, inferenceContext)
+				if !c.checkInferredConstructors(s, candidate, typeArgumentTypes) {
+					continue
+				}
 				checkCandidate = c.getSignatureInstantiation(candidate, typeArgumentTypes, ast.IsInJSFile(candidate.declaration), inferenceContext.inferredTypeParameters)
 				// If the original signature has a generic rest type, instantiation may produce a
 				// signature with different arity and we need to perform another arity check.
@@ -9406,6 +9474,7 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 				continue
 			}
 		}
+		s.selectedCandidate = candidate
 		s.candidates[candidateIndex] = checkCandidate
 		c.deriveTsPlusAuto(s.node, s.args, checkCandidate)
 		finishTsPlusAttempt(true)
@@ -9532,10 +9601,19 @@ func (c *Checker) hasCorrectTypeArgumentArity(signature *Signature, typeArgument
 func (c *Checker) checkTypeArguments(signature *Signature, typeArgumentNodes []*ast.Node, reportErrors bool, headMessage *diagnostics.Message) []*Type {
 	isJavaScript := ast.IsInJSFile(signature.declaration)
 	typeParameters := signature.TypeParameters()
-	typeArgumentTypes := c.fillMissingTypeArguments(core.Map(typeArgumentNodes, c.getTypeFromTypeNode), typeParameters, c.getMinTypeArgumentCount(typeParameters), isJavaScript)
+	typeArgumentTypes := c.fillMissingTypeArguments(c.resolveTypeArgumentNodes(typeArgumentNodes, typeParameters), typeParameters, c.getMinTypeArgumentCount(typeParameters), isJavaScript)
 	var mapper *TypeMapper
 	for i := range typeArgumentNodes {
 		debug.Assert(typeParameters[i] != nil, "Should not call checkTypeArguments with too many type arguments")
+		if c.hktEnabled() && c.isConstructorTypeParameter(typeParameters[i]) {
+			if mapper == nil {
+				mapper = newTypeMapper(typeParameters, typeArgumentTypes)
+			}
+			if !c.checkTypeConstructorArgumentEx(typeArgumentNodes[i], typeParameters[i], mapper, reportErrors) {
+				return nil
+			}
+			continue
+		}
 		constraint := c.getConstraintOfTypeParameter(typeParameters[i])
 		if constraint != nil {
 			typeArgumentHeadMessage := core.OrElse(headMessage, diagnostics.Type_0_does_not_satisfy_the_constraint_1)
@@ -9882,7 +9960,10 @@ func (c *Checker) getTypeArgumentsFromNodes(typeArgumentNodes []*ast.Node, typeP
 	if len(typeArgumentNodes) > len(typeParameters) {
 		typeArgumentNodes = typeArgumentNodes[:len(typeParameters)]
 	}
-	typeArguments := core.Map(typeArgumentNodes, c.getTypeFromTypeNode)
+	typeArguments := make([]*Type, len(typeArgumentNodes), len(typeParameters))
+	for i, argNode := range typeArgumentNodes {
+		typeArguments[i] = c.getTypeArgumentNodeType(argNode, typeParameters[i])
+	}
 	for len(typeArguments) < len(typeParameters) {
 		t := c.getDefaultFromTypeParameter(typeParameters[len(typeArguments)])
 		if t == nil {
@@ -9971,6 +10052,12 @@ func (c *Checker) tryGetRestTypeOfSignature(signature *Signature) *Type {
 }
 
 func (c *Checker) reportCallResolutionErrors(node *ast.Node, s *CallState, signatures []*Signature, headMessage *diagnostics.Message) {
+	if s.reportConstructorError != nil {
+		s.reportConstructorError()
+		if len(s.candidatesForArgumentError) == 0 {
+			return
+		}
+	}
 	switch {
 	case len(s.candidatesForArgumentError) != 0:
 		last := s.candidatesForArgumentError[len(s.candidatesForArgumentError)-1]
@@ -10229,6 +10316,11 @@ func (c *Checker) resolveUntypedCall(node *ast.Node) *Signature {
 		// This gets us diagnostics for the type arguments and marks them as referenced.
 		c.checkSourceElements(node.TypeArguments())
 	}
+	c.checkUntypedCallArguments(node)
+	return c.anySignature
+}
+
+func (c *Checker) checkUntypedCallArguments(node *ast.Node) {
 	switch node.Kind {
 	case ast.KindTaggedTemplateExpression:
 		c.checkExpression(node.AsTaggedTemplateExpression().Template)
@@ -10241,7 +10333,6 @@ func (c *Checker) resolveUntypedCall(node *ast.Node) *Signature {
 			c.checkExpression(argument)
 		}
 	}
-	return c.anySignature
 }
 
 func (c *Checker) resolveErrorCall(node *ast.Node) *Signature {
@@ -10966,7 +11057,10 @@ func (c *Checker) checkNonNullChain(node *ast.Node) *Type {
 
 func (c *Checker) checkExpressionWithTypeArguments(node *ast.Node) *Type {
 	c.checkGrammarExpressionWithTypeArguments(node)
-	c.checkSourceElements(node.TypeArguments())
+	checkConstructors := c.hktEnabled() && len(node.TypeArguments()) > 0
+	if !checkConstructors {
+		c.checkSourceElements(node.TypeArguments())
+	}
 	if ast.IsExpressionWithTypeArguments(node) {
 		parent := ast.WalkUpParenthesizedExpressions(node.Parent)
 		if ast.IsBinaryExpression(parent) && parent.AsBinaryExpression().OperatorToken.Kind == ast.KindInstanceOfKeyword && isNodeDescendantOf(node, parent.AsBinaryExpression().Right) {
@@ -10990,6 +11084,9 @@ func (c *Checker) checkExpressionWithTypeArguments(node *ast.Node) *Type {
 func (c *Checker) getInstantiationExpressionType(exprType *Type, node *ast.Node) *Type {
 	typeArguments := node.TypeArgumentList()
 	if exprType == c.silentNeverType || c.isErrorType(exprType) || typeArguments == nil {
+		if typeArguments != nil && c.hktEnabled() && c.isErrorType(exprType) {
+			c.checkSourceElements(typeArguments.Nodes)
+		}
 		return exprType
 	}
 	key := InstantiationExpressionKey{nodeId: ast.GetNodeId(node), typeId: exprType.id}
@@ -11003,6 +11100,9 @@ func (c *Checker) getInstantiationExpressionType(exprType *Type, node *ast.Node)
 			return len(sig.TypeParameters()) != 0 && c.hasCorrectTypeArgumentArity(sig, typeArguments.Nodes)
 		})
 		return core.SameMap(applicableSignatures, func(sig *Signature) *Signature {
+			if c.hktEnabled() {
+				c.checkSignatureTypeArgumentNodes(typeArguments.Nodes, sig)
+			}
 			typeArgumentTypes := c.checkTypeArguments(sig, typeArguments.Nodes, true /*reportErrors*/, nil)
 			if typeArgumentTypes != nil {
 				return c.getSignatureInstantiation(sig, typeArgumentTypes, ast.IsInJSFile(sig.declaration), nil)
@@ -11062,6 +11162,10 @@ func (c *Checker) getInstantiationExpressionType(exprType *Type, node *ast.Node)
 		errorType = nonApplicableType
 	} else {
 		errorType = exprType
+		if c.hktEnabled() {
+			signatures := core.Concatenate(c.getSignaturesOfType(exprType, SignatureKindCall), c.getSignaturesOfType(exprType, SignatureKindConstruct))
+			c.checkSignatureTypeArgumentNodes(typeArguments.Nodes, signatures...)
+		}
 	}
 	if errorType != nil {
 		sourceFile := ast.GetSourceFileOfNode(node)
@@ -11727,6 +11831,9 @@ func (c *Checker) checkPropertyAccessExpressionOrQualifiedName(node *ast.Node, l
 		default:
 			propType = c.getTypeOfSymbol(prop)
 		}
+	}
+	if c.checkQuantifiedAccess(node, apparentType, propType, right.Text()) {
+		return c.errorType
 	}
 	return c.getFlowTypeOfAccessExpression(node, prop, propType, right, checkMode)
 }
@@ -13010,7 +13117,10 @@ func (c *Checker) checkObjectLiteralDestructuringPropertyAssignment(node *ast.No
 				}
 			}
 		}
-		t := c.getRestType(objectLiteralType, nonRestNames, objectLiteralType.symbol)
+		t := c.errorType
+		if !c.checkQuantifiedCopy(property, objectLiteralType, nonRestNames) {
+			t = c.getRestType(objectLiteralType, nonRestNames, objectLiteralType.symbol)
+		}
 		c.checkGrammarForDisallowedTrailingComma(allProperties, diagnostics.A_rest_parameter_or_binding_pattern_may_not_have_a_trailing_comma)
 		return c.checkDestructuringAssignment(property.Expression(), t, CheckModeNormal, false)
 	}
@@ -13667,6 +13777,10 @@ func (c *Checker) checkObjectLiteral(node *ast.Node, checkMode CheckMode) *Type 
 			}
 			t := c.getReducedType(c.checkExpressionEx(memberDecl.Expression(), checkMode&CheckModeInferential))
 			if c.isValidSpreadType(t) {
+				if c.checkQuantifiedCopy(memberDecl, t, nil) {
+					spread = c.errorType
+					continue
+				}
 				mergedType := c.tryMergeUnionOfObjectTypeAndEmptyObject(t, inConstContext)
 				if allPropertiesTable != nil {
 					c.checkSpreadPropOverrides(mergedType, allPropertiesTable, memberDecl)
@@ -17814,6 +17928,9 @@ func (c *Checker) getTypeParametersForTypeAndSymbol(t *Type, symbol *ast.Symbol)
 				return typeParameters
 			}
 		}
+		if t.kind == typeKindTypeApplication && symbol.Flags()&ast.SymbolFlagsTypeParameter != 0 {
+			return c.getKindParametersOfTypeParameter(t.AsTypeApplicationType().target)
+		}
 		if t.objectFlags&ObjectFlagsReference != 0 {
 			return t.Target().AsInterfaceType().LocalTypeParameters()
 		}
@@ -17824,7 +17941,7 @@ func (c *Checker) getTypeParametersForTypeAndSymbol(t *Type, symbol *ast.Symbol)
 func (c *Checker) getEffectiveTypeArgumentAtIndex(node *ast.Node, typeParameters []*Type, index int) *Type {
 	typeArguments := node.TypeArguments()
 	if index < len(typeArguments) {
-		return c.getTypeFromTypeNode(typeArguments[index])
+		return c.getTypeArgumentNodeType(typeArguments[index], core.ElementOrNil(typeParameters, index))
 	}
 	return c.getEffectiveTypeArguments(node, typeParameters)[index]
 }
@@ -18366,6 +18483,9 @@ func (c *Checker) getBindingElementTypeFromParentType(declaration *ast.Node, par
 					name := element.PropertyNameOrName()
 					literalMembers = append(literalMembers, name)
 				}
+			}
+			if c.checkQuantifiedCopy(declaration, parentType, literalMembers) {
+				return c.errorType
 			}
 			t = c.getRestType(parentType, literalMembers, declaration.Symbol())
 		} else {
@@ -19900,6 +20020,9 @@ func (c *Checker) resolveObjectTypeMembers(t *Type) {
 	t.AsTypeReference().lazy = lazyState
 	c.propagateResolvedDeclaredMembers()
 	c.resolvingObjectTypeStack = c.resolvingObjectTypeStack[:len(c.resolvingObjectTypeStack)-1]
+	if c.hktEnabled() {
+		c.liftQuantifiedMembers(t, typeArguments, instantiatedBaseTypes)
+	}
 }
 
 // Propagate members resolved by getDeclaredPropertyOfResolvingType
@@ -21495,6 +21618,9 @@ func (c *Checker) resolveAnonymousTypeMembers(t *Type) {
 		constructSignatures := c.instantiateSignatures(c.getSignaturesOfType(d.target, SignatureKindConstruct), d.mapper)
 		indexInfos := c.instantiateIndexInfos(c.getIndexInfosOfType(d.target), d.mapper)
 		c.setStructuredTypeMembers(t, members, callSignatures, constructSignatures, indexInfos)
+		if c.hktEnabled() {
+			c.liftQuantifiedMembers(t, c.effectiveConstructorArguments(t), nil)
+		}
 		return
 	}
 	symbol := c.getMergedSymbol(t.symbol)
@@ -21560,7 +21686,7 @@ func (c *Checker) resolveAnonymousTypeMembers(t *Type) {
 		if len(signatures) != 0 {
 			extra := d.ensureExtra()
 			extra.signatures = signatures
-			extra.callSignatureCount = len(signatures)
+			extra.callSignatureCount = uint32(len(signatures))
 		}
 	}
 	// And likewise for construct signatures for classes
@@ -21699,8 +21825,7 @@ func (c *Checker) getDefaultConstructSignatures(classType *Type) []*Signature {
 	}
 	baseTypeNode := getBaseTypeNodeOfClass(classType)
 	isJavaScript := declaration != nil && ast.IsInJSFile(declaration)
-	typeArguments := c.getTypeArgumentsFromNode(baseTypeNode)
-	typeArgCount := len(typeArguments)
+	typeArgCount := len(baseTypeNode.TypeArguments())
 	var result []*Signature
 	for _, baseSig := range baseSignatures {
 		minTypeArgumentCount := c.getMinTypeArgumentCount(baseSig.TypeParameters())
@@ -21708,6 +21833,7 @@ func (c *Checker) getDefaultConstructSignatures(classType *Type) []*Signature {
 		if isJavaScript || typeArgCount >= minTypeArgumentCount && typeArgCount <= typeParamCount {
 			var sig *Signature
 			if typeParamCount != 0 {
+				typeArguments := c.getTypeArgumentsFromNodeForParameters(baseTypeNode, baseSig.TypeParameters())
 				sig = c.createSignatureInstantiation(baseSig, c.fillMissingTypeArguments(typeArguments, baseSig.TypeParameters(), minTypeArgumentCount, isJavaScript))
 			} else {
 				sig = c.cloneSignature(baseSig)
@@ -22859,7 +22985,7 @@ func (c *Checker) getTypeArguments(t *Type) []*Type {
 }
 
 func (c *Checker) getEffectiveTypeArguments(node *ast.Node, typeParameters []*Type) []*Type {
-	return c.fillMissingTypeArguments(core.Map(node.TypeArguments(), c.getTypeFromTypeNode), typeParameters, c.getMinTypeArgumentCount(typeParameters), ast.IsInJSFile(node))
+	return c.fillMissingTypeArguments(c.getTypeArgumentsFromNodeForParameters(node, typeParameters), typeParameters, c.getMinTypeArgumentCount(typeParameters), ast.IsInJSFile(node))
 }
 
 // Gets the minimum number of type arguments needed to satisfy all non-optional type parameters.
@@ -22954,7 +23080,7 @@ func (c *Checker) getResolvedTypeParameterDefault(t *Type) *Type {
 					return nil
 				})
 				if defaultDeclaration != nil {
-					defaultType = c.getTypeFromTypeNode(defaultDeclaration)
+					defaultType = c.getTypeArgumentNodeType(defaultDeclaration, t)
 				}
 			}
 			if d.resolvedDefaultType == c.resolvingDefaultType {
@@ -23045,6 +23171,7 @@ func (c *Checker) instantiateTypeWithAlias(t *Type, m *TypeMapper, alias *TypeAl
 	c.instantiationCount++
 	c.instantiationStack = append(c.instantiationStack, t)
 	result := c.instantiateTypeWorker(t, m, alias)
+	result = c.attachHigherKindedAlias(result, alias)
 	if index == -1 {
 		c.popActiveMapper()
 	} else {
@@ -23163,6 +23290,8 @@ func (c *Checker) instantiateTypeWorker(t *Type, m *TypeMapper, alias *TypeAlias
 	switch {
 	case flags&TypeFlagsTypeParameter != 0:
 		return getMappedType(t, m)
+	case flags&TypeFlagsHigherKinded != 0:
+		return c.instantiateHigherKindedType(t, m)
 	case flags&TypeFlagsObject != 0:
 		objectFlags := t.objectFlags
 		if objectFlags&(ObjectFlagsReference|ObjectFlagsAnonymous|ObjectFlagsMapped) != 0 {
@@ -23353,8 +23482,14 @@ func (c *Checker) isTypeParameterPossiblyReferenced(tp *Type, node *ast.Node) bo
 		case ast.KindThisType:
 			return tp.AsTypeParameter().isThisType
 		case ast.KindTypeReference:
+			if c.getKindConstraintNode(node.Parent) == node {
+				return core.Some(node.TypeArguments(), func(arg *ast.Node) bool {
+					_, arg = c.unwrapKindSlot(arg)
+					return !isTypePlaceholderNode(arg) && containsReference(arg)
+				})
+			}
 			// use worker because we're looking for === equality
-			if !tp.AsTypeParameter().isThisType && len(node.TypeArguments()) == 0 && c.getSymbolFromTypeReference(node) == tp.symbol {
+			if !tp.AsTypeParameter().isThisType && (len(node.TypeArguments()) == 0 || c.isConstructorTypeParameter(tp)) && c.getSymbolFromTypeReference(node) == tp.symbol {
 				return true
 			}
 		case ast.KindTypeQuery:
@@ -24025,6 +24160,7 @@ func (c *Checker) getDistributedTypeFromTypeParameter(t *Type) *Type {
 		tp.distributedType = c.newTypeParameter(t.symbol)
 		tp.distributedType.AsTypeParameter().isDistributed = true
 		tp.distributedType.AsTypeParameter().constraint = t
+		tp.distributedType.AsTypeParameter().kindParameters = c.getKindParametersOfTypeParameter(t)
 	}
 	return tp.distributedType
 }
@@ -24201,6 +24337,12 @@ func (c *Checker) getTypeReferenceType(node *ast.Node, symbol *ast.Symbol) *Type
 	if symbol.Flags()&ast.SymbolFlagsTypeAlias != 0 {
 		return c.getTypeFromTypeAliasReference(node, symbol)
 	}
+	if symbol.Flags()&ast.SymbolFlagsTypeParameter != 0 && c.hktEnabled() {
+		tp := c.getDeclaredTypeOfTypeParameter(symbol)
+		if c.isConstructorTypeParameter(tp) {
+			return c.getTypeApplicationFromTypeReference(node, tp)
+		}
+	}
 	// Get type from reference to named type that cannot be generic (enum or type parameter)
 	res := c.tryGetDeclaredTypeOfSymbol(symbol)
 	if res != nil && c.checkNoTypeArguments(node, symbol) {
@@ -24251,7 +24393,7 @@ func (c *Checker) getTypeFromClassOrInterfaceReference(node *ast.Node, symbol *a
 		// In a type reference, the outer type parameters of the referenced class or interface are automatically
 		// supplied as type arguments and the type reference only specifies arguments for the local type parameters
 		// of the class or interface.
-		localTypeArguments := c.fillMissingTypeArguments(c.getTypeArgumentsFromNode(node), typeParameters, minTypeArgumentCount, isJs)
+		localTypeArguments := c.fillMissingTypeArguments(c.getTypeArgumentsFromNodeForParameters(node, typeParameters), typeParameters, minTypeArgumentCount, isJs)
 		typeArguments := append(d.OuterTypeParameters(), localTypeArguments...)
 		return c.createTypeReferenceEx(t, typeArguments, ObjectFlagsFromTypeNode)
 	}
@@ -24677,7 +24819,7 @@ func (c *Checker) getTypeFromTypeAliasReference(node *ast.Node, symbol *ast.Symb
 				resolved := c.resolveAlias(aliasSymbol)
 				if resolved != nil && resolved.Flags()&ast.SymbolFlagsTypeAlias != 0 {
 					newAliasSymbol = resolved
-					aliasTypeArguments = c.getTypeArgumentsFromNode(node)
+					aliasTypeArguments = c.getTypeArgumentsFromNodeForParameters(node, typeParameters)
 				}
 			}
 		}
@@ -24685,7 +24827,7 @@ func (c *Checker) getTypeFromTypeAliasReference(node *ast.Node, symbol *ast.Symb
 		if newAliasSymbol != nil {
 			newAlias = &TypeAlias{symbol: newAliasSymbol, typeArguments: aliasTypeArguments}
 		}
-		return c.getTypeAliasInstantiation(symbol, c.getTypeArgumentsFromNode(node), newAlias)
+		return c.getTypeAliasInstantiation(symbol, c.getTypeArgumentsFromNodeForParameters(node, typeParameters), newAlias)
 	}
 	if c.checkNoTypeArguments(node, symbol) {
 		return t
@@ -24711,6 +24853,9 @@ func (c *Checker) getTypeAliasInstantiation(symbol *ast.Symbol, typeArguments []
 	instantiation := links.instantiations[key]
 	if instantiation == nil {
 		mapper := newTypeMapper(typeParameters, c.fillMissingTypeArguments(typeArguments, typeParameters, c.getMinTypeArgumentCount(typeParameters), ast.IsInJSFile(symbol.ValueDeclaration())))
+		if alias == nil && c.hktEnabled() && core.Some(typeParameters, c.isConstructorTypeParameter) {
+			alias = &TypeAlias{symbol: symbol, typeArguments: typeArguments}
+		}
 		instantiation = c.instantiateTypeWithAlias(t, mapper, alias)
 		links.instantiations[key] = instantiation
 	}
@@ -25588,6 +25733,7 @@ func (c *Checker) getRestrictiveTypeParameter(t *Type) *Type {
 	}
 	result := c.newTypeParameter(t.symbol)
 	result.AsTypeParameter().constraint = c.noConstraintType
+	result.AsTypeParameter().kindParameters = c.getKindParametersOfTypeParameter(t)
 	c.cachedTypes[key] = result
 	return result
 }
@@ -25645,76 +25791,83 @@ func (c *Checker) getTypeFromInferTypeNode(node *ast.Node) *Type {
 func (c *Checker) getTypeFromImportTypeNode(node *ast.Node) *Type {
 	links := c.typeNodeLinks.Get(node)
 	if links.resolvedType == nil {
-		n := node.AsImportTypeNode()
-		if !ast.IsLiteralImportTypeNode(node) {
-			c.error(n.Argument, diagnostics.String_literal_expected)
-			c.symbolNodeLinks.Get(node).resolvedSymbol = c.unknownSymbol
+		symbol := c.getSymbolFromImportTypeNode(node)
+		if symbol == c.unknownSymbol {
 			links.resolvedType = c.errorType
-			return links.resolvedType
-		}
-		targetMeaning := core.IfElse(n.IsTypeOf, ast.SymbolFlagsValue, ast.SymbolFlagsType)
-		// TODO: Future work: support unions/generics/whatever via a deferred import-type
-		innerModuleSymbol := c.resolveExternalModuleName(node, n.Argument.AsLiteralTypeNode().Literal, false /*ignoreErrors*/, c.getTypeFromImportAttributes(ast.GetImportAttributes(node)))
-		if innerModuleSymbol == nil {
-			c.symbolNodeLinks.Get(node).resolvedSymbol = c.unknownSymbol
-			links.resolvedType = c.errorType
-			return links.resolvedType
-		}
-		moduleSymbol := c.resolveExternalModuleSymbol(innerModuleSymbol, false /*dontResolveAlias*/)
-		if !ast.NodeIsMissing(n.Qualifier) {
-			nameChain := c.getIdentifierChain(n.Qualifier)
-			currentNamespace := moduleSymbol
-			for i, current := range nameChain {
-				meaning := ast.SymbolFlagsNamespace
-				if i == len(nameChain)-1 {
-					meaning = targetMeaning
-				}
-				// typeof a.b.c is normally resolved using `checkExpression` which in turn defers to `checkQualifiedName`
-				// That, in turn, ultimately uses `getPropertyOfType` on the type of the symbol, which differs slightly from
-				// the `exports` lookup process that only looks up namespace members which is used for most type references
-				mergedResolvedSymbol := c.getMergedSymbol(c.resolveSymbol(currentNamespace))
-				var symbolFromVariable *ast.Symbol
-				var symbolFromModule *ast.Symbol
-				if n.IsTypeOf {
-					symbolFromVariable = c.getPropertyOfTypeEx(c.getTypeOfSymbol(mergedResolvedSymbol), current.Text(), false /*skipObjectFunctionPropertyAugment*/, true /*includeTypeOnlyMembers*/)
-				} else {
-					symbolFromModule = c.getSymbol(c.getExportsOfSymbol(mergedResolvedSymbol), current.Text(), meaning)
-					if symbolFromModule == nil {
-						// a CommonJS module might have typedefs exported alongside an export=
-						// !!!
-						immediateModuleSymbol := c.resolveExternalModuleSymbol(innerModuleSymbol, true /*dontResolveAlias*/)
-						if immediateModuleSymbol != nil && core.Some(immediateModuleSymbol.Declarations(), func(d *ast.Node) bool {
-							return ast.GetAssignmentDeclarationKind(d) == ast.JSDeclarationKindModuleExports
-						}) {
-							symbolFromModule = c.getSymbol(c.getExportsOfSymbol(immediateModuleSymbol.Parent()), current.Text(), meaning)
-						}
-					}
-				}
-				next := core.OrElse(symbolFromModule, symbolFromVariable)
-				if next == nil {
-					c.error(current, diagnostics.Namespace_0_has_no_exported_member_1, c.getFullyQualifiedName(currentNamespace, nil), scanner.DeclarationNameToString(current))
-					links.resolvedType = c.errorType
-					return links.resolvedType
-				}
-				c.symbolNodeLinks.Get(current).resolvedSymbol = next
-				c.symbolNodeLinks.Get(current.Parent).resolvedSymbol = next
-				currentNamespace = next
-			}
-			links.resolvedType = c.resolveImportSymbolType(node, currentNamespace, targetMeaning)
 		} else {
-			if c.getSymbolFlags(moduleSymbol)&targetMeaning != 0 {
-				links.resolvedType = c.resolveImportSymbolType(node, moduleSymbol, targetMeaning)
-			} else {
-				message := core.IfElse(targetMeaning == ast.SymbolFlagsValue,
-					diagnostics.Module_0_does_not_refer_to_a_value_but_is_used_as_a_value_here,
-					diagnostics.Module_0_does_not_refer_to_a_type_but_is_used_as_a_type_here_Did_you_mean_typeof_import_0)
-				c.error(node, message, n.Argument.AsLiteralTypeNode().Literal.Text())
-				c.symbolNodeLinks.Get(node).resolvedSymbol = c.unknownSymbol
-				links.resolvedType = c.errorType
-			}
+			meaning := core.IfElse(node.AsImportTypeNode().IsTypeOf, ast.SymbolFlagsValue, ast.SymbolFlagsType)
+			links.resolvedType = c.resolveImportSymbolType(node, symbol, meaning)
 		}
 	}
 	return links.resolvedType
+}
+
+func (c *Checker) getSymbolFromImportTypeNode(node *ast.Node) *ast.Symbol {
+	n := node.AsImportTypeNode()
+	if !ast.IsLiteralImportTypeNode(node) {
+		c.error(n.Argument, diagnostics.String_literal_expected)
+		c.symbolNodeLinks.Get(node).resolvedSymbol = c.unknownSymbol
+		return c.unknownSymbol
+	}
+	targetMeaning := core.IfElse(n.IsTypeOf, ast.SymbolFlagsValue, ast.SymbolFlagsType)
+	// TODO: Future work: support unions/generics/whatever via a deferred import-type
+	innerModuleSymbol := c.resolveExternalModuleName(node, n.Argument.AsLiteralTypeNode().Literal, false /*ignoreErrors*/, c.getTypeFromImportAttributes(ast.GetImportAttributes(node)))
+	if innerModuleSymbol == nil {
+		c.symbolNodeLinks.Get(node).resolvedSymbol = c.unknownSymbol
+		return c.unknownSymbol
+	}
+	moduleSymbol := c.resolveExternalModuleSymbol(innerModuleSymbol, false /*dontResolveAlias*/)
+	if !ast.NodeIsMissing(n.Qualifier) {
+		nameChain := c.getIdentifierChain(n.Qualifier)
+		currentNamespace := moduleSymbol
+		for i, current := range nameChain {
+			meaning := ast.SymbolFlagsNamespace
+			if i == len(nameChain)-1 {
+				meaning = targetMeaning
+			}
+			// typeof a.b.c is normally resolved using `checkExpression` which in turn defers to `checkQualifiedName`
+			// That, in turn, ultimately uses `getPropertyOfType` on the type of the symbol, which differs slightly from
+			// the `exports` lookup process that only looks up namespace members which is used for most type references
+			mergedResolvedSymbol := c.getMergedSymbol(c.resolveSymbol(currentNamespace))
+			var symbolFromVariable *ast.Symbol
+			var symbolFromModule *ast.Symbol
+			if n.IsTypeOf {
+				symbolFromVariable = c.getPropertyOfTypeEx(c.getTypeOfSymbol(mergedResolvedSymbol), current.Text(), false /*skipObjectFunctionPropertyAugment*/, true /*includeTypeOnlyMembers*/)
+			} else {
+				symbolFromModule = c.getSymbol(c.getExportsOfSymbol(mergedResolvedSymbol), current.Text(), meaning)
+				if symbolFromModule == nil {
+					// a CommonJS module might have typedefs exported alongside an export=
+					// !!!
+					immediateModuleSymbol := c.resolveExternalModuleSymbol(innerModuleSymbol, true /*dontResolveAlias*/)
+					if immediateModuleSymbol != nil && core.Some(immediateModuleSymbol.Declarations(), func(d *ast.Node) bool {
+						return ast.GetAssignmentDeclarationKind(d) == ast.JSDeclarationKindModuleExports
+					}) {
+						symbolFromModule = c.getSymbol(c.getExportsOfSymbol(immediateModuleSymbol.Parent()), current.Text(), meaning)
+					}
+				}
+			}
+			next := core.OrElse(symbolFromModule, symbolFromVariable)
+			if next == nil {
+				c.error(current, diagnostics.Namespace_0_has_no_exported_member_1, c.getFullyQualifiedName(currentNamespace, nil), scanner.DeclarationNameToString(current))
+				return c.unknownSymbol
+			}
+			c.symbolNodeLinks.Get(current).resolvedSymbol = next
+			c.symbolNodeLinks.Get(current.Parent).resolvedSymbol = next
+			currentNamespace = next
+		}
+		return currentNamespace
+	} else {
+		if c.getSymbolFlags(moduleSymbol)&targetMeaning != 0 {
+			return moduleSymbol
+		} else {
+			message := core.IfElse(targetMeaning == ast.SymbolFlagsValue,
+				diagnostics.Module_0_does_not_refer_to_a_value_but_is_used_as_a_value_here,
+				diagnostics.Module_0_does_not_refer_to_a_type_but_is_used_as_a_type_here_Did_you_mean_typeof_import_0)
+			c.error(node, message, n.Argument.AsLiteralTypeNode().Literal.Text())
+			c.symbolNodeLinks.Get(node).resolvedSymbol = c.unknownSymbol
+			return c.unknownSymbol
+		}
+	}
 }
 
 func (c *Checker) getIdentifierChain(node *ast.Node) []*ast.Node {
@@ -26239,7 +26392,7 @@ func (c *Checker) setStructuredTypeSignatures(data *StructuredType, callSignatur
 		} else {
 			extra.signatures = slices.Clip(callSignatures)
 		}
-		extra.callSignatureCount = len(callSignatures)
+		extra.callSignatureCount = uint32(len(callSignatures))
 	} else {
 		if len(constructSignatures) != 0 {
 			extra.signatures = slices.Clip(constructSignatures)
@@ -26904,7 +27057,14 @@ func (c *Checker) getUnionTypeFromSortedListEx(types []*Type, precomputedObjectF
 }
 
 func (c *Checker) UnionTypes() iter.Seq[*Type] {
-	return maps.Values(c.unionTypes)
+	return func(yield func(*Type) bool) {
+		// A tsplus unifier can replace a cached union with a non-union type.
+		for _, t := range c.unionTypes {
+			if t.flags&TypeFlagsUnion != 0 && !yield(t) {
+				return
+			}
+		}
+	}
 }
 
 func (c *Checker) addTypesToUnion(sourceTypes []*Type, types []*Type) ([]*Type, TypeFlags) {
@@ -28245,6 +28405,9 @@ func (c *Checker) getPropertyTypeForIndexType(originalObjectType *Type, objectTy
 			} else {
 				propType = c.getTypeOfSymbol(prop)
 			}
+			if accessNode != nil && accessExpression == nil && ast.IsPropertyName(accessNode) && c.checkQuantifiedAccess(accessNode, objectType, propType, propName) {
+				return c.errorType
+			}
 			switch {
 			case accessExpression != nil && getAssignmentTargetKind(accessExpression) != AssignmentKindDefinite:
 				return c.getFlowTypeOfReference(accessExpression, propType)
@@ -28305,6 +28468,9 @@ func (c *Checker) getPropertyTypeForIndexType(originalObjectType *Type, objectTy
 				} else {
 					return indexInfo.valueType
 				}
+			}
+			if accessNode != nil && accessExpression == nil && ast.IsPropertyName(accessNode) && c.checkQuantifiedAccess(accessNode, objectType, indexInfo.valueType, propName) {
+				return c.errorType
 			}
 			c.errorIfWritingToReadonlyIndex(indexInfo, objectType, accessExpression)
 			// When accessing an enum object with its own type,
@@ -28630,6 +28796,9 @@ func (c *Checker) getBaseConstraintOrType(t *Type) *Type {
 }
 
 func (c *Checker) getBaseConstraintOfType(t *Type) *Type {
+	if t.flags&TypeFlagsHigherKinded != 0 {
+		return nil
+	}
 	if t.flags&(TypeFlagsInstantiableNonPrimitive|TypeFlagsUnionOrIntersection|TypeFlagsTemplateLiteral|TypeFlagsStringMapping|TypeFlagsIndex) != 0 || c.isGenericTupleType(t) {
 		constraint := c.getResolvedBaseConstraint(t, nil)
 		if constraint != c.noConstraintType && constraint != c.circularConstraintType {
@@ -30370,7 +30539,7 @@ func (c *Checker) getConstraintDeclaration(t *Type) *ast.Node {
 	if t.symbol != nil {
 		for _, d := range t.symbol.Declarations() {
 			if ast.IsTypeParameterDeclaration(d) {
-				if constraint := d.AsTypeParameterDeclaration().Constraint; constraint != nil {
+				if constraint := d.AsTypeParameterDeclaration().Constraint; constraint != nil && !c.isKindConstraintNode(constraint) {
 					return constraint
 				}
 			}

@@ -1,0 +1,117 @@
+//// [tests/cases/compiler/hktForallOptional.ts] ////
+
+=== hktForallOptional.ts ===
+interface Duo<E, A> { err: E; val: A }
+>err : E
+>val : A
+
+interface OptionalOps<F extends Kind<_>> {
+    run?(x: F<number>): number;
+>run : ((x: F<number>) => number) | undefined
+>x : F<number>
+
+    explicit?: ((x: F<number>) => number) | undefined;
+>explicit : ((x: F<number>) => number) | undefined
+>x : F<number>
+
+    required(x: F<number>): number;
+>required : (x: F<number>) => number
+>x : F<number>
+
+    nullable?: ((x: F<number>) => number) | null;
+>nullable : ((x: F<number>) => number) | null | undefined
+>x : F<number>
+
+    explicitNullable?: ((x: F<number>) => number) | null | undefined;
+>explicitNullable : ((x: F<number>) => number) | null | undefined
+>x : F<number>
+}
+declare const ops: OptionalOps<Duo<Forall, _>>;
+>ops : OptionalOps<Duo<Forall, _>>
+
+declare const input: Duo<string, number>;
+>input : Duo<string, number>
+
+const run = ops.run;
+>run : (<E>(x: Duo<E, number>) => number) | undefined
+>ops.run : (<E>(x: Duo<E, number>) => number) | undefined
+>ops : OptionalOps<Duo<Forall, _>>
+>run : (<E>(x: Duo<E, number>) => number) | undefined
+
+const result = ops.run?.(input);
+>result : number | undefined
+>ops.run?.(input) : number | undefined
+>ops.run : (<E>(x: Duo<E, number>) => number) | undefined
+>ops : OptionalOps<Duo<Forall, _>>
+>run : (<E>(x: Duo<E, number>) => number) | undefined
+>input : Duo<string, number>
+
+ops.run(input);
+>ops.run(input) : number
+>ops.run : (<E>(x: Duo<E, number>) => number) | undefined
+>ops : OptionalOps<Duo<Forall, _>>
+>run : (<E>(x: Duo<E, number>) => number) | undefined
+>input : Duo<string, number>
+
+ops.run = undefined;
+>ops.run = undefined : undefined
+>ops.run : <E>(x: Duo<E, number>) => number
+>ops : OptionalOps<Duo<Forall, _>>
+>run : <E>(x: Duo<E, number>) => number
+>undefined : undefined
+
+ops.explicit = undefined;
+>ops.explicit = undefined : undefined
+>ops.explicit : (<E>(x: Duo<E, number>) => number) | undefined
+>ops : OptionalOps<Duo<Forall, _>>
+>explicit : (<E>(x: Duo<E, number>) => number) | undefined
+>undefined : undefined
+
+ops.required = undefined;
+>ops.required = undefined : undefined
+>ops.required : <E>(x: Duo<E, number>) => number
+>ops : OptionalOps<Duo<Forall, _>>
+>required : <E>(x: Duo<E, number>) => number
+>undefined : undefined
+
+const nullable = ops.nullable;
+>nullable : (<E>(x: Duo<E, number>) => number) | null | undefined
+>ops.nullable : (<E>(x: Duo<E, number>) => number) | null | undefined
+>ops : OptionalOps<Duo<Forall, _>>
+>nullable : (<E>(x: Duo<E, number>) => number) | null | undefined
+
+const optionalResult = ops.nullable?.(input);
+>optionalResult : number | undefined
+>ops.nullable?.(input) : number | undefined
+>ops.nullable : (<E>(x: Duo<E, number>) => number) | null | undefined
+>ops : OptionalOps<Duo<Forall, _>>
+>nullable : (<E>(x: Duo<E, number>) => number) | null | undefined
+>input : Duo<string, number>
+
+ops.nullable(input);
+>ops.nullable(input) : number
+>ops.nullable : (<E>(x: Duo<E, number>) => number) | null | undefined
+>ops : OptionalOps<Duo<Forall, _>>
+>nullable : (<E>(x: Duo<E, number>) => number) | null | undefined
+>input : Duo<string, number>
+
+ops.nullable = null;
+>ops.nullable = null : null
+>ops.nullable : (<E>(x: Duo<E, number>) => number) | null
+>ops : OptionalOps<Duo<Forall, _>>
+>nullable : (<E>(x: Duo<E, number>) => number) | null
+
+ops.nullable = undefined;
+>ops.nullable = undefined : undefined
+>ops.nullable : (<E>(x: Duo<E, number>) => number) | null
+>ops : OptionalOps<Duo<Forall, _>>
+>nullable : (<E>(x: Duo<E, number>) => number) | null
+>undefined : undefined
+
+ops.explicitNullable = undefined;
+>ops.explicitNullable = undefined : undefined
+>ops.explicitNullable : (<E>(x: Duo<E, number>) => number) | null | undefined
+>ops : OptionalOps<Duo<Forall, _>>
+>explicitNullable : (<E>(x: Duo<E, number>) => number) | null | undefined
+>undefined : undefined
+

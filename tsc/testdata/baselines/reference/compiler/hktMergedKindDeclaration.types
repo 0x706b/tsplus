@@ -1,0 +1,9 @@
+//// [tests/cases/compiler/hktMergedKindDeclaration.ts] ////
+
+=== hktMergedKindDeclaration.ts ===
+interface Foo<F> { a: F }
+>a : any
+
+interface Foo<F extends Kind<_>> { b: F<number> }
+>b : F<number>
+

@@ -47,6 +47,7 @@ type CompilerOptions struct {
 	ErasableSyntaxOnly                        Tristate                                  `json:"erasableSyntaxOnly,omitzero"`
 	ExactOptionalPropertyTypes                Tristate                                  `json:"exactOptionalPropertyTypes,omitzero"`
 	ExperimentalDecorators                    Tristate                                  `json:"experimentalDecorators,omitzero"`
+	ExperimentalHigherKindedTypes             Tristate                                  `json:"experimentalHigherKindedTypes,omitzero"`
 	ForceConsistentCasingInFileNames          Tristate                                  `json:"forceConsistentCasingInFileNames,omitzero"`
 	IsolatedModules                           Tristate                                  `json:"isolatedModules,omitzero"`
 	IsolatedDeclarations                      Tristate                                  `json:"isolatedDeclarations,omitzero"`
@@ -199,6 +200,7 @@ func (options *CompilerOptions) Clone() *CompilerOptions {
 		ErasableSyntaxOnly:                      options.ErasableSyntaxOnly,
 		ExactOptionalPropertyTypes:              options.ExactOptionalPropertyTypes,
 		ExperimentalDecorators:                  options.ExperimentalDecorators,
+		ExperimentalHigherKindedTypes:           options.ExperimentalHigherKindedTypes,
 		ForceConsistentCasingInFileNames:        options.ForceConsistentCasingInFileNames,
 		IsolatedModules:                         options.IsolatedModules,
 		IsolatedDeclarations:                    options.IsolatedDeclarations,
@@ -404,6 +406,9 @@ func (options *CompilerOptions) Equals(other *CompilerOptions) bool {
 		return false
 	}
 	if options.ExperimentalDecorators != other.ExperimentalDecorators {
+		return false
+	}
+	if options.ExperimentalHigherKindedTypes != other.ExperimentalHigherKindedTypes {
 		return false
 	}
 	if options.ForceConsistentCasingInFileNames != other.ForceConsistentCasingInFileNames {

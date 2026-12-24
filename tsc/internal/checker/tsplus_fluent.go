@@ -13,12 +13,16 @@ type tsPlusFluentSignature struct {
 
 // Fluent members exist only as direct call callees, never as runtime properties.
 func (c *Checker) getTsPlusFluentType(node *ast.Node, receiverType *Type, name string) *Type {
+	return c.getTsPlusFluentTypeForTags(node, receiverType, name, append(c.TsPlusRelevantTags(receiverType), "global"))
+}
+
+func (c *Checker) getTsPlusFluentTypeForTags(node *ast.Node, receiverType *Type, name string, tags []string) *Type {
 	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || !ast.IsPropertyAccessExpression(node) || node.Parent == nil || !ast.IsCallExpression(node.Parent) || node.Parent.Expression() != node || ast.IsOptionalChain(node) || ast.IsOptionalChain(node.Parent) {
 		return nil
 	}
 	var signatures []*Signature
 	familyFound := false
-	for _, tag := range append(c.TsPlusRelevantTags(receiverType), "global") {
+	for _, tag := range tags {
 		for _, registration := range c.TsPlusRegistrations(tsplus.AnnotationFluent, tag, name) {
 			familyFound = true
 			originals := c.getSignaturesOfType(c.getTypeOfSymbol(registration.Symbol), SignatureKindCall)

@@ -58,6 +58,12 @@ func (b *NodeBuilderImpl) enterSignatureScope(signature *Signature) (expandedPar
 
 func (b *NodeBuilderImpl) enterNewScope(declaration *ast.Node, expandedParams []*ast.Symbol, typeParameters []*Type, originalParameters []*ast.Symbol, mapper *TypeMapper) func() {
 	cleanupContext := cloneNodeBuilderContext(b.ctx)
+	oldFlags := b.ctx.flags
+	if core.Some(typeParameters, b.ch.isQuantifiedTypeParameter) {
+		b.ctx.flags |= nodebuilder.FlagsGenerateNamesForShadowedTypeParams
+		// The original signature's type arguments omit the newly lifted parameters.
+		b.ctx.flags &^= nodebuilder.FlagsWriteTypeArgumentsOfSignature
+	}
 	// For regular function/method declarations, the enclosing declaration will already be signature.declaration,
 	// so this is a no-op, but for arrow functions and function expressions, the enclosing declaration will be
 	// the declaration that the arrow function / function expression is assigned to.
@@ -245,6 +251,7 @@ func (b *NodeBuilderImpl) enterNewScope(declaration *ast.Node, expandedParams []
 			cleanupTypeParams()
 		}
 		cleanupContext()
+		b.ctx.flags = oldFlags
 		b.ctx.enclosingDeclaration = oldEnclosingDecl
 		b.ctx.mapper = oldMapper
 	}

@@ -1,0 +1,169 @@
+//// [tests/cases/compiler/hktStage1.ts] ////
+
+=== hktStage1.ts ===
+export interface Box<A> {
+>Box : Symbol(Box, Decl(hktStage1.ts, 0, 0))
+>A : Symbol(A, Decl(hktStage1.ts, 0, 21))
+
+    value: A;
+>value : Symbol(Box.value, Decl(hktStage1.ts, 0, 25))
+>A : Symbol(A, Decl(hktStage1.ts, 0, 21))
+}
+
+export interface DefaultBox<A = string> {
+>DefaultBox : Symbol(DefaultBox, Decl(hktStage1.ts, 2, 1))
+>A : Symbol(A, Decl(hktStage1.ts, 4, 28))
+
+    value: A;
+>value : Symbol(DefaultBox.value, Decl(hktStage1.ts, 4, 41))
+>A : Symbol(A, Decl(hktStage1.ts, 4, 28))
+}
+
+export type Wrap<A> = {
+>Wrap : Symbol(Wrap, Decl(hktStage1.ts, 6, 1))
+>A : Symbol(A, Decl(hktStage1.ts, 8, 17))
+
+    wrapped: A;
+>wrapped : Symbol(wrapped, Decl(hktStage1.ts, 8, 23))
+>A : Symbol(A, Decl(hktStage1.ts, 8, 17))
+
+};
+
+export type Apply<F extends Kind<_>, A> = F<A>;
+>Apply : Symbol(Apply, Decl(hktStage1.ts, 10, 2))
+>F : Symbol(F, Decl(hktStage1.ts, 12, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktStage1.ts, 12, 36))
+>F : Symbol(F, Decl(hktStage1.ts, 12, 18))
+>A : Symbol(A, Decl(hktStage1.ts, 12, 36))
+
+export type AppliedBox = Apply<Box, number>;
+>AppliedBox : Symbol(AppliedBox, Decl(hktStage1.ts, 12, 47))
+>Apply : Symbol(Apply, Decl(hktStage1.ts, 10, 2))
+>Box : Symbol(Box, Decl(hktStage1.ts, 0, 0))
+
+export type AppliedArray = Apply<Array, string>;
+>AppliedArray : Symbol(AppliedArray, Decl(hktStage1.ts, 14, 44))
+>Apply : Symbol(Apply, Decl(hktStage1.ts, 10, 2))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+
+export type AppliedWrap = Apply<Wrap, boolean>;
+>AppliedWrap : Symbol(AppliedWrap, Decl(hktStage1.ts, 15, 48))
+>Apply : Symbol(Apply, Decl(hktStage1.ts, 10, 2))
+>Wrap : Symbol(Wrap, Decl(hktStage1.ts, 6, 1))
+
+export type AppliedDefaultBox = Apply<DefaultBox, number>;
+>AppliedDefaultBox : Symbol(AppliedDefaultBox, Decl(hktStage1.ts, 16, 47))
+>Apply : Symbol(Apply, Decl(hktStage1.ts, 10, 2))
+>DefaultBox : Symbol(DefaultBox, Decl(hktStage1.ts, 2, 1))
+
+// Bare generic with default in ordinary position still fills its default.
+export const defaultBox: DefaultBox = { value: "hello" };
+>defaultBox : Symbol(defaultBox, Decl(hktStage1.ts, 20, 12))
+>DefaultBox : Symbol(DefaultBox, Decl(hktStage1.ts, 2, 1))
+>value : Symbol(value, Decl(hktStage1.ts, 20, 39))
+
+export const appliedBox: AppliedBox = { value: 42 };
+>appliedBox : Symbol(appliedBox, Decl(hktStage1.ts, 22, 12))
+>AppliedBox : Symbol(AppliedBox, Decl(hktStage1.ts, 12, 47))
+>value : Symbol(value, Decl(hktStage1.ts, 22, 39))
+
+export const appliedArray: AppliedArray = ["a", "b"];
+>appliedArray : Symbol(appliedArray, Decl(hktStage1.ts, 23, 12))
+>AppliedArray : Symbol(AppliedArray, Decl(hktStage1.ts, 14, 44))
+
+export const appliedWrap: AppliedWrap = { wrapped: true };
+>appliedWrap : Symbol(appliedWrap, Decl(hktStage1.ts, 24, 12))
+>AppliedWrap : Symbol(AppliedWrap, Decl(hktStage1.ts, 15, 48))
+>wrapped : Symbol(wrapped, Decl(hktStage1.ts, 24, 41))
+
+export const appliedDefaultBox: AppliedDefaultBox = { value: 1 };
+>appliedDefaultBox : Symbol(appliedDefaultBox, Decl(hktStage1.ts, 25, 12))
+>AppliedDefaultBox : Symbol(AppliedDefaultBox, Decl(hktStage1.ts, 16, 47))
+>value : Symbol(value, Decl(hktStage1.ts, 25, 53))
+
+export interface Functor<F extends Kind<_>> {
+>Functor : Symbol(Functor, Decl(hktStage1.ts, 25, 65))
+>F : Symbol(F, Decl(hktStage1.ts, 27, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : Symbol(Functor.map, Decl(hktStage1.ts, 27, 45))
+>A : Symbol(A, Decl(hktStage1.ts, 28, 8))
+>B : Symbol(B, Decl(hktStage1.ts, 28, 10))
+>fa : Symbol(fa, Decl(hktStage1.ts, 28, 14))
+>F : Symbol(F, Decl(hktStage1.ts, 27, 25))
+>A : Symbol(A, Decl(hktStage1.ts, 28, 8))
+>f : Symbol(f, Decl(hktStage1.ts, 28, 23))
+>a : Symbol(a, Decl(hktStage1.ts, 28, 28))
+>A : Symbol(A, Decl(hktStage1.ts, 28, 8))
+>B : Symbol(B, Decl(hktStage1.ts, 28, 10))
+>F : Symbol(F, Decl(hktStage1.ts, 27, 25))
+>B : Symbol(B, Decl(hktStage1.ts, 28, 10))
+}
+
+// Passing a constructor parameter to another constructor parameter.
+export interface Monad<F extends Kind<_>> extends Functor<F> {
+>Monad : Symbol(Monad, Decl(hktStage1.ts, 29, 1))
+>F : Symbol(F, Decl(hktStage1.ts, 32, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Functor : Symbol(Functor, Decl(hktStage1.ts, 25, 65))
+>F : Symbol(F, Decl(hktStage1.ts, 32, 23))
+
+    of<A>(a: A): F<A>;
+>of : Symbol(Monad.of, Decl(hktStage1.ts, 32, 62))
+>A : Symbol(A, Decl(hktStage1.ts, 33, 7))
+>a : Symbol(a, Decl(hktStage1.ts, 33, 10))
+>A : Symbol(A, Decl(hktStage1.ts, 33, 7))
+>F : Symbol(F, Decl(hktStage1.ts, 32, 23))
+>A : Symbol(A, Decl(hktStage1.ts, 33, 7))
+}
+
+export declare const boxFunctor: Functor<Box>;
+>boxFunctor : Symbol(boxFunctor, Decl(hktStage1.ts, 36, 20))
+>Functor : Symbol(Functor, Decl(hktStage1.ts, 25, 65))
+>Box : Symbol(Box, Decl(hktStage1.ts, 0, 0))
+
+export const mappedBox = boxFunctor.map({ value: 42 }, n => String(n));
+>mappedBox : Symbol(mappedBox, Decl(hktStage1.ts, 37, 12))
+>boxFunctor.map : Symbol(Functor.map, Decl(hktStage1.ts, 27, 45))
+>boxFunctor : Symbol(boxFunctor, Decl(hktStage1.ts, 36, 20))
+>map : Symbol(Functor.map, Decl(hktStage1.ts, 27, 45))
+>value : Symbol(value, Decl(hktStage1.ts, 37, 41))
+>n : Symbol(n, Decl(hktStage1.ts, 37, 54))
+>String : Symbol(String, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --) ... and 7 more)
+>n : Symbol(n, Decl(hktStage1.ts, 37, 54))
+
+export declare const arrayFunctor: Functor<Array>;
+>arrayFunctor : Symbol(arrayFunctor, Decl(hktStage1.ts, 39, 20))
+>Functor : Symbol(Functor, Decl(hktStage1.ts, 25, 65))
+>Array : Symbol(Array, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --) ... and 4 more)
+
+export const mappedArray = arrayFunctor.map([1, 2, 3], n => String(n));
+>mappedArray : Symbol(mappedArray, Decl(hktStage1.ts, 40, 12))
+>arrayFunctor.map : Symbol(Functor.map, Decl(hktStage1.ts, 27, 45))
+>arrayFunctor : Symbol(arrayFunctor, Decl(hktStage1.ts, 39, 20))
+>map : Symbol(Functor.map, Decl(hktStage1.ts, 27, 45))
+>n : Symbol(n, Decl(hktStage1.ts, 40, 54))
+>String : Symbol(String, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.iterable.d.ts, --, --) ... and 7 more)
+>n : Symbol(n, Decl(hktStage1.ts, 40, 54))
+
+// Preserving kind parameter constraints in declaration emit.
+export interface ConstrainedFunctor<F extends Kind<number>> {
+>ConstrainedFunctor : Symbol(ConstrainedFunctor, Decl(hktStage1.ts, 40, 71))
+>F : Symbol(F, Decl(hktStage1.ts, 43, 36))
+>Kind : Symbol(Kind)
+
+    id<A extends number>(fa: F<A>): F<A>;
+>id : Symbol(ConstrainedFunctor.id, Decl(hktStage1.ts, 43, 61))
+>A : Symbol(A, Decl(hktStage1.ts, 44, 7))
+>fa : Symbol(fa, Decl(hktStage1.ts, 44, 25))
+>F : Symbol(F, Decl(hktStage1.ts, 43, 36))
+>A : Symbol(A, Decl(hktStage1.ts, 44, 7))
+>F : Symbol(F, Decl(hktStage1.ts, 43, 36))
+>A : Symbol(A, Decl(hktStage1.ts, 44, 7))
+}
+

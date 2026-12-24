@@ -1,0 +1,8 @@
+//// [tests/cases/compiler/hktLegacySyntax.ts] ////
+
+=== hktLegacySyntax.ts ===
+interface Legacy<F<_>> {}
+>Legacy : Symbol(Legacy, Decl(hktLegacySyntax.ts, 0, 0))
+>F : Symbol(F, Decl(hktLegacySyntax.ts, 0, 17))
+>_ : Symbol(_)
+

@@ -1,0 +1,16 @@
+{
+    "name": "@tsplus-examples/typeclasses",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
+    },
+    "scripts": {
+        "build": "../../built/local/tsc -p tsconfig.json",
+        "demo": "node dist/demo.js",
+        "start": "npm run build && npm run demo"
+    }
+}

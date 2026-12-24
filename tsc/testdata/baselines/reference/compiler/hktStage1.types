@@ -1,0 +1,126 @@
+//// [tests/cases/compiler/hktStage1.ts] ////
+
+=== hktStage1.ts ===
+export interface Box<A> {
+    value: A;
+>value : A
+}
+
+export interface DefaultBox<A = string> {
+    value: A;
+>value : A
+}
+
+export type Wrap<A> = {
+>Wrap : Wrap<A>
+
+    wrapped: A;
+>wrapped : A
+
+};
+
+export type Apply<F extends Kind<_>, A> = F<A>;
+>Apply : F<A>
+
+export type AppliedBox = Apply<Box, number>;
+>AppliedBox : Box<number>
+
+export type AppliedArray = Apply<Array, string>;
+>AppliedArray : string[]
+
+export type AppliedWrap = Apply<Wrap, boolean>;
+>AppliedWrap : Wrap<boolean>
+
+export type AppliedDefaultBox = Apply<DefaultBox, number>;
+>AppliedDefaultBox : DefaultBox<number>
+
+// Bare generic with default in ordinary position still fills its default.
+export const defaultBox: DefaultBox = { value: "hello" };
+>defaultBox : DefaultBox<string>
+>{ value: "hello" } : { value: string; }
+>value : string
+>"hello" : "hello"
+
+export const appliedBox: AppliedBox = { value: 42 };
+>appliedBox : Box<number>
+>{ value: 42 } : { value: number; }
+>value : number
+>42 : 42
+
+export const appliedArray: AppliedArray = ["a", "b"];
+>appliedArray : string[]
+>["a", "b"] : string[]
+>"a" : "a"
+>"b" : "b"
+
+export const appliedWrap: AppliedWrap = { wrapped: true };
+>appliedWrap : Wrap<boolean>
+>{ wrapped: true } : { wrapped: true; }
+>wrapped : true
+>true : true
+
+export const appliedDefaultBox: AppliedDefaultBox = { value: 1 };
+>appliedDefaultBox : DefaultBox<number>
+>{ value: 1 } : { value: number; }
+>value : number
+>1 : 1
+
+export interface Functor<F extends Kind<_>> {
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : <A, B>(fa: F<A>, f: (a: A) => B) => F<B>
+>fa : F<A>
+>f : (a: A) => B
+>a : A
+}
+
+// Passing a constructor parameter to another constructor parameter.
+export interface Monad<F extends Kind<_>> extends Functor<F> {
+    of<A>(a: A): F<A>;
+>of : <A>(a: A) => F<A>
+>a : A
+}
+
+export declare const boxFunctor: Functor<Box>;
+>boxFunctor : Functor<Box>
+
+export const mappedBox = boxFunctor.map({ value: 42 }, n => String(n));
+>mappedBox : Box<string>
+>boxFunctor.map({ value: 42 }, n => String(n)) : Box<string>
+>boxFunctor.map : <A, B>(fa: Box<A>, f: (a: A) => B) => Box<B>
+>boxFunctor : Functor<Box>
+>map : <A, B>(fa: Box<A>, f: (a: A) => B) => Box<B>
+>{ value: 42 } : { value: number; }
+>value : number
+>42 : 42
+>n => String(n) : (n: number) => string
+>n : number
+>String(n) : string
+>String : StringConstructor
+>n : number
+
+export declare const arrayFunctor: Functor<Array>;
+>arrayFunctor : Functor<Array>
+
+export const mappedArray = arrayFunctor.map([1, 2, 3], n => String(n));
+>mappedArray : string[]
+>arrayFunctor.map([1, 2, 3], n => String(n)) : string[]
+>arrayFunctor.map : <A, B>(fa: A[], f: (a: A) => B) => B[]
+>arrayFunctor : Functor<Array>
+>map : <A, B>(fa: A[], f: (a: A) => B) => B[]
+>[1, 2, 3] : number[]
+>1 : 1
+>2 : 2
+>3 : 3
+>n => String(n) : (n: number) => string
+>n : number
+>String(n) : string
+>String : StringConstructor
+>n : number
+
+// Preserving kind parameter constraints in declaration emit.
+export interface ConstrainedFunctor<F extends Kind<number>> {
+    id<A extends number>(fa: F<A>): F<A>;
+>id : <A extends number>(fa: F<A>) => F<A>
+>fa : F<A>
+}
+

@@ -1,0 +1,194 @@
+hktKindVariance.ts(13,25): error TS50263: Type constructor 'Sink' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(13,41): error TS50263: Type constructor 'Ref' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(13,56): error TS50263: Type constructor 'Unmeasurable' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(13,80): error TS50263: Type constructor 'Fn<_, number>' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(14,24): error TS50263: Type constructor 'Array' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(14,41): error TS50263: Type constructor 'Ref' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(14,56): error TS50263: Type constructor 'Unmeasurable' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(14,80): error TS50263: Type constructor 'Fn<number, _>' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(16,53): error TS50263: Type constructor 'G' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(16,66): error TS50263: Type constructor 'H' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(16,79): error TS50263: Type constructor 'I' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(16,92): error TS50263: Type constructor 'I' has incompatible variance for kind parameter 'F'.
+hktKindVariance.ts(20,11): error TS2428: All declarations of 'Different' must have identical type parameters.
+hktKindVariance.ts(21,11): error TS2428: All declarations of 'Different' must have identical type parameters.
+hktKindVariance.ts(22,16): error TS2304: Cannot find name 'Out'.
+hktKindVariance.ts(23,40): error TS2304: Cannot find name 'In'.
+hktKindVariance.ts(23,43): error TS2304: Cannot find name '_'.
+hktKindVariance.ts(23,48): error TS2304: Cannot find name 'In'.
+hktKindVariance.ts(23,68): error TS2304: Cannot find name 'InOut'.
+hktKindVariance.ts(30,19): error TS2344: Type 'number' does not satisfy the constraint 'Out<number>'.
+hktKindVariance.ts(31,35): error TS2344: Type 'string' does not satisfy the constraint 'In<string>'.
+hktKindVariance.ts(32,57): error TS2344: Type 'boolean' does not satisfy the constraint 'InOut<boolean>'.
+hktKindVariance.ts(44,11): error TS2322: Type 'F<string | number>' is not assignable to type 'F<string>'.
+  Type 'string | number' is not assignable to type 'string'.
+    Type 'number' is not assignable to type 'string'.
+hktKindVariance.ts(49,11): error TS2322: Type 'F<string>' is not assignable to type 'F<string | number>'.
+  Type 'string | number' is not assignable to type 'string'.
+    Type 'number' is not assignable to type 'string'.
+hktKindVariance.ts(53,11): error TS2322: Type 'F<string>' is not assignable to type 'F<string | number>'.
+  Type 'string | number' is not assignable to type 'string'.
+    Type 'number' is not assignable to type 'string'.
+hktKindVariance.ts(57,11): error TS2322: Type 'F<string>' is not assignable to type 'F<string | number>'.
+  Type 'string | number' is not assignable to type 'string'.
+    Type 'number' is not assignable to type 'string'.
+hktKindVariance.ts(69,20): error TS2345: Argument of type 'F<string> | F<number>' is not assignable to parameter of type 'F<string | number>'.
+  Type 'F<string>' is not assignable to type 'F<string | number>'.
+    Type 'string | number' is not assignable to type 'string'.
+      Type 'number' is not assignable to type 'string'.
+
+
+==== hktKindVariance.ts (27 errors) ====
+    interface Sink<in T> { consume: (value: T) => void }
+    interface Ref<in out T> extends Sink<T> { value: T }
+    interface Listener<T> { handle(value: T): void }
+    interface Phantom<T> { name: string }
+    type Unmeasurable<T> = { value: { [K in keyof T]-?: T[K] } };
+    type Fn<A, B> = (a: A) => B;
+    export interface Producer<F extends Kind<Out<_>>> { value: F<string> }
+    export interface Consumer<F extends Kind<In<_>>> { value: F<string> }
+    interface AnyKind<F extends Kind<InOut<_>>> { value: F<string> }
+    type Outputs = [Producer<Array>, Producer<Listener>, Producer<Phantom>, Producer<Fn<number, _>>];
+    type Inputs = [Consumer<Sink>, Consumer<Listener>, Consumer<Phantom>, Consumer<Fn<_, number>>];
+    type EitherWay = [AnyKind<Ref>, AnyKind<Unmeasurable>, AnyKind<Array>, AnyKind<Sink>];
+    type BadOut = [Producer<Sink>, Producer<Ref>, Producer<Unmeasurable>, Producer<Fn<_, number>>];
+                            ~~~~
+!!! error TS50263: Type constructor 'Sink' has incompatible variance for kind parameter 'F'.
+                                            ~~~
+!!! error TS50263: Type constructor 'Ref' has incompatible variance for kind parameter 'F'.
+                                                           ~~~~~~~~~~~~
+!!! error TS50263: Type constructor 'Unmeasurable' has incompatible variance for kind parameter 'F'.
+                                                                                   ~~~~~~~~~~~~~
+!!! error TS50263: Type constructor 'Fn<_, number>' has incompatible variance for kind parameter 'F'.
+    type BadIn = [Consumer<Array>, Consumer<Ref>, Consumer<Unmeasurable>, Consumer<Fn<number, _>>];
+                           ~~~~~
+!!! error TS50263: Type constructor 'Array' has incompatible variance for kind parameter 'F'.
+                                            ~~~
+!!! error TS50263: Type constructor 'Ref' has incompatible variance for kind parameter 'F'.
+                                                           ~~~~~~~~~~~~
+!!! error TS50263: Type constructor 'Unmeasurable' has incompatible variance for kind parameter 'F'.
+                                                                                   ~~~~~~~~~~~~~
+!!! error TS50263: Type constructor 'Fn<number, _>' has incompatible variance for kind parameter 'F'.
+    type Forward<G extends Kind<Out<_>>, H extends Kind<In<_>>, I extends Kind<_>> =
+        [Producer<G>, Consumer<H>, AnyKind<I>, Consumer<G>, Producer<H>, Producer<I>, Consumer<I>];
+                                                        ~
+!!! error TS50263: Type constructor 'G' has incompatible variance for kind parameter 'F'.
+                                                                     ~
+!!! error TS50263: Type constructor 'H' has incompatible variance for kind parameter 'F'.
+                                                                                  ~
+!!! error TS50263: Type constructor 'I' has incompatible variance for kind parameter 'F'.
+                                                                                               ~
+!!! error TS50263: Type constructor 'I' has incompatible variance for kind parameter 'F'.
+    
+    interface Same<F extends Kind<InOut<_>>> {}
+    interface Same<F extends Kind<_>> {}
+    interface Different<F extends Kind<In<_>>> {}
+              ~~~~~~~~~
+!!! error TS2428: All declarations of 'Different' must have identical type parameters.
+    interface Different<F extends Kind<Out<_>>> {}
+              ~~~~~~~~~
+!!! error TS2428: All declarations of 'Different' must have identical type parameters.
+    type Outside = Out<string>;
+                   ~~~
+!!! error TS2304: Cannot find name 'Out'.
+    interface Malformed<F extends Kind<Out<In<_>>, In<number, string>, InOut>> {}
+                                           ~~
+!!! error TS2304: Cannot find name 'In'.
+                                              ~
+!!! error TS2304: Cannot find name '_'.
+                                                   ~~
+!!! error TS2304: Cannot find name 'In'.
+                                                                       ~~~~~
+!!! error TS2304: Cannot find name 'InOut'.
+    namespace Shadow {
+        type Out<T> = { out: T };
+        type In<T> = { input: T };
+        type InOut<T> = { both: T };
+        interface Local<F extends Kind<Out<number>, In<string>, InOut<boolean>>> {
+            ok: F<{ out: number }, { input: string }, { both: boolean }>;
+            badOut: F<number, { input: string }, { both: boolean }>;
+                      ~~~~~~
+!!! error TS2344: Type 'number' does not satisfy the constraint 'Out<number>'.
+            badIn: F<{ out: number }, string, { both: boolean }>;
+                                      ~~~~~~
+!!! error TS2344: Type 'string' does not satisfy the constraint 'In<string>'.
+            badInOut: F<{ out: number }, { input: string }, boolean>;
+                                                            ~~~~~~~
+!!! error TS2344: Type 'boolean' does not satisfy the constraint 'InOut<boolean>'.
+        }
+    }
+    
+    export const bounded = <F extends Kind<Out<number>>>(x: F<1>): F<number> => x;
+    export const mixed = <F extends Kind<In<_>, Out<_>>>(x: F<number, 1>): F<1, number> => x;
+    export const invariant = <F extends Kind<InOut<_>>>(x: F<string>) => x;
+    export function rebuilt() {
+        return <F extends Kind<InOut<number>, _>>(x: F<1, string>) => x;
+    }
+    export function output<F extends Kind<Out<_>>>(a: F<string>, b: F<number>, flag: boolean) {
+        const wide: F<string | number> = a;
+        const narrow: F<string> = wide;
+              ~~~~~~
+!!! error TS2322: Type 'F<string | number>' is not assignable to type 'F<string>'.
+!!! error TS2322:   Type 'string | number' is not assignable to type 'string'.
+!!! error TS2322:     Type 'number' is not assignable to type 'string'.
+        return flag ? a : b;
+    }
+    export function input<F extends Kind<In<_>>>(a: F<string>, b: F<number>, wide: F<string | number>, flag: boolean) {
+        const narrow: F<string> = wide;
+        const bad: F<string | number> = a;
+              ~~~
+!!! error TS2322: Type 'F<string>' is not assignable to type 'F<string | number>'.
+!!! error TS2322:   Type 'string | number' is not assignable to type 'string'.
+!!! error TS2322:     Type 'number' is not assignable to type 'string'.
+        return flag ? a : b;
+    }
+    export function bare<F extends Kind<_>>(a: F<string>, b: F<number>, flag: boolean) {
+        const bad: F<string | number> = a;
+              ~~~
+!!! error TS2322: Type 'F<string>' is not assignable to type 'F<string | number>'.
+!!! error TS2322:   Type 'string | number' is not assignable to type 'string'.
+!!! error TS2322:     Type 'number' is not assignable to type 'string'.
+        return flag ? a : b;
+    }
+    export function both<F extends Kind<InOut<_>>>(a: F<string>, b: F<number>, flag: boolean) {
+        const bad: F<string | number> = a;
+              ~~~
+!!! error TS2322: Type 'F<string>' is not assignable to type 'F<string | number>'.
+!!! error TS2322:   Type 'string | number' is not assignable to type 'string'.
+!!! error TS2322:     Type 'number' is not assignable to type 'string'.
+        return flag ? a : b;
+    }
+    export function pair<F extends Kind<Out<_>, Out<_>>>(a: F<string, 1>, b: F<number, 2>, flag: boolean) {
+        return flag ? a : b;
+    }
+    declare function extract<F extends Kind<_>, A>(value: F<A>): A;
+    declare function intersect<F extends Kind<In<_>>, A>(a: F<A>, b: F<A>): A;
+    export function infer(value: Array<string> | Array<number>) {
+        return extract(value);
+    }
+    export function invariantUnion<F extends Kind<_>>(value: F<string> | F<number>) {
+        return extract(value); // Inference combines the candidates, but the argument is still invariant.
+                       ~~~~~
+!!! error TS2345: Argument of type 'F<string> | F<number>' is not assignable to parameter of type 'F<string | number>'.
+!!! error TS2345:   Type 'F<string>' is not assignable to type 'F<string | number>'.
+!!! error TS2345:     Type 'string | number' is not assignable to type 'string'.
+!!! error TS2345:       Type 'number' is not assignable to type 'string'.
+    }
+    declare function extractInput<F extends Kind<In<_>>, A>(value: F<A>): A;
+    export function inferInput<F extends Kind<In<_>>>(value: F<{ a: string }> | F<{ b: number }>) {
+        return extractInput(value);
+    }
+    export function contra<F extends Kind<In<_>>>(a: F<string | number>, b: F<string>) {
+        return intersect(a, b);
+    }
+    
+    /** @@ type fncts.Either */
+    export interface Either<E, B> { error: E; value: B }
+    /** @@ unify fncts.Either
+     * @@ location "./hktKindVariance.js"
+     */
+    export declare function unify<F extends Kind<_, _>, E, B>(self: F<E, B>): F<E, B>;
+    export function nested<F extends Kind<Out<_>>, E, E1, B>(a: F<Either<E, B>>, b: F<Either<E1, B>>, flag: boolean) {
+        return flag ? a : b;
+    }
+    

@@ -1,0 +1,66 @@
+//// [tests/cases/compiler/hktTransparentAlias.ts] ////
+
+=== hktTransparentAlias.ts ===
+interface Option<A> { some: A }
+>some : A
+
+interface Either<E, A> { error: E; value: A }
+>error : E
+>value : A
+
+type EitherT<F extends Kind<Out<_>>, E, A> = F<Either<E, A>>;
+>EitherT : F<Either<E, A>>
+
+interface Instance<F extends Kind<Out<_>, Out<_>>> { value: F<number, boolean> }
+>value : F<number, boolean>
+
+declare function infer<F extends Kind<Out<_>, Out<_>>, E, A>(a: F<E, A>): Instance<F>;
+>infer : <F extends Kind<Out<_>, Out<_>>, E, A>(a: F<E, A>) => Instance<F>
+>a : F<E, A>
+
+declare const wrapped: EitherT<Option, string, number>;
+>wrapped : EitherT<Option, string, number>
+
+const plain: Option<Either<string, number>> = wrapped;
+>plain : Option<Either<string, number>>
+>wrapped : EitherT<Option, string, number>
+
+const back: EitherT<Option, string, number> = plain;
+>back : EitherT<Option, string, number>
+>plain : Option<Either<string, number>>
+
+interface Same { value: EitherT<Option, string, number> }
+>value : EitherT<Option, string, number>
+
+interface Same { value: Option<Either<string, number>> }
+>value : EitherT<Option, string, number>
+
+export const inferred = infer(wrapped);
+>inferred : Instance<EitherT<Option, _, _>>
+>infer(wrapped) : Instance<EitherT<Option, _, _>>
+>infer : <F extends Kind<Out<_>, Out<_>>, E, A>(a: F<E, A>) => Instance<F>
+>wrapped : EitherT<Option, string, number>
+
+const check: Instance<EitherT<Option, _, _>> = inferred;
+>check : Instance<EitherT<Option, _, _>>
+>inferred : Instance<EitherT<Option, _, _>>
+
+export function merge<F extends Kind<Out<_>>, E, E1, B>(a: EitherT<F, E, B>, b: EitherT<F, E1, B>, flag: boolean) {
+>merge : <F extends Kind<Out<_>>, E, E1, B>(a: EitherT<F, E, B>, b: EitherT<F, E1, B>, flag: boolean) => F<Either<E, B> | Either<E1, B>>
+>a : EitherT<F, E, B>
+>b : EitherT<F, E1, B>
+>flag : boolean
+
+    const instance: Instance<EitherT<F, _, _>> = infer(a);
+>instance : Instance<EitherT<F, _, _>>
+>infer(a) : Instance<EitherT<F, _, _>>
+>infer : <F_1 extends Kind<Out<_>, Out<_>>, E_1, A>(a: F_1<E_1, A>) => Instance<F_1>
+>a : EitherT<F, E, B>
+
+    return flag ? a : b;
+>flag ? a : b : F<Either<E, B> | Either<E1, B>>
+>flag : boolean
+>a : EitherT<F, E, B>
+>b : EitherT<F, E1, B>
+}
+

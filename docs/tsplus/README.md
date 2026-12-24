@@ -2,6 +2,8 @@
 
 This directory documents the ts-plus port to TypeScript-Go. The [reference manual](reference.md) describes the annotations, compiler options, and feature limits.
 
+The [HKT implementation guide](higher-kinded-types.md) explains constructor representation, inference, variance, quantification, and implementation limits for compiler contributors.
+
 ## Specifications
 
 - [Port style fixes: items 1–10](specs/port-style-fixes.md)

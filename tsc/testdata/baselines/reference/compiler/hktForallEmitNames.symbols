@@ -1,0 +1,100 @@
+//// [tests/cases/compiler/hktForallEmitNames.ts] ////
+
+=== hktForallEmitNames.ts ===
+interface IO<R, E, A> { env: R; error: E; value: A }
+>IO : Symbol(IO, Decl(hktForallEmitNames.ts, 0, 0))
+>R : Symbol(R, Decl(hktForallEmitNames.ts, 0, 13))
+>E : Symbol(E, Decl(hktForallEmitNames.ts, 0, 15))
+>A : Symbol(A, Decl(hktForallEmitNames.ts, 0, 18))
+>env : Symbol(IO.env, Decl(hktForallEmitNames.ts, 0, 23))
+>R : Symbol(R, Decl(hktForallEmitNames.ts, 0, 13))
+>error : Symbol(IO.error, Decl(hktForallEmitNames.ts, 0, 31))
+>E : Symbol(E, Decl(hktForallEmitNames.ts, 0, 15))
+>value : Symbol(IO.value, Decl(hktForallEmitNames.ts, 0, 41))
+>A : Symbol(A, Decl(hktForallEmitNames.ts, 0, 18))
+
+interface Monad<F extends Kind<_>> { flatMap<A, B>(a: F<A>, f: (a: A) => F<B>): F<B> }
+>Monad : Symbol(Monad, Decl(hktForallEmitNames.ts, 0, 52))
+>F : Symbol(F, Decl(hktForallEmitNames.ts, 1, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>flatMap : Symbol(Monad.flatMap, Decl(hktForallEmitNames.ts, 1, 36))
+>A : Symbol(A, Decl(hktForallEmitNames.ts, 1, 45))
+>B : Symbol(B, Decl(hktForallEmitNames.ts, 1, 47))
+>a : Symbol(a, Decl(hktForallEmitNames.ts, 1, 51))
+>F : Symbol(F, Decl(hktForallEmitNames.ts, 1, 16))
+>A : Symbol(A, Decl(hktForallEmitNames.ts, 1, 45))
+>f : Symbol(f, Decl(hktForallEmitNames.ts, 1, 59))
+>a : Symbol(a, Decl(hktForallEmitNames.ts, 1, 64))
+>A : Symbol(A, Decl(hktForallEmitNames.ts, 1, 45))
+>F : Symbol(F, Decl(hktForallEmitNames.ts, 1, 16))
+>B : Symbol(B, Decl(hktForallEmitNames.ts, 1, 47))
+>F : Symbol(F, Decl(hktForallEmitNames.ts, 1, 16))
+>B : Symbol(B, Decl(hktForallEmitNames.ts, 1, 47))
+
+interface MonadExcept<F extends Kind<_, _>> extends Monad<F<Forall, _>> {}
+>MonadExcept : Symbol(MonadExcept, Decl(hktForallEmitNames.ts, 1, 86))
+>F : Symbol(F, Decl(hktForallEmitNames.ts, 2, 22))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>Monad : Symbol(Monad, Decl(hktForallEmitNames.ts, 0, 52))
+>F : Symbol(F, Decl(hktForallEmitNames.ts, 2, 22))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+export declare const io: MonadExcept<IO<Forall, _, _>>;
+>io : Symbol(io, Decl(hktForallEmitNames.ts, 3, 20))
+>MonadExcept : Symbol(MonadExcept, Decl(hktForallEmitNames.ts, 1, 86))
+>IO : Symbol(IO, Decl(hktForallEmitNames.ts, 0, 0))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+export const ioFlatMap = io.flatMap;
+>ioFlatMap : Symbol(ioFlatMap, Decl(hktForallEmitNames.ts, 4, 12))
+>io.flatMap : Symbol(Monad.flatMap, Decl(hktForallEmitNames.ts, 1, 36))
+>io : Symbol(io, Decl(hktForallEmitNames.ts, 3, 20))
+>flatMap : Symbol(Monad.flatMap, Decl(hktForallEmitNames.ts, 1, 36))
+
+interface Either<E, A> { error: E; value: A }
+>Either : Symbol(Either, Decl(hktForallEmitNames.ts, 4, 36))
+>E : Symbol(E, Decl(hktForallEmitNames.ts, 6, 17))
+>A : Symbol(A, Decl(hktForallEmitNames.ts, 6, 19))
+>error : Symbol(Either.error, Decl(hktForallEmitNames.ts, 6, 24))
+>E : Symbol(E, Decl(hktForallEmitNames.ts, 6, 17))
+>value : Symbol(Either.value, Decl(hktForallEmitNames.ts, 6, 34))
+>A : Symbol(A, Decl(hktForallEmitNames.ts, 6, 19))
+
+interface Runner<F extends Kind<_>> { run<E>(input: F<E>): E }
+>Runner : Symbol(Runner, Decl(hktForallEmitNames.ts, 6, 45))
+>F : Symbol(F, Decl(hktForallEmitNames.ts, 7, 17))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>run : Symbol(Runner.run, Decl(hktForallEmitNames.ts, 7, 37))
+>E : Symbol(E, Decl(hktForallEmitNames.ts, 7, 42))
+>input : Symbol(input, Decl(hktForallEmitNames.ts, 7, 45))
+>F : Symbol(F, Decl(hktForallEmitNames.ts, 7, 17))
+>E : Symbol(E, Decl(hktForallEmitNames.ts, 7, 42))
+>E : Symbol(E, Decl(hktForallEmitNames.ts, 7, 42))
+
+export declare const runner: Runner<Either<Forall, _>>;
+>runner : Symbol(runner, Decl(hktForallEmitNames.ts, 8, 20))
+>Runner : Symbol(Runner, Decl(hktForallEmitNames.ts, 6, 45))
+>Either : Symbol(Either, Decl(hktForallEmitNames.ts, 4, 36))
+>Forall : Symbol(Forall)
+>_ : Symbol(_)
+
+export const run = runner.run;
+>run : Symbol(run, Decl(hktForallEmitNames.ts, 9, 12))
+>runner.run : Symbol(Runner.run, Decl(hktForallEmitNames.ts, 7, 37))
+>runner : Symbol(runner, Decl(hktForallEmitNames.ts, 8, 20))
+>run : Symbol(Runner.run, Decl(hktForallEmitNames.ts, 7, 37))
+
+export const nested = { run: runner.run };
+>nested : Symbol(nested, Decl(hktForallEmitNames.ts, 10, 12))
+>run : Symbol(run, Decl(hktForallEmitNames.ts, 10, 23))
+>runner.run : Symbol(Runner.run, Decl(hktForallEmitNames.ts, 7, 37))
+>runner : Symbol(runner, Decl(hktForallEmitNames.ts, 8, 20))
+>run : Symbol(Runner.run, Decl(hktForallEmitNames.ts, 7, 37))
+

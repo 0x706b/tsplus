@@ -1,0 +1,14 @@
+hktLegacySyntax.ts(1,19): error TS1005: ',' expected.
+hktLegacySyntax.ts(1,20): error TS2304: Cannot find name '_'.
+hktLegacySyntax.ts(1,22): error TS1109: Expression expected.
+
+
+==== hktLegacySyntax.ts (3 errors) ====
+    interface Legacy<F<_>> {}
+                      ~
+!!! error TS1005: ',' expected.
+                       ~
+!!! error TS2304: Cannot find name '_'.
+                         ~
+!!! error TS1109: Expression expected.
+    

@@ -1,0 +1,53 @@
+hktCallSelection.ts(4,1): error TS50261: Type constructor 'Numeric' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+hktCallSelection.ts(10,1): error TS50261: Type constructor 'Numeric' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+hktCallSelection.ts(10,8): error TS2345: Argument of type 'Numeric<number>' is not assignable to parameter of type 'string'.
+hktCallSelection.ts(15,24): error TS50262: Cannot infer type constructor 'F'. Specify a type argument explicitly.
+hktCallSelection.ts(16,45): error TS2314: Generic type 'F' requires 1 type argument(s).
+hktCallSelection.ts(27,38): error TS2344: Type 'string' does not satisfy the constraint 'number'.
+hktCallSelection.ts(28,42): error TS2344: Type 'string' does not satisfy the constraint 'number'.
+
+
+==== hktCallSelection.ts (7 errors) ====
+    interface Numeric<T extends number> { value: T }
+    declare const numeric: Numeric<number>;
+    declare function use<F extends Kind<_>, T>(x: F<T>): F<T>;
+    use(numeric);
+    ~~~~~~~~~~~~
+!!! error TS50261: Type constructor 'Numeric' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+    declare function choose<F extends Kind<_>, T>(x: F<T>): 'wrong';
+    declare function choose(x: unknown): 'fallback';
+    export const selected = choose(numeric);
+    declare function failed<F extends Kind<_>, T>(x: F<T>): 'bad';
+    declare function failed(x: string): 'other';
+    failed(numeric);
+    ~~~~~~~~~~~~~~~
+!!! error TS50261: Type constructor 'Numeric' has parameter constraint 'number', which does not accept kind constraint 'unknown'.
+           ~~~~~~~
+!!! error TS2345: Argument of type 'Numeric<number>' is not assignable to parameter of type 'string'.
+    declare function bounded<T, F extends Kind<T>>(x: T, y: F<T>): T;
+    export const valid = bounded(1, numeric);
+    
+    declare function create<F extends Kind<_>>(): F<number>;
+    export const missing = create();
+                           ~~~~~~~~
+!!! error TS50262: Cannot infer type constructor 'F'. Specify a type argument explicitly.
+    declare function bare<F extends Kind<_>>(): F;
+                                                ~
+!!! error TS2314: Generic type 'F' requires 1 type argument(s).
+    export const escaped = bare<Pair<string, _>>();
+    interface Pair<E, A> { error: E; value: A }
+    declare const nested: Pair<string, Pair<boolean, number>>;
+    declare function first<F extends Kind<_>, G extends Kind<_>, T>(x: F<G<T>>): T;
+    declare function second<G extends Kind<_>, F extends Kind<_>, T>(x: F<G<T>>): T;
+    export const one = first(nested);
+    export const two = second(nested);
+    
+    declare function pick<F extends Kind<_>, A>(x: F<A>): A;
+    declare function pick<T>(x: number): T;
+    export const ordinary = pick<Numeric<string>>(1);
+                                         ~~~~~~
+!!! error TS2344: Type 'string' does not satisfy the constraint 'number'.
+    export const instantiated = pick<Numeric<string>>;
+                                             ~~~~~~
+!!! error TS2344: Type 'string' does not satisfy the constraint 'number'.
+    

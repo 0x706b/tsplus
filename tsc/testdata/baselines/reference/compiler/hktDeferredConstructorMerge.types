@@ -1,0 +1,69 @@
+//// [tests/cases/compiler/hktDeferredConstructorMerge.ts] ////
+
+=== hktDeferredConstructorMerge.ts ===
+interface IO<R, E, A> { run: (r: R) => A; error: E }
+>run : (r: R) => A
+>r : R
+>error : E
+
+interface Just<A> { tag: "Just"; value: A }
+>tag : "Just"
+>value : A
+
+type Maybe<A> = Just<A> | { tag: "Nothing" };
+>Maybe : Maybe<A>
+>tag : "Nothing"
+
+declare const Maybe: { just<A>(a: A): Just<A> };
+>Maybe : { just<A>(a: A): Just<A>; }
+>just : <A>(a: A) => Just<A>
+>a : A
+
+declare function catchJust<F extends Kind<Out<_>, Out<_>>, E, A, E1, B>(a: F<E, A>, f: (e: E) => Maybe<F<E1, B>>): F<E | E1, A | B>;
+>catchJust : <F extends Kind<Out<_>, Out<_>>, E, A, E1, B>(a: F<E, A>, f: (e: E) => Maybe<F<E1, B>>) => F<E | E1, A | B>
+>a : F<E, A>
+>f : (e: E) => Maybe<F<E1, B>>
+>e : E
+
+declare function inspect<F extends Kind<Out<_>, Out<_>>, E, A, B>(a: F<E, A>, f: (a: F<E, A>) => B): B;
+>inspect : <F extends Kind<Out<_>, Out<_>>, E, A, B>(a: F<E, A>, f: (a: F<E, A>) => B) => B
+>a : F<E, A>
+>f : (a: F<E, A>) => B
+>a : F<E, A>
+
+declare const ioR1: IO<{ x: string }, string, number>, ioR2: IO<{ y: number }, string, number>;
+>ioR1 : IO<{ x: string; }, string, number>
+>x : string
+>ioR2 : IO<{ y: number; }, string, number>
+>y : number
+
+export const merged = catchJust(ioR1, e => Maybe.just(ioR2));
+>merged : IO<{ x: string; } & { y: number; }, string, number>
+>catchJust(ioR1, e => Maybe.just(ioR2)) : IO<{ x: string; } & { y: number; }, string, number>
+>catchJust : <F extends Kind<Out<_>, Out<_>>, E, A, E1, B>(a: F<E, A>, f: (e: E) => Maybe<F<E1, B>>) => F<E | E1, A | B>
+>ioR1 : IO<{ x: string; }, string, number>
+>e => Maybe.just(ioR2) : (e: string) => Just<IO<{ y: number; }, string, number>>
+>e : string
+>Maybe.just(ioR2) : Just<IO<{ y: number; }, string, number>>
+>Maybe.just : <A>(a: A) => Just<A>
+>Maybe : { just<A>(a: A): Just<A>; }
+>just : <A>(a: A) => Just<A>
+>ioR2 : IO<{ y: number; }, string, number>
+
+export const contextual = inspect(ioR1, a => a.run({ x: a.error }));
+>contextual : number
+>inspect(ioR1, a => a.run({ x: a.error })) : number
+>inspect : <F extends Kind<Out<_>, Out<_>>, E, A, B>(a: F<E, A>, f: (a: F<E, A>) => B) => B
+>ioR1 : IO<{ x: string; }, string, number>
+>a => a.run({ x: a.error }) : (a: IO<{ x: string; }, string, number>) => number
+>a : IO<{ x: string; }, string, number>
+>a.run({ x: a.error }) : number
+>a.run : (r: { x: string; }) => number
+>a : IO<{ x: string; }, string, number>
+>run : (r: { x: string; }) => number
+>{ x: a.error } : { x: string; }
+>x : string
+>a.error : string
+>a : IO<{ x: string; }, string, number>
+>error : string
+

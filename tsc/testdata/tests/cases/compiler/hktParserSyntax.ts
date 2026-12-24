@@ -1,0 +1,14 @@
+// @experimentalHigherKindedTypes: true
+// @declaration: true
+// @strict: true
+
+export interface Functor<F extends Kind<_>> {}
+export interface Bifunctor<F extends Kind<_, _>> {}
+export interface Constrained<F extends Kind<number>> {}
+export interface NestedConstraint<F extends Kind<Array<number>>> {}
+export type Apply<F extends Kind<_> = Array> = F<string>;
+export class Container<F extends Kind<_>> {
+    map<G extends Kind<_>>(value: G<number>): G<number> { return value; }
+}
+export interface Callable { <F extends Kind<_>>(value: F<number>): F<number>; }
+export function identity<F extends Kind<_>>(value: F<number>) { return value; }

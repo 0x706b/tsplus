@@ -1,0 +1,278 @@
+//// [tests/cases/compiler/hktStage2.ts] ////
+
+=== box.ts ===
+export interface Box<A> { value: A }
+>Box : Symbol(Box, Decl(box.ts, 0, 0))
+>A : Symbol(A, Decl(box.ts, 0, 21))
+>value : Symbol(Box.value, Decl(box.ts, 0, 25))
+>A : Symbol(A, Decl(box.ts, 0, 21))
+
+=== main.ts ===
+import { Box, Box as Renamed } from "./box";
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+>Box : Symbol(Box, Decl(box.ts, 0, 0))
+>Renamed : Symbol(Renamed, Decl(main.ts, 0, 13))
+
+interface Container<A> { value: A }
+>Container : Symbol(Container, Decl(main.ts, 0, 44))
+>A : Symbol(A, Decl(main.ts, 2, 20))
+>value : Symbol(Container.value, Decl(main.ts, 2, 24))
+>A : Symbol(A, Decl(main.ts, 2, 20))
+
+type NumericBox<A extends number> = Box<A>;
+>NumericBox : Symbol(NumericBox, Decl(main.ts, 2, 35))
+>A : Symbol(A, Decl(main.ts, 3, 16))
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+>A : Symbol(A, Decl(main.ts, 3, 16))
+
+type Either<E, A> = { left: E } | { right: A };
+>Either : Symbol(Either, Decl(main.ts, 3, 43))
+>E : Symbol(E, Decl(main.ts, 4, 12))
+>A : Symbol(A, Decl(main.ts, 4, 14))
+>left : Symbol(left, Decl(main.ts, 4, 21))
+>E : Symbol(E, Decl(main.ts, 4, 12))
+>right : Symbol(right, Decl(main.ts, 4, 35))
+>A : Symbol(A, Decl(main.ts, 4, 14))
+
+interface Bifunctor<F extends Kind<_, _>> {
+>Bifunctor : Symbol(Bifunctor, Decl(main.ts, 4, 47))
+>F : Symbol(F, Decl(main.ts, 5, 20))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+
+    bimap<E, A, G, B>(fa: F<E, A>, left: (e: E) => G, right: (a: A) => B): F<G, B>;
+>bimap : Symbol(Bifunctor.bimap, Decl(main.ts, 5, 43))
+>E : Symbol(E, Decl(main.ts, 6, 10))
+>A : Symbol(A, Decl(main.ts, 6, 12))
+>G : Symbol(G, Decl(main.ts, 6, 15))
+>B : Symbol(B, Decl(main.ts, 6, 18))
+>fa : Symbol(fa, Decl(main.ts, 6, 22))
+>F : Symbol(F, Decl(main.ts, 5, 20))
+>E : Symbol(E, Decl(main.ts, 6, 10))
+>A : Symbol(A, Decl(main.ts, 6, 12))
+>left : Symbol(left, Decl(main.ts, 6, 34))
+>e : Symbol(e, Decl(main.ts, 6, 42))
+>E : Symbol(E, Decl(main.ts, 6, 10))
+>G : Symbol(G, Decl(main.ts, 6, 15))
+>right : Symbol(right, Decl(main.ts, 6, 53))
+>a : Symbol(a, Decl(main.ts, 6, 62))
+>A : Symbol(A, Decl(main.ts, 6, 12))
+>B : Symbol(B, Decl(main.ts, 6, 18))
+>F : Symbol(F, Decl(main.ts, 5, 20))
+>G : Symbol(G, Decl(main.ts, 6, 15))
+>B : Symbol(B, Decl(main.ts, 6, 18))
+}
+declare const bi: Bifunctor<Either>;
+>bi : Symbol(bi, Decl(main.ts, 8, 13))
+>Bifunctor : Symbol(Bifunctor, Decl(main.ts, 4, 47))
+>Either : Symbol(Either, Decl(main.ts, 3, 43))
+
+const mapped = bi.bimap<string, number, number, string>({ left: "a" }, s => s.length, n => n.toString());
+>mapped : Symbol(mapped, Decl(main.ts, 9, 5))
+>bi.bimap : Symbol(Bifunctor.bimap, Decl(main.ts, 5, 43))
+>bi : Symbol(bi, Decl(main.ts, 8, 13))
+>bimap : Symbol(Bifunctor.bimap, Decl(main.ts, 5, 43))
+>left : Symbol(left, Decl(main.ts, 9, 57))
+>s : Symbol(s, Decl(main.ts, 9, 70))
+>s.length : Symbol(String.length, Decl(lib.es5.d.ts, --, --))
+>s : Symbol(s, Decl(main.ts, 9, 70))
+>length : Symbol(String.length, Decl(lib.es5.d.ts, --, --))
+>n : Symbol(n, Decl(main.ts, 9, 85))
+>n.toString : Symbol(Number.toString, Decl(lib.es5.d.ts, --, --))
+>n : Symbol(n, Decl(main.ts, 9, 85))
+>toString : Symbol(Number.toString, Decl(lib.es5.d.ts, --, --))
+
+type TooFew = Bifunctor<Box>;
+>TooFew : Symbol(TooFew, Decl(main.ts, 9, 105))
+>Bifunctor : Symbol(Bifunctor, Decl(main.ts, 4, 47))
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+
+type Pair<A extends string, B extends number> = [A, B];
+>Pair : Symbol(Pair, Decl(main.ts, 10, 29))
+>A : Symbol(A, Decl(main.ts, 11, 10))
+>B : Symbol(B, Decl(main.ts, 11, 27))
+>A : Symbol(A, Decl(main.ts, 11, 10))
+>B : Symbol(B, Decl(main.ts, 11, 27))
+
+type ApplyPair<F extends Kind<string, number>> = F<"a", 1>;
+>ApplyPair : Symbol(ApplyPair, Decl(main.ts, 11, 55))
+>F : Symbol(F, Decl(main.ts, 12, 15))
+>Kind : Symbol(Kind)
+>F : Symbol(F, Decl(main.ts, 12, 15))
+
+type ValidPair = ApplyPair<Pair>;
+>ValidPair : Symbol(ValidPair, Decl(main.ts, 12, 59))
+>ApplyPair : Symbol(ApplyPair, Decl(main.ts, 11, 55))
+>Pair : Symbol(Pair, Decl(main.ts, 10, 29))
+
+type WrongSecond<F extends Kind<string, number>> = F<"a", string>;
+>WrongSecond : Symbol(WrongSecond, Decl(main.ts, 13, 33))
+>F : Symbol(F, Decl(main.ts, 14, 17))
+>Kind : Symbol(Kind)
+>F : Symbol(F, Decl(main.ts, 14, 17))
+
+type NeedsWider<F extends Kind<string, _>> = F<"a", boolean>;
+>NeedsWider : Symbol(NeedsWider, Decl(main.ts, 14, 66))
+>F : Symbol(F, Decl(main.ts, 15, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>F : Symbol(F, Decl(main.ts, 15, 16))
+
+type BadPair = NeedsWider<Pair>;
+>BadPair : Symbol(BadPair, Decl(main.ts, 15, 61))
+>NeedsWider : Symbol(NeedsWider, Decl(main.ts, 14, 66))
+>Pair : Symbol(Pair, Decl(main.ts, 10, 29))
+
+interface Functor<F extends Kind<_>> {
+>Functor : Symbol(Functor, Decl(main.ts, 16, 32))
+>F : Symbol(F, Decl(main.ts, 18, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : Symbol(Functor.map, Decl(main.ts, 18, 38))
+>A : Symbol(A, Decl(main.ts, 19, 8))
+>B : Symbol(B, Decl(main.ts, 19, 10))
+>fa : Symbol(fa, Decl(main.ts, 19, 14))
+>F : Symbol(F, Decl(main.ts, 18, 18))
+>A : Symbol(A, Decl(main.ts, 19, 8))
+>f : Symbol(f, Decl(main.ts, 19, 23))
+>a : Symbol(a, Decl(main.ts, 19, 28))
+>A : Symbol(A, Decl(main.ts, 19, 8))
+>B : Symbol(B, Decl(main.ts, 19, 10))
+>F : Symbol(F, Decl(main.ts, 18, 18))
+>B : Symbol(B, Decl(main.ts, 19, 10))
+}
+declare const boxes: Functor<Box>;
+>boxes : Symbol(boxes, Decl(main.ts, 21, 13))
+>Functor : Symbol(Functor, Decl(main.ts, 16, 32))
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+
+const same: Functor<Renamed> = boxes;
+>same : Symbol(same, Decl(main.ts, 22, 5))
+>Functor : Symbol(Functor, Decl(main.ts, 16, 32))
+>Renamed : Symbol(Renamed, Decl(main.ts, 0, 13))
+>boxes : Symbol(boxes, Decl(main.ts, 21, 13))
+
+const distinct: Functor<Container> = boxes;
+>distinct : Symbol(distinct, Decl(main.ts, 23, 5))
+>Functor : Symbol(Functor, Decl(main.ts, 16, 32))
+>Container : Symbol(Container, Decl(main.ts, 0, 44))
+>boxes : Symbol(boxes, Decl(main.ts, 21, 13))
+
+type BoxAlias<A> = Box<A>;
+>BoxAlias : Symbol(BoxAlias, Decl(main.ts, 23, 43))
+>A : Symbol(A, Decl(main.ts, 24, 14))
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+>A : Symbol(A, Decl(main.ts, 24, 14))
+
+const distinctAlias: Functor<BoxAlias> = boxes;
+>distinctAlias : Symbol(distinctAlias, Decl(main.ts, 25, 5))
+>Functor : Symbol(Functor, Decl(main.ts, 16, 32))
+>BoxAlias : Symbol(BoxAlias, Decl(main.ts, 23, 43))
+>boxes : Symbol(boxes, Decl(main.ts, 21, 13))
+
+const structural: Container<number> = {} as Box<number>;
+>structural : Symbol(structural, Decl(main.ts, 26, 5))
+>Container : Symbol(Container, Decl(main.ts, 0, 44))
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+
+class Numeric<A extends number> { value!: A }
+>Numeric : Symbol(Numeric, Decl(main.ts, 26, 56))
+>A : Symbol(A, Decl(main.ts, 28, 14))
+>value : Symbol(Numeric.value, Decl(main.ts, 28, 33))
+>A : Symbol(A, Decl(main.ts, 28, 14))
+
+type ApplyNumber<F extends Kind<number>> = F<42>;
+>ApplyNumber : Symbol(ApplyNumber, Decl(main.ts, 28, 45))
+>F : Symbol(F, Decl(main.ts, 29, 17))
+>Kind : Symbol(Kind)
+>F : Symbol(F, Decl(main.ts, 29, 17))
+
+type Broad = ApplyNumber<Box>;
+>Broad : Symbol(Broad, Decl(main.ts, 29, 49))
+>ApplyNumber : Symbol(ApplyNumber, Decl(main.ts, 28, 45))
+>Box : Symbol(Box, Decl(main.ts, 0, 8))
+
+type BadArity = ApplyNumber<Either>;
+>BadArity : Symbol(BadArity, Decl(main.ts, 30, 30))
+>ApplyNumber : Symbol(ApplyNumber, Decl(main.ts, 28, 45))
+>Either : Symbol(Either, Decl(main.ts, 3, 43))
+
+type ApplyTo<T, F extends Kind<T>> = F<T>;
+>ApplyTo : Symbol(ApplyTo, Decl(main.ts, 31, 36))
+>T : Symbol(T, Decl(main.ts, 32, 13))
+>F : Symbol(F, Decl(main.ts, 32, 15))
+>Kind : Symbol(Kind)
+>T : Symbol(T, Decl(main.ts, 32, 13))
+>F : Symbol(F, Decl(main.ts, 32, 15))
+>T : Symbol(T, Decl(main.ts, 32, 13))
+
+type ValidDomain = ApplyTo<number, Numeric>;
+>ValidDomain : Symbol(ValidDomain, Decl(main.ts, 32, 42))
+>ApplyTo : Symbol(ApplyTo, Decl(main.ts, 31, 36))
+>Numeric : Symbol(Numeric, Decl(main.ts, 26, 56))
+
+type InvalidDomain = ApplyTo<string, Numeric>;
+>InvalidDomain : Symbol(InvalidDomain, Decl(main.ts, 33, 44))
+>ApplyTo : Symbol(ApplyTo, Decl(main.ts, 31, 36))
+>Numeric : Symbol(Numeric, Decl(main.ts, 26, 56))
+
+type Exact = ApplyNumber<Numeric>;
+>Exact : Symbol(Exact, Decl(main.ts, 34, 46))
+>ApplyNumber : Symbol(ApplyNumber, Decl(main.ts, 28, 45))
+>Numeric : Symbol(Numeric, Decl(main.ts, 26, 56))
+
+type Narrow = Functor<NumericBox>;
+>Narrow : Symbol(Narrow, Decl(main.ts, 35, 34))
+>Functor : Symbol(Functor, Decl(main.ts, 16, 32))
+>NumericBox : Symbol(NumericBox, Decl(main.ts, 2, 35))
+
+type WrongDomain = ApplyNumber<Uppercase>;
+>WrongDomain : Symbol(WrongDomain, Decl(main.ts, 36, 34))
+>ApplyNumber : Symbol(ApplyNumber, Decl(main.ts, 28, 45))
+>Uppercase : Symbol(Uppercase, Decl(lib.es5.d.ts, --, --))
+
+type Forward<F extends Kind<number>> = Functor<F>;
+>Forward : Symbol(Forward, Decl(main.ts, 37, 42))
+>F : Symbol(F, Decl(main.ts, 38, 13))
+>Kind : Symbol(Kind)
+>Functor : Symbol(Functor, Decl(main.ts, 16, 32))
+>F : Symbol(F, Decl(main.ts, 38, 13))
+
+type BadArgument<F extends Kind<number>> = F<string>;
+>BadArgument : Symbol(BadArgument, Decl(main.ts, 38, 50))
+>F : Symbol(F, Decl(main.ts, 39, 17))
+>Kind : Symbol(Kind)
+>F : Symbol(F, Decl(main.ts, 39, 17))
+
+function deferred<F extends Kind<_>, G extends Kind<_>>(x: F<1>, y: F<number>) {
+>deferred : Symbol(deferred, Decl(main.ts, 39, 53))
+>F : Symbol(F, Decl(main.ts, 41, 18))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>G : Symbol(G, Decl(main.ts, 41, 36))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>x : Symbol(x, Decl(main.ts, 41, 56))
+>F : Symbol(F, Decl(main.ts, 41, 18))
+>y : Symbol(y, Decl(main.ts, 41, 64))
+>F : Symbol(F, Decl(main.ts, 41, 18))
+
+    const wider: F<number> = x;
+>wider : Symbol(wider, Decl(main.ts, 42, 9))
+>F : Symbol(F, Decl(main.ts, 41, 18))
+>x : Symbol(x, Decl(main.ts, 41, 56))
+
+    const narrower: F<1> = y;
+>narrower : Symbol(narrower, Decl(main.ts, 43, 9))
+>F : Symbol(F, Decl(main.ts, 41, 18))
+>y : Symbol(y, Decl(main.ts, 41, 64))
+
+    const different: G<1> = x;
+>different : Symbol(different, Decl(main.ts, 44, 9))
+>G : Symbol(G, Decl(main.ts, 41, 36))
+>x : Symbol(x, Decl(main.ts, 41, 56))
+}
+

@@ -1,0 +1,521 @@
+//// [tests/cases/compiler/hktTsPlusIntegration.ts] ////
+
+=== hktTsPlusIntegration.ts ===
+/** @@ type Box
+ * @@ derive nominal
+ */
+export interface Box<A> { value: A }
+>Box : Symbol(Box, Decl(hktTsPlusIntegration.ts, 0, 0))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 3, 21))
+>value : Symbol(Box.value, Decl(hktTsPlusIntegration.ts, 3, 25))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 3, 21))
+
+function box<A>(value: A): Box<A> { return { value }; }
+>box : Symbol(box, Decl(hktTsPlusIntegration.ts, 3, 36))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 4, 13))
+>value : Symbol(value, Decl(hktTsPlusIntegration.ts, 4, 16))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 4, 13))
+>Box : Symbol(Box, Decl(hktTsPlusIntegration.ts, 0, 0))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 4, 13))
+>value : Symbol(value, Decl(hktTsPlusIntegration.ts, 4, 44))
+
+/** @@ getter global contents
+ * @@ fluent global __call
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function contents<F extends Kind<_>, A>(self: F<A>): A { return (self as any).value; }
+>contents : Symbol(contents, Decl(hktTsPlusIntegration.ts, 4, 55))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 10, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 10, 43))
+>self : Symbol(self, Decl(hktTsPlusIntegration.ts, 10, 47))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 10, 25))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 10, 43))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 10, 43))
+>self : Symbol(self, Decl(hktTsPlusIntegration.ts, 10, 47))
+
+/** @@ fluent global map
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function map<F extends Kind<_>, A, B>(self: F<A>, f: (a: A) => B): F<B> {
+>map : Symbol(map, Decl(hktTsPlusIntegration.ts, 10, 93))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 14, 20))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 14, 38))
+>B : Symbol(B, Decl(hktTsPlusIntegration.ts, 14, 41))
+>self : Symbol(self, Decl(hktTsPlusIntegration.ts, 14, 45))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 14, 20))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 14, 38))
+>f : Symbol(f, Decl(hktTsPlusIntegration.ts, 14, 56))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 14, 61))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 14, 38))
+>B : Symbol(B, Decl(hktTsPlusIntegration.ts, 14, 41))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 14, 20))
+>B : Symbol(B, Decl(hktTsPlusIntegration.ts, 14, 41))
+
+    return box(f(contents(self))) as any;
+>box : Symbol(box, Decl(hktTsPlusIntegration.ts, 3, 36))
+>f : Symbol(f, Decl(hktTsPlusIntegration.ts, 14, 56))
+>contents : Symbol(contents, Decl(hktTsPlusIntegration.ts, 4, 55))
+>self : Symbol(self, Decl(hktTsPlusIntegration.ts, 14, 45))
+}
+/** @@ fluent global flatMap
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function flatMap<F extends Kind<_>, A, B>(self: F<A>, f: (a: A) => F<B>): F<B> {
+>flatMap : Symbol(flatMap, Decl(hktTsPlusIntegration.ts, 16, 1))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 20, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 20, 42))
+>B : Symbol(B, Decl(hktTsPlusIntegration.ts, 20, 45))
+>self : Symbol(self, Decl(hktTsPlusIntegration.ts, 20, 49))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 20, 24))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 20, 42))
+>f : Symbol(f, Decl(hktTsPlusIntegration.ts, 20, 60))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 20, 65))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 20, 42))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 20, 24))
+>B : Symbol(B, Decl(hktTsPlusIntegration.ts, 20, 45))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 20, 24))
+>B : Symbol(B, Decl(hktTsPlusIntegration.ts, 20, 45))
+
+    return f(contents(self));
+>f : Symbol(f, Decl(hktTsPlusIntegration.ts, 20, 60))
+>contents : Symbol(contents, Decl(hktTsPlusIntegration.ts, 4, 55))
+>self : Symbol(self, Decl(hktTsPlusIntegration.ts, 20, 49))
+}
+/** @@ operator Box +
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function add<F extends Kind<_>>(left: F<number>, right: F<number>): F<number> {
+>add : Symbol(add, Decl(hktTsPlusIntegration.ts, 22, 1))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 26, 20))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>left : Symbol(left, Decl(hktTsPlusIntegration.ts, 26, 39))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 26, 20))
+>right : Symbol(right, Decl(hktTsPlusIntegration.ts, 26, 55))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 26, 20))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 26, 20))
+
+    return box(contents(left) + contents(right)) as any;
+>box : Symbol(box, Decl(hktTsPlusIntegration.ts, 3, 36))
+>contents : Symbol(contents, Decl(hktTsPlusIntegration.ts, 4, 55))
+>left : Symbol(left, Decl(hktTsPlusIntegration.ts, 26, 39))
+>contents : Symbol(contents, Decl(hktTsPlusIntegration.ts, 4, 55))
+>right : Symbol(right, Decl(hktTsPlusIntegration.ts, 26, 55))
+}
+/** @@ unify Box
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export declare function unify<F extends Kind<_>, A>(self: F<A>): F<A>;
+>unify : Symbol(unify, Decl(hktTsPlusIntegration.ts, 28, 1))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 32, 30))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 32, 48))
+>self : Symbol(self, Decl(hktTsPlusIntegration.ts, 32, 52))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 32, 30))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 32, 48))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 32, 30))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 32, 48))
+
+export function deferred<G extends Kind<_>>(x: G<number>) {
+>deferred : Symbol(deferred, Decl(hktTsPlusIntegration.ts, 32, 70))
+>G : Symbol(G, Decl(hktTsPlusIntegration.ts, 34, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>x : Symbol(x, Decl(hktTsPlusIntegration.ts, 34, 44))
+>G : Symbol(G, Decl(hktTsPlusIntegration.ts, 34, 25))
+
+    const mapped = x.map(n => n + 1);
+>mapped : Symbol(mapped, Decl(hktTsPlusIntegration.ts, 35, 9))
+>x : Symbol(x, Decl(hktTsPlusIntegration.ts, 34, 44))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 35, 25))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 35, 25))
+
+    return Do($ => { const n = $(mapped); return n + x.contents + x(); });
+>Do : Symbol(Do, Decl(lib.tsplus.d.ts, --, --))
+>$ : Symbol($, Decl(hktTsPlusIntegration.ts, 36, 14))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 36, 26))
+>$ : Symbol($, Decl(hktTsPlusIntegration.ts, 36, 14))
+>mapped : Symbol(mapped, Decl(hktTsPlusIntegration.ts, 35, 9))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 36, 26))
+>x : Symbol(x, Decl(hktTsPlusIntegration.ts, 34, 44))
+>x : Symbol(x, Decl(hktTsPlusIntegration.ts, 34, 44))
+}
+const x = box(2);
+>x : Symbol(x, Decl(hktTsPlusIntegration.ts, 38, 5))
+>box : Symbol(box, Decl(hktTsPlusIntegration.ts, 3, 36))
+
+export const concrete = Do($ => { const n = $(x); return n * 3; });
+>concrete : Symbol(concrete, Decl(hktTsPlusIntegration.ts, 39, 12))
+>Do : Symbol(Do, Decl(lib.tsplus.d.ts, --, --))
+>$ : Symbol($, Decl(hktTsPlusIntegration.ts, 39, 27))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 39, 39))
+>$ : Symbol($, Decl(hktTsPlusIntegration.ts, 39, 27))
+>x : Symbol(x, Decl(hktTsPlusIntegration.ts, 38, 5))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 39, 39))
+
+export const sum = x + box(3);
+>sum : Symbol(sum, Decl(hktTsPlusIntegration.ts, 40, 12))
+>x : Symbol(x, Decl(hktTsPlusIntegration.ts, 38, 5))
+>box : Symbol(box, Decl(hktTsPlusIntegration.ts, 3, 36))
+
+export const unified = Math.random() < 0 ? box("s") : box(4);
+>unified : Symbol(unified, Decl(hktTsPlusIntegration.ts, 41, 12))
+>Math.random : Symbol(Math.random, Decl(lib.es5.d.ts, --, --))
+>Math : Symbol(Math, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --), Decl(lib.es2015.core.d.ts, --, --), Decl(lib.es2015.symbol.wellknown.d.ts, --, --))
+>random : Symbol(Math.random, Decl(lib.es5.d.ts, --, --))
+>box : Symbol(box, Decl(hktTsPlusIntegration.ts, 3, 36))
+>box : Symbol(box, Decl(hktTsPlusIntegration.ts, 3, 36))
+
+/** @@ type Functor
+ * @@ derive nominal
+ */
+export interface Functor<F extends Kind<_>> { lift: (n: number) => F<number> }
+>Functor : Symbol(Functor, Decl(hktTsPlusIntegration.ts, 41, 61))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 46, 25))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>lift : Symbol(Functor.lift, Decl(hktTsPlusIntegration.ts, 46, 45))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 46, 53))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 46, 25))
+
+/** @@ derive Functor<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function invalid<A>(...args: []): Functor<Box> { throw new Error(); }
+>invalid : Symbol(invalid, Decl(hktTsPlusIntegration.ts, 46, 78))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 50, 24))
+>args : Symbol(args, Decl(hktTsPlusIntegration.ts, 50, 27))
+>Functor : Symbol(Functor, Decl(hktTsPlusIntegration.ts, 41, 61))
+>Box : Symbol(Box, Decl(hktTsPlusIntegration.ts, 0, 0))
+>Error : Symbol(Error, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --))
+
+/** @@ derive Functor<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function wrongArity<F extends Kind<_, _>>(...args: []): Functor<Box> { throw new Error(); }
+>wrongArity : Symbol(wrongArity, Decl(hktTsPlusIntegration.ts, 50, 76))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 54, 27))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>_ : Symbol(_)
+>args : Symbol(args, Decl(hktTsPlusIntegration.ts, 54, 49))
+>Functor : Symbol(Functor, Decl(hktTsPlusIntegration.ts, 41, 61))
+>Box : Symbol(Box, Decl(hktTsPlusIntegration.ts, 0, 0))
+>Error : Symbol(Error, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --))
+
+/** @@ derive Functor[Box]<_> 1
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function functor<F extends Kind<_>>(...args: []): Functor<F> { return { lift: n => box(n) as any }; }
+>functor : Symbol(functor, Decl(hktTsPlusIntegration.ts, 54, 98))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 58, 24))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>args : Symbol(args, Decl(hktTsPlusIntegration.ts, 58, 43))
+>Functor : Symbol(Functor, Decl(hktTsPlusIntegration.ts, 41, 61))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 58, 24))
+>lift : Symbol(lift, Decl(hktTsPlusIntegration.ts, 58, 78))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 58, 84))
+>box : Symbol(box, Decl(hktTsPlusIntegration.ts, 3, 36))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 58, 84))
+
+/** @@ type Show
+ * @@ derive nominal
+ */
+export interface Show<A> { show: (a: A) => string }
+>Show : Symbol(Show, Decl(hktTsPlusIntegration.ts, 58, 108))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 62, 22))
+>show : Symbol(Show.show, Decl(hktTsPlusIntegration.ts, 62, 26))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 62, 34))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 62, 22))
+
+/** @@ implicit
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export const numberShow: Show<number> = { show: n => "n" + n };
+>numberShow : Symbol(numberShow, Decl(hktTsPlusIntegration.ts, 66, 12))
+>Show : Symbol(Show, Decl(hktTsPlusIntegration.ts, 58, 108))
+>show : Symbol(show, Decl(hktTsPlusIntegration.ts, 66, 41))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 66, 47))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 66, 47))
+
+/** @@ derive Show<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function uninferred<F extends Kind<_>, A>(...args: []): Show<A> { throw new Error(); }
+>uninferred : Symbol(uninferred, Decl(hktTsPlusIntegration.ts, 66, 63))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 70, 27))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 70, 45))
+>args : Symbol(args, Decl(hktTsPlusIntegration.ts, 70, 49))
+>Show : Symbol(Show, Decl(hktTsPlusIntegration.ts, 58, 108))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 70, 45))
+>Error : Symbol(Error, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --))
+
+/** @@ derive Show<_> 1
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function show<F extends Kind<_>, A>(...args: [Functor<F>, Show<A>]): Show<F<A>> {
+>show : Symbol(show, Decl(hktTsPlusIntegration.ts, 70, 93))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 74, 21))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 74, 39))
+>args : Symbol(args, Decl(hktTsPlusIntegration.ts, 74, 43))
+>Functor : Symbol(Functor, Decl(hktTsPlusIntegration.ts, 41, 61))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 74, 21))
+>Show : Symbol(Show, Decl(hktTsPlusIntegration.ts, 58, 108))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 74, 39))
+>Show : Symbol(Show, Decl(hktTsPlusIntegration.ts, 58, 108))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 74, 21))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 74, 39))
+
+    return { show: a => args[1].show(contents(a)) };
+>show : Symbol(show, Decl(hktTsPlusIntegration.ts, 75, 12))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 75, 18))
+>args[1].show : Symbol(Show.show, Decl(hktTsPlusIntegration.ts, 62, 26))
+>args : Symbol(args, Decl(hktTsPlusIntegration.ts, 74, 43))
+>1 : Symbol(1)
+>show : Symbol(Show.show, Decl(hktTsPlusIntegration.ts, 62, 26))
+>contents : Symbol(contents, Decl(hktTsPlusIntegration.ts, 4, 55))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 75, 18))
+}
+/** @@ type std/Either
+ * @@ derive nominal
+ */
+export interface Either<E, A> { error?: E; value: A }
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 80, 24))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 80, 26))
+>error : Symbol(Either.error, Decl(hktTsPlusIntegration.ts, 80, 31))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 80, 24))
+>value : Symbol(Either.value, Decl(hktTsPlusIntegration.ts, 80, 42))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 80, 26))
+
+export const Either = {
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+
+    right<A>(value: A): Either<never, A> { return { value }; },
+>right : Symbol(right, Decl(hktTsPlusIntegration.ts, 81, 23))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 82, 10))
+>value : Symbol(value, Decl(hktTsPlusIntegration.ts, 82, 13))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 82, 10))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 82, 10))
+>value : Symbol(value, Decl(hktTsPlusIntegration.ts, 82, 51))
+
+    left<E>(error: E): Either<E, never> { return { error, get value(): never { throw error; } }; }
+>left : Symbol(left, Decl(hktTsPlusIntegration.ts, 82, 63))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 83, 9))
+>error : Symbol(error, Decl(hktTsPlusIntegration.ts, 83, 12))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 83, 9))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 83, 9))
+>error : Symbol(error, Decl(hktTsPlusIntegration.ts, 83, 50))
+>value : Symbol(value, Decl(hktTsPlusIntegration.ts, 83, 57))
+>error : Symbol(error, Decl(hktTsPlusIntegration.ts, 83, 12))
+
+};
+const mappedEither = Either.right(21).map(n => n + 1);
+>mappedEither : Symbol(mappedEither, Decl(hktTsPlusIntegration.ts, 85, 5))
+>Either.right : Symbol(right, Decl(hktTsPlusIntegration.ts, 81, 23))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>right : Symbol(right, Decl(hktTsPlusIntegration.ts, 81, 23))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 85, 42))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 85, 42))
+
+const input: Either<string, number> = Either.right(21);
+>input : Symbol(input, Decl(hktTsPlusIntegration.ts, 86, 5))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>Either.right : Symbol(right, Decl(hktTsPlusIntegration.ts, 81, 23))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>right : Symbol(right, Decl(hktTsPlusIntegration.ts, 81, 23))
+
+const chained = input.flatMap((n): Either<string, number> => n > 0 ? Either.right(n * 2) : Either.left("negative"));
+>chained : Symbol(chained, Decl(hktTsPlusIntegration.ts, 87, 5))
+>input : Symbol(input, Decl(hktTsPlusIntegration.ts, 86, 5))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 87, 31))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 87, 31))
+>Either.right : Symbol(right, Decl(hktTsPlusIntegration.ts, 81, 23))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>right : Symbol(right, Decl(hktTsPlusIntegration.ts, 81, 23))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 87, 31))
+>Either.left : Symbol(left, Decl(hktTsPlusIntegration.ts, 82, 63))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>left : Symbol(left, Decl(hktTsPlusIntegration.ts, 82, 63))
+
+function liftA2<F extends Kind<_>, A, B, C>(fa: F<A>, fb: F<B>, f: (a: A, b: B) => C): F<C> {
+>liftA2 : Symbol(liftA2, Decl(hktTsPlusIntegration.ts, 87, 116))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 88, 16))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 88, 34))
+>B : Symbol(B, Decl(hktTsPlusIntegration.ts, 88, 37))
+>C : Symbol(C, Decl(hktTsPlusIntegration.ts, 88, 40))
+>fa : Symbol(fa, Decl(hktTsPlusIntegration.ts, 88, 44))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 88, 16))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 88, 34))
+>fb : Symbol(fb, Decl(hktTsPlusIntegration.ts, 88, 53))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 88, 16))
+>B : Symbol(B, Decl(hktTsPlusIntegration.ts, 88, 37))
+>f : Symbol(f, Decl(hktTsPlusIntegration.ts, 88, 63))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 88, 68))
+>A : Symbol(A, Decl(hktTsPlusIntegration.ts, 88, 34))
+>b : Symbol(b, Decl(hktTsPlusIntegration.ts, 88, 73))
+>B : Symbol(B, Decl(hktTsPlusIntegration.ts, 88, 37))
+>C : Symbol(C, Decl(hktTsPlusIntegration.ts, 88, 40))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 88, 16))
+>C : Symbol(C, Decl(hktTsPlusIntegration.ts, 88, 40))
+
+    return map(fa, a => f(a, contents(fb)));
+>map : Symbol(map, Decl(hktTsPlusIntegration.ts, 10, 93))
+>fa : Symbol(fa, Decl(hktTsPlusIntegration.ts, 88, 44))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 89, 18))
+>f : Symbol(f, Decl(hktTsPlusIntegration.ts, 88, 63))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 89, 18))
+>contents : Symbol(contents, Decl(hktTsPlusIntegration.ts, 4, 55))
+>fb : Symbol(fb, Decl(hktTsPlusIntegration.ts, 88, 53))
+}
+const combined = liftA2(input, input, (a, b) => a + b);
+>combined : Symbol(combined, Decl(hktTsPlusIntegration.ts, 91, 5))
+>liftA2 : Symbol(liftA2, Decl(hktTsPlusIntegration.ts, 87, 116))
+>input : Symbol(input, Decl(hktTsPlusIntegration.ts, 86, 5))
+>input : Symbol(input, Decl(hktTsPlusIntegration.ts, 86, 5))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 91, 39))
+>b : Symbol(b, Decl(hktTsPlusIntegration.ts, 91, 41))
+>a : Symbol(a, Decl(hktTsPlusIntegration.ts, 91, 39))
+>b : Symbol(b, Decl(hktTsPlusIntegration.ts, 91, 41))
+
+const bound = Do($ => { const n = $(input); return n + 1; });
+>bound : Symbol(bound, Decl(hktTsPlusIntegration.ts, 92, 5))
+>Do : Symbol(Do, Decl(lib.tsplus.d.ts, --, --))
+>$ : Symbol($, Decl(hktTsPlusIntegration.ts, 92, 17))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 92, 29))
+>$ : Symbol($, Decl(hktTsPlusIntegration.ts, 92, 17))
+>input : Symbol(input, Decl(hktTsPlusIntegration.ts, 86, 5))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 92, 29))
+
+export const partialResults = [mappedEither.value, chained.value, combined.value, bound.value];
+>partialResults : Symbol(partialResults, Decl(hktTsPlusIntegration.ts, 93, 12))
+>mappedEither.value : Symbol(Either.value, Decl(hktTsPlusIntegration.ts, 80, 42))
+>mappedEither : Symbol(mappedEither, Decl(hktTsPlusIntegration.ts, 85, 5))
+>value : Symbol(Either.value, Decl(hktTsPlusIntegration.ts, 80, 42))
+>chained.value : Symbol(Either.value, Decl(hktTsPlusIntegration.ts, 80, 42))
+>chained : Symbol(chained, Decl(hktTsPlusIntegration.ts, 87, 5))
+>value : Symbol(Either.value, Decl(hktTsPlusIntegration.ts, 80, 42))
+>combined.value : Symbol(Either.value, Decl(hktTsPlusIntegration.ts, 80, 42))
+>combined : Symbol(combined, Decl(hktTsPlusIntegration.ts, 91, 5))
+>value : Symbol(Either.value, Decl(hktTsPlusIntegration.ts, 80, 42))
+>bound.value : Symbol(Either.value, Decl(hktTsPlusIntegration.ts, 80, 42))
+>bound : Symbol(bound, Decl(hktTsPlusIntegration.ts, 92, 5))
+>value : Symbol(Either.value, Decl(hktTsPlusIntegration.ts, 80, 42))
+
+/** @@ type std/Monad
+ * @@ derive nominal
+ */
+export interface Monad<F extends Kind<_>> extends Functor<F> { name: string }
+>Monad : Symbol(Monad, Decl(hktTsPlusIntegration.ts, 93, 95))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 97, 23))
+>Kind : Symbol(Kind)
+>_ : Symbol(_)
+>Functor : Symbol(Functor, Decl(hktTsPlusIntegration.ts, 41, 61))
+>F : Symbol(F, Decl(hktTsPlusIntegration.ts, 97, 23))
+>name : Symbol(Monad.name, Decl(hktTsPlusIntegration.ts, 97, 62))
+
+/** @@ derive std/Monad[std/Either]<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function constrained<E extends number>(...args: []): Monad<Either<E, _>> { throw new Error(); }
+>constrained : Symbol(constrained, Decl(hktTsPlusIntegration.ts, 97, 77))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 101, 28))
+>args : Symbol(args, Decl(hktTsPlusIntegration.ts, 101, 46))
+>Monad : Symbol(Monad, Decl(hktTsPlusIntegration.ts, 93, 95))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 101, 28))
+>_ : Symbol(_)
+>Error : Symbol(Error, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --))
+
+/** @@ derive std/Monad[std/Either]<_> 0
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function mismatched<E>(...args: []): Monad<Either<_, E>> { throw new Error(); }
+>mismatched : Symbol(mismatched, Decl(hktTsPlusIntegration.ts, 101, 102))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 105, 27))
+>args : Symbol(args, Decl(hktTsPlusIntegration.ts, 105, 30))
+>Monad : Symbol(Monad, Decl(hktTsPlusIntegration.ts, 93, 95))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>_ : Symbol(_)
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 105, 27))
+>Error : Symbol(Error, Decl(lib.es5.d.ts, --, --), Decl(lib.es5.d.ts, --, --))
+
+/** @@ derive std/Monad[std/Either]<_> 1
+ * @@ location "./hktTsPlusIntegration.js"
+ */
+export function deriveEitherMonad<E extends string>(...args: []): Monad<Either<E, _>> {
+>deriveEitherMonad : Symbol(deriveEitherMonad, Decl(hktTsPlusIntegration.ts, 105, 86))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 109, 34))
+>args : Symbol(args, Decl(hktTsPlusIntegration.ts, 109, 52))
+>Monad : Symbol(Monad, Decl(hktTsPlusIntegration.ts, 93, 95))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>E : Symbol(E, Decl(hktTsPlusIntegration.ts, 109, 34))
+>_ : Symbol(_)
+
+    return { name: "rule", lift: n => ({ value: n }) };
+>name : Symbol(name, Decl(hktTsPlusIntegration.ts, 110, 12))
+>lift : Symbol(lift, Decl(hktTsPlusIntegration.ts, 110, 26))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 110, 32))
+>value : Symbol(value, Decl(hktTsPlusIntegration.ts, 110, 40))
+>n : Symbol(n, Decl(hktTsPlusIntegration.ts, 110, 32))
+}
+export const ruleResult = Derive<Monad<Either<string, _>>>().name;
+>ruleResult : Symbol(ruleResult, Decl(hktTsPlusIntegration.ts, 112, 12))
+>Derive<Monad<Either<string, _>>>().name : Symbol(Monad.name, Decl(hktTsPlusIntegration.ts, 97, 62))
+>Derive : Symbol(Derive, Decl(lib.tsplus.d.ts, --, --))
+>Monad : Symbol(Monad, Decl(hktTsPlusIntegration.ts, 93, 95))
+>Either : Symbol(Either, Decl(hktTsPlusIntegration.ts, 76, 1), Decl(hktTsPlusIntegration.ts, 81, 12))
+>_ : Symbol(_)
+>name : Symbol(Monad.name, Decl(hktTsPlusIntegration.ts, 97, 62))
+
+const instance = Derive<Functor<Box>>();
+>instance : Symbol(instance, Decl(hktTsPlusIntegration.ts, 113, 5))
+>Derive : Symbol(Derive, Decl(lib.tsplus.d.ts, --, --))
+>Functor : Symbol(Functor, Decl(hktTsPlusIntegration.ts, 41, 61))
+>Box : Symbol(Box, Decl(hktTsPlusIntegration.ts, 0, 0))
+
+const evidence = Derive<Show<Box<number>>>();
+>evidence : Symbol(evidence, Decl(hktTsPlusIntegration.ts, 114, 5))
+>Derive : Symbol(Derive, Decl(lib.tsplus.d.ts, --, --))
+>Show : Symbol(Show, Decl(hktTsPlusIntegration.ts, 58, 108))
+>Box : Symbol(Box, Decl(hktTsPlusIntegration.ts, 0, 0))
+
+export const result = [concrete.value, deferred(x).value, sum.value, unified.value, evidence.show(instance.lift(8))];
+>result : Symbol(result, Decl(hktTsPlusIntegration.ts, 115, 12))
+>concrete.value : Symbol(Box.value, Decl(hktTsPlusIntegration.ts, 3, 25))
+>concrete : Symbol(concrete, Decl(hktTsPlusIntegration.ts, 39, 12))
+>value : Symbol(Box.value, Decl(hktTsPlusIntegration.ts, 3, 25))
+>deferred(x).value : Symbol(Box.value, Decl(hktTsPlusIntegration.ts, 3, 25))
+>deferred : Symbol(deferred, Decl(hktTsPlusIntegration.ts, 32, 70))
+>x : Symbol(x, Decl(hktTsPlusIntegration.ts, 38, 5))
+>value : Symbol(Box.value, Decl(hktTsPlusIntegration.ts, 3, 25))
+>sum.value : Symbol(Box.value, Decl(hktTsPlusIntegration.ts, 3, 25))
+>sum : Symbol(sum, Decl(hktTsPlusIntegration.ts, 40, 12))
+>value : Symbol(Box.value, Decl(hktTsPlusIntegration.ts, 3, 25))
+>unified.value : Symbol(Box.value, Decl(hktTsPlusIntegration.ts, 3, 25))
+>unified : Symbol(unified, Decl(hktTsPlusIntegration.ts, 41, 12))
+>value : Symbol(Box.value, Decl(hktTsPlusIntegration.ts, 3, 25))
+>evidence.show : Symbol(Show.show, Decl(hktTsPlusIntegration.ts, 62, 26))
+>evidence : Symbol(evidence, Decl(hktTsPlusIntegration.ts, 114, 5))
+>show : Symbol(Show.show, Decl(hktTsPlusIntegration.ts, 62, 26))
+>instance.lift : Symbol(Functor.lift, Decl(hktTsPlusIntegration.ts, 46, 45))
+>instance : Symbol(instance, Decl(hktTsPlusIntegration.ts, 113, 5))
+>lift : Symbol(Functor.lift, Decl(hktTsPlusIntegration.ts, 46, 45))
+

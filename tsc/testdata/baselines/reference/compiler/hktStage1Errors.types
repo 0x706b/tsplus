@@ -1,0 +1,55 @@
+//// [tests/cases/compiler/hktStage1Errors.ts] ////
+
+=== hktStage1Errors.ts ===
+export interface Box<A> {
+    value: A;
+>value : A
+}
+
+export interface Either<E, A> {
+    left?: E;
+>left : E | undefined
+
+    right?: A;
+>right : A | undefined
+}
+
+export interface Plain {
+    x: number;
+>x : number
+}
+
+export interface Functor<F extends Kind<_>> {
+    map<A, B>(fa: F<A>, f: (a: A) => B): F<B>;
+>map : <A, B>(fa: F<A>, f: (a: A) => B) => F<B>
+>fa : F<A>
+>f : (a: A) => B
+>a : A
+}
+
+// Ordinary bare generic still requires type arguments (TS2314).
+export type BareBox = Box;
+>BareBox : any
+
+// Arity mismatch: Either takes 2 arguments, F expects 1 (TS50259).
+export type BadArity = Functor<Either>;
+>BadArity : BadArity
+
+// Non-constructors rejected (TS50260).
+export type BadPrimitive = Functor<number>;
+>BadPrimitive : BadPrimitive
+
+export type BadNonGeneric = Functor<Plain>;
+>BadNonGeneric : BadNonGeneric
+
+// Wrong application arity on constructor parameter (TS2314).
+export type BadApply<F extends Kind<_>, A, B> = F<A, B>;
+>BadApply : any
+
+// Recursive alias with deferred application should terminate cleanly.
+export type Rec<F extends Kind<_>, A> = Rec<F, F<A>>;
+>Rec : any
+
+export type RecBox = Rec<Box, number>;
+>RecBox : any
+

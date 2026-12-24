@@ -774,6 +774,13 @@ var optionsForCompiler = []*CommandLineOption{
 		DefaultValueDescription: false,
 	},
 	{
+		Name:                    "experimentalHigherKindedTypes",
+		Kind:                    CommandLineOptionTypeBoolean,
+		Category:                diagnostics.Language_and_Environment,
+		Description:             diagnostics.Enable_experimental_support_for_native_higher_kinded_types,
+		DefaultValueDescription: false,
+	},
+	{
 		Name:                    "emitDecoratorMetadata",
 		Kind:                    CommandLineOptionTypeBoolean,
 		Category:                diagnostics.Language_and_Environment,
