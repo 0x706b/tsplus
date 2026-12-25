@@ -113,9 +113,31 @@ func TestPreparedFileOwnsPlans(t *testing.T) {
 
 	argument := &ast.Node{}
 	plan := NodePlan{
-		Operations:    []Operation{{ExportName: "map"}},
-		Evidence:      []Derivation{{Kind: DerivationRule, Inputs: []Derivation{{Name: "evidence"}}}},
-		Auto:          []AutoArgument{{Position: 2, Evidence: Derivation{Inputs: []Derivation{{Name: "auto"}}}}},
+		Operations: []Operation{{ExportName: "map"}},
+		Evidence: []Derivation{{
+			Kind: DerivationRule,
+			Inputs: []Derivation{{
+				Name: "evidence",
+				PropertyKey: &DerivationPropertyKey{
+					Kind:      PropertyKeyExported,
+					Operation: Operation{Kind: AnnotationDerive, ExportName: "evKey", Location: "./keys.js"},
+					Members:   []string{"nested", "key"},
+				},
+			}},
+		}},
+		Auto: []AutoArgument{{
+			Position: 2,
+			Evidence: Derivation{
+				Inputs: []Derivation{{
+					Name: "auto",
+					PropertyKey: &DerivationPropertyKey{
+						Kind:       PropertyKeyLocal,
+						Expression: argument,
+						Members:    []string{"inner"},
+					},
+				}},
+			},
+		}},
 		Lazy:          []LazyConversion{{Expression: argument}},
 		Do:            []DoStep{{Operation: Operation{ExportName: "flatMap"}}},
 		Traces:        []Trace{{File: "original.ts"}},
@@ -127,7 +149,11 @@ func TestPreparedFileOwnsPlans(t *testing.T) {
 	mutate := func(p NodePlan) {
 		p.Operations[0].ExportName = "changed"
 		p.Evidence[0].Inputs[0].Name = "changed"
+		p.Evidence[0].Inputs[0].PropertyKey.Operation.ExportName = "changed"
+		p.Evidence[0].Inputs[0].PropertyKey.Members[0] = "changed"
 		p.Auto[0].Evidence.Inputs[0].Name = "changed"
+		p.Auto[0].Evidence.Inputs[0].PropertyKey.Expression = nil
+		p.Auto[0].Evidence.Inputs[0].PropertyKey.Members[0] = "changed"
 		p.Lazy[0].Expression = nil
 		p.Do[0].Operation.ExportName = "changed"
 		p.Traces[0].File = "changed"
@@ -143,10 +169,87 @@ func TestPreparedFileOwnsPlans(t *testing.T) {
 	if got.Operations[0].ExportName != "map" || got.Evidence[0].Inputs[0].Name != "evidence" || got.Auto[0].Evidence.Inputs[0].Name != "auto" || got.Lazy[0].Expression != argument || got.Do[0].Operation.ExportName != "flatMap" || got.Traces[0].File != "original.ts" || got.Globals[0].Operation.ExportName != "global" || got.TailCalls[0].Arguments[0] != argument {
 		t.Fatalf("prepared plan shares mutable storage: %+v", got)
 	}
+	if got.Evidence[0].Inputs[0].PropertyKey.Operation.ExportName != "evKey" || !slices.Equal(got.Evidence[0].Inputs[0].PropertyKey.Members, []string{"nested", "key"}) {
+		t.Fatalf("prepared evidence PropertyKey shares mutable storage: %+v", got.Evidence[0].Inputs[0].PropertyKey)
+	}
+	if got.Auto[0].Evidence.Inputs[0].PropertyKey.Expression != argument || !slices.Equal(got.Auto[0].Evidence.Inputs[0].PropertyKey.Members, []string{"inner"}) {
+		t.Fatalf("prepared auto PropertyKey shares mutable storage: %+v", got.Auto[0].Evidence.Inputs[0].PropertyKey)
+	}
 	if got.TailRecursion.Declaration != argument || got.TailRecursion.Parameters[0] != argument || got.TailRecursion.References[0].Node != argument {
 		t.Fatalf("prepared tail-recursion plan shares mutable storage: %+v", got.TailRecursion)
 	}
 	if prepared.Kind() != EmitDeclaration {
 		t.Fatal("lost declaration preparation kind")
+	}
+}
+
+func TestNodePlanReferencedOperationsPropertyKeys(t *testing.T) {
+	t.Parallel()
+
+	lazyRule := Operation{Kind: AnnotationDerive, ExportName: "lazyRule", Location: "./lazy.js"}
+	plan := NodePlan{
+		Auto: []AutoArgument{{
+			Position: 1,
+			Evidence: Derivation{
+				Kind: DerivationObject,
+				Inputs: []Derivation{
+					{
+						Kind: DerivationLiteral,
+						PropertyKey: &DerivationPropertyKey{
+							Kind:      PropertyKeyExported,
+							Operation: Operation{Kind: AnnotationDerive, ExportName: "autoKey", Location: "./keys.js"},
+						},
+					},
+					{
+						Kind:        DerivationLiteral,
+						PropertyKey: &DerivationPropertyKey{Kind: PropertyKeyLocal, Expression: &ast.Node{}},
+					},
+					{
+						Kind:        DerivationLiteral,
+						PropertyKey: &DerivationPropertyKey{Kind: PropertyKeyWellKnown, Name: "iterator"},
+					},
+				},
+			},
+		}},
+		Evidence: []Derivation{{
+			Kind:      DerivationRule,
+			Operation: Operation{Kind: AnnotationDerive, ExportName: "outerRule", Location: "./rules.js"},
+			Lazy:      true,
+			LazyRule:  &lazyRule,
+			Inputs: []Derivation{{
+				Kind: DerivationObject,
+				Inputs: []Derivation{{
+					Kind:      DerivationExported,
+					Operation: Operation{Kind: AnnotationImplicit, ExportName: "valImplicit", Location: "./vals.js"},
+					PropertyKey: &DerivationPropertyKey{
+						Kind:      PropertyKeyExported,
+						Operation: Operation{Kind: AnnotationDerive, ExportName: "evKey", Location: "./keys.js"},
+					},
+				}},
+			}},
+		}},
+	}
+
+	var got []string
+	for op := range plan.ReferencedOperations() {
+		got = append(got, op.ExportName)
+	}
+	want := []string{"autoKey", "outerRule", "lazyRule", "evKey", "valImplicit"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("ReferencedOperations() = %v, want %v", got, want)
+	}
+
+	// Verify immediate iterator termination at every stop point.
+	for limit := range want {
+		var partial []string
+		for op := range plan.ReferencedOperations() {
+			partial = append(partial, op.ExportName)
+			if len(partial) == limit+1 {
+				break
+			}
+		}
+		if !slices.Equal(partial, want[:limit+1]) {
+			t.Fatalf("early termination at %d: got %v, want %v", limit+1, partial, want[:limit+1])
+		}
 	}
 }

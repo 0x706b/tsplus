@@ -2,6 +2,7 @@ package tsplustransforms
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
@@ -49,6 +50,32 @@ func (tx *FluentTransformer) collectEvidenceBindings(source *ast.Node) {
 	collect(source, nil)
 }
 
+func (tx *FluentTransformer) propertyKeyName(d tsplus.Derivation) *ast.Node {
+	if d.PropertyKey == nil {
+		if d.Property == "__proto__" {
+			// A computed name creates an own data property instead of changing the prototype.
+			return tx.Factory().NewComputedPropertyName(tx.Factory().NewStringLiteral(d.Property, ast.TokenFlagsNone))
+		}
+		return tx.Factory().NewStringLiteral(d.Property, ast.TokenFlagsNone)
+	}
+	var expr *ast.Node
+	switch d.PropertyKey.Kind {
+	case tsplus.PropertyKeyWellKnown:
+		expr = tx.memberAccess(tx.Factory().NewIdentifier("Symbol"), d.PropertyKey.Name)
+	case tsplus.PropertyKeyLocal:
+		expr = tx.Visitor().VisitNode(d.PropertyKey.Expression)
+		for _, member := range d.PropertyKey.Members {
+			expr = tx.memberAccess(expr, member)
+		}
+	case tsplus.PropertyKeyExported:
+		expr = tx.memberAccess(tx.namespace(d.PropertyKey.Operation.Location), d.PropertyKey.Operation.ExportName)
+		for _, member := range d.PropertyKey.Members {
+			expr = tx.memberAccess(expr, member)
+		}
+	}
+	return tx.Factory().NewComputedPropertyName(expr)
+}
+
 func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
 	switch d.Kind {
 	case tsplus.DerivationEmptyObject:
@@ -66,10 +93,27 @@ func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
 	case tsplus.DerivationExported:
 		return tx.implementation(d.Operation)
 	case tsplus.DerivationLiteral:
-		if d.Number {
+		switch d.LiteralKind {
+		case tsplus.DerivationLiteralNumber:
+			if rest, negative := strings.CutPrefix(d.Name, "-"); negative {
+				return tx.Factory().NewPrefixUnaryExpression(ast.KindMinusToken, tx.Factory().NewNumericLiteral(rest, ast.TokenFlagsNone))
+			}
 			return tx.Factory().NewNumericLiteral(d.Name, ast.TokenFlagsNone)
+		case tsplus.DerivationLiteralBigInt:
+			if rest, negative := strings.CutPrefix(d.Name, "-"); negative {
+				return tx.Factory().NewPrefixUnaryExpression(ast.KindMinusToken, tx.Factory().NewBigIntLiteral(rest, ast.TokenFlagsNone))
+			}
+			return tx.Factory().NewBigIntLiteral(d.Name, ast.TokenFlagsNone)
+		case tsplus.DerivationLiteralBoolean:
+			if d.Name == "true" {
+				return tx.Factory().NewToken(ast.KindTrueKeyword)
+			}
+			return tx.Factory().NewToken(ast.KindFalseKeyword)
+		case tsplus.DerivationLiteralNull:
+			return tx.Factory().NewToken(ast.KindNullKeyword)
+		default:
+			return tx.Factory().NewStringLiteral(d.Name, ast.TokenFlagsNone)
 		}
-		return tx.Factory().NewStringLiteral(d.Name, ast.TokenFlagsNone)
 	case tsplus.DerivationTuple:
 		var elements []*ast.Node
 		for _, input := range d.Inputs {
@@ -82,12 +126,8 @@ func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
 			value := tx.derivation(input)
 			if d.Kind == tsplus.DerivationIntersection {
 				fields = append(fields, tx.Factory().NewSpreadAssignment(value))
-			} else if input.Property == "__proto__" {
-				// A computed name creates an own data property instead of changing the prototype.
-				name := tx.Factory().NewComputedPropertyName(tx.Factory().NewStringLiteral(input.Property, ast.TokenFlagsNone))
-				fields = append(fields, tx.Factory().NewPropertyAssignment(nil, name, nil, nil, value))
 			} else {
-				fields = append(fields, tx.Factory().NewPropertyAssignment(nil, tx.Factory().NewStringLiteral(input.Property, ast.TokenFlagsNone), nil, nil, value))
+				fields = append(fields, tx.Factory().NewPropertyAssignment(nil, tx.propertyKeyName(input), nil, nil, value))
 			}
 		}
 		return tx.Factory().NewObjectLiteralExpression(tx.Factory().NewNodeList(fields), false)

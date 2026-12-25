@@ -97,7 +97,7 @@ func (c *Checker) deriveTsPlusCall(node *ast.Node, signature *Signature, target 
 	}
 	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
 	defer candidate.finish(true)
-	search := tsPlusDeriver{c: c, location: node, root: target}
+	search := tsPlusDeriver{c: c, location: node, root: target, isDeriveCall: true}
 	evidence := search.derive(target, nil, nil, nil)
 	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Evidence = []tsplus.Derivation{evidence} })
 	if search.failure != nil {
@@ -180,11 +180,12 @@ type tsPlusActiveDerivation struct {
 	used *bool
 }
 type tsPlusDeriver struct {
-	c        *Checker
-	location *ast.Node
-	root     *Type
-	failure  *ast.Diagnostic
-	nextID   int
+	c            *Checker
+	location     *ast.Node
+	root         *Type
+	isDeriveCall bool
+	failure      *ast.Diagnostic
+	nextID       int
 }
 
 func (d *tsPlusDeriver) fail(t *Type, chain []*Type, cyclic bool) tsplus.Derivation {
@@ -569,6 +570,24 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 					} else {
 						arg = c.createTupleType(arg.Types())
 					}
+				case "index":
+					infos := c.getIndexInfosOfType(arg)
+					if len(infos) == 0 {
+						arg = nil
+					} else {
+						entries := make([]*Type, len(infos))
+						for j, info := range infos {
+							keySym := c.newSymbol(ast.SymbolFlagsProperty, "key")
+							c.valueSymbolLinks.Get(keySym).resolvedType = info.keyType
+							valSym := c.newSymbol(ast.SymbolFlagsProperty, "value")
+							c.valueSymbolLinks.Get(valSym).resolvedType = info.valueType
+							members := ast.NewSymbolTable()
+							members.Set("key", keySym)
+							members.Set("value", valSym)
+							entries[j] = c.newAnonymousType(nil, members, nil, nil, nil)
+						}
+						arg = c.createTupleType(entries)
+					}
 				default:
 					arg = nil
 				}
@@ -650,20 +669,41 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 	case t.flags&TypeFlagsObject != 0 && !c.isArrayOrTupleType(t) && len(c.getSignaturesOfType(t, SignatureKindCall)) == 0 && len(c.getSignaturesOfType(t, SignatureKindConstruct)) == 0 && len(c.getIndexInfosOfType(t)) == 0:
 		result.Kind = tsplus.DerivationObject
 		for _, property := range c.getPropertiesOfType(t) {
+			var propertyKey *tsplus.DerivationPropertyKey
 			if isLateBoundName(property.Name()) {
-				return d.fail(t, chain, false)
+				propertyKey = d.resolveSymbolPropertyKey(property, len(chain) == 0)
+				if propertyKey == nil {
+					return d.fail(t, chain, false)
+				}
 			}
 			child := d.derive(c.getTypeOfSymbol(property), active, nextProhibited, nextChain)
-			child.Property = property.Name()
+			if propertyKey != nil {
+				child.PropertyKey = propertyKey
+			} else {
+				child.Property = property.Name()
+			}
 			result.Inputs = append(result.Inputs, child)
 		}
 	case t.flags&TypeFlagsStringLiteral != 0:
 		result.Kind = tsplus.DerivationLiteral
+		result.LiteralKind = tsplus.DerivationLiteralString
 		result.Name = t.AsLiteralType().Value().(string)
 	case t.flags&TypeFlagsNumberLiteral != 0:
 		result.Kind = tsplus.DerivationLiteral
-		result.Number = true
+		result.LiteralKind = tsplus.DerivationLiteralNumber
 		result.Name = t.AsLiteralType().Value().(jsnum.Number).String()
+	case t.flags&TypeFlagsBigIntLiteral != 0:
+		result.Kind = tsplus.DerivationLiteral
+		result.LiteralKind = tsplus.DerivationLiteralBigInt
+		result.Name = pseudoBigIntToString(t.AsLiteralType().Value().(jsnum.PseudoBigInt)) + "n"
+	case t.flags&TypeFlagsBooleanLiteral != 0:
+		result.Kind = tsplus.DerivationLiteral
+		result.LiteralKind = tsplus.DerivationLiteralBoolean
+		result.Name = core.IfElse(t.AsLiteralType().Value().(bool), "true", "false")
+	case t.flags&TypeFlagsNull != 0:
+		result.Kind = tsplus.DerivationLiteral
+		result.LiteralKind = tsplus.DerivationLiteralNull
+		result.Name = "null"
 	default:
 		return d.fail(t, chain, false)
 	}
@@ -786,6 +826,12 @@ func (c *Checker) markTsPlusEvidenceReferences() {
 				symbol = c.getSymbol(declaration.Parent.Locals(), declaration.Name().Text(), ast.SymbolFlagsValue)
 			}
 			if symbol != nil {
+				c.symbolReferenceLinks.Get(symbol).referenceKinds |= ast.SymbolFlagsValue
+			}
+		}
+		if d.PropertyKey != nil && d.PropertyKey.Kind == tsplus.PropertyKeyLocal && d.PropertyKey.Expression != nil {
+			declaration := d.PropertyKey.Expression.Parent
+			if symbol := c.getSymbolOfDeclaration(declaration); symbol != nil {
 				c.symbolReferenceLinks.Get(symbol).referenceKinds |= ast.SymbolFlagsValue
 			}
 		}

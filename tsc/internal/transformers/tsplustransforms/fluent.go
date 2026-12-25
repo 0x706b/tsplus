@@ -103,6 +103,13 @@ func namespacePath(declaration *ast.Node) []*ast.Node {
 	return names
 }
 
+func (tx *FluentTransformer) memberAccess(reference *ast.Node, name string) *ast.Node {
+	if !scanner.IsIdentifierText(name, core.LanguageVariantStandard) {
+		return tx.Factory().NewElementAccessExpression(reference, nil, tx.Factory().NewStringLiteral(name, ast.TokenFlagsNone), ast.NodeFlagsNone)
+	}
+	return tx.Factory().NewPropertyAccessExpression(reference, nil, tx.Factory().NewIdentifier(name), ast.NodeFlagsNone)
+}
+
 func (tx *FluentTransformer) implementation(op tsplus.Operation) *ast.Node {
 	if op.Source == tx.source {
 		if name := tx.locals[op.Declaration]; name != nil {
@@ -121,10 +128,7 @@ func (tx *FluentTransformer) implementation(op tsplus.Operation) *ast.Node {
 	for _, name := range namespacePath(op.Declaration) {
 		reference = tx.Factory().NewPropertyAccessExpression(reference, nil, tx.Factory().NewIdentifier(name.Text()), ast.NodeFlagsNone)
 	}
-	if !scanner.IsIdentifierText(op.ExportName, core.LanguageVariantStandard) {
-		return tx.Factory().NewElementAccessExpression(reference, nil, tx.Factory().NewStringLiteral(op.ExportName, ast.TokenFlagsNone), ast.NodeFlagsNone)
-	}
-	return tx.Factory().NewPropertyAccessExpression(reference, nil, tx.Factory().NewIdentifier(op.ExportName), ast.NodeFlagsNone)
+	return tx.memberAccess(reference, op.ExportName)
 }
 
 func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {

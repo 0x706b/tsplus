@@ -161,7 +161,6 @@ func TestTsPlusDerivationFailures(t *testing.T) {
 	}{
 		{"primitive", `export const x=Derive<number>();`, 60000},
 		{"dependency", `export const x=Derive<{a:number}>();`, 60001},
-		{"symbol-property", `const key:unique symbol=Symbol();type T={[key]:"x"};export const x=Derive<T>();`, 60000},
 		{"cycle", `interface Loop{next:Loop} export const x=Derive<Loop>();`, 60002},
 		{"explain", `export const x=Derive<{a:"ok"}>("explain");`, 60004},
 		{"wrong-result", `/** @@ type Evidence */

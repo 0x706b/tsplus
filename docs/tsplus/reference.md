@@ -252,13 +252,24 @@ Evidence is a value that supplies an operation for a type. For example, a `Show<
 | `@@ implicit`         | Makes an exported variable available as evidence.                                                                                         |
 | `@@ implicit local`   | Makes a local variable available as evidence in its scope. Function parameters in scope can also supply evidence without this annotation. |
 | `@@ derive nominal`   | Uses the class or interface name instead of property names to match evidence.                                                             |
-| `@@ derive Show<_> 0` | Registers an exported rule that builds `Show<T>` from evidence for its inputs. Lower priority numbers come first.                         |
-| `@@ derive Show lazy` | Registers a rule that supplies a reference back to the result during recursive derivation.                                                |
+| `@@ derive Show<_> 0`     | Registers an exported rule that builds `Show<T>` from evidence for its inputs. Lower priority numbers come first.                         |
+| `@@ derive Show<index> 0` | Registers an exported rule that matches types with index signatures and passes a tuple of `{ key: K; value: V }` entries.                 |
+| `@@ derive Show lazy`     | Registers a rule that supplies a reference back to the result during recursive derivation.                                                |
 | `/** @@ auto */`      | Marks a parameter that the compiler fills through derivation if the caller omits the argument.                                            |
 
-The compiler can build values for some literal, object, tuple, and intersection types. An intersection combines requirements from types, as in `A & B`. If no evidence or rule supplies a broad type such as `number`, `Derive<number>()` fails. `Derive<T>("explain")` reports how the compiler derives `T` as a compiler error, even if derivation succeeds.
+The compiler can build values for supported literal, object, tuple, and intersection types when no evidence or rule takes precedence. For literals, the compiler builds string, number, bigint, and boolean (`true` and `false`) values, plus `null`. An in-scope `@@ implicit` for `null` still takes precedence. An intersection combines requirements from types, as in `A & B`. If no evidence or rule supplies a broad type such as `number`, `Derive<number>()` fails. `Derive<T>("explain")` reports how the compiler derives `T` as a compiler error, even if derivation succeeds.
 
-A rule receives its evidence in a rest parameter with a tuple type. A rule action specifies what to derive for a type argument. `_` uses the original type and `[]` requires a tuple. `|` uses a tuple of union members and `&` uses a tuple of intersection members. A rule can use `no-recursion` to disallow cycles through that rule. The [derivation tests](../../tsc/internal/tsplustest/derivation_rules_test.go) show the rule signatures and recursive cases.
+When the compiler builds an object, it supports `unique symbol` property keys alongside string keys. Supported symbol keys come from these sources:
+
+- A local or module `const` that is in scope and initialized before the call.
+- A well-known `Symbol.*` property when nothing in scope shadows the global `Symbol`.
+- An exported namespace member or an accessible `static readonly` class member in the same file or another module.
+
+If a symbol key is not available at runtime at the call site, derivation fails. This includes out-of-scope or shadowed symbols, symbols used before their declaration or during initialization, same-file `declare` statements, unexported namespace members, and inaccessible or `#private` class members.
+
+For a symbol key from another module, the module must export the symbol as a runtime value (not only through `export type`). An ordinary value import works without extra configuration. If you use `import type` instead, `@@ location` or `importMap` in `tsPlusConfig` works only for a direct `Derive<T>()` call whose type does not come through a type-only re-export. For generic, mapped, inferred, or `@@ auto` cases, add an ordinary runtime import for the key module.
+
+A rule receives its evidence in a rest parameter with a tuple type. A rule action specifies what to derive for a type argument. `_` uses the original type and `[]` requires a tuple. `|` uses a tuple of union members and `&` uses a tuple of intersection members. `index` matches a type with one or more index signatures and passes a tuple of `{ key: K; value: V }` entries. It keeps each key type, such as template literal types, and does not match types without index signatures. Rules that use `index` still need evidence for the key and value types. Without a matching provider or rule, object derivation still rejects types with index signatures. A rule can use `no-recursion` to disallow cycles through that rule. The [derivation tests](../../tsc/internal/tsplustest/derivation_rules_test.go) show the rule signatures and recursive cases.
 
 Auto parameters must follow ordinary parameters. The compiler first picks a signature and determines its type arguments. If derivation then fails, it does not retry another overload. An explicit argument takes precedence over derivation.
 

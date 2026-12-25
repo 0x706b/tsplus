@@ -44,22 +44,59 @@ const (
 	DerivationReference
 )
 
+type DerivationLiteralKind uint8
+
+const (
+	DerivationLiteralString DerivationLiteralKind = iota
+	DerivationLiteralNumber
+	DerivationLiteralBigInt
+	DerivationLiteralBoolean
+	DerivationLiteralNull
+)
+
+type PropertyKeyKind uint8
+
+const (
+	PropertyKeyWellKnown PropertyKeyKind = iota
+	PropertyKeyLocal
+	PropertyKeyExported
+)
+
+type DerivationPropertyKey struct {
+	Kind       PropertyKeyKind
+	Name       string
+	Expression *ast.Node
+	Operation  Operation
+	Members    []string
+}
+
+func (k *DerivationPropertyKey) Clone() *DerivationPropertyKey {
+	if k == nil {
+		return nil
+	}
+	clone := *k
+	clone.Members = slices.Clone(k.Members)
+	return &clone
+}
+
 // Derivation is an ordered evidence plan. Recursive edges use Reference rather
 // than pointer cycles, so a plan can be copied without sharing mutable trees.
 type Derivation struct {
-	Kind       DerivationKind
-	Operation  Operation
-	Expression *ast.Node
-	Name       string
-	Property   string
-	Reference  int
-	Lazy       bool
-	LazyRule   *Operation
-	Number     bool
-	Inputs     []Derivation
+	Kind        DerivationKind
+	Operation   Operation
+	Expression  *ast.Node
+	Name        string
+	Property    string
+	PropertyKey *DerivationPropertyKey
+	Reference   int
+	Lazy        bool
+	LazyRule    *Operation
+	LiteralKind DerivationLiteralKind
+	Inputs      []Derivation
 }
 
 func (d Derivation) Clone() Derivation {
+	d.PropertyKey = d.PropertyKey.Clone()
 	if d.LazyRule != nil {
 		rule := *d.LazyRule
 		d.LazyRule = &rule
@@ -193,6 +230,11 @@ func (p NodePlan) ReferencedOperations() iter.Seq[Operation] {
 	return func(yield func(Operation) bool) {
 		var visit func(Derivation) bool
 		visit = func(d Derivation) bool {
+			if d.PropertyKey != nil && d.PropertyKey.Kind == PropertyKeyExported {
+				if !yield(d.PropertyKey.Operation) {
+					return false
+				}
+			}
 			if d.Kind == DerivationExported || d.Kind == DerivationRule {
 				if !yield(d.Operation) {
 					return false
