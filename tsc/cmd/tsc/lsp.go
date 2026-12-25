@@ -7,12 +7,12 @@ import (
 	"os"
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp"
-	"github.com/microsoft/TypeScript/tsc/internal/pprof"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/osvfs"
+	"github.com/0x706b/tsplus/tsc/internal/bundled"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/lsp"
+	"github.com/0x706b/tsplus/tsc/internal/pprof"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/osvfs"
 )
 
 type lspFlags struct {

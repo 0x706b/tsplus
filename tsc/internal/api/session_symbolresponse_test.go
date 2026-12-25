@@ -5,13 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/binder"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/parser"
-	"github.com/microsoft/TypeScript/tsc/internal/project"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/binder"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/parser"
+	"github.com/0x706b/tsplus/tsc/internal/project"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

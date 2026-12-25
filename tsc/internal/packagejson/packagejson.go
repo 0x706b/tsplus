@@ -1,8 +1,8 @@
 package packagejson
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	json "github.com/microsoft/TypeScript/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
+	json "github.com/0x706b/tsplus/tsc/internal/json"
 )
 
 type HeaderFields struct {

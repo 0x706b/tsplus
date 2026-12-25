@@ -3,8 +3,8 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
 // Tests that signature help does not panic when the contextual type has only construct signatures

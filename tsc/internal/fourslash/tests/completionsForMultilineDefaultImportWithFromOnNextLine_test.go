@@ -3,9 +3,9 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	fourslashUtil "github.com/microsoft/TypeScript/tsc/internal/fourslash/tests/util"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	fourslashUtil "github.com/0x706b/tsplus/tsc/internal/fourslash/tests/util"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
 func TestCompletionsOnImportIdentifierWithFromOnNextLine(t *testing.T) {

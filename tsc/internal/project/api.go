@@ -3,7 +3,7 @@ package project
 import (
 	"context"
 
-	"github.com/microsoft/TypeScript/tsc/internal/vfs"
+	"github.com/0x706b/tsplus/tsc/internal/vfs"
 )
 
 // APIUpdate creates a new snapshot incorporating the given file changes and the

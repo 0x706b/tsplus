@@ -6,12 +6,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/debug"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/scanner"
-	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/debug"
+	"github.com/0x706b/tsplus/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/scanner"
+	"github.com/0x706b/tsplus/tsc/internal/stringutil"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 type Host interface {

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/synctest"
 
-	"github.com/microsoft/TypeScript/tsc/internal/project/background"
+	"github.com/0x706b/tsplus/tsc/internal/project/background"
 	"gotest.tools/v3/assert"
 )
 

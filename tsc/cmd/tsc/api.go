@@ -7,11 +7,11 @@ import (
 	"os"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/api"
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/osvfs"
+	"github.com/0x706b/tsplus/tsc/internal/api"
+	"github.com/0x706b/tsplus/tsc/internal/bundled"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/osvfs"
 )
 
 type apiFlags struct {

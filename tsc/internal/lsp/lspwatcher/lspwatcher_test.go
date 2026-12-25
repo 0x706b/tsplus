@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/fswatch"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/project/logging"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/osvfs"
+	"github.com/0x706b/tsplus/tsc/internal/bundled"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/fswatch"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/project/logging"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/osvfs"
 )
 
 func waitFor(t *testing.T, cond func() bool, msg string) {

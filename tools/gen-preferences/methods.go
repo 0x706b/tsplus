@@ -37,7 +37,7 @@ func (s schema) writePreferenceMethods(out *bytes.Buffer, imports map[string]str
 	if root != "UserPreferences" {
 		return errors.New("preference schema must define UserPreferences as its root")
 	}
-	imports["json"] = "github.com/microsoft/TypeScript/tsc/internal/json"
+	imports["json"] = "github.com/0x706b/tsplus/tsc/internal/json"
 	fields := s.flattenedFields(root, "")
 	enumTypes := map[string]property{}
 	for _, field := range fields {

@@ -132,7 +132,7 @@ function generateHeader(w: CodeWriter) {
     w.write('"sync/atomic"');
     w.write('"unsafe"');
     w.write("");
-    w.write('"github.com/microsoft/TypeScript/tsc/internal/core"');
+    w.write('"github.com/0x706b/tsplus/tsc/internal/core"');
     w.pop();
     w.write(")");
     w.write("");

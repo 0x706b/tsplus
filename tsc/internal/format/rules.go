@@ -3,8 +3,8 @@ package format
 import (
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsutil"
 )
 
 func getAllRules() []ruleSpec {

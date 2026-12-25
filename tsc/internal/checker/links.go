@@ -1,8 +1,8 @@
 package checker
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/core"
 )
 
 // When possible, nodeLinkStore and symbolLinkStore store Node and Symbol links in an efficient and densely

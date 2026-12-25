@@ -3,9 +3,9 @@ package tsplustest
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/tsplus"
 )
 
 func TestTsPlusPipeableOperatorAndIndexerPlans(t *testing.T) {

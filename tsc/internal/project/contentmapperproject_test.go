@@ -3,11 +3,11 @@ package project
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/locale"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/contentmapper"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/locale"
+	"github.com/0x706b/tsplus/tsc/internal/tsoptions"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

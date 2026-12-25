@@ -7,15 +7,15 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/bundled"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/tsoptions"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/tsplus"
+	"github.com/0x706b/tsplus/tsc/internal/vfs"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfstest"
 )
 
 func tsPlusInputProgram(t *testing.T, fs vfs.FS, options *core.CompilerOptions, roots ...tspath.RootedFilePath) *Program {

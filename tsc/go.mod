@@ -1,4 +1,4 @@
-module github.com/microsoft/TypeScript/tsc
+module github.com/0x706b/tsplus/tsc
 
 go 1.27
 

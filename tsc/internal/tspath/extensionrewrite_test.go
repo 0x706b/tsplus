@@ -3,7 +3,7 @@ package tspath_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

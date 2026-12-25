@@ -5,15 +5,15 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/astnav"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/format"
-	"github.com/microsoft/TypeScript/tsc/internal/locale"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/parser"
-	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/astnav"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/diagnostics"
+	"github.com/0x706b/tsplus/tsc/internal/format"
+	"github.com/0x706b/tsplus/tsc/internal/locale"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/parser"
+	"github.com/0x706b/tsplus/tsc/internal/stringutil"
 )
 
 type docCommentTemplate struct {

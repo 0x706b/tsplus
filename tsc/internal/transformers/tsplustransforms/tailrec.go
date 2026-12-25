@@ -3,9 +3,9 @@ package tsplustransforms
 import (
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/transformers"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/transformers"
+	"github.com/0x706b/tsplus/tsc/internal/tsplus"
 )
 
 // TailRecTransformer consumes complete validated function plans after ts-plus

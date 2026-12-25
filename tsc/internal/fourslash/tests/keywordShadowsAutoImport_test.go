@@ -3,18 +3,18 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	. "github.com/microsoft/TypeScript/tsc/internal/fourslash/tests/util"
-	"github.com/microsoft/TypeScript/tsc/internal/ls"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	. "github.com/0x706b/tsplus/tsc/internal/fourslash/tests/util"
+	"github.com/0x706b/tsplus/tsc/internal/ls"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsutil"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
 // Test that global keywords like `function`, `class`, and `const` shadow
 // auto-import completions with the same name, rather than being
-// shadowed by them. See: https://github.com/microsoft/TypeScript/tsc/issues/1379
+// shadowed by them. See: https://github.com/0x706b/tsplus/tsc/issues/1379
 func TestKeywordShadowsAutoImport(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")

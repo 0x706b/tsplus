@@ -1,8 +1,8 @@
 package ls
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsutil"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
 )
 
 // vsImageCatalogGuid is the GUID of the shared VS image catalog (see

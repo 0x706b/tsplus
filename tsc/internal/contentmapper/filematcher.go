@@ -1,8 +1,8 @@
 package contentmapper
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfsmatch"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfsmatch"
 )
 
 // FileMatcher is the static, host-independent file association data for a project.

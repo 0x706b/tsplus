@@ -3,7 +3,7 @@ package tspath
 import (
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
+	"github.com/0x706b/tsplus/tsc/internal/stringutil"
 )
 
 // PathKey is a canonical key for a rooted, normalized path under a

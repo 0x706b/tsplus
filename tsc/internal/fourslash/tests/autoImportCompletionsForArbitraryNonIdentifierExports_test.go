@@ -3,9 +3,9 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	util "github.com/microsoft/TypeScript/tsc/internal/fourslash/tests/util"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	util "github.com/0x706b/tsplus/tsc/internal/fourslash/tests/util"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
 func TestAutoImportCompletionsForArbitraryNonIdentifierExports(t *testing.T) {

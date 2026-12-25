@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/core"
 )
 
 // Named is a constraint for types that can provide their name.

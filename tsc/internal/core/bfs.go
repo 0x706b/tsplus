@@ -5,7 +5,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
 )
 
 type BreadthFirstSearchResult[N any] struct {

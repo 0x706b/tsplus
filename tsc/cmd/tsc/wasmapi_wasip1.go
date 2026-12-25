@@ -11,9 +11,9 @@ import (
 	"runtime/debug"
 	"unsafe"
 
-	"github.com/microsoft/TypeScript/tsc/internal/api"
-	"github.com/microsoft/TypeScript/tsc/internal/api/wasmreactor"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/api"
+	"github.com/0x706b/tsplus/tsc/internal/api/wasmreactor"
+	"github.com/0x706b/tsplus/tsc/internal/json"
 )
 
 // Statuses returned by exports. receive_message otherwise returns the

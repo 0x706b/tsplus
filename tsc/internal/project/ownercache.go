@@ -3,7 +3,7 @@ package project
 import (
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
 )
 
 type ownerCacheEntry[V any] struct {

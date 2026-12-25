@@ -1,6 +1,6 @@
 package printer
 
-import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import "github.com/0x706b/tsplus/tsc/internal/ast"
 
 // Declaration metadata is part of the consumable API, not removable prose.
 func (p *Printer) emitSemanticLeadingComments(node *ast.Node) {

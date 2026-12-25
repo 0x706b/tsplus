@@ -3,8 +3,8 @@ package fixtures
 import (
 	"path/filepath"
 
-	"github.com/microsoft/TypeScript/tsc/internal/repo"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/filefixture"
+	"github.com/0x706b/tsplus/tsc/internal/repo"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/filefixture"
 )
 
 var BenchFixtures = []filefixture.Fixture{

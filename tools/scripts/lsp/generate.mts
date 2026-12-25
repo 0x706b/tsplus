@@ -2534,7 +2534,7 @@ function generateCode() {
     writeLine(`\t"fmt"`);
     writeLine(`\t"strings"`);
     writeLine("");
-    writeLine(`\t"github.com/microsoft/TypeScript/tsc/internal/json"`);
+    writeLine(`\t"github.com/0x706b/tsplus/tsc/internal/json"`);
     writeLine(`)`);
     writeLine("");
     writeLine("// Meta model version " + model.metaData.version);

@@ -2,7 +2,7 @@
 
 package transpile
 
-import "github.com/microsoft/TypeScript/tsc/internal/core"
+import "github.com/0x706b/tsplus/tsc/internal/core"
 
 func setOptionsForTranspile(options *core.CompilerOptions, declaration bool) {
 	options.AllowImportingTsExtensions = core.TSUnknown

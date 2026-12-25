@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/contentmapper"
+	"github.com/0x706b/tsplus/tsc/internal/json"
 )
 
 type failingHandler struct{ noNotifications }

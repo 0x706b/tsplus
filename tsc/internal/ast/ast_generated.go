@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/core"
 )
 
 var (

@@ -4,11 +4,11 @@ package contentmappertest
 import (
 	"context"
 
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/ipc"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
+	"github.com/0x706b/tsplus/tsc/internal/contentmapper"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/ipc"
+	"github.com/0x706b/tsplus/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/spanmap"
 )
 
 type noNotifications struct{}

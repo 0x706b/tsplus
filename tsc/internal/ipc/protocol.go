@@ -1,7 +1,7 @@
 package ipc
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/jsonrpc"
+	"github.com/0x706b/tsplus/tsc/internal/jsonrpc"
 )
 
 // Message is an alias for jsonrpc.Message for convenience.

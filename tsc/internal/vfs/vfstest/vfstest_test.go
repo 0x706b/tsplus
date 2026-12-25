@@ -11,8 +11,8 @@ import (
 	"testing/fstest"
 	"unicode/utf16"
 
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

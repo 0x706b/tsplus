@@ -3,7 +3,7 @@ package collections_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
 	"gotest.tools/v3/assert"
 )
 

@@ -7,11 +7,11 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/bundled"
+	"github.com/0x706b/tsplus/tsc/internal/json"
 
-	"github.com/microsoft/TypeScript/tsc/internal/jsonrpc"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/jsonrpc"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 type DocumentUri string

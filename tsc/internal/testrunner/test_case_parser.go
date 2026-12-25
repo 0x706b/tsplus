@@ -6,14 +6,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/parser"
-	"github.com/microsoft/TypeScript/tsc/internal/scanner"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/harnessutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions/tsoptionstest"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/parser"
+	"github.com/0x706b/tsplus/tsc/internal/scanner"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/harnessutil"
+	"github.com/0x706b/tsplus/tsc/internal/tsoptions"
+	"github.com/0x706b/tsplus/tsc/internal/tsoptions/tsoptionstest"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 var lineDelimiter = regexp.MustCompile("\r?\n")

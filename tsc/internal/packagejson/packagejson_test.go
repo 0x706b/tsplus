@@ -4,15 +4,15 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/packagejson"
+	"github.com/0x706b/tsplus/tsc/internal/parser"
+	"github.com/0x706b/tsplus/tsc/internal/repo"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/filefixture"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 	"github.com/google/go-cmp/cmp/cmpopts"
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/packagejson"
-	"github.com/microsoft/TypeScript/tsc/internal/parser"
-	"github.com/microsoft/TypeScript/tsc/internal/repo"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/filefixture"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

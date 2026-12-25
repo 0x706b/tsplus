@@ -1,6 +1,6 @@
 package checker
 
-import "github.com/microsoft/TypeScript/tsc/internal/tsplus"
+import "github.com/0x706b/tsplus/tsc/internal/tsplus"
 
 // Union unification is deliberately limited to newly constructed, reduced,
 // unaliased unions. It is not a general normalization pass over all types.

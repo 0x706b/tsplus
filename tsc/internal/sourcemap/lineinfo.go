@@ -1,6 +1,6 @@
 package sourcemap
 
-import "github.com/microsoft/TypeScript/tsc/internal/core"
+import "github.com/0x706b/tsplus/tsc/internal/core"
 
 type ECMALineInfo struct {
 	text       string

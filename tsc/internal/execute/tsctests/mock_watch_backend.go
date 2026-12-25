@@ -8,10 +8,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/execute/watchmanager"
-	"github.com/microsoft/TypeScript/tsc/internal/fswatch"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/fsbaselineutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/execute/watchmanager"
+	"github.com/0x706b/tsplus/tsc/internal/fswatch"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/fsbaselineutil"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 // MockWatchBackend implements watchmanager.WatchBackend for testing. It

@@ -1,6 +1,6 @@
 package binder
 
-import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import "github.com/0x706b/tsplus/tsc/internal/ast"
 
 // A fluent __call predicate can narrow the callable itself. Binding precedes
 // semantic extension lookup and is shared across checkers/options, so retain

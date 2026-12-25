@@ -1,6 +1,6 @@
 package format
 
-import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import "github.com/0x706b/tsplus/tsc/internal/ast"
 
 type ruleImpl struct {
 	debugName string

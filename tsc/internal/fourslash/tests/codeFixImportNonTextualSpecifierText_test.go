@@ -3,11 +3,11 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
-// https://github.com/microsoft/TypeScript/tsc/issues/3944
+// https://github.com/0x706b/tsplus/tsc/issues/3944
 func TestCodeFixImportNonTextualSpecifierText(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")

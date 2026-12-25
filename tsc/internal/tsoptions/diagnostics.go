@@ -3,7 +3,7 @@ package tsoptions
 import (
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/0x706b/tsplus/tsc/internal/diagnostics"
 )
 
 type DidYouMeanOptionsDiagnostics struct {

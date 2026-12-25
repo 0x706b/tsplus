@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/compiler"
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/diagnosticwriter"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/baseline"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/compiler"
+	"github.com/0x706b/tsplus/tsc/internal/contentmapper"
+	"github.com/0x706b/tsplus/tsc/internal/diagnosticwriter"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/baseline"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 var ansiEscape = regexp.MustCompile("\x1b\\[[0-9;]*m")

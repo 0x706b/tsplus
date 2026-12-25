@@ -5,10 +5,10 @@ import (
 	"encoding/base64"
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/api/encoder"
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/checker"
-	"github.com/microsoft/TypeScript/tsc/internal/nodebuilder"
+	"github.com/0x706b/tsplus/tsc/internal/api/encoder"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/checker"
+	"github.com/0x706b/tsplus/tsc/internal/nodebuilder"
 )
 
 func (s *Session) encodeCheckerNode(node *ast.Node) (any, error) {

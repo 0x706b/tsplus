@@ -3,13 +3,13 @@ package checker
 import (
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/jsnum"
-	"github.com/microsoft/TypeScript/tsc/internal/nodebuilder"
-	"github.com/microsoft/TypeScript/tsc/internal/printer"
-	"github.com/microsoft/TypeScript/tsc/internal/scanner"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/jsnum"
+	"github.com/0x706b/tsplus/tsc/internal/nodebuilder"
+	"github.com/0x706b/tsplus/tsc/internal/printer"
+	"github.com/0x706b/tsplus/tsc/internal/scanner"
 )
 
 // isExpanding returns whether the node builder context is operating in hover-expansion mode.

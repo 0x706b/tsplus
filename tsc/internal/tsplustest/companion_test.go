@@ -3,8 +3,8 @@ package tsplustest
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 func TestTsPlusCompanionScopeAndRuntimePrecedence(t *testing.T) {

@@ -5,6 +5,6 @@ version: v2.14.0
 destination: ./tools
 
 plugins:
-  - module: 'github.com/microsoft/TypeScript/tools'
-    import: 'github.com/microsoft/TypeScript/tools/customlint'
+  - module: 'github.com/0x706b/tsplus/tools'
+    import: 'github.com/0x706b/tsplus/tools/customlint'
     path: ./tools

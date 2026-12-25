@@ -4,7 +4,7 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
 )
 
 type PipeableForm uint8

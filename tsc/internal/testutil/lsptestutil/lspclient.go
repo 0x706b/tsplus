@@ -8,11 +8,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/jsonrpc"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/jsonrpc"
+	"github.com/0x706b/tsplus/tsc/internal/lsp"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
 	"golang.org/x/sync/errgroup"
 	"gotest.tools/v3/assert"
 )

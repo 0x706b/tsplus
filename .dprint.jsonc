@@ -40,7 +40,7 @@
     },
     "gofumpt": {
         "langVersion": "go1.26",
-        "modulePath": "github.com/microsoft/TypeScript/tsc"
+        "modulePath": "github.com/0x706b/tsplus/tsc"
     },
     "excludes": [
         "**/.git",

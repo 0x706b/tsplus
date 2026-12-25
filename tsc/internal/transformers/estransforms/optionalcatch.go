@@ -1,8 +1,8 @@
 package estransforms
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/transformers"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/transformers"
 )
 
 type optionalCatchTransformer struct {

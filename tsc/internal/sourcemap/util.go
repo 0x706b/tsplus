@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
+	"github.com/0x706b/tsplus/tsc/internal/stringutil"
 )
 
 // Tries to find the sourceMappingURL comment at the end of a file.

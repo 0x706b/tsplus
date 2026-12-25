@@ -634,7 +634,7 @@ function transpileOptions(): string {
     return `${header}
 package transpile
 
-import "github.com/microsoft/TypeScript/tsc/internal/core"
+import "github.com/0x706b/tsplus/tsc/internal/core"
 
 func setOptionsForTranspile(options *core.CompilerOptions, declaration bool) {
 ${
@@ -948,8 +948,8 @@ package core
 import (
     "slices"
 
-    "github.com/microsoft/TypeScript/tsc/internal/collections"
-    "github.com/microsoft/TypeScript/tsc/internal/tspath"
+    "github.com/0x706b/tsplus/tsc/internal/collections"
+    "github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 //go:generate npx hereby generate:compileroptions
@@ -970,9 +970,9 @@ package tsoptions
 import (
     "slices"
 
-    "github.com/microsoft/TypeScript/tsc/internal/collections"
-    "github.com/microsoft/TypeScript/tsc/internal/core"
-    "github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+    "github.com/0x706b/tsplus/tsc/internal/collections"
+    "github.com/0x706b/tsplus/tsc/internal/core"
+    "github.com/0x706b/tsplus/tsc/internal/diagnostics"
 )
 
 ${declarations()}
@@ -987,9 +987,9 @@ package tsoptions
 
 import (
     ${comparisons.includes("slices.") ? '"slices"\n' : ""}
-    "github.com/microsoft/TypeScript/tsc/internal/collections"
-    "github.com/microsoft/TypeScript/tsc/internal/core"
-    "github.com/microsoft/TypeScript/tsc/internal/tspath"
+    "github.com/0x706b/tsplus/tsc/internal/collections"
+    "github.com/0x706b/tsplus/tsc/internal/core"
+    "github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 ${parser()}
@@ -1007,7 +1007,7 @@ ${showConfig()}
             `${header}
 package testrunner
 
-import "github.com/microsoft/TypeScript/tsc/internal/collections"
+import "github.com/0x706b/tsplus/tsc/internal/collections"
 
 var compilerVaryBy = collections.NewSetFromItems(
 ${

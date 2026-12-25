@@ -423,7 +423,7 @@ async function computeGoGroundTruth(
     const packagesByDir = new Map<string, { importPath: string; pkgName: string; }>();
     function getPackageName(def: EnumDef): string {
         const dir = path.dirname(def.goFile);
-        const importPath = `github.com/microsoft/TypeScript/tsc/${dir.replace(/^tsc[\\/]/, "")}`.replace(/\\/g, "/");
+        const importPath = `github.com/0x706b/tsplus/tsc/${dir.replace(/^tsc[\\/]/, "")}`.replace(/\\/g, "/");
         let info = packagesByDir.get(dir);
         if (info === undefined) {
             info = { importPath, pkgName: path.basename(dir) };

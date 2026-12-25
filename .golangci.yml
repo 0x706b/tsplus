@@ -72,11 +72,11 @@ linters:
             - '**/tsc/**/*.go'
           deny:
             - pkg: 'encoding/json$'
-              desc: 'Use "github.com/microsoft/TypeScript/tsc/internal/json" instead.'
+              desc: 'Use "github.com/0x706b/tsplus/tsc/internal/json" instead.'
             - pkg: 'encoding/json/v2'
-              desc: 'Use "github.com/microsoft/TypeScript/tsc/internal/json" instead.'
+              desc: 'Use "github.com/0x706b/tsplus/tsc/internal/json" instead.'
             - pkg: 'encoding/json/jsontext'
-              desc: 'Use "github.com/microsoft/TypeScript/tsc/internal/json" instead.'
+              desc: 'Use "github.com/0x706b/tsplus/tsc/internal/json" instead.'
 
     forbidigo:
       analyze-types: true

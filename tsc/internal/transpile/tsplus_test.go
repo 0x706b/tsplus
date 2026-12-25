@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/core"
 )
 
 func TestTsPlusDeferredTransformers(t *testing.T) {

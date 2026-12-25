@@ -277,7 +277,7 @@ export const lib = task({
 function getReleaseBuildFlags(versionOverride) {
     let ldflags = "-ldflags=-s -w";
     if (versionOverride) {
-        ldflags += ` -X github.com/microsoft/TypeScript/tsc/internal/core.version=${versionOverride}`;
+        ldflags += ` -X github.com/0x706b/tsplus/tsc/internal/core.version=${versionOverride}`;
     }
     return ["-trimpath", ldflags];
 }

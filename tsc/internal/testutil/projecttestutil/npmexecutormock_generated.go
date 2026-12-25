@@ -7,8 +7,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/project/ata"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/project/ata"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 // Ensure, that NpmExecutorMock does implement ata.NpmExecutor.

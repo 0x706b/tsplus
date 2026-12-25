@@ -3,8 +3,8 @@ package tsoptions
 import (
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfsmatch"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfsmatch"
 )
 
 func getWildcardDirectories[T vfsmatch.PathPatternInput](include []T, exclude []T, currentDirectory tspath.RootedDirectoryPath, caseSensitivity tspath.CaseSensitivity) map[tspath.RootedDirectoryPath]bool {

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/execute"
-	"github.com/microsoft/TypeScript/tsc/internal/fswatch"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/execute"
+	"github.com/0x706b/tsplus/tsc/internal/fswatch"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 // BenchmarkTsPlusWatch measures a complete mock watch cycle, including checking

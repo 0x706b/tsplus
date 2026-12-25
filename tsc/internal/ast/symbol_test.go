@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
 	"gotest.tools/v3/assert"
 )
 

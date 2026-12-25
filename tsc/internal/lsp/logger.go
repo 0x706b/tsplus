@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/project/logging"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/project/logging"
 )
 
 var _ logging.Logger = (*logger)(nil)

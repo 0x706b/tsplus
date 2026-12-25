@@ -1,6 +1,6 @@
 package checker
 
-import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import "github.com/0x706b/tsplus/tsc/internal/ast"
 
 // A cached enclosing signature may bypass its arguments after an outer overload
 // rejects them. Keep successful descendant provenance with that exact signature,

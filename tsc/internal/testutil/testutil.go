@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/race"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/race"
 	"gotest.tools/v3/assert"
 )
 
@@ -83,7 +83,7 @@ func CheckDataOnly(root reflect.Type, leaves []reflect.Type) error {
 		case reflect.Struct:
 			for field := range typ.Fields() {
 				// SyncMap's zero-length arrays expose K and V for inspection.
-				if typ.PkgPath() == "github.com/microsoft/TypeScript/tsc/internal/collections" &&
+				if typ.PkgPath() == "github.com/0x706b/tsplus/tsc/internal/collections" &&
 					strings.HasPrefix(typ.Name(), "SyncMap[") &&
 					field.Name == "m" && field.Type == reflect.TypeFor[sync.Map]() {
 					continue

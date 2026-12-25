@@ -3,13 +3,13 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
 // Test case for crash when promoting type-only import to value import
 // when existing type imports precede the new value import
-// https://github.com/microsoft/TypeScript/tsc/issues/2559
+// https://github.com/0x706b/tsplus/tsc/issues/2559
 func TestCodeFixPromoteTypeOnlyOrderingCrash(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")

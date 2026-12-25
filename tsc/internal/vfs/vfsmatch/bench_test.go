@@ -3,10 +3,10 @@ package vfsmatch
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/cachedvfs"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/cachedvfs"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfstest"
 )
 
 // Benchmark test cases using the same hosts as the unit tests

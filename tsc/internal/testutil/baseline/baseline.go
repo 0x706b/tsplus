@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/repo"
-	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
+	"github.com/0x706b/tsplus/tsc/internal/repo"
+	"github.com/0x706b/tsplus/tsc/internal/stringutil"
 	"github.com/peter-evans/patience"
 )
 
