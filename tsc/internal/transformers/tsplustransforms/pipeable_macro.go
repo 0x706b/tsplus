@@ -26,6 +26,7 @@ func (tx *FluentTransformer) generatePipeable(generation *tsplus.PipeableGenerat
 			args = append([]*ast.Node{owner}, names...)
 		}
 		body := tx.call(callee, args)
+		tx.EmitContext().AssignSourceMapRange(body, generation.DataFirst)
 		return tx.arrow(parameters[1:], tx.arrow(parameters[:1], body))
 	}
 	// Positional forwarding leaves defaults/destructuring in their original scope,
@@ -101,7 +102,9 @@ func (tx *FluentTransformer) prepareOptimizedPipeStage(stage *ast.Node) ([]*ast.
 	// receiver), even though the wrapper invocation itself is optimized away.
 	expressions := append([]*ast.Node{callee, tx.pipeableImplementation(*plan.DataFirst, len(args)+1)}, args...)
 	return expressions, func(captured []*ast.Node, self *ast.Node) *ast.Node {
-		return tx.call(captured[1], append([]*ast.Node{self}, captured[2:]...))
+		call := tx.call(captured[1], append([]*ast.Node{self}, captured[2:]...))
+		tx.EmitContext().AssignSourceMapRange(call, stage)
+		return call
 	}
 }
 
@@ -127,5 +130,7 @@ func (tx *FluentTransformer) optimizePipeableCall(node *ast.Node) *ast.Node {
 	self := tx.Factory().NewUniqueName("self")
 	parameters = append(parameters, parameter(self))
 	values = append(values, tx.Visitor().VisitNode(node.Arguments()[0]))
-	return tx.call(tx.arrow(parameters, apply(captured, self)), values)
+	result := tx.call(tx.arrow(parameters, apply(captured, self)), values)
+	tx.EmitContext().AssignSourceMapRange(result, node)
+	return result
 }

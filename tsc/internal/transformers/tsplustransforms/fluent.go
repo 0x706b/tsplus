@@ -32,6 +32,7 @@ type FluentTransformer struct {
 	importUses    map[*ast.Node]bool
 	erasedImports map[*ast.Node]bool
 	verbatim      bool
+	sourceMap     bool
 
 	// Binding ownership is collected before lowering; generated nodes need not
 	// have parents, and nested evidence can refer to an enclosing constructor.
@@ -39,11 +40,20 @@ type FluentTransformer struct {
 	parameterProperties  map[*ast.Node]bool
 }
 
+func newNodeListWithLoc(f *printer.NodeFactory, nodes []*ast.Node, original *ast.NodeList) *ast.NodeList {
+	list := f.NewNodeList(nodes)
+	if original != nil {
+		list.Loc = original.Loc
+	}
+	return list
+}
+
 func NewFluentTransformer(opts *transformers.TransformOptions, plan *tsplus.PreparedFile, locations map[*ast.SourceFile]string) *transformers.Transformer {
 	tx := &FluentTransformer{plans: map[*ast.Node]tsplus.NodePlan{}, lazy: map[*ast.Node]bool{}, aliases: map[*ast.Node]*ast.Node{}, resolver: opts.EmitResolver, operations: map[*ast.Node]tsplus.Operation{}, traces: map[*ast.Node][]tsplus.Trace{}, locations: locations, imports: map[string]*ast.Node{}, reused: map[string]*ast.Node{}, locals: map[*ast.Node]*ast.Node{}}
 	tx.importUses = map[*ast.Node]bool{}
 	tx.erasedImports = map[*ast.Node]bool{}
 	tx.verbatim = opts.CompilerOptions.VerbatimModuleSyntax.IsTrue()
+	tx.sourceMap = opts.CompilerOptions.SourceMap.IsTrue() || opts.CompilerOptions.InlineSourceMap.IsTrue()
 	if plan != nil {
 		for entry := range plan.Nodes() {
 			tx.plans[entry.Node] = entry.Plan
@@ -140,15 +150,20 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 		tx.importUses[plan.ImportBinding] = true
 	}
 	if ast.IsIdentifier(node) && len(plan.Globals) != 0 {
-		return tx.wrapLazy(node, tx.implementation(plan.Globals[0].Operation))
+		replacement := tx.implementation(plan.Globals[0].Operation)
+		tx.EmitContext().AssignCommentAndSourceMapRanges(replacement, node)
+		return tx.wrapLazy(node, replacement)
 	}
 	if ast.IsShorthandPropertyAssignment(node) {
 		if global := tx.plans[node.Name()].Globals; len(global) != 0 {
 			value := tx.implementation(global[0].Operation)
+			tx.EmitContext().AssignSourceMapRange(value, node.Name())
 			if initializer := node.AsShorthandPropertyAssignment().ObjectAssignmentInitializer; initializer != nil {
 				value = tx.Factory().NewBinaryExpression(nil, value, nil, tx.Factory().NewToken(ast.KindEqualsToken), tx.Visitor().VisitNode(initializer))
 			}
-			return tx.Factory().NewPropertyAssignment(nil, node.Name(), nil, nil, value)
+			prop := tx.Factory().NewPropertyAssignment(nil, node.Name(), nil, nil, value)
+			tx.EmitContext().AssignCommentAndSourceMapRanges(prop, node)
+			return prop
 		}
 	}
 	if plan.Macro != "" {
@@ -158,18 +173,24 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 	}
 	if plan.Pipeable != nil {
 		tx.discardMacroImports(node.Expression())
-		return tx.wrapLazy(node, tx.generatePipeable(plan.Pipeable))
+		result := tx.generatePipeable(plan.Pipeable)
+		tx.EmitContext().AssignCommentAndSourceMapRanges(result, node)
+		return tx.wrapLazy(node, result)
 	}
 	if len(plan.LocalAliases) != 0 {
-		name := tx.localEvidenceName(plan.LocalAliases[0].Declaration)
+		name := tx.localEvidenceName(plan.LocalAliases[0].Declaration).AsIdentifier().Clone(tx.Factory())
 		if ast.IsShorthandPropertyAssignment(node) {
+			tx.EmitContext().AssignSourceMapRange(name, node.Name())
 			var value *ast.Node = name
 			if initializer := node.AsShorthandPropertyAssignment().ObjectAssignmentInitializer; initializer != nil {
 				value = tx.Factory().NewBinaryExpression(nil, name, nil, tx.Factory().NewToken(ast.KindEqualsToken), tx.Visitor().VisitNode(initializer))
 			}
-			return tx.Factory().NewPropertyAssignment(nil, node.Name(), nil, nil, value)
+			prop := tx.Factory().NewPropertyAssignment(nil, node.Name(), nil, nil, value)
+			tx.EmitContext().AssignCommentAndSourceMapRanges(prop, node)
+			return prop
 		}
 		if ast.IsIdentifier(node) {
+			tx.EmitContext().AssignCommentAndSourceMapRanges(name, node)
 			return tx.wrapLazy(node, name)
 		}
 	}
@@ -177,7 +198,11 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 		tx.discardMacroImports(node)
 		tx.evidenceNames = map[int]*ast.Node{}
 		result := tx.derivation(plan.Evidence[0])
-		result.Loc = node.Loc
+		if tx.EmitContext().Original(result) != nil {
+			result = tx.Factory().NewPartiallyEmittedExpression(result)
+		}
+		result.Loc = core.NewTextRange(-1, node.Loc.End())
+		tx.EmitContext().AssignCommentAndSourceMapRanges(result, node)
 		tx.EmitContext().SetOriginal(result, node)
 		return tx.wrapLazy(node, result)
 	}
@@ -190,7 +215,14 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 	}
 	if op, ok := tx.operations[node]; ok {
 		if result := tx.lowerExtension(node, op); result != nil {
-			result.Loc = node.Loc
+			result.Loc = core.NewTextRange(-1, node.Loc.End())
+			hasLeadingChild := (op.Kind == tsplus.AnnotationStatic && op.Receiver != nil) ||
+				(op.Kind != tsplus.AnnotationStatic && (op.Receiver != nil || !ast.IsCallExpression(node)))
+			if hasLeadingChild {
+				tx.EmitContext().AssignSourceMapRange(result, node)
+			} else {
+				tx.EmitContext().AssignCommentAndSourceMapRanges(result, node)
+			}
 			tx.EmitContext().SetOriginal(result, node)
 			return tx.wrapLazy(node, result)
 		}
@@ -203,10 +235,10 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 		args := tx.traceArguments(node, tx.autoArguments(node, result.Arguments(), 0))
 		if ast.IsCallExpression(node) {
 			call := result.AsCallExpression()
-			result = tx.Factory().UpdateCallExpression(call, call.Expression, call.QuestionDotToken, call.TypeArguments, tx.Factory().NewNodeList(args), node.Flags)
+			result = tx.Factory().UpdateCallExpression(call, call.Expression, call.QuestionDotToken, call.TypeArguments, newNodeListWithLoc(tx.Factory(), args, call.Arguments), node.Flags)
 		} else {
 			call := result.AsNewExpression()
-			result = tx.Factory().UpdateNewExpression(call, call.Expression, call.TypeArguments, tx.Factory().NewNodeList(args))
+			result = tx.Factory().UpdateNewExpression(call, call.Expression, call.TypeArguments, newNodeListWithLoc(tx.Factory(), args, call.Arguments))
 		}
 	}
 	return tx.wrapLazy(node, result)
@@ -283,10 +315,13 @@ func (tx *FluentTransformer) visitSourceFile(file *ast.SourceFile) *ast.Node {
 			// A hoisted accessor, unlike a const alias, is available when an ESM
 			// dependency calls back into this module during cyclic initialization.
 			body := tx.Factory().NewBlock(tx.Factory().NewNodeList([]*ast.Node{tx.Factory().NewReturnStatement(reference)}), true)
-			statements = append(statements, tx.Factory().NewFunctionDeclaration(nil, nil, tx.imports[path].Name(), nil, tx.Factory().NewNodeList(nil), nil, nil, body))
+			accessor := tx.Factory().NewFunctionDeclaration(nil, nil, tx.imports[path].Name(), nil, tx.Factory().NewNodeList(nil), nil, nil, body)
+			tx.EmitContext().AddEmitFlags(accessor, printer.EFNoNestedSourceMaps)
+			statements = append(statements, accessor)
 		} else {
 			clause := tx.Factory().NewImportClause(ast.KindUnknown, nil, tx.imports[path])
 			declaration := tx.Factory().NewImportDeclaration(nil, clause, tx.Factory().NewStringLiteral(path, ast.TokenFlagsNone), nil)
+			tx.EmitContext().AddEmitFlags(declaration, printer.EFNoNestedSourceMaps)
 			statements = append(statements, declaration)
 		}
 	}
@@ -294,8 +329,10 @@ func (tx *FluentTransformer) visitSourceFile(file *ast.SourceFile) *ast.Node {
 	// capturing a same-spelled parameter at an extension use site.
 	for _, op := range tx.localOrder {
 		body := tx.Factory().NewBlock(tx.Factory().NewNodeList([]*ast.Node{tx.Factory().NewReturnStatement(tx.localImplementation(op))}), true)
-		statements = append(statements, tx.Factory().NewFunctionDeclaration(nil, nil, tx.locals[op.Declaration], nil, tx.Factory().NewNodeList(nil), nil, nil, body))
+		accessor := tx.Factory().NewFunctionDeclaration(nil, nil, tx.locals[op.Declaration], nil, tx.Factory().NewNodeList(nil), nil, nil, body)
+		tx.EmitContext().AddEmitFlags(accessor, printer.EFNoNestedSourceMaps)
+		statements = append(statements, accessor)
 	}
 	statements = append(statements, rest...)
-	return tx.Factory().UpdateSourceFile(visited, tx.Factory().NewNodeList(statements), visited.EndOfFileToken)
+	return tx.Factory().UpdateSourceFile(visited, newNodeListWithLoc(tx.Factory(), statements, visited.Statements), visited.EndOfFileToken)
 }

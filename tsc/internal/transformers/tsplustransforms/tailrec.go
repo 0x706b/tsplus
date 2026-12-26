@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/transformers"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
@@ -69,14 +70,18 @@ func (tx *TailRecTransformer) visit(node *ast.Node) *ast.Node {
 			n = tx.visit(n)
 		}
 		if i, isReference := references[original]; isReference {
+			value := current[i].AsIdentifier().Clone(f)
 			if ast.IsShorthandPropertyAssignment(n) {
-				value := current[i]
+				tx.EmitContext().AssignSourceMapRange(value, n.Name())
 				if initializer := n.AsShorthandPropertyAssignment().ObjectAssignmentInitializer; initializer != nil {
 					value = f.NewBinaryExpression(nil, value, nil, f.NewToken(ast.KindEqualsToken), visitor.VisitNode(initializer))
 				}
-				return f.NewPropertyAssignment(nil, n.Name(), nil, nil, value)
+				prop := f.NewPropertyAssignment(nil, n.Name(), nil, nil, value)
+				tx.EmitContext().AssignSourceMapRange(prop, n)
+				return prop
 			}
-			return current[i]
+			tx.EmitContext().AssignSourceMapRange(value, n)
+			return value
 		}
 		if ast.IsReturnStatement(n) && n.Expression() != nil && calls[tx.EmitContext().MostOriginal(n.Expression())] {
 			var next, statements []*ast.Node
@@ -89,7 +94,12 @@ func (tx *TailRecTransformer) visit(node *ast.Node) *ast.Node {
 				name := f.NewUniqueName("next")
 				next = append(next, name)
 				decl := f.NewVariableDeclaration(name, nil, nil, argument)
-				statements = append(statements, f.NewVariableStatement(nil, f.NewVariableDeclarationList(f.NewNodeList([]*ast.Node{decl}), ast.NodeFlagsConst)))
+				stmt := f.NewVariableStatement(nil, f.NewVariableDeclarationList(f.NewNodeList([]*ast.Node{decl}), ast.NodeFlagsConst))
+				if i < len(arguments) {
+					tx.EmitContext().AssignSourceMapRange(decl, arguments[i])
+					tx.EmitContext().AssignSourceMapRange(stmt, arguments[i])
+				}
+				statements = append(statements, stmt)
 			}
 			for i, name := range next {
 				value := name
@@ -100,8 +110,12 @@ func (tx *TailRecTransformer) visit(node *ast.Node) *ast.Node {
 				assignment := f.NewBinaryExpression(nil, live[i], nil, f.NewToken(ast.KindEqualsToken), value)
 				statements = append(statements, f.NewExpressionStatement(assignment))
 			}
-			statements = append(statements, f.NewContinueStatement(label))
-			return f.NewBlock(f.NewNodeList(statements), true)
+			cont := f.NewContinueStatement(label)
+			tx.EmitContext().AssignSourceMapRange(cont, n)
+			statements = append(statements, cont)
+			block := f.NewBlock(f.NewNodeList(statements), true)
+			tx.EmitContext().AssignSourceMapRange(block, n)
+			return block
 		}
 		return visitor.VisitEachChild(n)
 	}
@@ -119,13 +133,14 @@ func (tx *TailRecTransformer) visit(node *ast.Node) *ast.Node {
 	}
 	rest = append(slices.Clip(rest), f.NewReturnStatement(nil))
 	loopBody := f.UpdateBlock(body.AsBlock(), f.NewNodeList(rest), true)
+	tx.EmitContext().AddEmitFlags(loopBody, printer.EFNoSourceMap|printer.EFNoTokenSourceMaps)
 	loop := f.NewLabeledStatement(label, f.NewWhileStatement(f.NewTrueExpression(), loopBody))
 	statements := slices.Clone(prologue)
 	if len(declarations) != 0 {
 		statements = append(statements, f.NewVariableStatement(nil, f.NewVariableDeclarationList(f.NewNodeList(declarations), ast.NodeFlagsLet)))
 	}
 	statements = append(statements, loop)
-	body = f.NewBlock(f.NewNodeList(statements), true)
+	body = f.NewBlock(newNodeListWithLoc(f, statements, body.AsBlock().Statements), true)
 	if ast.IsFunctionDeclaration(node) {
 		n := node.AsFunctionDeclaration()
 		return f.UpdateFunctionDeclaration(n, n.Modifiers(), n.AsteriskToken, n.Name(), n.TypeParameters, n.Parameters, n.Type, n.FullSignature, body)

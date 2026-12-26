@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
@@ -28,9 +29,13 @@ func (tx *FluentTransformer) lowerMacro(node *ast.Node, name string) *ast.Node {
 	}
 	switch name {
 	case "invalid":
-		return tx.derivation(tsplus.Derivation{Kind: tsplus.DerivationInvalid})
+		result := tx.derivation(tsplus.Derivation{Kind: tsplus.DerivationInvalid})
+		tx.EmitContext().AssignCommentAndSourceMapRanges(result, node)
+		return result
 	case "remove":
-		return tx.Factory().NewVoidZeroExpression()
+		result := tx.Factory().NewVoidZeroExpression()
+		tx.EmitContext().AssignCommentAndSourceMapRanges(result, node)
+		return result
 	case "identity":
 		if ast.IsPropertyAccessExpression(node) {
 			return tx.Visitor().VisitNode(node.Expression())
@@ -92,8 +97,13 @@ func (tx *FluentTransformer) lowerMacro(node *ast.Node, name string) *ast.Node {
 				names := capture(expressions)
 				stages = append(stages, func(self *ast.Node) *ast.Node { return apply(names, self) })
 			} else {
+				argNode := arg
 				stage := capture([]*ast.Node{tx.Visitor().VisitNode(arg)})[0]
-				stages = append(stages, func(self *ast.Node) *ast.Node { return tx.call(stage, []*ast.Node{self}) })
+				stages = append(stages, func(self *ast.Node) *ast.Node {
+					call := tx.call(stage, []*ast.Node{self})
+					tx.EmitContext().AssignSourceMapRange(call, argNode)
+					return call
+				})
 			}
 		}
 		result := first
@@ -103,6 +113,10 @@ func (tx *FluentTransformer) lowerMacro(node *ast.Node, name string) *ast.Node {
 		result = tx.call(tx.arrow(parameters, result), values)
 		if before != nil {
 			result = tx.sequence(before, result)
+			result.Loc = core.NewTextRange(-1, node.Loc.End())
+			tx.EmitContext().AssignSourceMapRange(result, node)
+		} else {
+			tx.EmitContext().AssignCommentAndSourceMapRanges(result, node)
 		}
 		return result
 	}

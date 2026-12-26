@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
@@ -14,7 +15,9 @@ func (tx *FluentTransformer) arrow(parameters []*ast.Node, body *ast.Node) *ast.
 
 func (tx *FluentTransformer) wrapLazy(original, expression *ast.Node) *ast.Node {
 	if tx.lazy[original] {
-		return tx.arrow(nil, expression)
+		wrapped := tx.arrow(nil, expression)
+		tx.EmitContext().AssignSourceMapRange(wrapped, original)
+		return wrapped
 	}
 	return expression
 }
@@ -85,7 +88,7 @@ func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
 		if ast.IsVariableDeclaration(declaration) && tsplus.PreserveEvidenceBinding(declaration) {
 			return tx.implementation(tsplus.Operation{Declaration: declaration, Source: tx.source})
 		}
-		name := tx.localEvidenceName(declaration)
+		name := tx.localEvidenceName(declaration).AsIdentifier().Clone(tx.Factory())
 		if tx.parameterProperties[declaration] {
 			return tx.call(name, nil)
 		}
@@ -133,7 +136,7 @@ func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
 		return tx.Factory().NewObjectLiteralExpression(tx.Factory().NewNodeList(fields), false)
 	case tsplus.DerivationReference:
 		if name := tx.evidenceNames[d.Reference]; name != nil {
-			return name
+			return name.AsIdentifier().Clone(tx.Factory())
 		}
 	case tsplus.DerivationRule:
 		if d.Lazy {
@@ -179,7 +182,9 @@ func (tx *FluentTransformer) evidenceConstructor(original, visited *ast.Node) *a
 		}
 		reference := tx.Factory().NewIdentifier(parameter.Name().Text())
 		body := tx.Factory().NewBlock(tx.Factory().NewNodeList([]*ast.Node{tx.Factory().NewReturnStatement(reference)}), true)
-		aliases = append(aliases, tx.Factory().NewFunctionDeclaration(nil, nil, name, nil, tx.Factory().NewNodeList(nil), nil, nil, body))
+		alias := tx.Factory().NewFunctionDeclaration(nil, nil, name, nil, tx.Factory().NewNodeList(nil), nil, nil, body)
+		tx.EmitContext().AddEmitFlags(alias, printer.EFNoNestedSourceMaps)
+		aliases = append(aliases, alias)
 	}
 	if len(aliases) == 0 {
 		return visited
@@ -188,7 +193,7 @@ func (tx *FluentTransformer) evidenceConstructor(original, visited *ast.Node) *a
 	prologue, rest := tx.Factory().SplitStandardPrologue(body.Statements.Nodes)
 	statements := append(slices.Clone(prologue), aliases...)
 	statements = append(statements, rest...)
-	updated := tx.Factory().UpdateBlock(body, tx.Factory().NewNodeList(statements), true)
+	updated := tx.Factory().UpdateBlock(body, newNodeListWithLoc(tx.Factory(), statements, body.Statements), true)
 	ctor := visited.AsConstructorDeclaration()
 	return tx.Factory().UpdateConstructorDeclaration(ctor, ctor.Modifiers(), ctor.TypeParameters, ctor.Parameters, ctor.Type, ctor.FullSignature, updated)
 }

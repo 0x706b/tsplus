@@ -1,0 +1,227 @@
+//// [tests/cases/compiler/tsplusSourceMaps.ts] ////
+
+=== tsplusSourceMaps.ts ===
+/** @@ type test/Box
+ * @@ companion test/BoxOps
+ */
+export interface Box<A> {
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 3, 21))
+
+    readonly value: A;
+>value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 3, 21))
+}
+
+/** @@ fluent test/Box map */
+export function map<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
+>map : Symbol(map, Decl(tsplusSourceMaps.ts, 5, 1))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 8, 20))
+>B : Symbol(B, Decl(tsplusSourceMaps.ts, 8, 22))
+>self : Symbol(self, Decl(tsplusSourceMaps.ts, 8, 26))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 8, 20))
+>f : Symbol(f, Decl(tsplusSourceMaps.ts, 8, 39))
+>a : Symbol(a, Decl(tsplusSourceMaps.ts, 8, 44))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 8, 20))
+>B : Symbol(B, Decl(tsplusSourceMaps.ts, 8, 22))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>B : Symbol(B, Decl(tsplusSourceMaps.ts, 8, 22))
+
+    return { value: f(self.value) };
+>value : Symbol(value, Decl(tsplusSourceMaps.ts, 9, 12))
+>f : Symbol(f, Decl(tsplusSourceMaps.ts, 8, 39))
+>self.value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+>self : Symbol(self, Decl(tsplusSourceMaps.ts, 8, 26))
+>value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+}
+
+/** @@ fluent test/Box flatMap */
+export function flatMap<A, B>(self: Box<A>, f: (a: A) => Box<B>): Box<B> {
+>flatMap : Symbol(flatMap, Decl(tsplusSourceMaps.ts, 10, 1))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 13, 24))
+>B : Symbol(B, Decl(tsplusSourceMaps.ts, 13, 26))
+>self : Symbol(self, Decl(tsplusSourceMaps.ts, 13, 30))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 13, 24))
+>f : Symbol(f, Decl(tsplusSourceMaps.ts, 13, 43))
+>a : Symbol(a, Decl(tsplusSourceMaps.ts, 13, 48))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 13, 24))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>B : Symbol(B, Decl(tsplusSourceMaps.ts, 13, 26))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>B : Symbol(B, Decl(tsplusSourceMaps.ts, 13, 26))
+
+    return f(self.value);
+>f : Symbol(f, Decl(tsplusSourceMaps.ts, 13, 43))
+>self.value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+>self : Symbol(self, Decl(tsplusSourceMaps.ts, 13, 30))
+>value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+}
+
+/** @@ getter test/Box item */
+export function item<A>(self: Box<A>): A {
+>item : Symbol(item, Decl(tsplusSourceMaps.ts, 15, 1))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 18, 21))
+>self : Symbol(self, Decl(tsplusSourceMaps.ts, 18, 24))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 18, 21))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 18, 21))
+
+    return self.value;
+>self.value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+>self : Symbol(self, Decl(tsplusSourceMaps.ts, 18, 24))
+>value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+}
+
+/** @@ static test/BoxOps answer */
+export const answer = 42;
+>answer : Symbol(answer, Decl(tsplusSourceMaps.ts, 23, 12))
+
+/** @@ operator test/Box + */
+export function add(left: Box<number>, right: Box<number>): Box<number> {
+>add : Symbol(add, Decl(tsplusSourceMaps.ts, 23, 25))
+>left : Symbol(left, Decl(tsplusSourceMaps.ts, 26, 20))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>right : Symbol(right, Decl(tsplusSourceMaps.ts, 26, 38))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+
+    return { value: left.value + right.value };
+>value : Symbol(value, Decl(tsplusSourceMaps.ts, 27, 12))
+>left.value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+>left : Symbol(left, Decl(tsplusSourceMaps.ts, 26, 20))
+>value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+>right.value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+>right : Symbol(right, Decl(tsplusSourceMaps.ts, 26, 38))
+>value : Symbol(Box.value, Decl(tsplusSourceMaps.ts, 3, 25))
+}
+
+/** @@ type tsplus/LazyArgument */
+export interface LazyArgument<A> {
+>LazyArgument : Symbol(LazyArgument, Decl(tsplusSourceMaps.ts, 28, 1))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 31, 30))
+
+    (): A;
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 31, 30))
+}
+
+export function withLazy(fn: LazyArgument<number>): number {
+>withLazy : Symbol(withLazy, Decl(tsplusSourceMaps.ts, 33, 1))
+>fn : Symbol(fn, Decl(tsplusSourceMaps.ts, 35, 25))
+>LazyArgument : Symbol(LazyArgument, Decl(tsplusSourceMaps.ts, 28, 1))
+
+    return fn();
+>fn : Symbol(fn, Decl(tsplusSourceMaps.ts, 35, 25))
+}
+
+/** @@ macro pipe */
+export declare function pipe<A, B, C>(a: A, f: (a: A) => B, g: (b: B) => C): C;
+>pipe : Symbol(pipe, Decl(tsplusSourceMaps.ts, 37, 1))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 40, 29))
+>B : Symbol(B, Decl(tsplusSourceMaps.ts, 40, 31))
+>C : Symbol(C, Decl(tsplusSourceMaps.ts, 40, 34))
+>a : Symbol(a, Decl(tsplusSourceMaps.ts, 40, 38))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 40, 29))
+>f : Symbol(f, Decl(tsplusSourceMaps.ts, 40, 43))
+>a : Symbol(a, Decl(tsplusSourceMaps.ts, 40, 48))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 40, 29))
+>B : Symbol(B, Decl(tsplusSourceMaps.ts, 40, 31))
+>g : Symbol(g, Decl(tsplusSourceMaps.ts, 40, 59))
+>b : Symbol(b, Decl(tsplusSourceMaps.ts, 40, 64))
+>B : Symbol(B, Decl(tsplusSourceMaps.ts, 40, 31))
+>C : Symbol(C, Decl(tsplusSourceMaps.ts, 40, 34))
+>C : Symbol(C, Decl(tsplusSourceMaps.ts, 40, 34))
+
+/** @@ macro Do */
+export declare function Do<A>(f: ($: {
+>Do : Symbol(Do, Decl(tsplusSourceMaps.ts, 40, 79))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 43, 27))
+>f : Symbol(f, Decl(tsplusSourceMaps.ts, 43, 30))
+>$ : Symbol($, Decl(tsplusSourceMaps.ts, 43, 34))
+
+    /** @@ macro Bind */
+    <X>(a: X): X;
+>X : Symbol(X, Decl(tsplusSourceMaps.ts, 45, 5))
+>a : Symbol(a, Decl(tsplusSourceMaps.ts, 45, 8))
+>X : Symbol(X, Decl(tsplusSourceMaps.ts, 45, 5))
+>X : Symbol(X, Decl(tsplusSourceMaps.ts, 45, 5))
+
+}) => A): A;
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 43, 27))
+>A : Symbol(A, Decl(tsplusSourceMaps.ts, 43, 27))
+
+const box: Box<number> = { value: 1 };
+>box : Symbol(box, Decl(tsplusSourceMaps.ts, 48, 5))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+>value : Symbol(value, Decl(tsplusSourceMaps.ts, 48, 26))
+
+export const mapped = box.map(n => n + 1);
+>mapped : Symbol(mapped, Decl(tsplusSourceMaps.ts, 49, 12))
+>box : Symbol(box, Decl(tsplusSourceMaps.ts, 48, 5))
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 49, 30))
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 49, 30))
+
+export const got = box.item;
+>got : Symbol(got, Decl(tsplusSourceMaps.ts, 50, 12))
+>box : Symbol(box, Decl(tsplusSourceMaps.ts, 48, 5))
+
+export const staticVal = Box.answer;
+>staticVal : Symbol(staticVal, Decl(tsplusSourceMaps.ts, 51, 12))
+>Box : Symbol(Box, Decl(tsplusSourceMaps.ts, 0, 0))
+
+export const sum = box + box;
+>sum : Symbol(sum, Decl(tsplusSourceMaps.ts, 52, 12))
+>box : Symbol(box, Decl(tsplusSourceMaps.ts, 48, 5))
+>box : Symbol(box, Decl(tsplusSourceMaps.ts, 48, 5))
+
+export const piped = pipe(1, n => n + 1, n => n * 2);
+>piped : Symbol(piped, Decl(tsplusSourceMaps.ts, 53, 12))
+>pipe : Symbol(pipe, Decl(tsplusSourceMaps.ts, 37, 1))
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 53, 28))
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 53, 28))
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 53, 40))
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 53, 40))
+
+export const done = Do($ => {
+>done : Symbol(done, Decl(tsplusSourceMaps.ts, 54, 12))
+>Do : Symbol(Do, Decl(tsplusSourceMaps.ts, 40, 79))
+>$ : Symbol($, Decl(tsplusSourceMaps.ts, 54, 23))
+
+    const n = $(box);
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 55, 9))
+>$ : Symbol($, Decl(tsplusSourceMaps.ts, 54, 23))
+>box : Symbol(box, Decl(tsplusSourceMaps.ts, 48, 5))
+
+    return n + 1;
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 55, 9))
+
+});
+export const derived = Derive<{ ok: "yes" }>();
+>derived : Symbol(derived, Decl(tsplusSourceMaps.ts, 58, 12))
+>Derive : Symbol(Derive, Decl(lib.tsplus.d.ts, --, --))
+>ok : Symbol(ok, Decl(tsplusSourceMaps.ts, 58, 31))
+
+export const lazyVal = withLazy(1 + 2);
+>lazyVal : Symbol(lazyVal, Decl(tsplusSourceMaps.ts, 59, 12))
+>withLazy : Symbol(withLazy, Decl(tsplusSourceMaps.ts, 33, 1))
+
+/** @@ tailRec */
+export function countDown(n: number, acc: number): number {
+>countDown : Symbol(countDown, Decl(tsplusSourceMaps.ts, 59, 39))
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 62, 26))
+>acc : Symbol(acc, Decl(tsplusSourceMaps.ts, 62, 36))
+
+    if (n <= 0) {
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 62, 26))
+
+        return acc;
+>acc : Symbol(acc, Decl(tsplusSourceMaps.ts, 62, 36))
+    }
+    return countDown(n - 1, acc + n);
+>countDown : Symbol(countDown, Decl(tsplusSourceMaps.ts, 59, 39))
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 62, 26))
+>acc : Symbol(acc, Decl(tsplusSourceMaps.ts, 62, 36))
+>n : Symbol(n, Decl(tsplusSourceMaps.ts, 62, 26))
+}
+

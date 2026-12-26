@@ -17,10 +17,42 @@ func (tx *FluentTransformer) call(implementation *ast.Node, arguments []*ast.Nod
 	return tx.Factory().NewCallExpression(implementation, nil, nil, tx.Factory().NewNodeList(arguments), ast.NodeFlagsNone)
 }
 
+func calleeSourceMapTarget(node *ast.Node) *ast.Node {
+	switch node.Kind {
+	case ast.KindCallExpression:
+		if ast.IsPropertyAccessExpression(node.Expression()) {
+			return node.Expression().Name()
+		}
+		return node.Expression()
+	case ast.KindPropertyAccessExpression:
+		return node.Name()
+	case ast.KindElementAccessExpression:
+		return node
+	case ast.KindBinaryExpression:
+		return node.AsBinaryExpression().OperatorToken
+	default:
+		return node
+	}
+}
+
+func (tx *FluentTransformer) markCalleeSourceMap(implementation, calleeLoc *ast.Node) {
+	if calleeLoc == nil || implementation == nil {
+		return
+	}
+	switch {
+	case ast.IsPropertyAccessExpression(implementation):
+		tx.EmitContext().AssignSourceMapRange(implementation.Name(), calleeLoc)
+	case ast.IsElementAccessExpression(implementation):
+		tx.EmitContext().AssignSourceMapRange(implementation.AsElementAccessExpression().ArgumentExpression, calleeLoc)
+	default:
+		tx.EmitContext().AssignSourceMapRange(implementation, calleeLoc)
+	}
+}
+
 // Captures belong to each evaluation, including reentrant instance field and
 // default-parameter initialization. Original arguments remain outside the arrows
 // so direct eval, await, and yield retain their original execution environment.
-func (tx *FluentTransformer) curriedCall(implementation, receiver *ast.Node, args []*ast.Node) *ast.Node {
+func (tx *FluentTransformer) curriedCall(implementation, receiver *ast.Node, args []*ast.Node, calleeLoc *ast.Node) *ast.Node {
 	self := tx.Factory().NewUniqueName("self")
 	impl := tx.Factory().NewUniqueName("implementation")
 	parameter := func(name *ast.Node) *ast.Node {
@@ -63,9 +95,15 @@ func (tx *FluentTransformer) curriedCall(implementation, receiver *ast.Node, arg
 		}
 	}
 	invoke := tx.call(outerCall, []*ast.Node{self})
+	if calleeLoc != nil {
+		tx.EmitContext().AssignSourceMapRange(invoke, calleeLoc)
+	}
 	inner := arrow(parameters, invoke)
 	if owner != nil {
 		member := tx.Factory().NewPropertyAccessExpression(owner, nil, tx.Factory().NewIdentifier(implementation.Name().Text()), ast.NodeFlagsNone)
+		if calleeLoc != nil {
+			tx.EmitContext().AssignSourceMapRange(member.Name(), calleeLoc)
+		}
 		captureImplementation := tx.call(arrow([]*ast.Node{parameter(impl)}, inner), []*ast.Node{member})
 		wrapper := arrow([]*ast.Node{parameter(self), parameter(owner)}, captureImplementation)
 		return tx.call(tx.call(wrapper, []*ast.Node{receiver, implementation.Expression()}), args)
@@ -89,13 +127,16 @@ func (tx *FluentTransformer) extensionCall(node *ast.Node, op tsplus.Operation, 
 func (tx *FluentTransformer) extensionCallOffset(node *ast.Node, op tsplus.Operation, self *ast.Node, args []*ast.Node, offset int) *ast.Node {
 	args = tx.autoArguments(node, args, offset)
 	args = tx.traceArguments(node, args)
+	calleeLoc := calleeSourceMapTarget(node)
+	impl := tx.implementation(op)
+	tx.markCalleeSourceMap(impl, calleeLoc)
 	if op.Pipeable == tsplus.PipeableCurried {
-		return tx.curriedCall(tx.implementation(op), self, args)
+		return tx.curriedCall(impl, self, args, calleeLoc)
 	}
 	if self != nil {
 		args = append([]*ast.Node{self}, args...)
 	}
-	return tx.call(tx.implementation(op), args)
+	return tx.call(impl, args)
 }
 
 func (tx *FluentTransformer) lowerExtension(node *ast.Node, op tsplus.Operation) *ast.Node {
@@ -123,8 +164,11 @@ func (tx *FluentTransformer) lowerExtension(node *ast.Node, op tsplus.Operation)
 		}
 		if op.Kind == tsplus.AnnotationStatic {
 			implementation := tx.implementation(op)
+			tx.markCalleeSourceMap(implementation, node.Name())
 			if op.Receiver != nil {
 				implementation = tx.sequence(tx.Visitor().VisitNode(op.Receiver), implementation)
+			} else if tx.sourceMap && ast.IsCallExpression(implementation) {
+				implementation = tx.Factory().NewParenthesizedExpression(implementation)
 			}
 			return implementation
 		}

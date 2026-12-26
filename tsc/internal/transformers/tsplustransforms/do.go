@@ -40,13 +40,18 @@ func (tx *FluentTransformer) lowerDo(node *ast.Node, steps []tsplus.DoStep) *ast
 			if !step.ReturnBound {
 				var parameters []*ast.Node
 				if step.Binding != nil {
-					parameters = []*ast.Node{tx.Factory().NewParameterDeclaration(nil, nil, tx.Visitor().VisitNode(step.Binding), nil, nil, nil)}
+					param := tx.Factory().NewParameterDeclaration(nil, nil, tx.Visitor().VisitNode(step.Binding), nil, nil, nil)
+					tx.EmitContext().AssignSourceMapRange(param, step.Binding)
+					parameters = []*ast.Node{param}
 				}
 				callback := arrow(parameters, body(continuation))
 				tx.traces[step.Call] = step.Traces
 				expression = tx.extensionCallOffset(step.Call, step.Operation, effect, []*ast.Node{callback}, 1)
+				tx.EmitContext().AssignSourceMapRange(expression, step.Call)
 			}
-			continuation = []*ast.Node{tx.Factory().NewReturnStatement(expression)}
+			ret := tx.Factory().NewReturnStatement(expression)
+			tx.EmitContext().AssignSourceMapRange(ret, step.Statement)
+			continuation = []*ast.Node{ret}
 		} else {
 			continuation = append(continuation, tx.Visitor().VisitNode(statement))
 		}
@@ -54,6 +59,10 @@ func (tx *FluentTransformer) lowerDo(node *ast.Node, steps []tsplus.DoStep) *ast
 	result := body(continuation)
 	if ast.IsBlock(result) {
 		result = tx.call(arrow(nil, result), nil)
+		tx.EmitContext().AssignCommentAndSourceMapRanges(result, node)
+	} else if tx.sourceMap {
+		result = tx.Factory().NewParenthesizedExpression(result)
+		tx.EmitContext().AssignCommentAndSourceMapRanges(result, node)
 	}
 	return tx.wrapLazy(node, result)
 }

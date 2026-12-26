@@ -63,7 +63,7 @@ func (tx *FluentTransformer) cleanMacroImports(file *ast.SourceFile) *ast.Source
 			if len(elements) == 0 {
 				bindings = nil
 			} else if changed {
-				bindings = tx.Factory().UpdateNamedImports(bindings.AsNamedImports(), tx.Factory().NewNodeList(elements))
+				bindings = tx.Factory().UpdateNamedImports(bindings.AsNamedImports(), newNodeListWithLoc(tx.Factory(), elements, bindings.AsNamedImports().Elements))
 			}
 		}
 		if !changed {
@@ -79,5 +79,5 @@ func (tx *FluentTransformer) cleanMacroImports(file *ast.SourceFile) *ast.Source
 		updated := tx.Factory().UpdateImportClause(clause, clause.PhaseModifier, name, bindings)
 		statements = append(statements, tx.Factory().UpdateImportDeclaration(decl, decl.Modifiers(), updated, decl.ModuleSpecifier, decl.Attributes))
 	}
-	return tx.Factory().UpdateSourceFile(file, tx.Factory().NewNodeList(statements), file.EndOfFileToken).AsSourceFile()
+	return tx.Factory().UpdateSourceFile(file, newNodeListWithLoc(tx.Factory(), statements, file.Statements), file.EndOfFileToken).AsSourceFile()
 }

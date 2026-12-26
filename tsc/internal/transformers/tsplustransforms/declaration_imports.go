@@ -155,5 +155,5 @@ func (tx *DeclarationMetadataTransformer) TransformSourceFile(file *ast.SourceFi
 	if len(imports) == 0 {
 		return output
 	}
-	return tx.Factory().UpdateSourceFile(output, tx.Factory().NewNodeList(append(imports, statements...)), output.EndOfFileToken).AsSourceFile()
+	return tx.Factory().UpdateSourceFile(output, newNodeListWithLoc(tx.Factory(), append(imports, statements...), output.Statements), output.EndOfFileToken).AsSourceFile()
 }
