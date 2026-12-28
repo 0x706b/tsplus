@@ -88,11 +88,14 @@ func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
 		if ast.IsVariableDeclaration(declaration) && tsplus.PreserveEvidenceBinding(declaration) {
 			return tx.implementation(tsplus.Operation{Declaration: declaration, Source: tx.source})
 		}
-		name := tx.localEvidenceName(declaration).AsIdentifier().Clone(tx.Factory())
+		expr := tx.localEvidenceName(declaration).AsIdentifier().Clone(tx.Factory())
 		if tx.parameterProperties[declaration] {
-			return tx.call(name, nil)
+			expr = tx.call(expr, nil)
 		}
-		return name
+		if d.HasMember {
+			return tx.memberAccess(expr, d.Member)
+		}
+		return expr
 	case tsplus.DerivationExported:
 		return tx.implementation(d.Operation)
 	case tsplus.DerivationLiteral:

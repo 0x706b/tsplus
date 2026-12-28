@@ -379,6 +379,28 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 		}
 		return matchesTags(typ) && c.isTypeAssignableTo(typ, t)
 	}
+	local := func(decl, scope *ast.Node) *tsplus.Derivation {
+		if !tsplus.PreserveEvidenceBinding(decl) && tsPlusScopeHasDirectEval(scope) {
+			d.report(d.location, diagnostics.Local_evidence_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval)
+			failed := d.fail(t, nil, false)
+			return &failed
+		}
+		if ast.IsParameterPropertyDeclaration(decl, decl.Parent) {
+			inBody := false
+			for current := d.location; current != nil; current = current.Parent {
+				if current == decl.Parent.Body() {
+					inBody = true
+					break
+				}
+			}
+			if !inBody {
+				d.report(d.location, diagnostics.Parameter_property_evidence_is_not_available_in_constructor_parameter_initializers)
+				failed := d.fail(t, nil, false)
+				return &failed
+			}
+		}
+		return &tsplus.Derivation{Kind: tsplus.DerivationLocal, Expression: decl.Name()}
+	}
 	for scope := ast.GetEnclosingBlockScopeContainer(d.location); scope != nil; scope = ast.GetEnclosingBlockScopeContainer(scope) {
 		var symbols []*ast.Symbol
 		if scope.Locals() != nil {
@@ -397,26 +419,39 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 			if decl == nil || !(ast.IsParameterDeclaration(decl) || c.hasTsPlusAnnotation(decl, tsplus.AnnotationImplicitLocal, "implicit local")) || !eligible(symbol) {
 				continue
 			}
-			if !tsplus.PreserveEvidenceBinding(decl) && tsPlusScopeHasDirectEval(scope) {
-				d.report(d.location, diagnostics.Local_evidence_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval)
-				failed := d.fail(t, nil, false)
-				return &failed
+			return local(decl, scope)
+		}
+		for _, symbol := range symbols {
+			decl := symbol.ValueDeclaration()
+			if !ast.IsParameterDeclaration(decl) || decl.Name() == nil || !ast.IsIdentifier(decl.Name()) || !c.isTsPlusAutoParameter(decl) || tsPlusInitializing(decl, d.location) || !c.isBlockScopedNameDeclaredBeforeUse(decl, d.location) || ast.HasQuestionToken(decl) && decl.Initializer() == nil {
+				continue
 			}
-			if ast.IsParameterPropertyDeclaration(decl, decl.Parent) {
-				inBody := false
-				for current := d.location; current != nil; current = current.Parent {
-					if current == decl.Parent.Body() {
-						inBody = true
-						break
-					}
-				}
-				if !inBody {
-					d.report(d.location, diagnostics.Parameter_property_evidence_is_not_available_in_constructor_parameter_initializers)
-					failed := d.fail(t, nil, false)
-					return &failed
-				}
+			annotation := decl.Type()
+			for annotation != nil && ast.IsParenthesizedTypeNode(annotation) {
+				annotation = annotation.Type()
 			}
-			return &tsplus.Derivation{Kind: tsplus.DerivationLocal, Expression: decl.Name()}
+			paramType := c.getTypeOfSymbol(symbol)
+			if annotation == nil || !ast.IsTypeLiteralNode(annotation) || !c.tsPlusStructuralObject(paramType) {
+				continue
+			}
+			for _, property := range c.getPropertiesOfType(paramType) {
+				if isLateBoundName(property.Name()) {
+					continue
+				}
+				propType := c.getTypeOfSymbol(property)
+				if base := c.instantiatedBaseFor(propType, t); base != nil {
+					propType = base
+				}
+				if !matchesTags(propType) || !c.isTypeAssignableTo(propType, t) {
+					continue
+				}
+				result := local(decl, scope)
+				if result.Kind == tsplus.DerivationLocal {
+					result.HasMember = true
+					result.Member = property.Name()
+				}
+				return result
+			}
 		}
 	}
 	allowFactory := c.hktEnabled() && c.hasConstructorArgument(t)
@@ -947,6 +982,9 @@ func describeTsPlusDerivation(d tsplus.Derivation) string {
 		name = "invalid"
 	case tsplus.DerivationLocal:
 		name = "using local " + d.Expression.Text()
+		if d.HasMember {
+			name += "." + d.Member
+		}
 	case tsplus.DerivationExported:
 		name = "using implicit " + d.Operation.ExportName
 	case tsplus.DerivationRule:

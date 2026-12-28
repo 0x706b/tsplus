@@ -8,6 +8,260 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
+func TestTsPlusInlineAutoMemberBasics(t *testing.T) {
+	t.Parallel()
+
+	for _, expression := range []string{"Derive<Evidence>()", "read()"} {
+		t.Run(expression, func(t *testing.T) {
+			t.Parallel()
+
+			source := `/** @@ type Evidence
+ * @@ derive nominal
+ */
+export interface Evidence { value:number }
+function read(/** @@ auto */ evidence:Evidence) { return evidence }
+function use(/** @@ auto */ _: { F:Evidence }) { return ` + expression + `.value }
+export const result = use({ F:{ value:42 } });`
+			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+			requireNoDiagnostics(t, diagnostics(t.Context(), p))
+			out := emit(t, p)
+			if got := execute(t, out, core.ModuleKindCommonJS, "m.result"); got != `42` {
+				t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
+			}
+		})
+	}
+}
+
+const inlineAutoMemberEvidence = `/** @@ type Evidence
+ * @@ derive nominal
+ */
+export interface Evidence { value:number }
+`
+
+func TestTsPlusInlineAutoMemberLookup(t *testing.T) {
+	t.Parallel()
+
+	for _, strict := range []core.Tristate{core.TSFalse, core.TSTrue} {
+		for _, exact := range []core.Tristate{core.TSFalse, core.TSTrue} {
+			if strict == core.TSFalse && exact == core.TSTrue {
+				continue
+			}
+			for _, test := range []struct {
+				name, source string
+				ok           bool
+			}{
+				{"inline", `export function use(/** @@ auto */ _:{F:Evidence}) { return Derive<Evidence>() }`, true},
+				{"parenthesized", `export function use(/** @@ auto */ _:(({F:Evidence}))) { return Derive<Evidence>() }`, true},
+				{"default", `export function use(/** @@ auto */ _:{F:Evidence}={F:{value:1}}) { return Derive<Evidence>() }`, true},
+				{"optional-parameter", `export function use(/** @@ auto */ _?:{F:Evidence}) { return Derive<Evidence>() }`, false},
+				{"optional-property", `export function use(/** @@ auto */ _:{F?:Evidence}) { return Derive<Evidence>() }`, strict == core.TSFalse},
+				{"optional-read", `export function use(/** @@ auto */ _:{F?:Evidence}) { return Derive<Evidence|undefined>() }`, true},
+				{"alias", `type Wrapper={F:Evidence}; export function use(/** @@ auto */ _:Wrapper) { return Derive<Evidence>() }`, false},
+				{"interface", `interface Wrapper {F:Evidence} export function use(/** @@ auto */ _:Wrapper) { return Derive<Evidence>() }`, false},
+				{"intersection", `export function use(/** @@ auto */ _:{F:Evidence}&{}) { return Derive<Evidence>() }`, false},
+				{"nested", `export function use(/** @@ auto */ _:{nested:{F:Evidence}}) { return Derive<Evidence>() }`, false},
+				{"not-auto", `export function use(_:{F:Evidence}) { return Derive<Evidence>() }`, false},
+				{"initializing", `export function use(/** @@ auto */ _:{F:Evidence}={F:Derive<Evidence>()}) { return _ }`, false},
+				{"later-parameter", `export function use(value=Derive<Evidence>(), /** @@ auto */ _:{F:Evidence}) { return value }`, false},
+				{"unique-symbol", `declare const key:unique symbol; export function use(/** @@ auto */ _:{[key]:Evidence}) { return Derive<Evidence>() }`, false},
+				{"well-known-symbol", `export function use(/** @@ auto */ _:{[Symbol.iterator]:Evidence}) { return Derive<Evidence>() }`, false},
+				{"callable", `export function use(/** @@ auto */ _:{():void;F:Evidence}) { return Derive<Evidence>() }`, false},
+				{"constructable", `export function use(/** @@ auto */ _:{new():object;F:Evidence}) { return Derive<Evidence>() }`, false},
+				{"index-signature", `export function use(/** @@ auto */ _:{[key:string]:Evidence;F:Evidence}) { return Derive<Evidence>() }`, false},
+				{"destructured", `export function use(/** @@ auto */ {F}:{F:Evidence}) { return Derive<Evidence>() }`, false},
+			} {
+				t.Run(fmt.Sprintf("%s/strict=%v/exact=%v", test.name, strict, exact), func(t *testing.T) {
+					t.Parallel()
+
+					p := newProgram(t, map[string]string{"/src/main.ts": inlineAutoMemberEvidence + test.source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, StrictNullChecks: strict, ExactOptionalPropertyTypes: exact, OutDir: "/out", Types: []string{}})
+					ds := diagnostics(t.Context(), p)
+					if test.ok {
+						requireNoDiagnostics(t, ds)
+					} else {
+						requireOnlyDiagnosticCode(t, ds, 60001)
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestTsPlusInlineAutoMemberOrdering(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct{ name, source, binding string }{
+		{"direct-parameter", `export function use(/** @@ auto */ wrapper:{F:Evidence}, /** @@ auto */ direct:Evidence) { return Derive<Evidence>("explain") }`, "direct"},
+		{"direct-local", `export function use(/** @@ auto */ wrapper:{F:Evidence}) {
+ /** @@ implicit local */
+ const direct:Evidence={value:2}; return Derive<Evidence>("explain") }`, "direct"},
+		{"direct-order", `export function use(first:Evidence, second:Evidence) { return Derive<Evidence>("explain") }`, "first"},
+		{"inner-member", `export function use(outer:Evidence) { return function inner(/** @@ auto */ wrapper:{F:Evidence}) { return Derive<Evidence>("explain") } }`, "wrapper"},
+		{"parameter-order", `export function use(/** @@ auto */ first:{F:Evidence}, /** @@ auto */ second:{F:Evidence}) { return Derive<Evidence>("explain") }`, "first"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			p := newProgram(t, map[string]string{"/src/main.ts": inlineAutoMemberEvidence + test.source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+			ds := diagnostics(t.Context(), p)
+			requireOnlyDiagnosticCode(t, ds, 60004)
+			if len(ds) != 1 || !strings.Contains(ds[0].String(), "using local "+test.binding) {
+				t.Fatalf("wrong evidence selection: %v", ds)
+			}
+		})
+	}
+}
+
+func TestTsPlusInlineAutoMemberSafety(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name, source string
+		code         int32
+	}{
+		{"eval", `export function use(/** @@ auto */ _:{F:Evidence}) { eval("_"); return Derive<Evidence>() }`, 50219},
+		{"parameter-property", `export class C { constructor(/** @@ auto */ public _:{F:Evidence}, /** @@ auto */ public derived=Derive<Evidence>()) {} }`, 50220},
+		{"optional-auto-eval", `function read(/** @@ auto */ evidence?:Evidence) {} export function use(/** @@ auto */ _:{F:Evidence}) { eval("_"); read() }`, 50219},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			p := newProgram(t, map[string]string{"/src/main.ts": inlineAutoMemberEvidence + test.source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+			found := false
+			for _, diagnostic := range diagnostics(t.Context(), p) {
+				found = found || diagnostic.Code() == test.code
+				if diagnostic.Code() != test.code && diagnostic.Code() != 60000 {
+					t.Errorf("unexpected diagnostic: %s", diagnostic.String())
+				}
+			}
+			if !found {
+				t.Fatalf("expected safety diagnostic TS%d", test.code)
+			}
+			if js := emit(t, p)["/out/main.js"]; !strings.Contains(js, "Cannot derive ts-plus evidence") {
+				t.Fatalf("safety failure was discarded:\n%s", js)
+			}
+		})
+	}
+}
+
+func TestTsPlusInlineAutoMemberKeys(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct{ name, declarations, key, access string }{
+		{"identifier", "", "F", ".F"},
+		{"string", "", `"my-ev"`, `["my-ev"]`},
+		{"empty", "", `""`, `[""]`},
+		{"number", "", `0`, `["0"]`},
+		{"computed-identifier", `const key="F";`, `[key]`, `.F`},
+		{"computed-string", `const key="my-ev";`, `[key]`, `["my-ev"]`},
+		{"computed-number", `const key=0;`, `[key]`, `["0"]`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			source := inlineAutoMemberEvidence + test.declarations + `
+export function use(/** @@ auto */ _:{` + test.key + `:Evidence}) { return Derive<Evidence>().value }
+export const result=use({` + test.key + `:{value:42}});`
+			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, NoUnusedParameters: core.TSTrue, OutDir: "/out", Types: []string{}})
+			requireNoDiagnostics(t, diagnostics(t.Context(), p))
+			out := emit(t, p)
+			if js := out["/out/main.js"]; !strings.Contains(js, "return implicit__1"+test.access+".value") || execute(t, out, core.ModuleKindCommonJS, "m.result") != `42` {
+				t.Fatalf("wrong member read:\n%s", js)
+			}
+		})
+	}
+}
+
+func TestTsPlusInlineAutoMemberRuntime(t *testing.T) {
+	t.Parallel()
+
+	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
+		for _, test := range []struct{ name, source, want string }{
+			{"unused-parameter", `function use(/** @@ auto */ evidence:{F:Evidence}) { return Derive<Evidence>().value }
+export const result=use({F:{value:42}});`, `42`},
+			{"destination", `function use(/** @@ auto */ _:{F:Evidence}) { return Derive<{out:Evidence}>() }
+export const result=use({F:{value:42}});`, `{"out":{"value":42}}`},
+			{"shadowing", `function use(/** @@ auto */ _:{F:Evidence}) { function inner() { const _="shadow"; return [Derive<Evidence>().value,_] } return inner() }
+export const result=use({F:{value:42}});`, `[42,"shadow"]`},
+			{"parameter-property", `export class C { value:number; constructor(/** @@ auto */ public _:{ev:Evidence}) { this.value=Derive<Evidence>().value } }
+const c=new C({ev:{value:42}}); c._={ev:{value:9}}; export const result=[c.value,c._.ev.value];`, `[42,9]`},
+			{"parameter-order", `function use(/** @@ auto */ first:{F:Evidence}, /** @@ auto */ second:{F:Evidence}) { void second; return Derive<Evidence>().value }
+export const result=use({F:{value:1}},{F:{value:2}});`, `1`},
+			{"property-order", `function use(/** @@ auto */ _:{second:Evidence;first:Evidence}) { return Derive<Evidence>().value }
+export const result=use({first:{value:1},second:{value:2}});`, `2`},
+			{"direct-parameter", `function use(/** @@ auto */ _:{F:Evidence}, /** @@ auto */ direct:Evidence) { void _; return Derive<Evidence>().value }
+export const result=use({F:{value:1}},{value:2});`, `2`},
+			{"direct-local", `function use(/** @@ auto */ _:{F:Evidence}) {
+ /** @@ implicit local */
+ const direct:Evidence={value:2}; void _; return Derive<Evidence>().value }
+export const result=use({F:{value:1}});`, `2`},
+			{"inner-member", `function use(outer:Evidence) { void outer; return function inner(/** @@ auto */ _:{F:Evidence}) { return Derive<Evidence>().value } }
+export const result=use({value:1})({F:{value:2}});`, `2`},
+			{"default", `function use(/** @@ auto */ _:{F:Evidence}={F:{value:42}}) { return Derive<Evidence>().value }
+export const result=use(undefined);`, `42`},
+			{"optional-read", `function use(/** @@ auto */ _:{F?:Evidence}) { return Derive<Evidence|undefined>()?.value ?? "absent" }
+export const result=[use({}),use({F:{value:42}})];`, `["absent",42]`},
+		} {
+			t.Run(fmt.Sprintf("%s/%v", test.name, module), func(t *testing.T) {
+				t.Parallel()
+
+				p := newProgram(t, map[string]string{"/src/main.ts": inlineAutoMemberEvidence + test.source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, NoUnusedParameters: core.TSTrue, OutDir: "/out", Types: []string{}})
+				requireNoDiagnostics(t, diagnostics(t.Context(), p))
+				out := emit(t, p)
+				if got := execute(t, out, module, "m.result"); got != test.want {
+					t.Fatalf("runtime=%s, want %s\n%s", got, test.want, out["/out/main.js"])
+				}
+			})
+		}
+	}
+}
+
+func TestTsPlusInlineAutoMemberExplanation(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct{ parameter, want string }{
+		{`/** @@ auto */ _:{F:Evidence}`, "using local _.F"},
+		{`direct:Evidence`, "using local direct"},
+		{`/** @@ auto */ _:{"":Evidence}`, "using local _."},
+	} {
+		t.Run(test.want, func(t *testing.T) {
+			t.Parallel()
+
+			source := inlineAutoMemberEvidence + `export function use(` + test.parameter + `) { return Derive<Evidence>("explain") }`
+			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+			ds := diagnostics(t.Context(), p)
+			requireOnlyDiagnosticCode(t, ds, 60004)
+			if len(ds) != 1 || !strings.Contains(ds[0].String(), test.want+".") {
+				t.Fatalf("wrong explanation: %v", ds)
+			}
+		})
+	}
+}
+
+func TestTsPlusInlineAutoMemberHigherKinded(t *testing.T) {
+	t.Parallel()
+
+	source := `interface Option<A> { value:A }
+/** @@ derive nominal */
+interface Foldable<F extends Kind<Out<_>>> { id:number; lift(n:number):F<number> }
+/** @@ derive nominal */
+interface RichFoldable<F extends Kind<Out<_>>> extends Foldable<F> { rich:true }
+/** @@ derive nominal */
+interface Monoid<M> { value:M }
+function readFoldable<F extends Kind<Out<_>>>(/** @@ auto */ f:Foldable<F>) { return f.id }
+function readMonoid<M>(/** @@ auto */ m:Monoid<M>) { return m.value }
+function use<F extends Kind<Out<_>>, M>(/** @@ auto */ _:{F:RichFoldable<F>;M:Monoid<M>}) {
+ return [Derive<Foldable<F>>().id, Derive<Monoid<M>>().value, readFoldable<F>(), readMonoid<M>()];
+}
+export const result=use<Option,number>({F:{id:7,lift:value=>({value}),rich:true},M:{value:42}});`
+	options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, TsPlusEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue}
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, options)
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	out := emit(t, p)
+	if got := execute(t, out, options.Module, "m.result"); got != `[7,42,7,42]` {
+		t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
+	}
+}
+
 func TestTsPlusOptionalAutoFailures(t *testing.T) {
 	t.Parallel()
 

@@ -85,6 +85,8 @@ type Derivation struct {
 	Kind        DerivationKind
 	Operation   Operation
 	Expression  *ast.Node
+	HasMember   bool
+	Member      string
 	Name        string
 	Property    string
 	PropertyKey *DerivationPropertyKey
