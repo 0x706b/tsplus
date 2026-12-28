@@ -5,13 +5,13 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-func (c *Checker) resolveTsPlusValueNameNoFallback(location *ast.Node, name string) *ast.Symbol {
+func (c *Checker) resolveTsPlusNameNoFallback(location *ast.Node, name string, meaning ast.SymbolFlags) *ast.Symbol {
 	resolver := c.createNameResolver()
 	resolver.ResolveFallback = nil
 	resolver.LookupFallback = nil
 	resolver.OnFailedToResolveSymbol = nil
 	resolver.OnSuccessfullyResolvedSymbol = nil
-	return resolver.Resolve(location, name, ast.SymbolFlagsValue, nil, false, false)
+	return resolver.Resolve(location, name, meaning, nil, false, false)
 }
 
 func tsPlusIsImmediatelyInvokedFunction(fn *ast.Node) bool {
@@ -280,7 +280,7 @@ func (d *tsPlusDeriver) resolveSymbolPropertyKey(property *ast.Symbol, isRoot bo
 		if globalSymbol == nil {
 			return nil
 		}
-		resolved := c.resolveTsPlusValueNameNoFallback(d.location, "Symbol")
+		resolved := c.resolveTsPlusNameNoFallback(d.location, "Symbol", ast.SymbolFlagsValue)
 		if resolved == nil || c.getSymbolIfSameReference(resolved, globalSymbol) == nil {
 			return nil
 		}
@@ -856,7 +856,7 @@ func (d *tsPlusDeriver) canReferenceLocalDecl(decl *ast.Node, symbol *ast.Symbol
 	if decl == nil || decl.Name() == nil || !ast.IsIdentifier(decl.Name()) {
 		return false
 	}
-	resolved := c.resolveTsPlusValueNameNoFallback(d.location, decl.Name().Text())
+	resolved := c.resolveTsPlusNameNoFallback(d.location, decl.Name().Text(), ast.SymbolFlagsValue)
 	if resolved == nil || c.getSymbolIfSameReference(resolved, symbol) == nil {
 		return false
 	}

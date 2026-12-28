@@ -11684,6 +11684,9 @@ func (c *Checker) checkPropertyAccessExpression(node *ast.Node, checkMode CheckM
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return c.checkPropertyAccessChain(node, checkMode)
 	}
+	if t := c.checkTsPlusQualifiedCompanion(node); t != nil {
+		return t
+	}
 	expr := node.Expression()
 	return c.checkPropertyAccessExpressionOrQualifiedName(node, expr, c.checkNonNullExpression(expr), node.AsPropertyAccessExpression().Name(), checkMode, writeOnly)
 }

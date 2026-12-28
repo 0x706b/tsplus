@@ -33,6 +33,32 @@ func tsPlusRegistryTestFile(t *testing.T, path, text string) (*ast.SourceFile, t
 	return file, tsplus.NewFileAnnotations(tsplus.FileKey{Source: file}, annotations, nil)
 }
 
+func TestTsPlusQualifiedCompanionFailedProbes(t *testing.T) {
+	t.Parallel()
+
+	file, annotations := tsPlusRegistryTestFile(t, "/main.ts", `export namespace P {
+/** @@ companion Ops */ export interface Box {}
+}
+P.Missing.empty;
+P.Box?.empty;
+`)
+	c := &Checker{
+		ctx: t.Context(), compilerOptions: &core.CompilerOptions{}, globals: ast.NewSymbolTable(),
+		program: tsPlusRegistryTestProgram{index: tsplus.NewIndex([]tsplus.FileAnnotations{annotations})},
+	}
+	c.initializeTsPlus()
+	root := c.getSymbolOfDeclaration(file.Statements.Nodes[0])
+	for _, statement := range file.Statements.Nodes[1:] {
+		node := statement.Expression().Expression()
+		if c.checkTsPlusQualifiedCompanion(node) != nil {
+			t.Fatal("failed probe returned a synthetic type")
+		}
+		if c.symbolNodeLinks.Get(node).resolvedSymbol != nil || c.symbolReferenceLinks.Get(root).referenceKinds != 0 {
+			t.Fatal("failed probe cached a symbol or referenced its root")
+		}
+	}
+}
+
 func TestTsPlusRegistryLookupBucketsIgnoreUnrelatedRegistrations(t *testing.T) {
 	t.Parallel()
 

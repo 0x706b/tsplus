@@ -39,6 +39,100 @@ export function add(left: Cell<number>, right: Cell<number>): Cell<number> { ret
 export function index<A>(self: Cell<A>, key: number): A { return self.value }
 `
 
+func TestTsPlusQualifiedCompanionEmit(t *testing.T) {
+	t.Parallel()
+
+	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
+		for _, mode := range []string{"checked", "direct", "noCheck", "declarationOnly"} {
+			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
+				t.Parallel()
+
+				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Declaration: core.TSTrue, OutDir: "/out", Types: []string{}}
+				if mode == "noCheck" {
+					options.NoCheck = core.TSTrue
+				}
+				if mode == "declarationOnly" {
+					options.EmitDeclarationOnly = core.TSTrue
+				}
+				main := `import * as P from "./barrel.js";
+import type * as T from "./barrel.js";
+import "./side.js";
+const make = P.Box.make;
+export const boxed = T.Box({ initial: "a", combine: (left, right) => left + right });
+export const result = [
+ P.Box<number>({ initial: 2, combine: (left, right) => left + right }).value,
+ P.Nested.Box.empty.value,
+ boxed.value,
+ make({ initial: 3, combine: (left, right) => left + right }).value,
+ P.Box.make({ initial: 4, combine: (left, right) => left + right }).value,
+ P.runtime,
+ (globalThis as any).qualifiedEffects,
+];
+`
+				p := newProgram(t, map[string]string{
+					"/src/lib.ts":    qualifiedCompanionLibrary + "\nexport const runtime = 5;",
+					"/src/barrel.ts": `export * from "./lib.js"; export * as Nested from "./lib.js";`,
+					"/src/side.ts":   `(globalThis as any).qualifiedEffects = ((globalThis as any).qualifiedEffects || 0) + 1; export {};`,
+					"/src/main.ts":   main,
+				}, []string{"/src/main.ts"}, options)
+				if mode == "checked" {
+					requireNoDiagnostics(t, diagnostics(t.Context(), p))
+				}
+				out := emit(t, p)
+				requireNoDiagnostics(t, diagnostics(t.Context(), p))
+				if mode != "declarationOnly" {
+					js := out["/out/main.js"]
+					if strings.Contains(js, ".Box") || strings.Contains(js, ".Nested") || !strings.Contains(js, "make") || !strings.Contains(js, "empty") || !strings.Contains(js, "./side.js") {
+						t.Fatalf("lost operation references or retained erased receiver:\n%s", js)
+					}
+					if got := execute(t, out, module, "m.result"); got != `[4,0,"aa",6,8,5,1]` {
+						t.Fatalf("runtime=%s\n%s", got, js)
+					}
+				}
+				consumer := newProgram(t, map[string]string{
+					"/src/lib.d.ts":    out["/out/lib.d.ts"],
+					"/src/barrel.d.ts": out["/out/barrel.d.ts"],
+					"/src/side.d.ts":   out["/out/side.d.ts"],
+					"/src/main.ts":     main,
+				}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+				requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
+				consumerOut := emit(t, consumer)
+				requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
+				if mode != "declarationOnly" {
+					for _, name := range []string{"lib", "barrel", "side"} {
+						consumerOut["/out/"+name+".js"] = out["/out/"+name+".js"]
+					}
+					if got := execute(t, consumerOut, module, "m.result"); got != `[4,0,"aa",6,8,5,1]` {
+						t.Fatalf("declaration consumer runtime=%s", got)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestTsPlusQualifiedCompanionEmitRetainsRuntimeTypeOnlyErrors(t *testing.T) {
+	t.Parallel()
+
+	const main = `import type * as P from "./lib.js";
+export const boxed = P.Box<number>({ initial: 1, combine: (left, right) => left + right });
+export const runtime = P.runtime;
+`
+	p := newProgram(t, map[string]string{
+		"/src/lib.ts":  qualifiedCompanionLibrary + "\nexport const runtime = 5;",
+		"/src/main.ts": main,
+	}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, Declaration: core.TSTrue, OutDir: "/out", Types: []string{}})
+	for _, afterEmit := range []bool{false, true} {
+		if afterEmit {
+			emit(t, p)
+		}
+		ds := diagnostics(t.Context(), p)
+		if len(ds) != 1 || ds[0].Code() != 1361 || ds[0].Pos() != strings.Index(main, "P.runtime") {
+			t.Fatalf("afterEmit=%v: runtime type-only diagnostics changed: %v", afterEmit, ds)
+		}
+	}
+}
+
 func TestTsPlusExtensionEmitAndDeclarationRoundTrip(t *testing.T) {
 	t.Parallel()
 

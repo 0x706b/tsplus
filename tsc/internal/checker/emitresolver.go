@@ -11,6 +11,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/jsnum"
 	"github.com/microsoft/TypeScript/tsc/internal/nodebuilder"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 var _ printer.EmitResolver = (*EmitResolver)(nil)
@@ -505,6 +506,14 @@ func (r *EmitResolver) MarkLinkedReferencesRecursively(file *ast.SourceFile) {
 	if file != nil {
 		var visit ast.Visitor
 		visit = func(n *ast.Node) bool {
+			if parent := n.Parent; parent != nil && (ast.IsCallExpression(parent) || ast.IsPropertyAccessExpression(parent)) && parent.Expression() == n {
+				for _, op := range r.checker.tsPlus.results[parent].Plan.Operations {
+					if op.Kind == tsplus.AnnotationStatic && op.Receiver == nil {
+						// A committed synthetic companion operation never evaluates this receiver.
+						return false
+					}
+				}
+			}
 			if ast.IsImportEqualsDeclaration(n) && n.ModifierFlags()&ast.ModifierFlagsExport == 0 {
 				return false // These are deferred and marked in a chain when referenced
 			}

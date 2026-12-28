@@ -1,6 +1,8 @@
 package checker
 
 import (
+	"slices"
+
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
@@ -53,7 +55,92 @@ func tsPlusCompanionUse(location *ast.Node) bool {
 		return false
 	}
 	parent := location.Parent
-	return (ast.IsPropertyAccessExpression(parent) || ast.IsCallExpression(parent)) && parent.Expression() == location
+	return (ast.IsPropertyAccessExpression(parent) || ast.IsCallExpression(parent)) && parent.Expression() == location && !ast.IsOptionalChain(parent)
+}
+
+func (c *Checker) checkTsPlusQualifiedCompanion(node *ast.Node) *Type {
+	if len(c.tsPlus.registry.companions) == 0 || !tsPlusCompanionUse(node) || tsPlusUnsupportedMemberChain(node.Parent) || tsPlusMemberWrite(node.Parent) {
+		return nil
+	}
+	var names []string
+	rootNode := node
+	for ast.IsPropertyAccessExpression(rootNode) {
+		if ast.IsOptionalChain(rootNode) || !ast.IsIdentifier(rootNode.Name()) {
+			return nil
+		}
+		names = append(names, rootNode.Name().Text())
+		rootNode = rootNode.Expression()
+	}
+	if !ast.IsIdentifier(rootNode) {
+		return nil
+	}
+	root := c.resolveTsPlusNameNoFallback(rootNode, rootNode.Text(), ast.SymbolFlagsValue|ast.SymbolFlagsNamespace)
+	if root == nil || root == c.unknownSymbol || c.getSymbolFlags(root)&ast.SymbolFlagsNamespace == 0 {
+		return nil
+	}
+	container := root
+	for i, name := range slices.Backward(names) {
+		container = c.getMergedSymbol(container)
+		if c.tsPlusQualifiedRuntimeWins(container, name) {
+			return nil
+		}
+		next := c.getMergedSymbol(c.getExportsOfSymbol(container).Get(name))
+		if next == nil && container.Flags()&ast.SymbolFlagsAlias != 0 {
+			target := c.resolveAlias(container)
+			if target == c.unknownSymbol {
+				return nil
+			}
+			target = c.getMergedSymbol(target)
+			if c.tsPlusQualifiedRuntimeWins(target, name) {
+				return nil
+			}
+			next = c.getMergedSymbol(c.getExportsOfSymbol(target).Get(name))
+		}
+		if next == nil || next == c.unknownSymbol || (i != 0 && c.getSymbolFlags(next)&ast.SymbolFlagsNamespace == 0) {
+			return nil
+		}
+		container = next
+	}
+	if container.Flags()&ast.SymbolFlagsValue != 0 {
+		return nil
+	}
+	if container.Flags()&ast.SymbolFlagsAlias != 0 {
+		container = c.getMergedSymbol(c.resolveAlias(container))
+	}
+	if container == c.unknownSymbol {
+		return nil
+	}
+	t := c.getTsPlusCompanionType(container)
+	if t == nil {
+		return nil
+	}
+	c.symbolReferenced(root, ast.SymbolFlagsNamespace)
+	c.symbolNodeLinks.Get(node).resolvedSymbol = container
+	return t
+}
+
+func (c *Checker) tsPlusQualifiedRuntimeWins(container *ast.Symbol, name string) bool {
+	container = c.getMergedSymbol(container)
+	if c.tsPlusRuntimePropertyWins(container, name) {
+		return true
+	}
+	if container.Flags()&ast.SymbolFlagsAlias != 0 {
+		container = c.resolveAlias(container)
+	}
+	if container == c.unknownSymbol {
+		return false
+	}
+	// Inspect the runtime target without replacing the original export table.
+	container = c.resolveExternalModuleSymbol(c.getMergedSymbol(container), false /*dontResolveAlias*/)
+	return c.tsPlusRuntimePropertyWins(container, name)
+}
+
+func (c *Checker) tsPlusRuntimePropertyWins(container *ast.Symbol, name string) bool {
+	if container.Flags()&(ast.SymbolFlagsValue&^ast.SymbolFlagsValueModule) == 0 {
+		return false
+	}
+	t := c.getTypeOfSymbol(container)
+	return IsTypeAny(t) || t == c.silentNeverType || c.getPropertyOfTypeEx(t, name, false, false) != nil || c.getApplicableIndexInfoForName(c.getApparentType(t), name) != nil
 }
 
 func (c *Checker) getTsPlusCompanionType(symbol *ast.Symbol) *Type {

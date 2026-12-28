@@ -1,6 +1,7 @@
 package tsplustest
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
@@ -39,6 +40,99 @@ func memberNodes(file *ast.SourceFile, kind ast.Kind) []*ast.Node {
 	}
 	visit(file.AsNode())
 	return nodes
+}
+
+func TestTsPlusMembersQualifiedCompanionSelection(t *testing.T) {
+	t.Parallel()
+
+	p := newProgram(t, map[string]string{
+		"/src/lib.ts": qualifiedCompanionLibrary,
+		"/src/main.ts": `import * as P from "./lib.js";
+export const explicit = P.Box<number>({ initial: 1, combine: (left, right) => left + right });
+export const inferred = P.Box({ initial: "a", combine: (left, right) => left + right });
+export const empty = P.Box.empty;
+`,
+	}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	file := p.GetSourceFile("/src/main.ts")
+	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+	defer release()
+	companion := c.GetSymbolAtLocation(tsPlusNamedNode(t, p.GetSourceFile("/src/lib.ts"), "Box").Name())
+	for _, node := range memberNodes(file, ast.KindPropertyAccessExpression) {
+		if node.Name().Text() == "Box" && c.GetSymbolAtLocation(node) != companion {
+			t.Fatal("qualified lookup lost terminal companion identity")
+		}
+	}
+	for name, want := range map[string]string{"explicit": "Box<number>", "inferred": "Box<string>", "empty": "Box<number>"} {
+		if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, name))); got != want {
+			t.Errorf("%s has type %s, want %s", name, got, want)
+		}
+	}
+	prepared, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript)
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]int{}
+	for item := range prepared.Nodes() {
+		for _, op := range item.Plan.Operations {
+			counts[op.ExportName]++
+			if op.Receiver != nil || op.Kind != tsplus.AnnotationStatic {
+				t.Fatalf("qualified companion has a runtime receiver: %+v", op)
+			}
+		}
+	}
+	if counts["make"] != 2 || counts["empty"] != 1 || len(counts) != 2 {
+		t.Fatalf("wrong qualified selections: %v", counts)
+	}
+}
+
+func TestTsPlusQualifiedCompanionQueryOrder(t *testing.T) {
+	t.Parallel()
+
+	for _, typeOnly := range []bool{false, true} {
+		for _, queryFirst := range []bool{false, true} {
+			t.Run(fmt.Sprintf("typeOnly=%v/queryFirst=%v", typeOnly, queryFirst), func(t *testing.T) {
+				t.Parallel()
+
+				importText := "import "
+				if typeOnly {
+					importText += "type "
+				}
+				p := newProgram(t, map[string]string{
+					"/src/lib.ts": qualifiedCompanionLibrary,
+					"/src/main.ts": importText + `* as P from "./lib.js";
+export const result = P.Box<number>({ initial: 1, combine: (left, right) => left + right });
+`,
+				}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, NoUnusedLocals: core.TSTrue, Types: []string{}})
+				file := p.GetSourceFile("/src/main.ts")
+				companionNode := memberNodes(file, ast.KindCallExpression)[0].Expression()
+				var first *ast.Symbol
+				if queryFirst {
+					c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+					first = c.GetSymbolAtLocation(companionNode)
+					release()
+				}
+				for range 2 {
+					requireNoDiagnostics(t, diagnostics(t.Context(), p))
+					c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+					symbol := c.GetSymbolAtLocation(companionNode)
+					if symbol == nil || len(c.TsPlusCompanionTags(symbol)) == 0 || (first != nil && first != symbol) {
+						t.Error("query order changed companion identity")
+					}
+					first = symbol
+					resultNode := tsPlusNamedNode(t, file, "result")
+					if got := c.TypeToString(c.GetTypeAtLocation(resultNode)); got != "Box<number>" {
+						t.Errorf("repeated check has type %s", got)
+					}
+					result, ok := c.TsPlusResult(resultNode.Initializer())
+					if !ok || len(result.Plan.Operations) != 1 || result.Plan.Operations[0].ExportName != "make" || result.Plan.Operations[0].Receiver != nil {
+						t.Errorf("query order changed committed operation: %+v", result)
+					}
+					release()
+				}
+			})
+		}
+	}
 }
 
 func TestTsPlusMembersSelectionAndPreparation(t *testing.T) {

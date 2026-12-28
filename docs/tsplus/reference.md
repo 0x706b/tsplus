@@ -152,6 +152,25 @@ Box(2); // { value: 2 }
 box(n => n + 1); // 3
 ```
 
+### Namespace-qualified companions
+
+An interface or type alias with an `@@ companion` tag and no runtime value is a synthetic companion. Namespace imports expose its registered static members and calls through dot-qualified paths:
+
+```ts
+import * as P from "./box.js";
+import type * as T from "./box.js";
+
+P.Box.of(2);
+P.Box<number>(2);
+T.Box.empty;
+```
+
+These paths also work through ordinary barrels, namespace aliases, named export aliases, and nested namespaces. For example, if a barrel exports `box.js` as `Data`, a namespace import named `Library` can use `Library.Data.Box.of(2)`. Explicit type-only namespace imports and named, star, or namespace type-only re-exports support the same synthetic companion operations as named imports. Ordinary runtime values and classes accessed through type-only paths still produce errors.
+
+The compiler emits a reference to the selected operation without evaluating the erased companion path. A local runtime binding or a matching runtime property takes precedence over synthetic companion lookup, including properties on merged functions, classes, and namespace values.
+
+A synthetic companion is not a first-class runtime value, so storing or passing `P.Box` remains an error. Companion lookup does not enable bracket access, optional chains, assignments, updates, or deletes. Missing static members and invalid call arguments remain errors.
+
 ### Index extensions
 
 Use `@@ index <tag>` for a read such as `box[0]`. The implementation takes the receiver first and the index second.

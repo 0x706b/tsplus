@@ -17,7 +17,7 @@ func (c *Checker) tsPlusCompanionReference(node *ast.Node, t *Type) (*ast.Symbol
 	if symbol == nil {
 		return nil, false
 	}
-	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+	if symbol.Flags()&ast.SymbolFlagsAlias != 0 && symbol.Flags()&ast.SymbolFlagsValue == 0 {
 		symbol = c.resolveAlias(symbol)
 	}
 	if len(c.TsPlusCompanionTags(symbol)) == 0 {
