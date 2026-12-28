@@ -8,8 +8,16 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-func (tx *FluentTransformer) traceArguments(node *ast.Node, args []*ast.Node) []*ast.Node {
+func (tx *FluentTransformer) traceArguments(node *ast.Node, args []*ast.Node, offset int) []*ast.Node {
 	for _, trace := range tx.traces[node] {
+		plan := tx.plans[node]
+		count := plan.SuppliedArguments - offset
+		for _, arg := range plan.Auto {
+			count = max(count, arg.Position+1-offset)
+		}
+		for ; count < trace.Position-offset; count++ {
+			args = append(args, tx.Factory().NewVoidZeroExpression())
+		}
 		value := trace.Expression
 		if value == nil {
 			value = tx.Factory().NewStringLiteral(trace.File+":"+strconv.Itoa(trace.Line)+":"+strconv.Itoa(trace.Column), ast.TokenFlagsNone)

@@ -403,3 +403,166 @@ export const result=pick(wrap(` + expression + `),"b");export const calls=count;
 		}
 	}
 }
+
+const optionalAutoCallPrelude = `interface Missing {missing:number}
+interface Available {value:number}
+/** @@ implicit */
+export const available:Available={value:7};
+`
+
+func TestTsPlusOptionalAutoArguments(t *testing.T) {
+	t.Parallel()
+
+	for _, exact := range []core.Tristate{core.TSFalse, core.TSTrue} {
+		for _, test := range []struct{ name, source, want string }{
+			{"trailing-omission", `function f(/** @@ auto */ e?:Missing){return [arguments.length,e===undefined]}
+export const result=f();`, `[0,true]`},
+			{"available", `function f(/** @@ auto */ e?:Available){return [arguments.length,e===available]}
+export const result=f();`, `[1,true]`},
+			{"explicit-value", `const supplied:Available={value:9};
+function f(/** @@ auto */ e?:Available){return [arguments.length,e===supplied,e?.value]}
+export const result=f(supplied);`, `[1,true,9]`},
+			{"explicit-object-without-optional-field", `const supplied:{A:Available;M?:Available}={A:available};
+function f(/** @@ auto */ e?:{A:Available;M?:Available}){return [arguments.length,e===supplied,e!==undefined&&!("M" in e)]}
+export const result=f(supplied);`, `[1,true,true]`},
+			{"explicit-undefined", `function f(/** @@ auto */ e?:Available){return [arguments.length,e===undefined]}
+export const result=f(undefined);`, `[1,true]`},
+		} {
+			t.Run(fmt.Sprintf("exact=%v/%s", exact, test.name), func(t *testing.T) {
+				t.Parallel()
+
+				p := newProgram(t, map[string]string{"/src/main.ts": optionalAutoCallPrelude + test.source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, ExactOptionalPropertyTypes: exact, OutDir: "/out", Types: []string{}})
+				requireNoDiagnostics(t, diagnostics(t.Context(), p))
+				out := emit(t, p)
+				if got := execute(t, out, core.ModuleKindCommonJS, "m.result"); got != test.want {
+					t.Fatalf("runtime=%s\nwant=%s\n%s", got, test.want, out["/out/main.js"])
+				}
+			})
+		}
+	}
+}
+
+func TestTsPlusOptionalAutoCallPositions(t *testing.T) {
+	t.Parallel()
+
+	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
+		for _, test := range []struct{ name, source, expression, want string }{
+			{"later-auto", `function f(/** @@ auto */ missing?:Missing,/** @@ auto */ e?:Available){return [arguments.length,missing===undefined,e===available]}`, `f()`, `[2,true,true]`},
+			{"trace", `function f(/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,missing===undefined,__tsplusTrace]}`, `f()`, `[2,true,"trace"]`},
+			{"earlier-auto-and-trace", `function f(/** @@ auto */ e:Available,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,e===available,missing===undefined,__tsplusTrace]}`, `f()`, `[3,true,true,"trace"]`},
+			{"constructor-trace", `class C {result:unknown;constructor(/** @@ auto */ missing?:Missing,__tsplusTrace?:string){this.result=[arguments.length,missing===undefined,__tsplusTrace]}}`, `new C().result`, `[2,true,"trace"]`},
+			{"tuple-trace", `const pair=[1,"x"] as const;
+function f(a:number,b:string,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,a,b,missing===undefined,__tsplusTrace]}`, `f(...pair)`, `[4,1,"x",true,"trace"]`},
+			{"tuple-earlier-auto-and-trace", `const pair=[1,"x"] as const;
+function f(a:number,b:string,/** @@ auto */ e:Available,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,a,b,e===available,missing===undefined,__tsplusTrace]}`, `f(...pair)`, `[5,1,"x",true,true,"trace"]`},
+			{"fluent-trace", `/** @@ type OptionalBox */
+export interface Box {n:number}
+/** @@ fluent OptionalBox inspect */
+export function inspect(self:Box,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,missing===undefined,__tsplusTrace]}
+const box:Box={n:2};`, `box.inspect()`, `[3,2,true,"trace"]`},
+			{"pipeable-trace", `/** @@ type OptionalBox */
+export interface Box {n:number}
+/** @@ pipeable OptionalBox inspect */
+export function inspect(/** @@ auto */ missing?:Missing,__tsplusTrace?:string){const count=arguments.length;return (self:Box)=>[count,self.n,missing===undefined,__tsplusTrace]}
+const box:Box={n:2};`, `box.inspect()`, `[2,2,true,"trace"]`},
+			{"optimized-pipe-trace", `import {Box,inspect} from "./inspect.js";
+/** @@ macro pipe */
+declare function pipe<T>(value:Box,stage:(self:Box)=>T):T;
+const box:Box={n:2};`, `pipe(box,inspect())`, `[3,2,true,"trace"]`},
+			{"getter-trace", `/** @@ type OptionalBox */
+export interface Box {n:number}
+/** @@ getter OptionalBox inspect */
+export function inspect(self:Box,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,missing===undefined,__tsplusTrace]}
+const box:Box={n:2};`, `box.inspect`, `[3,2,true,"trace"]`},
+			{"indexer-trace", `/** @@ type OptionalBox */
+export interface Box {n:number}
+/** @@ index OptionalBox */
+export function inspect(self:Box,key:number,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,key,missing===undefined,__tsplusTrace]}
+const box:Box={n:2};`, `box[3]`, `[4,2,3,true,"trace"]`},
+			{"binary-trace", `/** @@ type OptionalBox */
+export interface Box {n:number}
+/** @@ operator OptionalBox + */
+export function inspect(self:Box,right:number,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,right,missing===undefined,__tsplusTrace]}
+const box:Box={n:2};`, `box+3`, `[4,2,3,true,"trace"]`},
+			{"unrelated-gap", `function f(ordinary?:number,__tsplusTrace?:string){return [arguments.length,ordinary===undefined,__tsplusTrace===undefined]}`, `f()`, `[0,true,true]`},
+			{"unrelated-gap-before-optional-auto", `function f(ordinary?:number,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,missing===undefined,ordinary===undefined,__tsplusTrace===undefined]}`, `f()`, `[0,true,true,true]`},
+		} {
+			t.Run(fmt.Sprintf("%v/%s", module, test.name), func(t *testing.T) {
+				t.Parallel()
+
+				source := optionalAutoCallPrelude + test.source + `
+function run(__tsplusTrace?:string){return ` + test.expression + `}
+export const result=run("trace");`
+				files := map[string]string{"/src/main.ts": source, "/src/inspect.ts": `/** @@ type OptionalBox */
+export interface Box {n:number}
+interface Missing {missing:number}
+/** @@ fluent OptionalBox inspect
+ * @@ location "./inspect.js" */
+export function inspectFirst(self:Box,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,missing===undefined,__tsplusTrace]}
+/** @@ pipeable OptionalBox inspect */
+export function inspect(/** @@ auto */ missing?:Missing,__tsplusTrace?:string):(self:Box)=>ReturnType<typeof inspectFirst>{throw new Error("stage not optimized")}`}
+				p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+				requireNoDiagnostics(t, diagnostics(t.Context(), p))
+				out := emit(t, p)
+				if got := execute(t, out, module, "m.result"); got != test.want {
+					t.Fatalf("runtime=%s\nwant=%s\n%s", got, test.want, out["/out/main.js"])
+				}
+			})
+		}
+	}
+}
+
+func TestTsPlusOptionalAutoDoTrace(t *testing.T) {
+	t.Parallel()
+
+	source := optionalAutoCallPrelude + `/** @@ type OptionalDoBox */
+export interface Box<A> {run:()=>A}
+function box<A>(a:A):Box<A>{return {run:()=>a}}
+const events:unknown[]=[];
+/** @@ fluent OptionalDoBox map */
+export function map<A,B>(self:Box<A>,f:(a:A)=>B,/** @@ auto */ missing?:Missing,__tsplusTrace?:string):Box<B>{
+ events.push(["map",arguments.length,missing===undefined,__tsplusTrace]);return {run:()=>f(self.run())};
+}
+/** @@ fluent OptionalDoBox flatMap */
+export function flatMap<A,B>(self:Box<A>,f:(a:A)=>Box<B>,/** @@ auto */ e:Available,/** @@ auto */ missing?:Missing,__tsplusTrace?:string):Box<B>{
+ events.push(["flatMap",arguments.length,e===available,missing===undefined,__tsplusTrace]);return {run:()=>f(self.run()).run()};
+}
+function run(__tsplusTrace?:string){
+ const effect=Do($=>{const a=$(box(1));const b=$(box(a+1));return a+b});
+ return [effect.run(),events];
+}
+export const result=run("trace");`
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	out := emit(t, p)
+	want := `[3,[["flatMap",5,true,true,"trace"],["map",4,true,"trace"]]]`
+	if got := execute(t, out, core.ModuleKindCommonJS, "m.result"); got != want {
+		t.Fatalf("runtime=%s\nwant=%s\n%s", got, want, out["/out/main.js"])
+	}
+}
+
+func TestTsPlusOptionalAutoDiagnosticBoundaries(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name, source string
+		code         int32
+	}{
+		{"explicit-invalid", `function f(/** @@ auto */ e?:Available){};f(1);`, 2345},
+		{"array-spread", `function f(a:number,/** @@ auto */ e?:Missing){};const args:number[]=[1];f(...args);`, 2556},
+		{"optional-tuple-spread", `function f(a?:number,/** @@ auto */ e?:Missing){};const args:[number?]=[];f(...args);`, 50217},
+		{"variadic-tuple-spread", `function f(a:number,b?:Missing,/** @@ auto */ e?:Missing){};const args:[number,...Missing[]]=[1];f(...args);`, 50217},
+		{"tagged-template", "function tag(strings:TemplateStringsArray,/** @@ auto */ e?:Missing){};tag`x`;", 50218},
+		{"trace-optional-tuple-spread", `function f(a?:number,__tsplusTrace?:string){};const args:[number?]=[];f(...args);`, 50216},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			p := newProgram(t, map[string]string{"/src/main.ts": optionalAutoCallPrelude + test.source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+			ds := diagnostics(t.Context(), p)
+			if len(ds) != 1 || ds[0].Code() != test.code {
+				t.Fatalf("expected diagnostic %d, got %v", test.code, ds)
+			}
+		})
+	}
+}

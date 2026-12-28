@@ -232,7 +232,7 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 		result = tx.evidenceConstructor(node, result)
 	}
 	if (len(plan.Auto) != 0 || len(plan.Traces) != 0) && (ast.IsCallExpression(node) || ast.IsNewExpression(node)) {
-		args := tx.traceArguments(node, tx.autoArguments(node, result.Arguments(), 0))
+		args := tx.traceArguments(node, tx.autoArguments(node, result.Arguments(), 0), 0)
 		if ast.IsCallExpression(node) {
 			call := result.AsCallExpression()
 			result = tx.Factory().UpdateCallExpression(call, call.Expression, call.QuestionDotToken, call.TypeArguments, newNodeListWithLoc(tx.Factory(), args, call.Arguments), node.Flags)

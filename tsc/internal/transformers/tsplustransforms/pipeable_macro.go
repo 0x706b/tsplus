@@ -97,7 +97,7 @@ func (tx *FluentTransformer) prepareOptimizedPipeStage(stage *ast.Node) ([]*ast.
 	}
 	callee := tx.Visitor().VisitNode(stage.Expression())
 	args := tx.Visitor().VisitNodes(stage.ArgumentList()).Nodes
-	args = tx.traceArguments(stage, tx.autoArguments(stage, args, 0))
+	args = tx.traceArguments(stage, tx.autoArguments(stage, args, 0), 0)
 	// Preserve the original callee read (including a side-effecting property
 	// receiver), even though the wrapper invocation itself is optimized away.
 	expressions := append([]*ast.Node{callee, tx.pipeableImplementation(*plan.DataFirst, len(args)+1)}, args...)

@@ -51,8 +51,14 @@ func (c *Checker) traceTsPlusCall(node *ast.Node, args []*ast.Node, signature *S
 	for _, argument := range c.currentTsPlusResult(node).Plan.Auto {
 		supplied = max(supplied, argument.Position+1)
 	}
-	if supplied != position {
+	if supplied > position {
 		return
+	}
+	for _, parameter := range signature.parameters[supplied:position] {
+		decl := parameter.ValueDeclaration()
+		if !c.isTsPlusAutoParameter(decl) || !ast.HasQuestionToken(decl) {
+			return
+		}
 	}
 	// Optional or variable spreads do not describe a fixed runtime argument count.
 	var originalArgs []*ast.Node
@@ -70,5 +76,8 @@ func (c *Checker) traceTsPlusCall(node *ast.Node, args []*ast.Node, signature *S
 		}
 	}
 	trace := c.tsPlusTrace(node, position)
-	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Traces = []tsplus.Trace{trace} })
+	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) {
+		plan.SuppliedArguments = len(args)
+		plan.Traces = []tsplus.Trace{trace}
+	})
 }

@@ -145,7 +145,8 @@ func (e *tsPlusExtractor) collect(statements []*ast.Node, nestedTypes bool) {
 func (e *tsPlusExtractor) extract(node *ast.Node) {
 	if ast.IsFunctionLike(node) {
 		autoSeen := false
-		for _, parameter := range node.Parameters() {
+		parameters := node.Parameters()
+		for i, parameter := range parameters {
 			isAuto := false
 			if parameter.Name() == nil || parameter.Name().Kind != ast.KindIdentifier || parameter.Name().Text() != "this" {
 				e.tags(parameter, func(tag *ast.Node, payload string) {
@@ -156,7 +157,11 @@ func (e *tsPlusExtractor) extract(node *ast.Node) {
 				})
 			}
 			if autoSeen && !isAuto {
-				e.report(parameter, diagnostics.A_non_derived_parameter_cannot_follow_a_derived_parameter)
+				isTrace := i == len(parameters)-1 && parameter.AsParameterDeclaration().DotDotDotToken == nil &&
+					parameter.Name() != nil && ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "__tsplusTrace"
+				if !isTrace {
+					e.report(parameter, diagnostics.A_non_derived_parameter_cannot_follow_a_derived_parameter)
+				}
 			}
 			autoSeen = autoSeen || isAuto
 		}

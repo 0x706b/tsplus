@@ -271,7 +271,30 @@ For a symbol key from another module, the module must export the symbol as a run
 
 A rule receives its evidence in a rest parameter with a tuple type. A rule action specifies what to derive for a type argument. `_` uses the original type and `[]` requires a tuple. `|` uses a tuple of union members and `&` uses a tuple of intersection members. `index` matches a type with one or more index signatures and passes a tuple of `{ key: K; value: V }` entries. It keeps each key type, such as template literal types, and does not match types without index signatures. Rules that use `index` still need evidence for the key and value types. Without a matching provider or rule, object derivation still rejects types with index signatures. A rule can use `no-recursion` to disallow cycles through that rule. The [derivation tests](../../tsc/internal/tsplustest/derivation_rules_test.go) show the rule signatures and recursive cases.
 
-Auto parameters must follow ordinary parameters. The compiler first picks a signature and determines its type arguments. If derivation then fails, it does not retry another overload. An explicit argument takes precedence over derivation.
+Auto parameters follow ordinary parameters. A final `__tsplusTrace` parameter can follow the auto parameters. The compiler first picks a signature and determines its type arguments. If derivation then fails, it does not retry another overload. The compiler type-checks explicit arguments as usual. It does not replace an explicit `undefined` or fill in fields of an object that the caller supplies.
+
+If you omit `/** @@ auto */ a?: A`, the compiler tries to derive `A`. If evidence or one of its dependencies is missing, the compiler leaves out the argument so that `arguments.length` does not increase. If a later auto argument or trace needs its original position, the compiler passes `void 0` in the gap. The `?` permits omission. An explicit `| undefined` stays part of the requested type and does not make a required parameter optional.
+
+For an inline object type, the compiler tries each field first:
+
+```ts
+interface Logger { log(message: string): void }
+interface Clock { now(): number }
+
+function report(/** @@ auto */ services: { logger: Logger; clock?: Clock }) {
+    return "clock" in services;
+}
+
+function run(logger: Logger) {
+    return report();
+}
+```
+
+Here `logger` supplies the required field. The compiler renames the parameter and emits `report({ "logger": implicit_logger_1 })`. The object has no `clock` property. If a second function takes both `logger: Logger` and `clock: Clock`, its call to `report()` becomes `report({ "logger": implicit_logger_2, "clock": implicit_clock_1 })`.
+
+If all required fields succeed and the compiler derives at least one field, it creates a fresh object even if a matching object exists. If a required field lacks evidence or no optional field succeeds in an object with only optional fields, the compiler looks for a matching object and passes it unchanged. Without a match, the compiler omits an optional argument. For a required argument, it passes `{}` if all fields are optional and reports an error if a required field lacks evidence.
+
+Empty object types, types with call, construct, or index signatures, named types, interfaces, and direct `Derive<T>()` calls keep their usual lookup order. Only missing evidence permits omission or fallback. The compiler still reports invalid rules, unsupported cycles, and other errors that it encounters during derivation.
 
 A lazy argument is an argument that the called function can evaluate later. When a parameter uses a generic function type tagged `tsplus/LazyArgument`, the compiler can wrap a matching value expression in an arrow function:
 

@@ -125,7 +125,8 @@ func (c *Checker) deriveTsPlusAuto(node *ast.Node, args []*ast.Node, signature *
 	defer c.traceTsPlusCall(node, args, signature)
 	for position := len(args); position < len(signature.parameters); position++ {
 		parameter := signature.parameters[position]
-		if !c.hasTsPlusAnnotation(parameter.ValueDeclaration(), tsplus.AnnotationAuto, "") {
+		decl := parameter.ValueDeclaration()
+		if !c.isTsPlusAutoParameter(decl) {
 			continue
 		}
 		if message := c.tsPlusUnsupportedAutoInvocation(node); message != nil {
@@ -135,9 +136,19 @@ func (c *Checker) deriveTsPlusAuto(node *ast.Node, args []*ast.Node, signature *
 			}
 			return
 		}
-		target := c.getTypeAtPosition(signature, position)
+		optional := ast.HasQuestionToken(decl)
+		var target *Type
+		if optional && decl.Type() != nil {
+			// Resolve the annotation so explicit undefined survives instantiation.
+			target = c.instantiateType(c.getTypeFromTypeNode(decl.Type()), c.valueSymbolLinks.Get(parameter).mapper)
+		} else {
+			target = c.getTypeAtPosition(signature, position)
+		}
 		search := tsPlusDeriver{c: c, location: node, root: target}
-		evidence := search.derive(target, nil, nil, nil)
+		evidence := search.deriveAuto(decl.Type(), optional)
+		if optional && !search.fatal && evidence.Kind == tsplus.DerivationInvalid {
+			continue
+		}
 		if search.failure != nil {
 			c.stageTsPlusDiagnostic(node, search.failure)
 		}
@@ -152,6 +163,59 @@ func (c *Checker) deriveTsPlusAuto(node *ast.Node, args []*ast.Node, signature *
 			plan.Auto = append(plan.Auto, tsplus.AutoArgument{Position: position, Evidence: evidence})
 		})
 	}
+}
+
+func (c *Checker) tsPlusStructuralObject(t *Type) bool {
+	return t.flags&TypeFlagsObject != 0 && !c.isArrayOrTupleType(t) &&
+		len(c.getSignaturesOfType(t, SignatureKindCall)) == 0 &&
+		len(c.getSignaturesOfType(t, SignatureKindConstruct)) == 0 && len(c.getIndexInfosOfType(t)) == 0
+}
+
+func (d *tsPlusDeriver) deriveAuto(annotation *ast.Node, optional bool) tsplus.Derivation {
+	c, target := d.c, d.root
+	for annotation != nil && ast.IsParenthesizedTypeNode(annotation) {
+		annotation = annotation.Type()
+	}
+	if annotation == nil || !ast.IsTypeLiteralNode(annotation) || !c.tsPlusStructuralObject(target) || len(c.getPropertiesOfType(target)) == 0 {
+		return d.derive(target, nil, nil, nil)
+	}
+
+	result := tsplus.Derivation{Kind: tsplus.DerivationObject}
+	chain := []*Type{target}
+	var missing *ast.Diagnostic
+	for _, property := range c.getPropertiesOfType(target) {
+		fieldOptional := property.Flags()&ast.SymbolFlagsOptional != 0
+		var typ *Type
+		if decl := property.ValueDeclaration(); fieldOptional && decl != nil && ast.IsPropertySignatureDeclaration(decl) && decl.Type() != nil {
+			typ = c.instantiateType(c.getTypeFromTypeNode(decl.Type()), c.valueSymbolLinks.Get(property).mapper)
+		} else {
+			typ = c.getTypeOfSymbol(property)
+		}
+		// Isolate failures, but keep reference IDs unique across the emitted object.
+		field := *d
+		child := field.deriveProperty(property, typ, nil, chain, chain)
+		d.nextID = field.nextID
+		if field.fatal {
+			d.fatal, d.failure = true, field.failure
+			return tsplus.Derivation{Kind: tsplus.DerivationInvalid}
+		}
+		if field.failure == nil {
+			result.Inputs = append(result.Inputs, child)
+		} else if !fieldOptional && missing == nil {
+			missing = field.failure
+		}
+	}
+	if missing == nil && len(result.Inputs) > 0 {
+		return result
+	}
+	if whole := d.evidence(target, true); whole != nil {
+		return *whole
+	}
+	if missing == nil && !optional {
+		return tsplus.Derivation{Kind: tsplus.DerivationEmptyObject}
+	}
+	d.failure = missing
+	return tsplus.Derivation{Kind: tsplus.DerivationInvalid}
 }
 
 func (c *Checker) tsPlusUnsupportedAutoInvocation(node *ast.Node) *diagnostics.Message {
@@ -185,11 +249,19 @@ type tsPlusDeriver struct {
 	root         *Type
 	isDeriveCall bool
 	failure      *ast.Diagnostic
+	fatal        bool
 	nextID       int
 }
 
+func (d *tsPlusDeriver) report(node *ast.Node, message *diagnostics.Message) {
+	d.fatal = true
+	d.c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(node, message))
+}
+
 func (d *tsPlusDeriver) fail(t *Type, chain []*Type, cyclic bool) tsplus.Derivation {
-	if d.failure == nil {
+	// A missing dependency must not mask a cycle in a later dependency.
+	if d.failure == nil || cyclic && !d.fatal {
+		d.fatal = d.fatal || cyclic
 		if cyclic {
 			d.failure = NewDiagnosticForNode(d.location, diagnostics.Cannot_derive_type_0_the_derivation_requires_a_lazy_rule_to_be_in_scope_as_it_is_cyclic_for_the_type_1, d.c.TypeToString(d.root), d.c.TypeToString(t))
 		} else if len(chain) > 0 {
@@ -204,7 +276,7 @@ func (d *tsPlusDeriver) fail(t *Type, chain []*Type, cyclic bool) tsplus.Derivat
 	return tsplus.Derivation{Kind: tsplus.DerivationInvalid}
 }
 
-func (c *Checker) tsPlusImplicitTags(t *Type) []string {
+func (c *Checker) tsPlusImplicitTags(t *Type, requiredOnly bool) []string {
 	var tags []string
 	isNominal := func(symbol *ast.Symbol) bool {
 		return symbol != nil && slices.ContainsFunc(symbol.Declarations(), func(decl *ast.Node) bool {
@@ -259,6 +331,9 @@ func (c *Checker) tsPlusImplicitTags(t *Type) []string {
 		} else {
 			properties := c.getPropertiesOfType(t)
 			for _, property := range properties {
+				if requiredOnly && property.Flags()&ast.SymbolFlagsOptional != 0 {
+					continue
+				}
 				add(property.Name())
 			}
 			if len(properties) == 0 {
@@ -283,11 +358,14 @@ func tsPlusInitializing(declaration, location *ast.Node) bool {
 	return false
 }
 
-func (d *tsPlusDeriver) evidence(t *Type) *tsplus.Derivation {
+func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation {
 	c := d.c
-	tags := c.tsPlusImplicitTags(t)
+	tags := c.tsPlusImplicitTags(t, requiredOnly)
 	matchesTags := func(typ *Type) bool {
-		implicitTags := c.tsPlusImplicitTags(typ)
+		if requiredOnly && len(tags) == 0 {
+			return typ.flags&(TypeFlagsAny|TypeFlagsNever) == 0
+		}
+		implicitTags := c.tsPlusImplicitTags(typ, false)
 		return core.Every(tags, func(tag string) bool { return slices.Contains(implicitTags, tag) })
 	}
 	eligible := func(symbol *ast.Symbol) bool {
@@ -320,7 +398,7 @@ func (d *tsPlusDeriver) evidence(t *Type) *tsplus.Derivation {
 				continue
 			}
 			if !tsplus.PreserveEvidenceBinding(decl) && tsPlusScopeHasDirectEval(scope) {
-				c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(d.location, diagnostics.Local_evidence_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval))
+				d.report(d.location, diagnostics.Local_evidence_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval)
 				failed := d.fail(t, nil, false)
 				return &failed
 			}
@@ -333,7 +411,7 @@ func (d *tsPlusDeriver) evidence(t *Type) *tsplus.Derivation {
 					}
 				}
 				if !inBody {
-					c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(d.location, diagnostics.Parameter_property_evidence_is_not_available_in_constructor_parameter_initializers))
+					d.report(d.location, diagnostics.Parameter_property_evidence_is_not_available_in_constructor_parameter_initializers)
 					failed := d.fail(t, nil, false)
 					return &failed
 				}
@@ -512,6 +590,23 @@ func (d *tsPlusDeriver) rules(targetSymbol *ast.Symbol, args []*Type) ([]tsPlusR
 	return rules, lazy
 }
 
+func (d *tsPlusDeriver) deriveProperty(property *ast.Symbol, typ *Type, active []tsPlusActiveDerivation, prohibited, chain []*Type) tsplus.Derivation {
+	var key *tsplus.DerivationPropertyKey
+	if isLateBoundName(property.Name()) {
+		key = d.resolveSymbolPropertyKey(property, len(chain) == 1)
+		if key == nil {
+			return d.fail(chain[len(chain)-1], chain[:len(chain)-1], false)
+		}
+	}
+	child := d.derive(typ, active, prohibited, chain)
+	if key != nil {
+		child.PropertyKey = key
+	} else {
+		child.Property = property.Name()
+	}
+	return child
+}
+
 func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibited, chain []*Type) tsplus.Derivation {
 	c := d.c
 	c.checkNotCanceled()
@@ -524,7 +619,7 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 			return tsplus.Derivation{Kind: tsplus.DerivationReference, Reference: prior.id}
 		}
 	}
-	if evidence := d.evidence(t); evidence != nil {
+	if evidence := d.evidence(t, false); evidence != nil {
 		return *evidence
 	}
 	for _, prior := range prohibited {
@@ -615,7 +710,7 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 				if !c.isTypeAssignableTo(c.getReturnTypeOfSignature(instantiated), t) {
 					dependencies = c.tsPlusRuleDependencies(d.inferProvider(t, signature))
 					if dependencies == nil {
-						c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(rule.registration.Operation.Declaration, diagnostics.The_instantiated_derivation_rule_result_is_not_assignable_to_the_requested_type))
+						d.report(rule.registration.Operation.Declaration, diagnostics.The_instantiated_derivation_rule_result_is_not_assignable_to_the_requested_type)
 						return d.fail(t, chain, false)
 					}
 				}
@@ -633,13 +728,13 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 				for _, dependency := range c.getTypeArguments(dependencies) {
 					result.Inputs = append(result.Inputs, d.derive(dependency, nextActive, nextProhibited, append(slices.Clone(chain), t)))
 				}
+				if used && !d.validLazyRule(lazy, args, t) {
+					return d.fail(t, chain, false)
+				}
 				if d.failure != nil {
 					return tsplus.Derivation{Kind: tsplus.DerivationInvalid}
 				}
 				result.Lazy = used
-				if used && !d.validLazyRule(lazy, args, t) {
-					return d.fail(t, chain, false)
-				}
 				return result
 			}
 		}
@@ -666,21 +761,12 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 		for _, part := range t.Types() {
 			result.Inputs = append(result.Inputs, d.derive(part, active, nextProhibited, nextChain))
 		}
-	case t.flags&TypeFlagsObject != 0 && !c.isArrayOrTupleType(t) && len(c.getSignaturesOfType(t, SignatureKindCall)) == 0 && len(c.getSignaturesOfType(t, SignatureKindConstruct)) == 0 && len(c.getIndexInfosOfType(t)) == 0:
+	case c.tsPlusStructuralObject(t):
 		result.Kind = tsplus.DerivationObject
 		for _, property := range c.getPropertiesOfType(t) {
-			var propertyKey *tsplus.DerivationPropertyKey
-			if isLateBoundName(property.Name()) {
-				propertyKey = d.resolveSymbolPropertyKey(property, len(chain) == 0)
-				if propertyKey == nil {
-					return d.fail(t, chain, false)
-				}
-			}
-			child := d.derive(c.getTypeOfSymbol(property), active, nextProhibited, nextChain)
-			if propertyKey != nil {
-				child.PropertyKey = propertyKey
-			} else {
-				child.Property = property.Name()
+			child := d.deriveProperty(property, c.getTypeOfSymbol(property), active, nextProhibited, nextChain)
+			if isLateBoundName(property.Name()) && child.PropertyKey == nil {
+				return child
 			}
 			result.Inputs = append(result.Inputs, child)
 		}
@@ -798,7 +884,7 @@ func (d *tsPlusDeriver) validLazyRule(operation *tsplus.Operation, arguments []*
 			return true
 		}
 	}
-	c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(operation.Declaration, diagnostics.The_lazy_derivation_rule_must_accept_a_fixed_point_callback_and_return_the_requested_type))
+	d.report(operation.Declaration, diagnostics.The_lazy_derivation_rule_must_accept_a_fixed_point_callback_and_return_the_requested_type)
 	return false
 }
 

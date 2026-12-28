@@ -126,7 +126,7 @@ func (tx *FluentTransformer) extensionCall(node *ast.Node, op tsplus.Operation, 
 
 func (tx *FluentTransformer) extensionCallOffset(node *ast.Node, op tsplus.Operation, self *ast.Node, args []*ast.Node, offset int) *ast.Node {
 	args = tx.autoArguments(node, args, offset)
-	args = tx.traceArguments(node, args)
+	args = tx.traceArguments(node, args, offset)
 	calleeLoc := calleeSourceMapTarget(node)
 	impl := tx.implementation(op)
 	tx.markCalleeSourceMap(impl, calleeLoc)
