@@ -28159,6 +28159,8 @@ func isInvalidComputedPropertyName(node *ast.Node) bool {
 }
 
 func (c *Checker) checkComputedPropertyName(node *ast.Node) *Type {
+	finishTsPlus := c.beginTsPlusExpressionRequest(node, CheckModeNormal)
+	defer finishTsPlus()
 	links := c.typeNodeLinks.Get(node)
 	if links.resolvedType == nil {
 		links.resolvedType = c.circularConstraintType
