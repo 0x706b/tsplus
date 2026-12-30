@@ -17,6 +17,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/module"
 	"github.com/microsoft/TypeScript/tsc/internal/nativepath"
+	"github.com/microsoft/TypeScript/tsc/internal/packagejson"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
 	"github.com/microsoft/TypeScript/tsc/internal/tracing"
@@ -407,7 +408,14 @@ func (p *fileLoader) loadSourceFileMetaData(fileName tspath.RootedFilePath) ast.
 		}
 	}
 
-	packageJsonScope := p.resolver.GetResolutionData().NewResolver(p.projectReferences.host).GetPackageScopeForPath(fileName.Directory())
+	var packageJsonScope *packagejson.InfoCacheEntry
+	if scopeResolver, ok := p.resolver.(interface {
+		GetPackageScopeForPath(directory tspath.RootedDirectoryPath) *packagejson.InfoCacheEntry
+	}); ok {
+		packageJsonScope = scopeResolver.GetPackageScopeForPath(fileName.Directory())
+	} else {
+		packageJsonScope = p.resolver.GetResolutionData().NewResolver(p.projectReferences.host).GetPackageScopeForPath(fileName.Directory())
+	}
 	moduleResolutionKind := p.opts.Config.CompilerOptions().GetModuleResolutionKind()
 
 	var packageJsonType string

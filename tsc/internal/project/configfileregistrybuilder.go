@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/microsoft/TypeScript/tsc/internal/collections"
+	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/project/dirty"
 	"github.com/microsoft/TypeScript/tsc/internal/project/logging"
@@ -152,7 +153,9 @@ func (c *configFileRegistryBuilder) reloadIfNeeded(entry *configFileEntry, fileN
 		entry.commandLine = entry.commandLine.ReloadFileNamesOfParsedCommandLine(c.fs)
 	case PendingReloadFull:
 		logger.Log("Loading config file: " + fileName.AsString())
-		entry.commandLine, _ = tsoptions.GetParsedCommandLineOfConfigFilePath(fileName, path, nil /*existingOptions*/, nil /*optionsRaw*/, c, c)
+		probeHost := &configProbeHost{registry: c, fs: newProbeRecordingFS(c.fs, true)}
+		entry.commandLine, _ = tsoptions.GetParsedCommandLineOfConfigFilePath(fileName, path, nil /*existingOptions*/, nil /*optionsRaw*/, probeHost, probeHost)
+		entry.resolutionInputs = compiler.RetainTsPlusInputAliases(probeHost.fs.Inputs(), entry.resolutionInputs)
 		entry.commandLine.ApplyTsPlusDefault(c.sessionOptions.DefaultTsPlusEnabled)
 		c.updateExtendingConfigs(path, entry.commandLine, oldCommandLine)
 		c.updateRootFilesWatch(fileName, entry)
@@ -520,15 +523,24 @@ func (c *configFileRegistryBuilder) DidChangeFiles(summary FileChangeSummary, lo
 	// Handle changes to stored config files and their content mapper package manifests.
 	logger.Log("Checking if any changed files are configuration files")
 	for path := range createdOrChangedOrDeletedFiles {
+		var handledConfigs map[tspath.PathKey]struct{}
+		markHandled := func(key tspath.PathKey) {
+			if handledConfigs == nil {
+				handledConfigs = make(map[tspath.PathKey]struct{})
+			}
+			handledConfigs[key] = struct{}{}
+		}
 		if entry, ok := c.configs.Load(path); ok {
 			if hasExcessiveChanges {
 				return c.invalidateCache(logger)
 			}
 
 			affectedProjects = core.CopyMapInto(affectedProjects, c.handleConfigChange(entry, logger))
+			markHandled(entry.Key())
 			for extendingConfigPath := range entry.Value().retainingConfigs {
 				if extendingConfigEntry, ok := c.configs.Load(extendingConfigPath); ok {
 					affectedProjects = core.CopyMapInto(affectedProjects, c.handleConfigChange(extendingConfigEntry, logger))
+					markHandled(extendingConfigEntry.Key())
 				}
 			}
 			// This was a config file, so assume it's not also a root file
@@ -538,6 +550,7 @@ func (c *configFileRegistryBuilder) DidChangeFiles(summary FileChangeSummary, lo
 			c.configs.Range(func(entry *dirty.SyncMapEntry[tspath.PathKey, *configFileEntry]) bool {
 				if contentMapperManifestPath(entry.Value().commandLine, path) {
 					affectedProjects = core.CopyMapInto(affectedProjects, c.handleConfigChange(entry, logger))
+					markHandled(entry.Key())
 					manifestChanged = true
 				}
 				return true
@@ -546,6 +559,27 @@ func (c *configFileRegistryBuilder) DidChangeFiles(summary FileChangeSummary, lo
 				c.invalidateContentMappers()
 			}
 		}
+		// Check whether this created/changed/deleted path affects any config's
+		// recorded resolution probes (e.g. a missing extended config or manifest).
+		c.configs.Range(func(entry *dirty.SyncMapEntry[tspath.PathKey, *configFileEntry]) bool {
+			if _, ok := handledConfigs[entry.Key()]; ok {
+				return true
+			}
+			if compiler.TsPlusInputAffectsPath(entry.Value().resolutionInputs, path, c.fs.caseSensitivity) {
+				affectedProjects = core.CopyMapInto(affectedProjects, c.handleConfigChange(entry, logger))
+				markHandled(entry.Key())
+				for extendingConfigPath := range entry.Value().retainingConfigs {
+					if _, ok := handledConfigs[extendingConfigPath]; ok {
+						continue
+					}
+					if extendingConfigEntry, ok := c.configs.Load(extendingConfigPath); ok {
+						affectedProjects = core.CopyMapInto(affectedProjects, c.handleConfigChange(extendingConfigEntry, logger))
+						markHandled(extendingConfigEntry.Key())
+					}
+				}
+			}
+			return true
+		})
 	}
 
 	// Handle created/deleted files named "tsconfig.json" or "jsconfig.json"
@@ -831,6 +865,10 @@ func (c *configFileRegistryBuilder) IsContentMapperPackageAllowed(packageDirecto
 
 // GetExtendedConfig implements tsoptions.ExtendedConfigCache.
 func (c *configFileRegistryBuilder) GetExtendedConfig(fileName tspath.RootedFilePath, path tspath.PathKey, resolutionStack []tspath.PathKey, fs vfs.FS) *tsoptions.ExtendedConfigCacheEntry {
+	return c.getExtendedConfigEntry(fileName, path, resolutionStack, fs).ExtendedConfigCacheEntry
+}
+
+func (c *configFileRegistryBuilder) getExtendedConfigEntry(fileName tspath.RootedFilePath, path tspath.PathKey, resolutionStack []tspath.PathKey, fs vfs.FS) *ExtendedConfigCacheEntry {
 	var content string
 	fh := c.fs.GetFileByPath(fileName, path)
 	if fh != nil {
@@ -844,7 +882,7 @@ func (c *configFileRegistryBuilder) GetExtendedConfig(fileName tspath.RootedFile
 		ResolutionStack: resolutionStack,
 		ConfigFS:        fs,
 		Cache:           c,
-	}).ExtendedConfigCacheEntry
+	})
 }
 
 func (c *configFileRegistryBuilder) Cleanup() {

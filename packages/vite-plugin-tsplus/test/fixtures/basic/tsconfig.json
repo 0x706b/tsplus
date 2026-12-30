@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+        "strict": true,
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "sourceMap": true,
+        "inlineSourceMap": false,
+        "noEmit": true,
+        "tsPlusEnabled": true,
+        "tsPlusConfig": "./tsplus.config.json"
+    },
+    "include": ["src/**/*.ts", "test/**/*.ts"]
+}

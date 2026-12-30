@@ -413,3 +413,380 @@ func TestTsPlusDependencyPathMatching(t *testing.T) {
 	}
 	assert.Assert(t, compiler.TsPlusInputAffectsPath(inputs, tspath.CaseInsensitive.PathKey("/SHARED/METADATA.DATA"), tspath.CaseInsensitive))
 }
+
+func hasWatchInput(inputs []TsPlusWatchInput, want TsPlusWatchInput) bool {
+	for _, input := range inputs {
+		if input.Kind != want.Kind || input.Path != want.Path || input.Target != want.Target {
+			continue
+		}
+		if (input.Exists == nil) != (want.Exists == nil) || (input.Exists != nil && *input.Exists != *want.Exists) {
+			continue
+		}
+		if (input.Recursive == nil) != (want.Recursive == nil) || (input.Recursive != nil && *input.Recursive != *want.Recursive) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+func TestTsPlusWatchInputsProjection(t *testing.T) {
+	t.Parallel()
+
+	t.Run("probes, membership, missing literal, extends, and pathless options", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/base.json":       `{"compilerOptions":{"noLib":true,"module":"esnext","moduleResolution":"bundler"}}`,
+			"/p/tsconfig.json": `{"extends":"../base.json","compilerOptions":{"tsPlusEnabled":true,"tsPlusConfig":"./missing-maps.data","tsPlusTypes":["./missing-types.data"]},"files":["main.ts","missing.ts"],"include":["src/**/*","flat/*"]}`,
+			"/p/main.ts":       `export const x = 1;`,
+			"/p/src/a.ts":      `export const a = 1;`,
+			"/p/flat/b.ts":     `export const b = 2;`,
+		}
+		session, _ := newTsPlusProjectSession(t, files)
+		tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		got := project.TsPlusWatchInputs()
+
+		// Pathless options record must never be emitted.
+		for _, item := range got {
+			assert.Assert(t, item.Path != "", "watch input must have a path: %+v", item)
+			assert.Assert(t, item.Kind == "file" || item.Kind == "directory" || item.Kind == "alias" || item.Kind == "membership", "unexpected kind: %+v", item)
+		}
+
+		// Config and extended config.
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/p/tsconfig.json", Exists: new(true)}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/base.json", Exists: new(true)}))
+
+		// Failed tsplus probes.
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/p/missing-maps.data", Exists: new(false)}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/p/missing-types.data", Exists: new(false)}))
+
+		// Existing and missing literal files.
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/p/main.ts", Exists: new(true)}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/p/missing.ts", Exists: new(false)}))
+
+		// Recursive and non-recursive wildcard membership scopes.
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "membership", Path: "/p/src", Recursive: new(true)}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "membership", Path: "/p/flat", Recursive: new(false)}))
+
+		// Verify stable ordering and detached slice/pointers.
+		again := project.TsPlusWatchInputs()
+		assert.DeepEqual(t, got, again)
+		*got[0].Exists = !*got[0].Exists
+		assert.Assert(t, *again[0].Exists != *got[0].Exists, "returned pointers must be detached")
+	})
+
+	t.Run("disabled tsplus still projects config, membership, and sources", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json": `{"compilerOptions":{"noLib":true,"tsPlusEnabled":false},"files":["main.ts","missing.ts"],"include":["src/**/*"]}`,
+			"/p/main.ts":       `export const x = 1;`,
+			"/p/src/a.ts":      `export const a = 1;`,
+		}
+		session, _ := newTsPlusProjectSession(t, files)
+		tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		got := project.TsPlusWatchInputs()
+
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/p/tsconfig.json", Exists: new(true)}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/p/main.ts", Exists: new(true)}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/p/missing.ts", Exists: new(false)}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "membership", Path: "/p/src", Recursive: new(true)}))
+	})
+
+	t.Run("symlink alias retained across target deletion and recreation", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json":  `{"compilerOptions":{"noLib":true,"tsPlusEnabled":true,"tsPlusConfig":"./maps.data"},"files":["main.ts"]}`,
+			"/p/main.ts":        `export const x = 1;`,
+			"/p/maps.data":      vfstest.Symlink("/shared/maps.data"),
+			"/shared/maps.data": `{"importMap":{"^/p/(.*)\\.ts$":"./$1"}}`,
+		}
+		session, fs := newTsPlusProjectSession(t, files)
+		tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		before := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(before, TsPlusWatchInput{Kind: "alias", Path: "/p/maps.data", Target: "/shared/maps.data"}))
+		assert.Assert(t, hasWatchInput(before, TsPlusWatchInput{Kind: "file", Path: "/p/maps.data", Exists: new(true)}))
+		assert.Assert(t, hasWatchInput(before, TsPlusWatchInput{Kind: "file", Path: "/shared/maps.data", Exists: new(true)}))
+
+		// Delete target: alias and missing target must survive via RetainTsPlusInputAliases.
+		assert.NilError(t, fs.Remove("/shared/maps.data"))
+		session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{{Uri: "file:///shared/maps.data", Type: lsproto.FileChangeTypeDeleted}})
+		tsPlusProjectService(t, session)
+		project = session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		absent := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(absent, TsPlusWatchInput{Kind: "alias", Path: "/p/maps.data", Target: "/shared/maps.data"}), "dangling alias must survive target deletion: %+v", absent)
+		assert.Assert(t, hasWatchInput(absent, TsPlusWatchInput{Kind: "file", Path: "/p/maps.data", Exists: new(false)}), "logical symlink should be marked missing: %+v", absent)
+		assert.Assert(t, hasWatchInput(absent, TsPlusWatchInput{Kind: "file", Path: "/shared/maps.data", Exists: new(false)}), "deleted target should be marked missing: %+v", absent)
+
+		// Recreate target: alias and both file records return with exists: true.
+		assert.NilError(t, fs.WriteFile("/shared/maps.data", `{"importMap":{"^/p/(.*)\\.ts$":"./$1"}}`))
+		session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{{Uri: "file:///shared/maps.data", Type: lsproto.FileChangeTypeCreated}})
+		tsPlusProjectService(t, session)
+		project = session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		after := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(after, TsPlusWatchInput{Kind: "alias", Path: "/p/maps.data", Target: "/shared/maps.data"}))
+		assert.Assert(t, hasWatchInput(after, TsPlusWatchInput{Kind: "file", Path: "/p/maps.data", Exists: new(true)}))
+		assert.Assert(t, hasWatchInput(after, TsPlusWatchInput{Kind: "file", Path: "/shared/maps.data", Exists: new(true)}))
+	})
+
+	t.Run("symlinked config and source aliases", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json":      vfstest.Symlink("/shared/tsconfig.json"),
+			"/shared/tsconfig.json": `{"compilerOptions":{"noLib":true,"tsPlusEnabled":true},"files":["/p/main.ts"]}`,
+			"/p/main.ts":            vfstest.Symlink("/shared/main.ts"),
+			"/shared/main.ts":       `export const x = 1;`,
+		}
+		fs := bundled.WrapFS(vfstest.FromMap(files, tspath.CaseSensitive))
+		session := NewSession(&SessionInit{BackgroundCtx: context.Background(), FS: fs, Options: &SessionOptions{
+			CurrentDirectory: "/p", DefaultLibraryPath: bundled.LibPath(), PositionEncoding: lsproto.PositionEncodingKindUTF8,
+			CheckerPoolOptions: CheckerPoolOptions{MaxCheckers: 4}, DebounceDelay: time.Hour,
+		}})
+		t.Cleanup(session.Close)
+		session.DidOpenFile(t.Context(), "file:///p/main.ts", 1, `export const x = 1;`, lsproto.LanguageKindTypeScript)
+		tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		got := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "alias", Path: "/p/tsconfig.json", Target: "/shared/tsconfig.json"}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/shared/tsconfig.json", Exists: new(true)}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "alias", Path: "/p/main.ts", Target: "/shared/main.ts"}))
+		assert.Assert(t, hasWatchInput(got, TsPlusWatchInput{Kind: "file", Path: "/shared/main.ts", Exists: new(true)}))
+	})
+}
+
+func TestTsPlusResolutionInputsAndRecovery(t *testing.T) {
+	t.Parallel()
+
+	t.Run("missing type-only package installed without source edit", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json": `{"compilerOptions":{"noLib":true,"module":"esnext","moduleResolution":"bundler","strict":true,"tsPlusEnabled":true},"files":["main.ts"]}`,
+			"/p/main.ts":       `import type { Foo } from "missing-pkg"; export const x: Foo = 1;`,
+		}
+		session, fs := newTsPlusProjectSession(t, files)
+		service := tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		inputs := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(inputs, TsPlusWatchInput{Kind: "directory", Path: "/p/node_modules", Exists: new(false)}) ||
+			hasWatchInput(inputs, TsPlusWatchInput{Kind: "file", Path: "/p/node_modules/missing-pkg/package.json", Exists: new(false)}) ||
+			hasWatchInput(inputs, TsPlusWatchInput{Kind: "directory", Path: "/p/node_modules/missing-pkg", Exists: new(false)}),
+			"expected failed resolution probe for missing-pkg: %+v", inputs)
+		// Initial semantic diagnostics should report cannot find module.
+		diags := service.GetProgram().GetSemanticDiagnostics(t.Context(), service.GetProgram().GetSourceFile("/p/main.ts"))
+		assert.Assert(t, len(diags) > 0, "expected diagnostic for missing type-only package")
+
+		// Install package without editing main.ts.
+		assert.NilError(t, fs.WriteFile("/p/node_modules/missing-pkg/package.json", `{"name":"missing-pkg","types":"index.d.ts"}`))
+		assert.NilError(t, fs.WriteFile("/p/node_modules/missing-pkg/index.d.ts", `export type Foo = number;`))
+		session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{
+			{Uri: "file:///p/node_modules/missing-pkg/package.json", Type: lsproto.FileChangeTypeCreated},
+			{Uri: "file:///p/node_modules/missing-pkg/index.d.ts", Type: lsproto.FileChangeTypeCreated},
+		})
+		service = tsPlusProjectService(t, session)
+		diags = service.GetProgram().GetSemanticDiagnostics(t.Context(), service.GetProgram().GetSourceFile("/p/main.ts"))
+		assert.Equal(t, len(diags), 0, "expected missing-pkg to resolve after install: %+v", diags)
+		project = session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		after := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(after, TsPlusWatchInput{Kind: "file", Path: "/p/node_modules/missing-pkg/package.json", Exists: new(true)}))
+	})
+
+	t.Run("package manifest change invalidates resolution", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json":                 `{"compilerOptions":{"noLib":true,"module":"esnext","moduleResolution":"bundler","strict":true,"tsPlusEnabled":true},"files":["main.ts"]}`,
+			"/p/main.ts":                       `import type { Val } from "pkg"; export const x: Val = 1;`,
+			"/p/node_modules/pkg/package.json": `{"name":"pkg","types":"a.d.ts"}`,
+			"/p/node_modules/pkg/a.d.ts":       `export type Val = number;`,
+			"/p/node_modules/pkg/b.d.ts":       `export type Val = string;`,
+		}
+		session, fs := newTsPlusProjectSession(t, files)
+		service := tsPlusProjectService(t, session)
+		assert.Equal(t, len(service.GetProgram().GetSemanticDiagnostics(t.Context(), service.GetProgram().GetSourceFile("/p/main.ts"))), 0)
+
+		assert.NilError(t, fs.WriteFile("/p/node_modules/pkg/package.json", `{"name":"pkg","types":"b.d.ts"}`))
+		session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{
+			{Uri: "file:///p/node_modules/pkg/package.json", Type: lsproto.FileChangeTypeChanged},
+		})
+		service = tsPlusProjectService(t, session)
+		diags := service.GetProgram().GetSemanticDiagnostics(t.Context(), service.GetProgram().GetSourceFile("/p/main.ts"))
+		assert.Assert(t, len(diags) > 0, "expected type error after manifest switched types to string")
+	})
+
+	t.Run("missing extended config and nested chain recovery", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json": `{"extends":"./a.json","compilerOptions":{"noLib":true,"strict":true,"tsPlusEnabled":true},"files":["main.ts"]}`,
+			"/p/a.json":        `{"extends":"./missing-base.json"}`,
+			"/p/main.ts":       `export const x: any = 1;`,
+		}
+		session, fs := newTsPlusProjectSession(t, files)
+		service := tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		inputs := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(inputs, TsPlusWatchInput{Kind: "file", Path: "/p/missing-base.json", Exists: new(false)}), "expected failed probe for missing-base.json: %+v", inputs)
+		assert.Assert(t, len(service.GetProgram().GetConfigFileParsingDiagnostics()) > 0, "expected config error for missing-base.json")
+
+		// Create missing-base.json with noImplicitAny: true; config should reload and recover.
+		assert.NilError(t, fs.WriteFile("/p/missing-base.json", `{"compilerOptions":{"noImplicitAny":true}}`))
+		session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{
+			{Uri: "file:///p/missing-base.json", Type: lsproto.FileChangeTypeCreated},
+		})
+		service = tsPlusProjectService(t, session)
+		assert.Equal(t, len(service.GetProgram().GetConfigFileParsingDiagnostics()), 0, "expected config error to clear after creating missing-base.json")
+		assert.Assert(t, service.GetProgram().Options().NoImplicitAny.IsTrue(), "expected option from newly created extended config")
+		project = session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		after := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(after, TsPlusWatchInput{Kind: "file", Path: "/p/missing-base.json", Exists: new(true)}))
+	})
+
+	t.Run("cached resolution probes retained on cloned program update", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json": `{"compilerOptions":{"noLib":true,"module":"esnext","moduleResolution":"bundler","strict":true,"tsPlusEnabled":false},"files":["main.ts"]}`,
+			"/p/main.ts":       `import type { Foo } from "missing-pkg"; export const x: any = 1;`,
+		}
+		session, _ := newTsPlusProjectSession(t, files)
+		tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		before := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(before, TsPlusWatchInput{Kind: "directory", Path: "/p/node_modules", Exists: new(false)}) ||
+			hasWatchInput(before, TsPlusWatchInput{Kind: "file", Path: "/p/node_modules/missing-pkg/package.json", Exists: new(false)}) ||
+			hasWatchInput(before, TsPlusWatchInput{Kind: "directory", Path: "/p/node_modules/missing-pkg", Exists: new(false)}))
+
+		// Edit body without changing imports -> ReuseProgram / ProgramUpdateKindCloned.
+		session.DidChangeFile(t.Context(), "file:///p/main.ts", 2, []lsproto.TextDocumentContentChangePartialOrWholeDocument{
+			{WholeDocument: &lsproto.TextDocumentContentChangeWholeDocument{Text: `import type { Foo } from "missing-pkg"; export const x: any = 2;`}},
+		})
+		tsPlusProjectService(t, session)
+		project = session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		assert.Equal(t, project.ProgramUpdateKind, ProgramUpdateKindCloned)
+		after := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(after, TsPlusWatchInput{Kind: "directory", Path: "/p/node_modules", Exists: new(false)}) ||
+			hasWatchInput(after, TsPlusWatchInput{Kind: "file", Path: "/p/node_modules/missing-pkg/package.json", Exists: new(false)}) ||
+			hasWatchInput(after, TsPlusWatchInput{Kind: "directory", Path: "/p/node_modules/missing-pkg", Exists: new(false)}),
+			"cached resolution probes must survive cloned update: %+v", after)
+	})
+
+	t.Run("missing package under existing node_modules records package-level probes", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json":                   `{"compilerOptions":{"noLib":true,"module":"esnext","moduleResolution":"bundler","strict":true,"tsPlusEnabled":true},"files":["main.ts"]}`,
+			"/p/main.ts":                         `import type { Foo } from "missing-pkg"; export const x: Foo = 1;`,
+			"/p/node_modules/other/package.json": `{"name":"other"}`,
+		}
+		session, fs := newTsPlusProjectSession(t, files)
+		tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		inputs := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(inputs, TsPlusWatchInput{Kind: "file", Path: "/p/node_modules/missing-pkg/package.json", Exists: new(false)}) ||
+			hasWatchInput(inputs, TsPlusWatchInput{Kind: "directory", Path: "/p/node_modules/missing-pkg", Exists: new(false)}),
+			"expected package-level failed probe for missing-pkg: %+v", inputs)
+		assert.NilError(t, fs.WriteFile("/p/node_modules/missing-pkg/package.json", `{"name":"missing-pkg","types":"index.d.ts"}`))
+		assert.NilError(t, fs.WriteFile("/p/node_modules/missing-pkg/index.d.ts", `export type Foo = string;`))
+		session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{
+			{Uri: "file:///p/node_modules/missing-pkg/package.json", Type: lsproto.FileChangeTypeCreated},
+			{Uri: "file:///p/node_modules/missing-pkg/index.d.ts", Type: lsproto.FileChangeTypeCreated},
+		})
+		service := tsPlusProjectService(t, session)
+		diags := service.GetProgram().GetSemanticDiagnostics(t.Context(), service.GetProgram().GetSourceFile("/p/main.ts"))
+		assert.Assert(t, len(diags) > 0, "expected type mismatch after resolving Foo as string")
+	})
+
+	t.Run("excludes bundled lib URIs when default libs are enabled", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json": `{"compilerOptions":{"module":"esnext","moduleResolution":"bundler","tsPlusEnabled":true},"files":["main.ts"]}`,
+			"/p/main.ts":       `export const x: number = 1;`,
+		}
+		session, _ := newTsPlusProjectSession(t, files)
+		tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		inputs := project.TsPlusWatchInputs()
+		for _, input := range inputs {
+			assert.Assert(t, !strings.HasPrefix(input.Path.AsString(), "bundled:///"), "unexpected bundled URI in watch inputs: %+v", input)
+			assert.Assert(t, !strings.HasPrefix(input.Target.AsString(), "bundled:///"), "unexpected bundled target URI in watch inputs: %+v", input)
+		}
+	})
+
+	t.Run("import-less source file records nearest package.json probe", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json": `{"compilerOptions":{"noLib":true,"module":"nodenext","moduleResolution":"nodenext","tsPlusEnabled":true},"files":["main.ts"]}`,
+			"/p/package.json":  `{"type":"module"}`,
+			"/p/main.ts":       `export const x = 1;`,
+		}
+		session, _ := newTsPlusProjectSession(t, files)
+		tsPlusProjectService(t, session)
+		project := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json")
+		inputs := project.TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(inputs, TsPlusWatchInput{Kind: "file", Path: "/p/package.json", Exists: new(true)}),
+			"expected /p/package.json probe for import-less file: %+v", inputs)
+	})
+
+	t.Run("snapshot isolation preserves earlier missing literal existence after disk creation", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json": `{"compilerOptions":{"noLib":true,"module":"esnext","moduleResolution":"bundler","tsPlusEnabled":true},"files":["main.ts","missing.ts"]}`,
+			"/p/main.ts":       `export const x = 1;`,
+		}
+		session, fs := newTsPlusProjectSession(t, files)
+		tsPlusProjectService(t, session)
+		snap1 := session.Snapshot()
+		snap1.ref()
+		defer snap1.Deref()
+
+		assert.NilError(t, fs.WriteFile("/p/missing.ts", `export const m = 2;`))
+		session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{
+			{Uri: "file:///p/missing.ts", Type: lsproto.FileChangeTypeCreated},
+		})
+		tsPlusProjectService(t, session)
+		snap2 := session.Snapshot()
+
+		inSnap1 := snap1.ProjectCollection.ConfiguredProject("/p/tsconfig.json").TsPlusWatchInputs()
+		inSnap2 := snap2.ProjectCollection.ConfiguredProject("/p/tsconfig.json").TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(inSnap1, TsPlusWatchInput{Kind: "file", Path: "/p/missing.ts", Exists: new(false)}),
+			"older snapshot must keep Exists=false for /p/missing.ts: %+v", inSnap1)
+		assert.Assert(t, hasWatchInput(inSnap2, TsPlusWatchInput{Kind: "file", Path: "/p/missing.ts", Exists: new(true)}),
+			"newer snapshot must report Exists=true for /p/missing.ts: %+v", inSnap2)
+	})
+
+	t.Run("program source additions and deletions appear on the same update", func(t *testing.T) {
+		t.Parallel()
+		files := map[string]any{
+			"/p/tsconfig.json": `{"compilerOptions":{"noLib":true,"module":"esnext","moduleResolution":"bundler","tsPlusEnabled":true},"files":["main.ts"]}`,
+			"/p/main.ts":       `export const x = 1;`,
+		}
+		session, fs := newTsPlusProjectSession(t, files)
+		tsPlusProjectService(t, session)
+		initial := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json").TsPlusWatchInputs()
+		assert.Assert(t, !hasWatchInput(initial, TsPlusWatchInput{Kind: "file", Path: "/p/extra.ts", Exists: new(true)}))
+
+		// Add an import to a newly created source file.
+		assert.NilError(t, fs.WriteFile("/p/extra.ts", `export const e = 2;`))
+		session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{
+			{Uri: "file:///p/extra.ts", Type: lsproto.FileChangeTypeCreated},
+		})
+		session.DidChangeFile(t.Context(), "file:///p/main.ts", 2, []lsproto.TextDocumentContentChangePartialOrWholeDocument{
+			{WholeDocument: &lsproto.TextDocumentContentChangeWholeDocument{Text: `import { e } from "./extra.js"; export const x = e;`}},
+		})
+		tsPlusProjectService(t, session)
+		afterAdd := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json").TsPlusWatchInputs()
+		assert.Assert(t, hasWatchInput(afterAdd, TsPlusWatchInput{Kind: "file", Path: "/p/extra.ts", Exists: new(true)}),
+			"expected newly added /p/extra.ts immediately in TsPlusWatchInputs: %+v", afterAdd)
+
+		// Remove the import and delete the extra file.
+		assert.NilError(t, fs.Remove("/p/extra.ts"))
+		session.DidChangeWatchedFiles(t.Context(), []*lsproto.FileEvent{
+			{Uri: "file:///p/extra.ts", Type: lsproto.FileChangeTypeDeleted},
+		})
+		session.DidChangeFile(t.Context(), "file:///p/main.ts", 3, []lsproto.TextDocumentContentChangePartialOrWholeDocument{
+			{WholeDocument: &lsproto.TextDocumentContentChangeWholeDocument{Text: `export const x = 1;`}},
+		})
+		tsPlusProjectService(t, session)
+		afterRemove := session.Snapshot().ProjectCollection.ConfiguredProject("/p/tsconfig.json").TsPlusWatchInputs()
+		assert.Assert(t, !hasWatchInput(afterRemove, TsPlusWatchInput{Kind: "file", Path: "/p/extra.ts", Exists: new(true)}),
+			"removed /p/extra.ts must not remain Exists=true after update: %+v", afterRemove)
+	})
+}

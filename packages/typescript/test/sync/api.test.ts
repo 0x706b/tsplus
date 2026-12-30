@@ -177,7 +177,10 @@ import {
     globSync,
     mkdirSync,
     mkdtempSync,
+    realpathSync,
     rmSync,
+    symlinkSync,
+    unlinkSync,
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6100,7 +6103,7 @@ describe("readFile callback semantics", { concurrency }, () => {
         for (
             const realpath of [
                 (path: string) => path.replaceAll("/", "\\"),
-                (path: string) => path.slice(path.lastIndexOf("/") + 1),
+                (path: string) => path.slice(path.lastIndexOf("/") + 1) || path,
                 (path: string) => "../" + path.split("/").slice(-2).join("/"),
             ]
         ) {
@@ -10281,6 +10284,132 @@ describe("Program - selected file emit", { concurrency }, () => {
         const project = snapshot.getConfiguredProject("/tsconfig.json")!;
         assert.deepEqual((project.program.getJavaScriptEmit([])).outputFiles, new Map());
         assert.deepEqual((project.program.getDeclarationEmit([])).outputFiles, new Map());
+    });
+});
+
+describe("Program - tsplus watch inputs and emit diagnostics", { concurrency }, () => {
+    test("getJavaScriptEmitDiagnostics reports TS18027 under noEmit and isolates unrelated errors", () => {
+        const files = {
+            "/tsconfig.json": JSON.stringify({
+                compilerOptions: {
+                    target: "es2015",
+                    noEmit: true,
+                    strict: false,
+                },
+                files: ["src/collision.ts", "src/good.ts", "src/bad.ts"],
+            }),
+            "/src/collision.ts": `function test() {
+    let WeakMap;
+    let WeakSet;
+    class C {
+        #x;
+    }
+}`,
+            "/src/good.ts": `export const ok: number = 1;`,
+            "/src/bad.ts": `export const bad: number = "nope";`,
+        };
+        using api = spawnAPI(files);
+        const snapshot = api.createSnapshot({ openProjects: ["/tsconfig.json"] });
+        const project = snapshot.getConfiguredProject("/tsconfig.json")!;
+
+        const semDiags = project.program.getSemanticDiagnostics("/src/collision.ts");
+        assert.ok(!semDiags.some(d => d.code === 18027), "getSemanticDiagnostics must keep filtering TS18027 under noEmit");
+
+        const emitDiags = project.program.getJavaScriptEmitDiagnostics("/src/collision.ts");
+        assert.ok(emitDiags.some(d => d.code === 18027), "getJavaScriptEmitDiagnostics must report TS18027 under noEmit");
+
+        const goodDiags = project.program.getJavaScriptEmitDiagnostics("/src/good.ts");
+        assert.equal(goodDiags.length, 0, "unrelated error in bad.ts must not affect good.ts");
+
+        let error: unknown;
+        try {
+            project.program.getJavaScriptEmitDiagnostics("/src/missing.ts");
+        }
+        catch (e) {
+            error = e;
+        }
+        assert.ok(error, "expected getJavaScriptEmitDiagnostics to reject unknown file");
+    });
+
+    test("getTsPlusWatchInputs isolates snapshots and updates on file notifications", () => {
+        const { api: disposableAPI, fs } = spawnAPIWithFS({
+            "/tsconfig.json": JSON.stringify({
+                compilerOptions: {
+                    noLib: true,
+                    tsPlusEnabled: true,
+                    tsPlusConfig: "./maps.data",
+                },
+                files: ["src/main.ts", "src/missing.ts"],
+            }),
+            "/src/main.ts": `export const x = 1;`,
+        });
+        using api = disposableAPI;
+
+        const firstSnapshot = api.createSnapshot({ openProjects: ["/tsconfig.json"] });
+        const firstInputs = firstSnapshot.getConfiguredProject("/tsconfig.json")!.program.getTsPlusWatchInputs();
+        assert.ok(firstInputs.some(i => i.kind === "file" && i.path === "/maps.data" && !i.exists));
+        assert.ok(firstInputs.some(i => i.kind === "file" && i.path === "/src/missing.ts" && !i.exists));
+
+        fs.writeFile(toRootedFilePath("/maps.data", /*currentDirectory*/ undefined), "{}");
+        const secondSnapshot = firstSnapshot.update({
+            fileNotifications: { created: ["/maps.data"] },
+            ensurePrograms: true,
+        });
+        const secondInputs = secondSnapshot.getConfiguredProject("/tsconfig.json")!.program.getTsPlusWatchInputs();
+        assert.ok(secondInputs.some(i => i.kind === "file" && i.path === "/maps.data" && i.exists));
+
+        // Old snapshot retains its original watch inputs.
+        const firstAgain = firstSnapshot.getConfiguredProject("/tsconfig.json")!.program.getTsPlusWatchInputs();
+        assert.deepEqual(firstAgain, firstInputs);
+    });
+
+    test("getTsPlusWatchInputs retains symlink aliases across target deletion and recreation", {
+        skip: process.env.TS_API_TEST_WASM ? "WASM virtual filesystem does not use host symlinks" : false,
+    }, t => {
+        const directory = realpathSync(mkdtempSync(join(tmpdir(), "ts-watch-inputs-symlink-")));
+        t.after(() => rmSync(directory, { recursive: true, force: true }));
+        const sharedDir = join(directory, "shared");
+        const projectDir = join(directory, "project");
+        mkdirSync(sharedDir, { recursive: true });
+        mkdirSync(projectDir, { recursive: true });
+        const targetMap = toRootedFilePath(join(sharedDir, "maps.data"), /*currentDirectory*/ undefined);
+        const linkMap = toRootedFilePath(join(projectDir, "maps.data"), /*currentDirectory*/ undefined);
+        const configFileName = toRootedFilePath(join(projectDir, "tsconfig.json"), /*currentDirectory*/ undefined);
+        writeFileSync(targetMap, "{}");
+        symlinkSync(targetMap, linkMap);
+        writeFileSync(
+            configFileName,
+            JSON.stringify({
+                compilerOptions: { noLib: true, tsPlusEnabled: true, tsPlusConfig: "./maps.data" },
+                files: ["main.ts"],
+            }),
+        );
+        writeFileSync(join(projectDir, "main.ts"), "export const x = 1;");
+
+        using api = new API({ cwd: projectDir });
+        const s1 = api.createSnapshot({ openProjects: [configFileName], ensurePrograms: true });
+        const before = s1.getConfiguredProject(configFileName)!.program.getTsPlusWatchInputs();
+        assert.ok(before.some(i => i.kind === "alias" && i.path === linkMap && i.target === targetMap), JSON.stringify(before));
+        assert.ok(before.some(i => i.kind === "file" && i.path === targetMap && i.exists));
+
+        unlinkSync(targetMap);
+        const s2 = s1.update({
+            fileNotifications: { deleted: [targetMap] },
+            ensurePrograms: true,
+        });
+        const absent = s2.getConfiguredProject(configFileName)!.program.getTsPlusWatchInputs();
+        assert.ok(absent.some(i => i.kind === "alias" && i.path === linkMap && i.target === targetMap), JSON.stringify(absent));
+        assert.ok(absent.some(i => i.kind === "file" && i.path === linkMap && !i.exists), JSON.stringify(absent));
+        assert.ok(absent.some(i => i.kind === "file" && i.path === targetMap && !i.exists), JSON.stringify(absent));
+
+        writeFileSync(targetMap, "{}");
+        const s3 = s2.update({
+            fileNotifications: { created: [targetMap] },
+            ensurePrograms: true,
+        });
+        const after = s3.getConfiguredProject(configFileName)!.program.getTsPlusWatchInputs();
+        assert.ok(after.some(i => i.kind === "alias" && i.path === linkMap && i.target === targetMap), JSON.stringify(after));
+        assert.ok(after.some(i => i.kind === "file" && i.path === targetMap && i.exists), JSON.stringify(after));
     });
 });
 

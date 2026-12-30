@@ -126,6 +126,7 @@ const (
 	MethodGetResolvedTypeReferenceDirectiveFromReference Method = "getResolvedTypeReferenceDirectiveFromTypeReferenceDirective"
 	MethodGetConfigFileNames                             Method = "getConfigFileNames"
 	MethodGetConfigSourceFile                            Method = "getConfigSourceFile"
+	MethodGetTsPlusWatchInputs                           Method = "getTsPlusWatchInputs"
 	MethodResolveName                                    Method = "resolveName"
 	MethodGetSymbolsInScope                              Method = "getSymbolsInScope"
 	MethodGetSignaturesOfType                            Method = "getSignaturesOfType"
@@ -269,6 +270,7 @@ const (
 	MethodGetSyntacticDiagnostics         Method = "getSyntacticDiagnostics"
 	MethodGetBindDiagnostics              Method = "getBindDiagnostics"
 	MethodGetSemanticDiagnostics          Method = "getSemanticDiagnostics"
+	MethodGetJavaScriptEmitDiagnostics    Method = "getJavaScriptEmitDiagnostics"
 	MethodGetSuggestionDiagnostics        Method = "getSuggestionDiagnostics"
 	MethodGetDeclarationDiagnostics       Method = "getDeclarationDiagnostics"
 	MethodGetProgramDiagnostics           Method = "getProgramDiagnostics"
@@ -700,6 +702,7 @@ var unmarshalers = map[Method]func([]byte) (any, error){
 	MethodGetResolvedTypeReferenceDirectiveFromReference: unmarshallerFor[GetResolvedTypeReferenceDirectiveFromReferenceParams],
 	MethodGetConfigFileNames:                             unmarshallerFor[GetProjectDiagnosticsParams],
 	MethodGetConfigSourceFile:                            unmarshallerFor[GetSourceFileParams],
+	MethodGetTsPlusWatchInputs:                           unmarshallerFor[GetProjectDiagnosticsParams],
 	MethodGetSymbolAtPosition:                            unmarshallerFor[GetSymbolAtPositionParams],
 	MethodGetSymbolsAtPositions:                          unmarshallerFor[GetSymbolsAtPositionsParams],
 	MethodGetSymbolAtLocation:                            unmarshallerFor[GetSymbolAtLocationParams],
@@ -862,6 +865,7 @@ var unmarshalers = map[Method]func([]byte) (any, error){
 	MethodGetSyntacticDiagnostics:                    unmarshallerFor[GetDiagnosticsParams],
 	MethodGetBindDiagnostics:                         unmarshallerFor[GetDiagnosticsParams],
 	MethodGetSemanticDiagnostics:                     unmarshallerFor[GetDiagnosticsParams],
+	MethodGetJavaScriptEmitDiagnostics:               unmarshallerFor[GetJavaScriptEmitDiagnosticsParams],
 	MethodGetSuggestionDiagnostics:                   unmarshallerFor[GetDiagnosticsParams],
 	MethodGetDeclarationDiagnostics:                  unmarshallerFor[GetDiagnosticsParams],
 	MethodGetProgramDiagnostics:                      unmarshallerFor[GetProjectDiagnosticsParams],
@@ -2203,10 +2207,28 @@ type GetDiagnosticsParams struct {
 	Files    []DocumentIdentifier `json:"files,omitempty"`
 }
 
+// GetJavaScriptEmitDiagnosticsParams are parameters for single-file
+// JavaScript emit diagnostics.
+type GetJavaScriptEmitDiagnosticsParams struct {
+	Snapshot SnapshotID         `json:"snapshot"`
+	Project  project.Handle     `json:"project"`
+	File     DocumentIdentifier `json:"file"`
+}
+
 // GetProjectDiagnosticsParams are parameters for project-wide diagnostic methods.
 type GetProjectDiagnosticsParams struct {
 	Snapshot SnapshotID     `json:"snapshot"`
 	Project  project.Handle `json:"project"`
+}
+
+// TsPlusWatchInputResponse is a read-only, detached filesystem watch record
+// returned by getTsPlusWatchInputs.
+type TsPlusWatchInputResponse struct {
+	Kind      string            `json:"kind"`
+	Path      tspath.RootedPath `json:"path"`
+	Exists    *bool             `json:"exists,omitempty"`
+	Target    tspath.RootedPath `json:"target,omitempty"`
+	Recursive *bool             `json:"recursive,omitempty"`
 }
 
 // DiagnosticResponse is the API response for a single diagnostic.

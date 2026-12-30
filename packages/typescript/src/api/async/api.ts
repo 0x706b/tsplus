@@ -136,6 +136,7 @@ import type {
     SymbolsPropertyMethod,
     SyntheticProjectId,
     TextEdit,
+    TsPlusWatchInputResponse,
     TypeAcquisition,
     TypePropertyMethod,
     TypeResponse,
@@ -197,6 +198,7 @@ import type {
     SubstitutionType,
     TemplateLiteralType,
     ThisTypePredicate,
+    TsPlusWatchInput,
     TupleType,
     TupleTypeReference,
     Type,
@@ -291,6 +293,7 @@ export type {
     ThisTypePredicate,
     TimingAccumulators,
     TimingInfo,
+    TsPlusWatchInput,
     TupleType,
     TupleTypeReference,
     Type,
@@ -2154,6 +2157,18 @@ export class Program<Id extends ProjectId = ProjectId> implements FormatDiagnost
     }
 
     /**
+     * Get read-only, detached watch records for this program's retained tsplus
+     * inputs, configuration files, membership scopes, and symlink aliases.
+     */
+    async getTsPlusWatchInputs(): Promise<readonly TsPlusWatchInput[]> {
+        const data = await this.client.apiRequest("getTsPlusWatchInputs", {
+            snapshot: this.snapshotId,
+            project: this.project.handle,
+        });
+        return data.map(toTsPlusWatchInput);
+    }
+
+    /**
      * Get a config source file by file name/URI.
      * This can return the project's root tsconfig file or one of its extended config files.
      */
@@ -2216,6 +2231,20 @@ export class Program<Id extends ProjectId = ProjectId> implements FormatDiagnost
             files,
         });
         return data ?? [];
+    }
+
+    /**
+     * Gets single-file JavaScript emit diagnostics (bind, check, include-processor,
+     * and checker-global diagnostics) without filtering `SkippedOnNoEmit` errors
+     * such as TS18027 when `noEmit` is enabled, and without initiating a
+     * whole-project semantic pass.
+     */
+    async getJavaScriptEmitDiagnostics(file: DocumentIdentifier): Promise<readonly Diagnostic[]> {
+        return this.client.apiRequest("getJavaScriptEmitDiagnostics", {
+            snapshot: this.snapshotId,
+            project: this.project.handle,
+            file,
+        });
     }
 
     /**
@@ -2452,6 +2481,20 @@ export class BuildOrchestrator {
         if (this.disposed) {
             throw new Error("Build orchestrator is disposed");
         }
+    }
+}
+
+function toTsPlusWatchInput(item: TsPlusWatchInputResponse): TsPlusWatchInput {
+    switch (item.kind) {
+        case "file":
+        case "directory":
+            return { kind: item.kind, path: item.path, exists: item.exists ?? false };
+        case "alias":
+            return { kind: "alias", path: item.path, target: item.target! };
+        case "membership":
+            return { kind: "membership", path: item.path, recursive: item.recursive ?? false };
+        default:
+            throw new Error(`Unknown tsplus watch input kind: ${item.kind}`);
     }
 }
 

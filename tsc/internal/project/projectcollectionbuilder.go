@@ -1600,6 +1600,17 @@ func (b *ProjectCollectionBuilder) updateProgram(entry dirty.Value[*Project], lo
 					p.SetCommandLine(commandLine)
 				})
 			}
+			if configEntry, ok := b.configFileRegistryBuilder.configs.Load(entry.Value().configFilePath); ok {
+				configInputs := configEntry.Value().resolutionInputs
+				if !slices.Equal(entry.Value().configResolutionInputs, configInputs) {
+					entry.Change(func(p *Project) {
+						p.configResolutionInputs = configInputs
+						if !updateProgram {
+							p.tsPlusWatchInputs = p.buildTsPlusWatchInputs(b.fs.fs)
+						}
+					})
+				}
+			}
 		}
 		if !updateProgram {
 			updateProgram = entry.Value().dirty
@@ -1629,6 +1640,12 @@ func (b *ProjectCollectionBuilder) updateProgram(entry dirty.Value[*Project], lo
 				// Materialize overlays while the host still tracks reads and before
 				// freezing the snapshot or publishing its dependency watches.
 				project.tsPlusInputs = compiler.RetainTsPlusInputAliases(result.Program.TsPlusInputs(), oldTsPlusInputs)
+				oldResolutionInputs := project.resolutionInputs
+				if result.UpdateKind == ProgramUpdateKindCloned {
+					project.resolutionInputs = oldResolutionInputs
+				} else {
+					project.resolutionInputs = compiler.RetainTsPlusInputAliases(result.ResolutionInputs, oldResolutionInputs)
+				}
 				project.tsPlusWatch = project.tsPlusWatch.Clone(project.tsPlusInputs)
 				for _, input := range project.tsPlusInputs {
 					if input.Path != "" && (input.Kind == "read" || input.Kind == "file") {
@@ -1657,6 +1674,9 @@ func (b *ProjectCollectionBuilder) updateProgram(entry dirty.Value[*Project], lo
 					project.contentMapperWatchedFiles.Add(b.base.caseSensitivity.PathKey(tspath.RootedPath(fileName)))
 				}
 				project.Program = result.Program
+				if project.Kind == KindConfigured {
+					project.tsPlusWatchInputs = project.buildTsPlusWatchInputs(b.fs.fs)
+				}
 				project.checkerPool = result.Program.GetCheckerPool().(*checkerPool)
 				project.ProgramUpdateKind = result.UpdateKind
 				project.ProgramLastUpdate = b.newSnapshotID
@@ -1702,7 +1722,7 @@ func (b *ProjectCollectionBuilder) markFilesChanged(entry dirty.Value[*Project],
 
 			dirtyFilePath = p.dirtyFilePath
 			for _, path := range paths {
-				if p.tsPlusInputAffectsPath(path, b.base.caseSensitivity) {
+				if compiler.TsPlusInputAffectsPath(p.tsPlusInputs, path, b.base.caseSensitivity) {
 					dirty = true
 					dirtyFilePath = ""
 					break
@@ -1726,9 +1746,12 @@ func (b *ProjectCollectionBuilder) markFilesChanged(entry dirty.Value[*Project],
 						dirtyFilePath = ""
 						break
 					}
-				} else if p.host != nil &&
-					(changeType == lsproto.FileChangeTypeCreated && p.host.sourceFS.SeenFileOrMissingParentDirectory(path) ||
-						changeType != lsproto.FileChangeTypeCreated && p.host.sourceFS.SeenFile(path)) {
+				} else if compiler.TsPlusInputAffectsPath(p.resolutionInputs, path, b.base.caseSensitivity) ||
+					compiler.TsPlusInputAffectsPath(p.configResolutionInputs, path, b.base.caseSensitivity) ||
+					p.automaticTypeRootAffectsPath(path, b.base.caseSensitivity) ||
+					(p.host != nil &&
+						(changeType == lsproto.FileChangeTypeCreated && p.host.sourceFS.SeenFileOrMissingParentDirectory(path) ||
+							changeType != lsproto.FileChangeTypeCreated && p.host.sourceFS.SeenFile(path))) {
 					dirty = true
 					dirtyFilePath = ""
 					break

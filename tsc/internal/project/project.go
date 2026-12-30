@@ -185,8 +185,11 @@ type Project struct {
 	contentMapperWatch        *WatchedFiles[[]tspath.RootedFilePath]
 	contentMapperWatchedFiles *collections.Set[tspath.PathKey]
 
-	tsPlusWatch  *WatchedFiles[[]compiler.TsPlusInput]
-	tsPlusInputs []compiler.TsPlusInput
+	tsPlusWatch            *WatchedFiles[[]compiler.TsPlusInput]
+	tsPlusInputs           []compiler.TsPlusInput
+	resolutionInputs       []compiler.TsPlusInput
+	configResolutionInputs []compiler.TsPlusInput
+	tsPlusWatchInputs      []TsPlusWatchInput
 
 	checkerPool *checkerPool
 
@@ -447,8 +450,11 @@ func (p *Project) Clone() *Project {
 		contentMapperWatch:        p.contentMapperWatch,
 		contentMapperWatchedFiles: p.contentMapperWatchedFiles,
 
-		tsPlusWatch:  p.tsPlusWatch,
-		tsPlusInputs: p.tsPlusInputs,
+		tsPlusWatch:            p.tsPlusWatch,
+		tsPlusInputs:           p.tsPlusInputs,
+		resolutionInputs:       p.resolutionInputs,
+		configResolutionInputs: p.configResolutionInputs,
+		tsPlusWatchInputs:      p.tsPlusWatchInputs,
 
 		checkerPool: p.checkerPool,
 
@@ -529,8 +535,9 @@ func (p *Project) hasPotentialProjectReference(projectTreeRequest *ProjectTreeRe
 }
 
 type CreateProgramResult struct {
-	Program    *compiler.Program
-	UpdateKind ProgramUpdateKind
+	Program          *compiler.Program
+	UpdateKind       ProgramUpdateKind
+	ResolutionInputs []compiler.TsPlusInput
 }
 
 func (p *Project) CreateProgram(ctx context.Context) CreateProgramResult {
@@ -545,7 +552,12 @@ func (p *Project) CreateProgram(ctx context.Context) CreateProgramResult {
 		return newCheckerPool(p.host.sessionOptions.CheckerPoolOptions, program, p.log)
 	}
 	var cleanupModuleResolver func()
+	var resolutionProbeFS *probeRecordingFS
 	createModuleResolver := func(options module.ResolverOptions) module.Resolver {
+		if options.Host != nil && options.Host.FS() != nil {
+			resolutionProbeFS = newProbeRecordingFS(options.Host.FS(), false)
+			options.Host = resolutionHostAdapter{host: options.Host, fs: resolutionProbeFS}
+		}
 		if p.moduleResolverFactory == nil {
 			return module.NewResolver(options)
 		}
@@ -624,9 +636,18 @@ func (p *Project) CreateProgram(ctx context.Context) CreateProgramResult {
 
 	newProgram.BindSourceFiles()
 
+	var resolutionInputs []compiler.TsPlusInput
+	if resolutionProbeFS != nil {
+		if commandLine != nil && commandLine.CompilerOptions().UsesWildcardTypes() {
+			module.GetAutomaticTypeDirectiveNames(commandLine.CompilerOptions(), commandLine.BaseDirectory(), resolutionProbeFS)
+		}
+		resolutionInputs = resolutionProbeFS.Inputs()
+	}
+
 	return CreateProgramResult{
-		Program:    newProgram,
-		UpdateKind: updateKind,
+		Program:          newProgram,
+		UpdateKind:       updateKind,
+		ResolutionInputs: resolutionInputs,
 	}
 }
 

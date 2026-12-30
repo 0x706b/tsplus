@@ -98,6 +98,7 @@ export interface APIMethodInfo {
     getResolvedTypeReferenceDirectiveFromTypeReferenceDirective: APIMethod<GetResolvedTypeReferenceDirectiveFromReferenceParams, ResolvedTypeReferenceDirective | null>;
     getConfigFileNames: APIMethod<GetProjectDiagnosticsParams, RootedFilePath[] | null>;
     getConfigSourceFile: APIMethod<GetSourceFileParams, SourceFileResponse | null>;
+    getTsPlusWatchInputs: APIMethod<GetProjectDiagnosticsParams, TsPlusWatchInputResponse[]>;
     resolveName: APIMethod<ResolveNameParams, SymbolResponse | null>;
     getSymbolsInScope: APIMethod<GetSymbolsInScopeParams, SymbolResponse[]>;
     getSignaturesOfType: APIMethod<GetSignaturesOfTypeParams, SignatureResponse[]>;
@@ -226,6 +227,7 @@ export interface APIMethodInfo {
     getSyntacticDiagnostics: APIMethod<GetDiagnosticsParams, DiagnosticResponse[] | null>;
     getBindDiagnostics: APIMethod<GetDiagnosticsParams, DiagnosticResponse[] | null>;
     getSemanticDiagnostics: APIMethod<GetDiagnosticsParams, DiagnosticResponse[] | null>;
+    getJavaScriptEmitDiagnostics: APIMethod<GetJavaScriptEmitDiagnosticsParams, DiagnosticResponse[]>;
     getSuggestionDiagnostics: APIMethod<GetDiagnosticsParams, DiagnosticResponse[] | null>;
     getDeclarationDiagnostics: APIMethod<GetDiagnosticsParams, DiagnosticResponse[] | null>;
     getProgramDiagnostics: APIMethod<GetProjectDiagnosticsParams, DiagnosticResponse[] | null>;
@@ -746,6 +748,18 @@ export interface GetResolvedTypeReferenceDirectiveFromReferenceParams {
     resolutionMode: ModuleKind;
 }
 
+/**
+ * TsPlusWatchInputResponse is a read-only, detached filesystem watch record
+ * returned by getTsPlusWatchInputs.
+ */
+export interface TsPlusWatchInputResponse {
+    kind: string;
+    path: RootedPath;
+    exists?: boolean | undefined;
+    target?: RootedPath | undefined;
+    recursive?: boolean | undefined;
+}
+
 export interface ResolveNameParams {
     snapshot: number;
     project: number;
@@ -1254,6 +1268,16 @@ export interface DiagnosticResponse {
     relatedInformation?: DiagnosticResponse[] | undefined;
 }
 
+/**
+ * GetJavaScriptEmitDiagnosticsParams are parameters for single-file
+ * JavaScript emit diagnostics.
+ */
+export interface GetJavaScriptEmitDiagnosticsParams {
+    snapshot: number;
+    project: number;
+    file: DocumentIdentifier;
+}
+
 /** PrintNodeParams are the parameters for the printNode method. */
 export interface PrintNodeParams {
     /** base64-encoded binary AST data */
@@ -1421,6 +1445,7 @@ export interface BatchRequest {
         | "getIndexInfosOfType"
         | "getIndexTypeOfType"
         | "getJavaScriptEmit"
+        | "getJavaScriptEmitDiagnostics"
         | "getJsDocTags"
         | "getJsxIntrinsicTagNamesAt"
         | "getLocalTypeParametersOfType"
@@ -1498,6 +1523,7 @@ export interface BatchRequest {
         | "getTrueType"
         | "getTrueTypeOfConditionalType"
         | "getTsBuildInfoEmitOutputFilePath"
+        | "getTsPlusWatchInputs"
         | "getTypeArguments"
         | "getTypeArgumentsForResolvedSignature"
         | "getTypeAtLocation"
@@ -1638,6 +1664,7 @@ export interface BatchResponse {
         | "getIndexInfosOfType"
         | "getIndexTypeOfType"
         | "getJavaScriptEmit"
+        | "getJavaScriptEmitDiagnostics"
         | "getJsDocTags"
         | "getJsxIntrinsicTagNamesAt"
         | "getLocalTypeParametersOfType"
@@ -1715,6 +1742,7 @@ export interface BatchResponse {
         | "getTrueType"
         | "getTrueTypeOfConditionalType"
         | "getTsBuildInfoEmitOutputFilePath"
+        | "getTsPlusWatchInputs"
         | "getTypeArguments"
         | "getTypeArgumentsForResolvedSignature"
         | "getTypeAtLocation"

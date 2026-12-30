@@ -986,6 +986,8 @@ func (s *Session) HandleRequest(ctx context.Context, method string, params json.
 		return s.handleGetConfigFileNames(ctx, parsed.(*GetProjectDiagnosticsParams))
 	case string(MethodGetConfigSourceFile):
 		return s.handleGetConfigSourceFile(ctx, parsed.(*GetSourceFileParams))
+	case string(MethodGetTsPlusWatchInputs):
+		return s.handleGetTsPlusWatchInputs(ctx, parsed.(*GetProjectDiagnosticsParams))
 	case string(MethodGetSymbolAtPosition):
 		return s.handleGetSymbolAtPosition(ctx, parsed.(*GetSymbolAtPositionParams))
 	case string(MethodGetSymbolsAtPositions):
@@ -1290,6 +1292,8 @@ func (s *Session) HandleRequest(ctx context.Context, method string, params json.
 		return s.handleGetBindDiagnostics(ctx, parsed.(*GetDiagnosticsParams))
 	case string(MethodGetSemanticDiagnostics):
 		return s.handleGetSemanticDiagnostics(ctx, parsed.(*GetDiagnosticsParams))
+	case string(MethodGetJavaScriptEmitDiagnostics):
+		return s.handleGetJavaScriptEmitDiagnostics(ctx, parsed.(*GetJavaScriptEmitDiagnosticsParams))
 	case string(MethodGetSuggestionDiagnostics):
 		return s.handleGetSuggestionDiagnostics(ctx, parsed.(*GetDiagnosticsParams))
 	case string(MethodGetDeclarationDiagnostics):
@@ -2560,6 +2564,36 @@ func (s *Session) handleGetConfigFileNames(ctx context.Context, params *GetProje
 	configFiles = append(configFiles, commandLine.ConfigFile.SourceFile.FileName())
 	configFiles = append(configFiles, extendedFiles...)
 	return configFiles, nil
+}
+
+// handleGetTsPlusWatchInputs returns read-only, detached watch records for the
+// project's retained tsplus inputs, configuration, membership scopes, and symlinks.
+func (s *Session) handleGetTsPlusWatchInputs(ctx context.Context, params *GetProjectDiagnosticsParams) ([]*TsPlusWatchInputResponse, error) {
+	sd, err := s.getSnapshotData(params.Snapshot)
+	if err != nil {
+		return nil, err
+	}
+
+	proj, err := sd.getProject(params.Project)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := sd.getProgram(params.Project); err != nil {
+		return nil, err
+	}
+
+	inputs := proj.TsPlusWatchInputs()
+	result := make([]*TsPlusWatchInputResponse, len(inputs))
+	for i, input := range inputs {
+		result[i] = &TsPlusWatchInputResponse{
+			Kind:      input.Kind,
+			Path:      input.Path,
+			Exists:    input.Exists,
+			Target:    input.Target,
+			Recursive: input.Recursive,
+		}
+	}
+	return result, nil
 }
 
 // handleGetConfigSourceFile returns a tsconfig source file associated with the project's command line.
@@ -6006,6 +6040,27 @@ func (s *Session) handleGetBindDiagnostics(ctx context.Context, params *GetDiagn
 func (s *Session) handleGetSemanticDiagnostics(ctx context.Context, params *GetDiagnosticsParams) ([]*DiagnosticResponse, error) {
 	ctx = core.WithCheckerLifetime(ctx, core.CheckerLifetimeDiagnostics)
 	return s.getDiagnostics(ctx, params, (*compiler.Program).GetSemanticDiagnostics)
+}
+
+// handleGetJavaScriptEmitDiagnostics returns single-file bind, check,
+// include-processor, and checker-global diagnostics without filtering
+// SkippedOnNoEmit diagnostics or running a whole-project semantic pass.
+func (s *Session) handleGetJavaScriptEmitDiagnostics(ctx context.Context, params *GetJavaScriptEmitDiagnosticsParams) ([]*DiagnosticResponse, error) {
+	ctx = core.WithCheckerLifetime(ctx, core.CheckerLifetimeDiagnostics)
+	sd, err := s.getSnapshotData(params.Snapshot)
+	if err != nil {
+		return nil, err
+	}
+	program, err := sd.getProgram(params.Project)
+	if err != nil {
+		return nil, err
+	}
+	sourceFile, err := s.resolveOptionalSourceFile(program, &params.File)
+	if err != nil {
+		return nil, err
+	}
+	diags := program.GetJavaScriptEmitDiagnostics(ctx, sourceFile)
+	return NewDiagnosticResponses(diags), nil
 }
 
 // @gen-proto-nullable

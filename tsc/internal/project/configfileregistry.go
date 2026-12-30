@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/collections"
+	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
@@ -139,7 +140,8 @@ type configFileEntry struct {
 	// when this is set, no other fields will be used.
 	retainingConfigs map[tspath.PathKey]struct{}
 	// rootFilesWatch is a watch for the root files of this config file.
-	rootFilesWatch *WatchedFiles[PatternsAndIgnored]
+	rootFilesWatch   *WatchedFiles[PatternsAndIgnored]
+	resolutionInputs []compiler.TsPlusInput
 }
 
 func newConfigFileEntry(hasRelativePatternCapability bool, fileName tspath.RootedFilePath) *configFileEntry {
@@ -174,6 +176,7 @@ func (e *configFileEntry) Clone() *configFileEntry {
 		retainingOpenFiles: maps.Clone(e.retainingOpenFiles),
 		retainingConfigs:   maps.Clone(e.retainingConfigs),
 		rootFilesWatch:     e.rootFilesWatch,
+		resolutionInputs:   e.resolutionInputs,
 	}
 }
 

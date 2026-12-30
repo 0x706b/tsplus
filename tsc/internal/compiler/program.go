@@ -965,6 +965,25 @@ func (p *Program) GetSemanticDiagnostics(ctx context.Context, sourceFile *ast.So
 	return p.collectCheckerDiagnostics(ctx, sourceFile, p.getSemanticDiagnosticsWithChecker)
 }
 
+// GetJavaScriptEmitDiagnostics returns bind, check, include-processor, and
+// checker-global diagnostics for a single source file without filtering
+// SkippedOnNoEmit diagnostics (such as TS18027 when noEmit is true) and
+// without initiating a whole-project semantic pass.
+func (p *Program) GetJavaScriptEmitDiagnostics(ctx context.Context, sourceFile *ast.SourceFile) []*ast.Diagnostic {
+	if sourceFile == nil {
+		return nil
+	}
+	c, done := p.GetTypeCheckerForFile(ctx, sourceFile)
+	defer done()
+	diags := p.getBindAndCheckDiagnosticsWithChecker(ctx, c, sourceFile, false /*includeDeferredGlobals*/)
+	if c.WasCanceled() {
+		return nil
+	}
+	diags = append(diags, p.GetIncludeProcessorDiagnostics(sourceFile)...)
+	diags = append(diags, c.GetGlobalDiagnostics()...)
+	return SortAndDeduplicateDiagnostics(diags)
+}
+
 // GetSemanticDiagnosticsForIncremental includes newly discovered globals in each
 // file's cached diagnostics and leaves noEmit filtering to the builder.
 func (p *Program) GetSemanticDiagnosticsForIncremental(ctx context.Context, sourceFiles []*ast.SourceFile) map[*ast.SourceFile][]*ast.Diagnostic {

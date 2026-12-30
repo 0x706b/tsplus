@@ -23,7 +23,10 @@ import type {
     NamedTupleMember,
     ParameterDeclaration,
 } from "../../ast/ast.ts";
-import type { RootedFilePath } from "../../ast/index.ts";
+import type {
+    RootedFilePath,
+    RootedPath,
+} from "../../ast/index.ts";
 import type {
     Diagnostic,
     RequestFileSystem,
@@ -618,3 +621,12 @@ export type ImportAdderAction = ImportSymbolAction;
 export interface GetImportEditsForSymbolsOptions {
     readonly isValidTypeOnlyUseSite?: boolean | undefined;
 }
+
+/**
+ * A read-only, detached filesystem watch record derived from a project's
+ * retained tsplus inputs, configuration, membership scopes, and symlink aliases.
+ */
+export type TsPlusWatchInput =
+    | { readonly kind: "file" | "directory"; readonly path: RootedPath; readonly exists: boolean; }
+    | { readonly kind: "alias"; readonly path: RootedPath; readonly target: RootedPath; }
+    | { readonly kind: "membership"; readonly path: RootedPath; readonly recursive: boolean; };
