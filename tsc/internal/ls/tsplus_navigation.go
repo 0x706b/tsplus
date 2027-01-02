@@ -5,10 +5,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/astnav"
-	"github.com/microsoft/TypeScript/tsc/internal/checker"
-	"github.com/microsoft/TypeScript/tsc/internal/scanner"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/astnav"
+	"github.com/0x706b/tsplus/tsc/internal/checker"
+	"github.com/0x706b/tsplus/tsc/internal/scanner"
 )
 
 func (l *LanguageService) tsPlusReferenceEntries(ctx context.Context, c *checker.Checker, node *ast.Node, files []*ast.SourceFile) []*SymbolAndEntries {

@@ -3,10 +3,10 @@ package tsc_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/execute/tsc"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/tsplus/tsc/internal/execute/tsc"
+	"github.com/0x706b/tsplus/tsc/internal/tsoptions"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfstest"
 )
 
 func TestExtendedConfigCacheExtendsCircularity(t *testing.T) {

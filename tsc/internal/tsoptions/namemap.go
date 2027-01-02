@@ -3,7 +3,7 @@ package tsoptions
 import (
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
 )
 
 var (

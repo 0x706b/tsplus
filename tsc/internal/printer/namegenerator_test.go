@@ -3,10 +3,10 @@ package printer_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/binder"
-	"github.com/microsoft/TypeScript/tsc/internal/printer"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/parsetestutil"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/binder"
+	"github.com/0x706b/tsplus/tsc/internal/printer"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/parsetestutil"
 	"gotest.tools/v3/assert"
 )
 

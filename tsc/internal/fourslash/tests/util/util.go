@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	"github.com/microsoft/TypeScript/tsc/internal/ls"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	"github.com/0x706b/tsplus/tsc/internal/ls"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/stringutil"
 )
 
 var Ignored = struct{}{}

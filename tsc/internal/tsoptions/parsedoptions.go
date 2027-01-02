@@ -3,9 +3,9 @@ package tsoptions
 import (
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/contentmapper"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 type ParsedOptions struct {

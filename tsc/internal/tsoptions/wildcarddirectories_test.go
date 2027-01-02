@@ -3,14 +3,14 @@ package tsoptions
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 
 func TestGetWildcardDirectories_DotPrefixedIncludeWithDotDirExclude(t *testing.T) {
 	t.Parallel()
 
-	// https://github.com/microsoft/TypeScript/tsc/issues/3733
+	// https://github.com/0x706b/tsplus/tsc/issues/3733
 	// "./"-prefixed include specs must be fully normalized before being tested
 	// against exclude patterns; otherwise the leftover literal "." path segment
 	// matches dot-directory excludes like "**/.*/", silently dropping every

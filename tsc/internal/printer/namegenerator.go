@@ -3,10 +3,10 @@ package printer
 import (
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/debug"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/debug"
 )
 
 // Flags enum to track count of temp variables and a few dedicated names

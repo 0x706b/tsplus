@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
 )
 
 func (c *Checker) collectTsPlusRelevantSymbols(target *Type) []*ast.Symbol {

@@ -5,8 +5,8 @@ import (
 	"io"
 	"net"
 
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/ipc"
+	"github.com/0x706b/tsplus/tsc/internal/contentmapper"
+	"github.com/0x706b/tsplus/tsc/internal/ipc"
 )
 
 // Serve drives the transforming mapper over the connection until it closes or ctx is cancelled.

@@ -4,8 +4,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/debug"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/debug"
 )
 
 func getRules(context *FormattingContext, rules []*ruleImpl) []*ruleImpl {

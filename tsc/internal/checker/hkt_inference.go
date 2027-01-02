@@ -3,9 +3,9 @@ package checker
 import (
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/core"
 )
 
 type partialInferenceSite struct {

@@ -4,13 +4,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/printer"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/emittestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/parsetestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/transformers"
-	"github.com/microsoft/TypeScript/tsc/internal/transformers/tstransforms"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/printer"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/emittestutil"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/parsetestutil"
+	"github.com/0x706b/tsplus/tsc/internal/transformers"
+	"github.com/0x706b/tsplus/tsc/internal/transformers/tstransforms"
 )
 
 // Declaration emit drops extra members of mapped types, so this recovery path isn't reachable from compiler baselines.

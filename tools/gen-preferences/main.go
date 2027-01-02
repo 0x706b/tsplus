@@ -123,8 +123,8 @@ func generate(path string) ([]byte, []byte, error) {
 			fieldName := goName(wireName)
 			goType, _ := prop.goType()
 			for alias, path := range map[string]string{
-				"core":             "github.com/microsoft/TypeScript/tsc/internal/core",
-				"modulespecifiers": "github.com/microsoft/TypeScript/tsc/internal/modulespecifiers",
+				"core":             "github.com/0x706b/tsplus/tsc/internal/core",
+				"modulespecifiers": "github.com/0x706b/tsplus/tsc/internal/modulespecifiers",
 			} {
 				if strings.HasPrefix(goType, alias+".") {
 					imports[alias] = path

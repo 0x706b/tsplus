@@ -5,20 +5,20 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/ls"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/autoimport"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsconv"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/project"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/autoimporttestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/contentmappertest"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/projecttestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/tsplus/tsc/internal/bundled"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/ls"
+	"github.com/0x706b/tsplus/tsc/internal/ls/autoimport"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsconv"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsutil"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/project"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/autoimporttestutil"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/contentmappertest"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/projecttestutil"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfstest"
 	"gotest.tools/v3/assert"
 )
 
@@ -1004,7 +1004,7 @@ func TestHiddenDirectoriesInNodeModules(t *testing.T) {
 		//    a name/version, so PackageId is empty
 		// 6. collectPackageNames falls through to GetPackageNameFromDirectory, which
 		//    extracts ".yarn-store" from the realpath after /node_modules/
-		// See https://github.com/microsoft/TypeScript/tsc/issues/2780
+		// See https://github.com/0x706b/tsplus/tsc/issues/2780
 		t.Parallel()
 		projectRoot := "/home/src/fuse-project"
 		storeDir := projectRoot + "/node_modules/.yarn-store"

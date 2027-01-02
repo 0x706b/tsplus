@@ -126,7 +126,7 @@ function spanMapType(schema: Schema, document: SchemaDocument, language: "go" | 
 }
 
 export function generateSpanMapGo(document: SchemaDocument): string {
-    const lines = [generatedHeader, "", "package spanmap", "", 'import "github.com/microsoft/TypeScript/tsc/internal/core"', ""];
+    const lines = [generatedHeader, "", "package spanmap", "", 'import "github.com/0x706b/tsplus/tsc/internal/core"', ""];
     for (const [name, type] of Object.entries(spanMapEnums)) {
         lines.push(...typeDescription(type, document.definitions[name].description), `type ${type} int32`, "", "const (");
         for (const member of spanMapEnumMembers(document, name)) {
@@ -312,8 +312,8 @@ export function generateContentMapper(document: SchemaDocument): string {
         "",
         "import (",
         '\t"fmt"',
-        '\t"github.com/microsoft/TypeScript/tsc/internal/json"',
-        '\t"github.com/microsoft/TypeScript/tsc/internal/spanmap"',
+        '\t"github.com/0x706b/tsplus/tsc/internal/json"',
+        '\t"github.com/0x706b/tsplus/tsc/internal/spanmap"',
         ")",
         "",
         "// Content mapper protocol method names.",

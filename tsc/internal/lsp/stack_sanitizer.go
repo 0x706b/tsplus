@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/core"
 )
 
 // VS Code's telemetry pipeline redacts any string matching
@@ -49,7 +49,7 @@ func sanitizeStackTrace(stack string) string {
 
 		line = line[i:]
 
-		ourModuleIndex := strings.Index(line, "TypeScript/tsc/")
+		ourModuleIndex := strings.Index(line, "tsplus/tsc/")
 		if ourModuleIndex >= 0 {
 			line = line[ourModuleIndex:]
 			writeSanitizedModuleOrPath(line, result)

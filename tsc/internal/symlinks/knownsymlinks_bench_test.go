@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 func BenchmarkPopulateSymlinksFromResolutions(b *testing.B) {

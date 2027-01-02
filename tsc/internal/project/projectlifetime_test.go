@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/projecttestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/bundled"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/projecttestutil"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 
@@ -275,7 +275,7 @@ func TestProjectLifetime(t *testing.T) {
 		assert.Assert(t, snapshot.ProjectCollection.ConfiguredProject(tspath.PathKey("/home/projects/ts/p1/tsconfig.json")) != nil)
 	})
 
-	// Regression test for https://github.com/microsoft/TypeScript/tsc/issues/3733
+	// Regression test for https://github.com/0x706b/tsplus/tsc/issues/3733
 	//
 	// "./"-prefixed include specs combined with a dot-directory exclude ("**/.*/")
 	// used to drop all wildcard directories for the config, so a newly created file

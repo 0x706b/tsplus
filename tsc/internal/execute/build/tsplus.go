@@ -1,10 +1,10 @@
 package build
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/compiler"
-	"github.com/microsoft/TypeScript/tsc/internal/execute/watchmanager"
-	"github.com/microsoft/TypeScript/tsc/internal/fswatch"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/compiler"
+	"github.com/0x706b/tsplus/tsc/internal/execute/watchmanager"
+	"github.com/0x706b/tsplus/tsc/internal/fswatch"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 func (o *Orchestrator) tsPlusInputsChanged(task *BuildTask, paths map[tspath.PathKey]fswatch.EventKind) bool {

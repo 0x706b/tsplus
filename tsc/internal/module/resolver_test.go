@@ -7,15 +7,15 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/packagejson"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/contentmapper"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/packagejson"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfstest"
 	"gotest.tools/v3/assert"
 )
 
@@ -270,7 +270,7 @@ func TestResolverSharedData(t *testing.T) {
 	}))
 }
 
-// Regression test for https://github.com/microsoft/TypeScript/tsc/issues/3526.
+// Regression test for https://github.com/0x706b/tsplus/tsc/issues/3526.
 //
 // Resolving a node_modules import with a trailing slash (e.g. `pkg/`) must
 // produce the same result as without one.
@@ -1555,7 +1555,7 @@ func TestResolveModuleNameExportTargetWithTrailingSlashDoesNotResolveAsFile(t *t
 // block on `gate` until released. Each caller sends on `arrived` when it
 // reaches the gate. This is used to deterministically reproduce the
 // `package.json` info-cache insert race described in
-// https://github.com/microsoft/TypeScript/tsc/issues/3526.
+// https://github.com/0x706b/tsplus/tsc/issues/3526.
 type blockingFS struct {
 	vfs.FS
 	targetPath tspath.RootedFilePath
@@ -1626,7 +1626,7 @@ func (f *flipFileExistsFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
 	return f.FS.ReadFile(path)
 }
 
-// Regression test for https://github.com/microsoft/TypeScript/tsc/issues/3526.
+// Regression test for https://github.com/0x706b/tsplus/tsc/issues/3526.
 //
 // Two goroutines resolve the same package via specifiers that differ only by
 // a trailing slash (`pkg` and `pkg/`). A blocking FS holds both at the
@@ -1704,7 +1704,7 @@ func TestResolveModuleNameTrailingSlashRace(t *testing.T) {
 	}
 }
 
-// Regression test for https://github.com/microsoft/TypeScript/tsc/issues/1290.
+// Regression test for https://github.com/0x706b/tsplus/tsc/issues/1290.
 //
 // Two goroutines resolve `pkg/sub` concurrently. Both miss the package.json
 // info-cache for the root package directory. A `flipFileExistsFS` forces the
@@ -1817,7 +1817,7 @@ func TestNodeModulePackageRoot(t *testing.T) {
 		{"scoped package root folder", "/a/node_modules/@scope/b", true, "/a/node_modules/@scope/b"},
 		{"package root interpreted as file", "/a/node_modules/b", false, "/a/node_modules"},
 		{"scoped package root interpreted as file", "/a/node_modules/@scope/b", false, "/a/node_modules/@scope"},
-		// A bare scope directory has no package name; must not panic (https://github.com/microsoft/TypeScript/tsc/issues/4373).
+		// A bare scope directory has no package name; must not panic (https://github.com/0x706b/tsplus/tsc/issues/4373).
 		{"scope-only folder", "/a/node_modules/@scope", true, "/a/node_modules/@scope"},
 		{"types scope-only folder", "/a/node_modules/@types", true, "/a/node_modules/@types"},
 		{"not in node_modules", "/a/src/index.ts", false, ""},
@@ -1839,7 +1839,7 @@ func TestNodeModulePackageRoot(t *testing.T) {
 	}
 }
 
-// Regression test for https://github.com/microsoft/TypeScript/tsc/issues/4478.
+// Regression test for https://github.com/0x706b/tsplus/tsc/issues/4478.
 //
 // While resolving a package with peerDependencies, two goroutines look up the
 // peer package's package.json concurrently. A `flipFileExistsFS` forces the

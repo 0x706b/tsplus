@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/nativepath"
+	"github.com/0x706b/tsplus/tsc/internal/nativepath"
 )
 
 // makeProfileDir creates profileDir, refusing network paths so that

@@ -4,13 +4,13 @@ import (
 	"slices"
 	"sync/atomic"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/binder"
-	"github.com/microsoft/TypeScript/tsc/internal/checker"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil"
-	"github.com/microsoft/TypeScript/tsc/internal/module"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/binder"
+	"github.com/0x706b/tsplus/tsc/internal/checker"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsutil"
+	"github.com/0x706b/tsplus/tsc/internal/module"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 type symbolExtractor struct {

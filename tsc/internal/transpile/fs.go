@@ -3,8 +3,8 @@ package transpile
 import (
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs"
 )
 
 // transpileFS embeds unsupported operations so unexpected filesystem access

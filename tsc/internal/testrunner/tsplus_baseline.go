@@ -3,8 +3,8 @@ package testrunner
 import (
 	"maps"
 
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/harnessutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/harnessutil"
+	"github.com/0x706b/tsplus/tsc/internal/tsoptions"
 )
 
 // Inherited compiler baselines describe the upstream library environment.

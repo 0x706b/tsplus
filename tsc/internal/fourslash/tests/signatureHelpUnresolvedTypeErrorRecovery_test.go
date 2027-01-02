@@ -3,8 +3,8 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
 // Building a call's signature label reuses the callee's declared parameter type node. A

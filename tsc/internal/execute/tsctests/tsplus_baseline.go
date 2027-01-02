@@ -3,10 +3,10 @@ package tsctests
 import (
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/fsbaselineutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/tsplusbaseline"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/fsbaselineutil"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/tsplusbaseline"
+	"github.com/0x706b/tsplus/tsc/internal/tsoptions"
 )
 
 // GetFileMapWithBuildAndTsPlusBaseline carries artifact provenance into a caller's baseline renderer.

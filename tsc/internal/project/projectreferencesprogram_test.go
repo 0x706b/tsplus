@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsconv"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/project"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/projecttestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/tsplus/tsc/internal/bundled"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsconv"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/project"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/projecttestutil"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfstest"
 	"gotest.tools/v3/assert"
 )
 
@@ -314,7 +314,7 @@ func TestProjectReferencesProgram(t *testing.T) {
 
 	t.Run("dropped project reference does not crash on later change to the dropped config", func(t *testing.T) {
 		t.Parallel()
-		// Regression test for https://github.com/microsoft/TypeScript/tsc/issues/3942.
+		// Regression test for https://github.com/0x706b/tsplus/tsc/issues/3942.
 		// A project reference dropped from a tsconfig used to leave a stale entry in
 		// the referenced config's retainingProjects. When the referencing project was
 		// later deleted and the referenced config subsequently changed, the stale entry

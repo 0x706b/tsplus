@@ -3,10 +3,10 @@ package cachedvfs_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/cachedvfs"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfsmock"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/cachedvfs"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfsmock"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfstest"
 	"gotest.tools/v3/assert"
 )
 

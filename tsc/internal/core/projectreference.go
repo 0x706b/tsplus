@@ -1,6 +1,6 @@
 package core
 
-import "github.com/microsoft/TypeScript/tsc/internal/tspath"
+import "github.com/0x706b/tsplus/tsc/internal/tspath"
 
 type ProjectReference struct {
 	// Path is a normalized path on disk.

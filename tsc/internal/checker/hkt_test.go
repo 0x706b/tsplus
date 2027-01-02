@@ -3,7 +3,7 @@ package checker
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
 )
 
 func BenchmarkForallSharedTypeGraph(b *testing.B) {

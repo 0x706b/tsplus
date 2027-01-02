@@ -1,11 +1,11 @@
 package ls
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/ls/autoimport"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsconv"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil"
-	"github.com/microsoft/TypeScript/tsc/internal/sourcemap"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/ls/autoimport"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsconv"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsutil"
+	"github.com/0x706b/tsplus/tsc/internal/sourcemap"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 type WorkspaceFolder struct {

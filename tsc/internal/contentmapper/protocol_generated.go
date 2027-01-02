@@ -5,8 +5,8 @@ package contentmapper
 import (
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
+	"github.com/0x706b/tsplus/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/spanmap"
 )
 
 // Content mapper protocol method names.

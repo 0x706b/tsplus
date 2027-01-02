@@ -1,6 +1,6 @@
 package tsplustransforms
 
-import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import "github.com/0x706b/tsplus/tsc/internal/ast"
 
 // Only bindings with discarded macro uses are candidates for cleanup. Surviving
 // value references are tracked by resolved alias identity, not local spelling.

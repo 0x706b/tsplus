@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
 	"gotest.tools/v3/assert"
 )
 

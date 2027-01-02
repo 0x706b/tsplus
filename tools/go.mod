@@ -1,4 +1,4 @@
-module github.com/microsoft/TypeScript/tools
+module github.com/0x706b/tsplus/tools
 
 go 1.27
 

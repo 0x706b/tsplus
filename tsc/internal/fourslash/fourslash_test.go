@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
 )
 
 func newMarkerTest(t *testing.T) *FourslashTest {

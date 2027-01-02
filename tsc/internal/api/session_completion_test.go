@@ -4,13 +4,13 @@ import (
 	"testing"
 	"testing/synctest"
 
-	"github.com/microsoft/TypeScript/tsc/internal/api/requestfilesystem"
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/projecttestutil"
+	"github.com/0x706b/tsplus/tsc/internal/api/requestfilesystem"
+	"github.com/0x706b/tsplus/tsc/internal/bundled"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/ls/lsutil"
+	"github.com/0x706b/tsplus/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/projecttestutil"
 	"gotest.tools/v3/assert"
 )
 

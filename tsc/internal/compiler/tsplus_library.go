@@ -1,6 +1,6 @@
 package compiler
 
-import "github.com/microsoft/TypeScript/tsc/internal/core"
+import "github.com/0x706b/tsplus/tsc/internal/core"
 
 func (p *fileLoader) addTsPlusLibraryTask() {
 	options := p.opts.Config.CompilerOptions()

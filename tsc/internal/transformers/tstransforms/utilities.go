@@ -1,9 +1,9 @@
 package tstransforms
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/jsnum"
-	"github.com/microsoft/TypeScript/tsc/internal/printer"
+	"github.com/0x706b/tsplus/tsc/internal/ast"
+	"github.com/0x706b/tsplus/tsc/internal/jsnum"
+	"github.com/0x706b/tsplus/tsc/internal/printer"
 )
 
 func constantExpression(value any, factory *printer.NodeFactory) *ast.Expression {

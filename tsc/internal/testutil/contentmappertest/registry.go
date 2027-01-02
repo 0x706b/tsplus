@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ipc"
+	"github.com/0x706b/tsplus/tsc/internal/ipc"
 )
 
 const (

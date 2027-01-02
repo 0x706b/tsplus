@@ -1,6 +1,6 @@
 package checker
 
-import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import "github.com/0x706b/tsplus/tsc/internal/ast"
 
 // Resolve metadata-only identifier uses without marking writes as reads or
 // rechecking property expressions during active flow analysis.

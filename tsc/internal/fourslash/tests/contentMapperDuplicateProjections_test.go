@@ -3,8 +3,8 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/contentmappertest"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/contentmappertest"
 )
 
 // A mapper may emit the same original text in more than one virtual output. Each output is a separate

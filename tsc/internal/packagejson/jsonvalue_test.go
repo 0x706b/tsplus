@@ -3,8 +3,8 @@ package packagejson_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/packagejson"
+	"github.com/0x706b/tsplus/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/packagejson"
 	"gotest.tools/v3/assert"
 )
 

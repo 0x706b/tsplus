@@ -3,7 +3,7 @@ package build
 import (
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 type upToDateStatusType uint16

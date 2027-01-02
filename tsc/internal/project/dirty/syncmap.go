@@ -4,7 +4,7 @@ import (
 	"maps"
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/collections"
 )
 
 type lockedEntry[K comparable, V Cloneable[V]] struct {

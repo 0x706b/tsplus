@@ -3,16 +3,16 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	. "github.com/microsoft/TypeScript/tsc/internal/fourslash/tests/util"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	. "github.com/0x706b/tsplus/tsc/internal/fourslash/tests/util"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
 func TestCompletionsFromUntitledFile(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	// Test that completions work in untitled files without crashing.
-	// Regression test for https://github.com/microsoft/TypeScript/tsc/issues/2550
+	// Regression test for https://github.com/0x706b/tsplus/tsc/issues/2550
 	const content = `// @filename: /home/src/project/utils.ts
 export function helper() {}
 

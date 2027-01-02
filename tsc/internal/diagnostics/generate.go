@@ -20,9 +20,9 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/0x706b/tsplus/tsc/internal/collections"
+	"github.com/0x706b/tsplus/tsc/internal/json"
 	"github.com/klauspost/compress/gzip"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
 	"golang.org/x/text/language"
 )
 
@@ -244,7 +244,7 @@ func generateLocalizations(knownKeys map[string]bool, locDir string, localeNames
 	buf.WriteString("\t\"strings\"\n")
 	buf.WriteString("\t\"sync\"\n")
 	buf.WriteString("\t\"golang.org/x/text/language\"\n")
-	buf.WriteString("\t\"github.com/microsoft/TypeScript/tsc/internal/json\"\n")
+	buf.WriteString("\t\"github.com/0x706b/tsplus/tsc/internal/json\"\n")
 	buf.WriteString(")\n")
 
 	existingArchives, err := filepath.Glob(filepath.Join(locDir, "*.json.gz"))

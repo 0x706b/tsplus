@@ -3,15 +3,15 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/fourslash"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
 // Regression test for crash when hovering with verbosity on a namespace
 // containing an interface that extends an intersection type alias.
 // The base type resolves to an intersection (TypeFlagsIntersection),
 // causing Type.Target() to panic with "Unhandled case in Type.Target".
-// See: https://github.com/microsoft/TypeScript/tsc/issues/3466
+// See: https://github.com/0x706b/tsplus/tsc/issues/3466
 func TestQuickinfoVerbosityNamespaceInterfaceHeritageIntersectionCrash(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")

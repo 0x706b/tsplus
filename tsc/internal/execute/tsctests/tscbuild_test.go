@@ -13,18 +13,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/execute"
-	"github.com/microsoft/TypeScript/tsc/internal/execute/build"
-	"github.com/microsoft/TypeScript/tsc/internal/execute/tsc"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/contentmappertest"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/harnessutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/stringtestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/tsplus/tsc/internal/core"
+	"github.com/0x706b/tsplus/tsc/internal/execute"
+	"github.com/0x706b/tsplus/tsc/internal/execute/build"
+	"github.com/0x706b/tsplus/tsc/internal/execute/tsc"
+	"github.com/0x706b/tsplus/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/contentmappertest"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/harnessutil"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/stringtestutil"
+	"github.com/0x706b/tsplus/tsc/internal/tsoptions"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/vfs"
+	"github.com/0x706b/tsplus/tsc/internal/vfs/vfstest"
 	"gotest.tools/v3/assert"
 )
 
@@ -1947,7 +1947,7 @@ func TestBuildDependencyUpdate(t *testing.T) {
 	}
 	testCases := []*tscInput{
 		{
-			// https://github.com/microsoft/TypeScript/tsc/issues/2666
+			// https://github.com/0x706b/tsplus/tsc/issues/2666
 			subScenario: "rebuilds when dependency in node_modules is updated",
 			files: FileMap{
 				"/home/src/workspaces/project/tsconfig.json": stringtestutil.Dedent(`
@@ -2521,7 +2521,7 @@ func TestBuildDeclarationEmitForReferencedProjectTypesSubpath(t *testing.T) {
 	t.Parallel()
 	testCases := []*tscInput{
 		{
-			// https://github.com/microsoft/TypeScript/tsc/issues/3617
+			// https://github.com/0x706b/tsplus/tsc/issues/3617
 			// This package.json exposes the same files under two exports subpaths
 			// (`./src/*` and `./types/*`), so both `import("@scope/dep/src/...")` and
 			// `import("@scope/dep/types/...")` are technically valid module specifiers for

@@ -501,58 +501,58 @@ func (r *typeRenderer) namedType(named *types.Named) string {
 		return "EnsurePrograms"
 	case r.apiPackagePath + ".SymbolOwnerKind":
 		return r.importType("SymbolOwnerKind", "../../enums/symbolOwnerKind.js")
-	case "github.com/microsoft/TypeScript/tsc/internal/project.ID":
+	case "github.com/0x706b/tsplus/tsc/internal/project.ID":
 		r.importTypeOnly("PathKey", "../ast/index.ts")
 		return "ProjectId"
-	case "github.com/microsoft/TypeScript/tsc/internal/project.SyntheticProjectID":
+	case "github.com/0x706b/tsplus/tsc/internal/project.SyntheticProjectID":
 		return "SyntheticProjectId"
-	case "github.com/microsoft/TypeScript/tsc/internal/packagejson.JSONValue":
+	case "github.com/0x706b/tsplus/tsc/internal/packagejson.JSONValue":
 		return "unknown"
-	case "github.com/microsoft/TypeScript/tsc/internal/json.Value":
+	case "github.com/0x706b/tsplus/tsc/internal/json.Value":
 		return "unknown"
 	case "github.com/go-json-experiment/json/jsontext.Value": // multiple ways to refer to this type depending on `go` version
 		return "unknown"
 	case "encoding/json/jsontext.Value":
 		return "unknown"
-	case "github.com/microsoft/TypeScript/tsc/internal/core.Tristate":
+	case "github.com/0x706b/tsplus/tsc/internal/core.Tristate":
 		return "boolean"
-	case "github.com/microsoft/TypeScript/tsc/internal/core.CompilerOptions":
+	case "github.com/0x706b/tsplus/tsc/internal/core.CompilerOptions":
 		return r.importTypeOnly("CompilerOptions", "./compilerOptions.generated.ts")
-	case "github.com/microsoft/TypeScript/tsc/internal/core.PluginImport":
+	case "github.com/0x706b/tsplus/tsc/internal/core.PluginImport":
 		return r.importTypeOnly("PluginImport", "./compilerOptions.generated.ts")
-	case "github.com/microsoft/TypeScript/tsc/internal/ls/lsutil.UserPreferences",
-		"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil.FormatCodeSettings":
+	case "github.com/0x706b/tsplus/tsc/internal/ls/lsutil.UserPreferences",
+		"github.com/0x706b/tsplus/tsc/internal/ls/lsutil.FormatCodeSettings":
 		return r.importTypeOnly(obj.Name(), "./userPreferences.generated.ts")
-	case "github.com/microsoft/TypeScript/tsc/internal/core.JsxEmit":
+	case "github.com/0x706b/tsplus/tsc/internal/core.JsxEmit":
 		return r.importType("JsxEmit", "../../enums/jsxEmit.js")
-	case "github.com/microsoft/TypeScript/tsc/internal/core.ModuleDetectionKind":
+	case "github.com/0x706b/tsplus/tsc/internal/core.ModuleDetectionKind":
 		return r.importType("ModuleDetectionKind", "../../enums/moduleDetectionKind.js")
-	case "github.com/microsoft/TypeScript/tsc/internal/core.ModuleKind":
+	case "github.com/0x706b/tsplus/tsc/internal/core.ModuleKind":
 		return r.importType("ModuleKind", "../../enums/moduleKind.js")
-	case "github.com/microsoft/TypeScript/tsc/internal/core.ModuleResolutionKind":
+	case "github.com/0x706b/tsplus/tsc/internal/core.ModuleResolutionKind":
 		return r.importType("ModuleResolutionKind", "../../enums/moduleResolutionKind.js")
-	case "github.com/microsoft/TypeScript/tsc/internal/core.NewLineKind":
+	case "github.com/0x706b/tsplus/tsc/internal/core.NewLineKind":
 		return r.importType("NewLineKind", "../../enums/newLineKind.js")
-	case "github.com/microsoft/TypeScript/tsc/internal/core.ScriptTarget":
+	case "github.com/0x706b/tsplus/tsc/internal/core.ScriptTarget":
 		return r.importType("ScriptTarget", "../../enums/scriptTarget.js")
-	case "github.com/microsoft/TypeScript/tsc/internal/core.ScriptKind":
+	case "github.com/0x706b/tsplus/tsc/internal/core.ScriptKind":
 		return r.importType("ScriptKind", "../../enums/scriptKind.js")
-	case "github.com/microsoft/TypeScript/tsc/internal/tspath.RootedPath":
+	case "github.com/0x706b/tsplus/tsc/internal/tspath.RootedPath":
 		return r.importTypeOnly("RootedPath", "../ast/index.ts")
-	case "github.com/microsoft/TypeScript/tsc/internal/tspath.RootedFilePath":
+	case "github.com/0x706b/tsplus/tsc/internal/tspath.RootedFilePath":
 		return r.importTypeOnly("RootedFilePath", "../ast/index.ts")
-	case "github.com/microsoft/TypeScript/tsc/internal/tspath.RootedDirectoryPath":
+	case "github.com/0x706b/tsplus/tsc/internal/tspath.RootedDirectoryPath":
 		return r.importTypeOnly("RootedDirectoryPath", "../ast/index.ts")
-	case "github.com/microsoft/TypeScript/tsc/internal/tspath.PathKey":
+	case "github.com/0x706b/tsplus/tsc/internal/tspath.PathKey":
 		return r.importTypeOnly("PathKey", "../ast/index.ts")
-	case "github.com/microsoft/TypeScript/tsc/internal/tspath.CaseSensitivity":
+	case "github.com/0x706b/tsplus/tsc/internal/tspath.CaseSensitivity":
 		return r.importType("CaseSensitivity", "../../enums/caseSensitivity.js")
-	case "github.com/microsoft/TypeScript/tsc/internal/tsoptions.RawCompilerOptions":
+	case "github.com/0x706b/tsplus/tsc/internal/tsoptions.RawCompilerOptions":
 		r.rawCompilerOptions = obj
-		compilerOptions := r.packages["github.com/microsoft/TypeScript/tsc/internal/core"].Types.Scope().Lookup("CompilerOptions").(*types.TypeName)
+		compilerOptions := r.packages["github.com/0x706b/tsplus/tsc/internal/core"].Types.Scope().Lookup("CompilerOptions").(*types.TypeName)
 		r.namedType(compilerOptions.Type().(*types.Named))
 		return "RawCompilerOptions"
-	case "github.com/microsoft/TypeScript/tsc/internal/collections.OrderedMap":
+	case "github.com/0x706b/tsplus/tsc/internal/collections.OrderedMap":
 		if named.TypeArgs().Len() != 2 {
 			return "Record<string, unknown>"
 		}
@@ -682,7 +682,7 @@ func (r *typeRenderer) declarations() (string, error) {
 		out.WriteString("}\n\n")
 	}
 	if r.rawCompilerOptions != nil {
-		compilerOptions := r.packages["github.com/microsoft/TypeScript/tsc/internal/core"].Types.Scope().Lookup("CompilerOptions").Type().Underlying().(*types.Struct)
+		compilerOptions := r.packages["github.com/0x706b/tsplus/tsc/internal/core"].Types.Scope().Lookup("CompilerOptions").Type().Underlying().(*types.Struct)
 		writeDoc(&out, "", r.docs[r.rawCompilerOptions])
 		out.WriteString("export interface RawCompilerOptions {\n")
 		for i := range compilerOptions.NumFields() {
@@ -735,10 +735,10 @@ func (r *typeRenderer) rawCompilerOptionType(t types.Type, allowNull bool) strin
 		return result
 	case *types.Named:
 		switch t.Obj().Pkg().Path() + "." + t.Obj().Name() {
-		case "github.com/microsoft/TypeScript/tsc/internal/tspath.RootedPath",
-			"github.com/microsoft/TypeScript/tsc/internal/tspath.RootedFilePath",
-			"github.com/microsoft/TypeScript/tsc/internal/tspath.RootedDirectoryPath",
-			"github.com/microsoft/TypeScript/tsc/internal/tspath.SourceMapLocation":
+		case "github.com/0x706b/tsplus/tsc/internal/tspath.RootedPath",
+			"github.com/0x706b/tsplus/tsc/internal/tspath.RootedFilePath",
+			"github.com/0x706b/tsplus/tsc/internal/tspath.RootedDirectoryPath",
+			"github.com/0x706b/tsplus/tsc/internal/tspath.SourceMapLocation":
 			return "string"
 		}
 	}

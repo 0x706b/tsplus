@@ -1,6 +1,6 @@
 package tsplus
 
-import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import "github.com/0x706b/tsplus/tsc/internal/ast"
 
 // TailRecFunction is the common declaration-shape recognizer used during
 // validation and lowering. Annotation identity and semantic safety are checked

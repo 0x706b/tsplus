@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/compiler"
+	"github.com/0x706b/tsplus/tsc/internal/compiler"
 )
 
 type tableRow struct {

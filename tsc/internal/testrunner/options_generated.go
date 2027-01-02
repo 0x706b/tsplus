@@ -2,7 +2,7 @@
 
 package testrunner
 
-import "github.com/microsoft/TypeScript/tsc/internal/collections"
+import "github.com/0x706b/tsplus/tsc/internal/collections"
 
 var compilerVaryBy = collections.NewSetFromItems(
 	"all",

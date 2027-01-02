@@ -3,8 +3,8 @@ package debug_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/debug"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/debug"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
 )
 
 func TestFailEmptyReason(t *testing.T) {

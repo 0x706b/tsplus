@@ -3,8 +3,8 @@ package transpile
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/testutil"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 func TestTranspileFSRejectsDirectoryAccess(t *testing.T) {

@@ -3,7 +3,7 @@ package fourslash
 import (
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/tsplusbaseline"
+	"github.com/0x706b/tsplus/tsc/internal/testutil/tsplusbaseline"
 )
 
 func newTsPlusBaselineProjection(options map[string]string) *tsplusbaseline.Projection {

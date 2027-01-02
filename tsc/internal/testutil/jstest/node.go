@@ -8,9 +8,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/repo"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/tsplus/tsc/internal/json"
+	"github.com/0x706b/tsplus/tsc/internal/repo"
+	"github.com/0x706b/tsplus/tsc/internal/tspath"
 )
 
 const loaderScript = `import script from "./script.mjs";
