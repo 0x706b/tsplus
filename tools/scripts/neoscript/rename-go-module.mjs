@@ -1,14 +1,14 @@
 // Rewrites upstream Go module paths (`github.com/microsoft/TypeScript/{tsc,tools}`)
-// to the tsplus fork module paths (`github.com/0x706b/tsplus/{tsc,tools}`),
+// to the neoscript fork module paths (`github.com/0x706b/neoscript/{tsc,tools}`),
 // along with stack-sanitizer module markers and baselines.
 //
 // Usage:
-//   node tools/scripts/tsplus/rename-go-module.mjs          # apply rename in place
-//   node tools/scripts/tsplus/rename-go-module.mjs --check  # exit non-zero if any file needs rewriting
+//   node tools/scripts/neoscript/rename-go-module.mjs          # apply rename in place
+//   node tools/scripts/neoscript/rename-go-module.mjs --check  # exit non-zero if any file needs rewriting
 //
 // Upstream rebase workflow:
 //   1. Rebase commits up to (and excluding) the tip Go module-path rename commit onto upstream/main.
-//   2. Run `node tools/scripts/tsplus/rename-go-module.mjs`.
+//   2. Run `node tools/scripts/neoscript/rename-go-module.mjs`.
 //   3. Commit the result as the isolated tip commit.
 
 import { execFileSync } from "node:child_process";
@@ -22,11 +22,11 @@ import {
 } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SELF_PATH = "tools/scripts/tsplus/rename-go-module.mjs";
+const SELF_PATH = "tools/scripts/neoscript/rename-go-module.mjs";
 const UPSTREAM_TSC_MODULE = "github.com/microsoft/TypeScript/tsc";
-const FORK_TSC_MODULE = "github.com/0x706b/tsplus/tsc";
+const FORK_TSC_MODULE = "github.com/0x706b/neoscript/tsc";
 const UPSTREAM_TOOLS_MODULE = "github.com/microsoft/TypeScript/tools";
-const FORK_TOOLS_MODULE = "github.com/0x706b/tsplus/tools";
+const FORK_TOOLS_MODULE = "github.com/0x706b/neoscript/tools";
 
 const EXACT_MODULE_TARGETS = new Set([
     ".custom-gcl.yml",
@@ -48,7 +48,7 @@ if (args.length === 1 && args[0] === "--check") {
     checkOnly = true;
 }
 else if (args.length !== 0) {
-    console.error("Usage: node tools/scripts/tsplus/rename-go-module.mjs [--check]");
+    console.error("Usage: node tools/scripts/neoscript/rename-go-module.mjs [--check]");
     process.exit(1);
 }
 
@@ -93,15 +93,15 @@ function rewriteFile(relPath, content) {
         .replaceAll(UPSTREAM_TOOLS_MODULE, FORK_TOOLS_MODULE);
 
     if (relPath === "tsc/internal/lsp/stack_sanitizer.go" || relPath === "packages/vscode-typescript/src/client.ts") {
-        next = next.replaceAll('"TypeScript/tsc/"', '"tsplus/tsc/"');
+        next = next.replaceAll('"TypeScript/tsc/"', '"neoscript/tsc/"');
     }
     else if (relPath === "tsc/internal/lsp/stack_sanitizer_test.go") {
-        next = next.replaceAll("/workspaces/TypeScript/tsc/", "/workspaces/tsplus/tsc/");
+        next = next.replaceAll("/workspaces/TypeScript/tsc/", "/workspaces/neoscript/tsc/");
     }
     else if (relPath.startsWith(STACK_SANITIZER_BASELINE_PREFIX) && relPath.endsWith(".md")) {
         next = next
-            .replaceAll("/workspaces/TypeScript/tsc/", "/workspaces/tsplus/tsc/")
-            .replaceAll("TypeScript|>tsc|>", "tsplus|>tsc|>");
+            .replaceAll("/workspaces/TypeScript/tsc/", "/workspaces/neoscript/tsc/")
+            .replaceAll("TypeScript|>tsc|>", "neoscript|>tsc|>");
     }
 
     return next;
@@ -155,9 +155,9 @@ if (checkOnly) {
         process.exit(1);
     }
     runDprint("check", sortCandidates);
-    console.log("All tracked Go module paths and stack-sanitizer markers use github.com/0x706b/tsplus.");
+    console.log("All tracked Go module paths and stack-sanitizer markers use github.com/0x706b/neoscript.");
 }
 else {
     runDprint("fmt", sortCandidates);
-    console.log(`Updated ${changed.length} file(s) to github.com/0x706b/tsplus.`);
+    console.log(`Updated ${changed.length} file(s) to github.com/0x706b/neoscript.`);
 }
