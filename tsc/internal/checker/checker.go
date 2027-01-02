@@ -30,6 +30,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tracing"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 	"github.com/zeebo/xxh3"
 )
 
@@ -9646,6 +9647,7 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 	if ast.IsJsxCallLike(node) {
 		return c.checkApplicableSignatureForJsxCallLikeElement(node, signature, relation, checkMode, reportErrors, diagnosticOutput)
 	}
+	var lazy []tsplus.LazyConversion
 	thisType := c.getThisTypeOfSignature(signature)
 	if thisType != nil && thisType != c.voidType && !(ast.IsNewExpression(node) || ast.IsCallExpression(node) && ast.IsSuperProperty(node.Expression())) {
 		// If the called expression is not of the form `x.f` or `x["f"]`, then sourceType = voidType
@@ -9654,7 +9656,7 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 		thisArgumentNode := c.getThisArgumentOfCall(node)
 		thisArgumentType := c.getThisArgumentType(thisArgumentNode)
 		var lazyOK bool
-		thisType, lazyOK = c.tsPlusLazyReceiverTarget(signature, thisArgumentNode, thisArgumentType, thisType, checkMode, reportErrors, diagnosticOutput)
+		thisType, lazyOK = c.tsPlusLazyReceiverTarget(signature, thisArgumentNode, thisArgumentType, thisType, checkMode, reportErrors, diagnosticOutput, &lazy)
 		if !lazyOK {
 			return false
 		}
@@ -9684,7 +9686,7 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 			paramType := c.getTypeAtPosition(signature, i)
 			argType := c.checkExpressionWithContextualType(arg, c.tsPlusLazyContext(paramType), nil /*inferenceContext*/, checkMode)
 			var lazyOK bool
-			paramType, lazyOK = c.tsPlusLazyTarget(arg, argType, paramType, checkMode, reportErrors, diagnosticOutput)
+			paramType, lazyOK = c.tsPlusLazyTarget(arg, argType, paramType, checkMode, reportErrors, diagnosticOutput, &lazy)
 			if !lazyOK {
 				return false
 			}
@@ -9724,6 +9726,7 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 			return false
 		}
 	}
+	c.stageTsPlusLazy(node, lazy)
 	return true
 }
 

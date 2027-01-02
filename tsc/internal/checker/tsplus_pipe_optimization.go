@@ -16,25 +16,22 @@ func (c *Checker) tsPlusOptimizedPipeStage(node *ast.Node, plan tsplus.NodePlan)
 	if slices.ContainsFunc(node.Arguments(), ast.IsSpreadElement) {
 		return false
 	}
-	for _, conversion := range plan.Lazy {
+	parent := node.Parent
+	if parent == nil || !ast.IsBinaryExpression(parent) && (!ast.IsCallExpression(parent) || ast.IsOptionalChain(parent)) {
+		return false
+	}
+	parentPlan := c.currentTsPlusResult(parent).Plan
+	for _, conversion := range parentPlan.Lazy {
 		if conversion.Expression == node {
 			return false
 		}
 	}
-	parent := node.Parent
-	if parent == nil {
-		return false
-	}
 	if ast.IsBinaryExpression(parent) {
-		return parent.AsBinaryExpression().Right == node && c.currentTsPlusResult(parent).Plan.Macro == "pipe"
-	}
-	if !ast.IsCallExpression(parent) || ast.IsOptionalChain(parent) {
-		return false
+		return parent.AsBinaryExpression().Right == node && parentPlan.Macro == "pipe"
 	}
 	if parent.Expression() == node {
 		return len(parent.Arguments()) == 1 && !ast.IsSpreadElement(parent.Arguments()[0])
 	}
-	parentPlan := c.currentTsPlusResult(parent).Plan
 	if parentPlan.Macro != "pipe" {
 		return false
 	}

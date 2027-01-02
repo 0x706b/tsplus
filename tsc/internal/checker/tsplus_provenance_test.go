@@ -11,6 +11,41 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
+func TestTsPlusCollectLazyConversion(t *testing.T) {
+	t.Parallel()
+	node, eager := &ast.Node{}, &ast.Node{}
+	candidate := &tsPlusCandidate{checker: &Checker{}, ctx: t.Context()}
+	older := TsPlusResult{
+		Plan:        tsplus.NodePlan{Lazy: []tsplus.LazyConversion{{Expression: node}}, Operations: []tsplus.Operation{{ExportName: "old"}}},
+		Selections:  []TsPlusSelection{{Original: &Signature{}}},
+		Diagnostics: []*ast.Diagnostic{{}},
+	}
+	candidate.set(node, older)
+	candidate.set(node, older)
+	candidate.set(eager, TsPlusResult{})
+	signature, diagnostic := &Signature{}, &ast.Diagnostic{}
+	candidate.set(node, TsPlusResult{
+		Plan:        tsplus.NodePlan{Operations: []tsplus.Operation{{ExportName: "new"}}},
+		Selections:  []TsPlusSelection{{Original: signature}},
+		Diagnostics: []*ast.Diagnostic{diagnostic},
+	})
+
+	results := map[*ast.Node]TsPlusResult{eager: {Plan: tsplus.NodePlan{Lazy: []tsplus.LazyConversion{{Expression: eager}}}}}
+	collectTsPlusProvenance(candidate.pending, results)
+	got := results[node]
+	if len(got.Plan.Lazy) != 0 {
+		t.Error("newest result inherited an older conversion")
+	}
+	if len(got.Plan.Operations) != 1 || got.Plan.Operations[0].ExportName != "new" ||
+		len(got.Selections) != 1 || got.Selections[0].Original != signature ||
+		len(got.Diagnostics) != 1 || got.Diagnostics[0] != diagnostic {
+		t.Error("collection did not keep the newest operation, selection and diagnostic")
+	}
+	if len(results[eager].Plan.Lazy) != 0 {
+		t.Error("eager argument inherited a conversion")
+	}
+}
+
 func TestTsPlusProvenanceIndex(t *testing.T) {
 	t.Parallel()
 	rng := rand.New(rand.NewSource(42))

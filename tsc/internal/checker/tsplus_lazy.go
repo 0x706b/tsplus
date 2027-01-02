@@ -33,9 +33,9 @@ func (c *Checker) tsPlusLazyReceiverContext(signature *Signature, t *Type) *Type
 	return t
 }
 
-func (c *Checker) tsPlusLazyReceiverTarget(signature *Signature, expression *ast.Node, argument, parameter *Type, mode CheckMode, report bool, output *[]*ast.Diagnostic) (*Type, bool) {
+func (c *Checker) tsPlusLazyReceiverTarget(signature *Signature, expression *ast.Node, argument, parameter *Type, mode CheckMode, report bool, output *[]*ast.Diagnostic, lazy *[]tsplus.LazyConversion) (*Type, bool) {
 	if info, ok := c.tsPlusFluentSignature(signature); ok && (info.registration.Annotation.Kind == tsplus.AnnotationFluent || info.registration.Annotation.Kind == tsplus.AnnotationPipeable) {
-		return c.tsPlusLazyTarget(expression, argument, parameter, mode, report, output)
+		return c.tsPlusLazyTarget(expression, argument, parameter, mode, report, output, lazy)
 	}
 	return parameter, true
 }
@@ -47,9 +47,7 @@ func (c *Checker) tsPlusLazyContext(t *Type) *Type {
 	return t
 }
 
-// Applicability stages conversions on the expression in the active overload
-// transaction. Rejected candidates and signature-help requests discard them.
-func (c *Checker) tsPlusLazyTarget(expression *ast.Node, argument, parameter *Type, mode CheckMode, report bool, output *[]*ast.Diagnostic) (*Type, bool) {
+func (c *Checker) tsPlusLazyTarget(expression *ast.Node, argument, parameter *Type, mode CheckMode, report bool, output *[]*ast.Diagnostic, lazy *[]tsplus.LazyConversion) (*Type, bool) {
 	value := c.tsPlusLazyValue(parameter)
 	if value == nil {
 		return parameter, true
@@ -101,7 +99,23 @@ func (c *Checker) tsPlusLazyTarget(expression *ast.Node, argument, parameter *Ty
 			}
 			return value, false
 		}
-		c.stageTsPlusPlan(expression, func(plan *tsplus.NodePlan) { plan.Lazy = []tsplus.LazyConversion{{Expression: expression}} })
+		for _, conversion := range *lazy {
+			if conversion.Expression == expression {
+				return value, true
+			}
+		}
+		*lazy = append(*lazy, tsplus.LazyConversion{Expression: expression})
 	}
 	return value, true
+}
+
+// Each successful applicability pass replaces the consumer's entire list.
+func (c *Checker) stageTsPlusLazy(node *ast.Node, lazy []tsplus.LazyConversion) {
+	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || c.isInferencePartiallyBlocked {
+		return
+	}
+	if len(lazy) == 0 && len(c.currentTsPlusResult(node).Plan.Lazy) == 0 {
+		return
+	}
+	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Lazy = lazy })
 }

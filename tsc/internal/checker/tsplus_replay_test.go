@@ -2,6 +2,7 @@ package checker
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
@@ -52,6 +53,80 @@ func TestTsPlusCachedExpressionPlanIsolation(t *testing.T) {
 			finish()
 			if result, ok := c.TsPlusResult(descendant); !ok || len(result.Plan.Lazy) != 1 {
 				t.Fatal("normal cached expression did not replay descendant provenance")
+			}
+		})
+	}
+}
+
+func TestTsPlusLazyApplicabilityPasses(t *testing.T) {
+	t.Parallel()
+	index := tsplus.NewIndex([]tsplus.FileAnnotations{tsplus.NewFileAnnotations(tsplus.FileKey{}, []tsplus.Annotation{{Kind: tsplus.AnnotationType}}, nil)})
+	c := &Checker{ctx: t.Context(), tsPlus: tsPlusState{index: index}}
+	owner, a, b := &ast.Node{}, &ast.Node{}, &ast.Node{}
+	attempt := c.beginTsPlusCandidate(t.Context(), CheckModeNormal)
+	c.stageTsPlusLazy(owner, nil)
+	if attempt.pending != nil {
+		t.Fatal("empty first pass wrote a plan")
+	}
+	attempt.set(owner, TsPlusResult{Plan: tsplus.NodePlan{Macro: "pipe"}})
+	both := []tsplus.LazyConversion{{Expression: a}, {Expression: b}}
+	for _, inputs := range [][]tsplus.LazyConversion{both, both, both[1:], nil} {
+		c.stageTsPlusLazy(owner, inputs)
+		plan := c.currentTsPlusResult(owner).Plan
+		if plan.Macro != "pipe" || !slices.Equal(plan.Lazy, inputs) {
+			t.Fatalf("pass with %v: got %+v", inputs, plan)
+		}
+	}
+	rejected := c.beginTsPlusCandidate(t.Context(), CheckModeNormal)
+	c.stageTsPlusLazy(owner, both)
+	rejected.finish(false)
+	attempt.finish(true)
+	if result, ok := c.TsPlusResult(owner); !ok || result.Plan.Macro != "pipe" || len(result.Plan.Lazy) != 0 {
+		t.Fatalf("published stale conversions: %+v", result.Plan)
+	}
+}
+
+func TestTsPlusLazySignatureReplay(t *testing.T) {
+	t.Parallel()
+	for _, scenario := range []string{"child", "consumer", "rejected"} {
+		t.Run(scenario, func(t *testing.T) {
+			t.Parallel()
+			index := tsplus.NewIndex([]tsplus.FileAnnotations{tsplus.NewFileAnnotations(tsplus.FileKey{}, []tsplus.Annotation{{Kind: tsplus.AnnotationType}}, nil)})
+			c := &Checker{ctx: t.Context(), tsPlus: tsPlusState{index: index}}
+			node, signature := &ast.Node{}, &Signature{}
+			consumer, winning := &ast.Node{}, &Signature{}
+			parent := c.beginTsPlusCandidate(t.Context(), CheckModeNormal)
+			finishConsumer := c.beginTsPlusSignatureRequest(consumer, CheckModeNormal)
+			finish := c.beginTsPlusSignatureRequest(node, CheckModeNormal)
+			c.signatureLinks.Get(node).resolvedSignature = signature
+			c.tsPlus.candidate.set(node, TsPlusResult{Plan: tsplus.NodePlan{Operations: []tsplus.Operation{{ExportName: "update"}}}})
+			finish()
+			attempt := c.beginTsPlusCandidate(t.Context(), CheckModeNormal)
+			c.stageTsPlusPlan(consumer, func(plan *tsplus.NodePlan) {
+				plan.Lazy = []tsplus.LazyConversion{{Expression: node}}
+			})
+			attempt.finish(scenario != "rejected")
+			c.stageTsPlusPlan(consumer, func(plan *tsplus.NodePlan) {
+				plan.Operations = []tsplus.Operation{{ExportName: "choose"}}
+			})
+			c.replayTsPlusSignature(node, signature)
+			c.signatureLinks.Get(consumer).resolvedSignature = winning
+			finishConsumer()
+			if scenario == "consumer" {
+				parent.finish(false)
+				parent = c.beginTsPlusCandidate(t.Context(), CheckModeNormal)
+				c.replayTsPlusSignature(consumer, winning)
+			}
+			parent.finish(true)
+			child, ok := c.TsPlusResult(node)
+			if !ok || len(child.Plan.Operations) != 1 || len(child.Plan.Lazy) != 0 {
+				t.Fatalf("replayed child: %+v", child.Plan)
+			}
+			result, ok := c.TsPlusResult(consumer)
+			lazy := result.Plan.Lazy
+			if !ok || len(result.Plan.Operations) != 1 || (scenario == "rejected" && len(lazy) != 0) ||
+				(scenario != "rejected" && (len(lazy) != 1 || lazy[0].Expression != node)) {
+				t.Fatalf("replayed consumer: %+v", result.Plan)
 			}
 		})
 	}

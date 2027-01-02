@@ -44,6 +44,69 @@ export function result(){
 }
 `
 
+func requireLazyInputs(t *testing.T, c *checker.Checker, owner *ast.Node, inputs ...*ast.Node) {
+	t.Helper()
+	result, _ := c.TsPlusResult(owner)
+	got := result.Plan.Lazy
+	if len(got) != len(inputs) {
+		t.Errorf("%v at %d: got %d lazy inputs, want %d", owner.Kind, owner.Pos(), len(got), len(inputs))
+		return
+	}
+	for i, input := range inputs {
+		if got[i].Expression != input {
+			t.Errorf("%v at %d: wrong lazy input %d", owner.Kind, owner.Pos(), i)
+		}
+	}
+}
+
+func TestTsPlusLazyOwnership(t *testing.T) {
+	t.Parallel()
+	source := lazyAutoExtensions + `
+function consume(n:Lazy<number>){return n()}
+class Holder { constructor(n:Lazy<number>){} }
+/** @@ fluent Box many */
+export function many(self:Lazy<Box>,a:Lazy<number>,b:Lazy<number>){return self().n+a()+b()}
+const nested=consume(consume(operand()));
+const constructed=new Holder(operand());
+const multiple=receiver().many(operand(),operand());`
+	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, Types: []string{}})
+	requireNoDiagnostics(t, diagnostics(t.Context(), p))
+	file := p.GetSourceFile("/src/main.ts")
+	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+	defer release()
+	checked := 0
+	for _, decl := range tsPlusNodes(file, ast.KindVariableDeclaration) {
+		n := decl.Initializer()
+		var inputs []*ast.Node
+		switch decl.Name().Text() {
+		case "fluent", "pipeable", "multiple":
+			inputs = append([]*ast.Node{n.Expression().Expression()}, n.Arguments()...)
+		case "binary":
+			inputs = []*ast.Node{n.AsBinaryExpression().Left, n.AsBinaryExpression().Right}
+		case "index":
+			inputs = []*ast.Node{n.Expression(), n.AsElementAccessExpression().ArgumentExpression}
+		case "getter":
+			inputs = []*ast.Node{n.Expression()}
+		case "nested":
+			requireLazyInputs(t, c, n, n.Arguments()[0])
+			n = n.Arguments()[0]
+			inputs = n.Arguments()
+		case "constructed":
+			inputs = n.Arguments()
+		default:
+			continue
+		}
+		requireLazyInputs(t, c, n, inputs...)
+		for _, input := range inputs {
+			requireLazyInputs(t, c, input)
+		}
+		checked++
+	}
+	if checked != 8 {
+		t.Fatalf("checked %d consumers", checked)
+	}
+}
+
 func TestTsPlusLazyAutoExtensions(t *testing.T) {
 	t.Parallel()
 
@@ -84,6 +147,97 @@ func TestTsPlusLazyAutoExtensions(t *testing.T) {
 	}
 }
 
+func TestTsPlusLazyFluentCallback(t *testing.T) {
+	t.Parallel()
+
+	source := `/** @@ type tsplus/LazyArgument */
+export interface Lazy<A> { (): A }
+/** @@ type Ref */
+export interface Ref<A> { value: A }
+let calls = 0;
+/** @@ fluent Ref update */
+export function update<A>(self: Ref<A>, f: (a: A) => A): Ref<A> {
+ calls++;
+ return { value: f(self.value) };
+}
+/** @@ type IOOps */
+export interface IOOps {}
+export const IO: IOOps = {};
+/** @@ static IOOps defer */
+export function defer<A>(io: Lazy<Ref<A>>) { return io; }
+/** @@ static IOOps acquireRelease */
+export function acquireRelease<A>(io: Lazy<Ref<A>>, release: (a: A) => void) { return io; }
+function choose(io: Lazy<Ref<string[]>>, flag: boolean): Lazy<Ref<string[]>>;
+function choose(io: Ref<string[]>, flag: number): Ref<string[]>;
+function choose(io: unknown, flag: unknown) { return io; }
+const log: Ref<string[]> = { value: [] };
+function inspect(io: () => Ref<string[]>) {
+ const result = [calls, io().value, calls, io().value, calls];
+ calls = 0;
+ return result;
+}
+export function result() {
+ const deferred = inspect(IO.defer(log.update(xs => {
+  // @ts-expect-error xs must not be any
+  const wrong: number = xs;
+  return [...xs, "outer"];
+ })));
+ const acquired = inspect(IO.acquireRelease(log.update(xs => [...xs, "outer"]), a => {}));
+ const explicit = inspect(IO.defer(() => log.update(xs => [...xs, "outer"])));
+ const eager = choose(log.update(xs => [...xs, "outer"]), 1);
+ return [deferred, acquired, explicit, calls, eager.value];
+}
+`
+	for _, mode := range []string{"checked", "direct", "noCheck", "signatureHelp"} {
+		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+			options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}}
+			if mode == "noCheck" {
+				options.NoCheck = core.TSTrue
+			}
+			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, options)
+			if mode == "signatureHelp" {
+				file := p.GetSourceFile("/src/main.ts")
+				c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+				for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
+					if ast.IsPropertyAccessExpression(call.Expression()) && call.Expression().Expression().Text() == "IO" {
+						checker.GetResolvedSignatureForSignatureHelp(call, len(call.Arguments()), c)
+					}
+				}
+				release()
+			}
+			if mode == "checked" {
+				requireNoDiagnostics(t, diagnostics(t.Context(), p))
+			}
+			out := emit(t, p)
+			const lazy = `[0,["outer"],1,["outer"],2]`
+			const want = `[` + lazy + `,` + lazy + `,` + lazy + `,1,["outer"]]`
+			if got := execute(t, out, options.Module, "m.result()"); got != want {
+				t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
+			}
+			file := p.GetSourceFile("/src/main.ts")
+			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+			defer release()
+			for _, decl := range tsPlusNodes(file, ast.KindVariableDeclaration) {
+				call := decl.Initializer()
+				switch decl.Name().Text() {
+				case "deferred", "acquired":
+					call = call.Arguments()[0]
+					requireLazyInputs(t, c, call, call.Arguments()[0])
+				case "explicit":
+					call = call.Arguments()[0]
+					requireLazyInputs(t, c, call)
+				case "eager":
+					requireLazyInputs(t, c, call)
+				default:
+					continue
+				}
+				requireLazyInputs(t, c, call.Arguments()[0])
+			}
+		})
+	}
+}
+
 func TestTsPlusRejectedOperandLazyConversion(t *testing.T) {
 	t.Parallel()
 
@@ -109,9 +263,8 @@ export const native=box[0];`
 	}
 	for _, binary := range tsPlusNodes(file, ast.KindBinaryExpression) {
 		if ast.IsIdentifier(binary.AsBinaryExpression().Left) && binary.AsBinaryExpression().Left.Text() == "box" {
-			if result, ok := c.TsPlusResult(binary.AsBinaryExpression().Left); ok && len(result.Plan.Lazy) != 0 {
-				t.Fatal("recovery leaked rejected operand thunk")
-			}
+			requireLazyInputs(t, c, binary)
+			requireLazyInputs(t, c, binary.AsBinaryExpression().Left)
 		}
 	}
 	release()

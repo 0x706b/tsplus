@@ -5,8 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 func TestTsPlusPipeDataFirstOptimization(t *testing.T) {
@@ -37,6 +39,63 @@ export const result=run("trace");`
 		if strings.Contains(out["/out/main.js"], "addP(value(") {
 			t.Fatalf("stage wrapper call not optimized\n%s", out["/out/main.js"])
 		}
+	}
+}
+
+func TestTsPlusLazyPipeImports(t *testing.T) {
+	t.Parallel()
+	library := `/** @@ type tsplus/LazyArgument */
+export interface Lazy<A>{():A}
+/**
+ * @@ fluent Number add
+ * @@ location "./lib.js"
+ */
+export function add(self:number,n:Lazy<number>){return self+n()}
+export const addP=Pipeable(add);`
+	for _, wrapped := range []bool{false, true} {
+		t.Run(fmt.Sprintf("wrapped=%t", wrapped), func(t *testing.T) {
+			t.Parallel()
+			main := `import {addP, type Lazy} from "./lib.js";
+type Stage=(n:number)=>number;
+/** @@ macro pipe */
+`
+			if wrapped {
+				main += `declare function pipe(a:number,stage:Lazy<Stage>):Stage;
+export const result=pipe(1,addP(2))(3);`
+			} else {
+				main += `declare function pipe(a:number,stage:Stage):number;
+export const result=pipe(3,addP(2));`
+			}
+			p := newProgram(t, map[string]string{"/src/lib.ts": library, "/src/main.ts": main}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
+			requireNoDiagnostics(t, diagnostics(t.Context(), p))
+			file := p.GetSourceFile("/src/main.ts")
+			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
+			prepared, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript)
+			release()
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for entry := range prepared.Nodes() {
+				n := entry.Node
+				if ast.IsCallExpression(n) && ast.IsIdentifier(n.Expression()) && n.Expression().Text() == "addP" {
+					found = true
+					if (entry.Plan.DataFirst != nil) == wrapped {
+						t.Errorf("unexpected DataFirst: %+v", entry.Plan.DataFirst)
+					}
+				}
+			}
+			if !found {
+				t.Fatal("missing prepared stage")
+			}
+			out := emit(t, p)
+			if js := out["/out/main.js"]; strings.Contains(js, "import * as tsplus_module_") == wrapped {
+				t.Errorf("unexpected backing import:\n%s", js)
+			}
+			if got := execute(t, out, core.ModuleKindESNext, "m.result"); got != "5" {
+				t.Fatalf("runtime=%s\n%s", got, out["/out/main.js"])
+			}
+		})
 	}
 }
 
