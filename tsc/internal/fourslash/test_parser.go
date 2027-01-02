@@ -7,14 +7,14 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsconv"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
-	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testrunner"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/json"
+	"github.com/0x706b/neoscript/tsc/internal/ls/lsconv"
+	"github.com/0x706b/neoscript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/neoscript/tsc/internal/spanmap"
+	"github.com/0x706b/neoscript/tsc/internal/stringutil"
+	"github.com/0x706b/neoscript/tsc/internal/testrunner"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 // Inserted in source files by surrounding desired text

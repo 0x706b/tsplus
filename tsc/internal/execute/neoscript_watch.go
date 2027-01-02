@@ -1,8 +1,8 @@
 package execute
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/compiler"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/compiler"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 func (w *Watcher) neoscriptInputAffectsPath(path tspath.RootedPath) bool {

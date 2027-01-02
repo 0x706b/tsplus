@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/iovfs"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/neoscript/tsc/internal/collections"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/vfs/iovfs"
+	"github.com/0x706b/neoscript/tsc/internal/vfs/vfstest"
 )
 
 type DiffEntry struct {

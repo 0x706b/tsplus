@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/fourslash"
+	"github.com/0x706b/neoscript/tsc/internal/ls/lsutil"
+	"github.com/0x706b/neoscript/tsc/internal/testutil"
 )
 
 func TestCodeLensReferencesShowOnAllFunctions(t *testing.T) {

@@ -12,8 +12,8 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/json"
 )
 
 const featureMask = FeatureAll

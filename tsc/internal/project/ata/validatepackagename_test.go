@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/project/ata"
+	"github.com/0x706b/neoscript/tsc/internal/project/ata"
 	"gotest.tools/v3/assert"
 )
 

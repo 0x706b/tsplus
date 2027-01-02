@@ -12,17 +12,17 @@ import (
 	"encoding/json"
 	"os"
 
-	api "github.com/microsoft/TypeScript/tsc/internal/api"
-	ast "github.com/microsoft/TypeScript/tsc/internal/ast"
-	checker "github.com/microsoft/TypeScript/tsc/internal/checker"
-	compiler "github.com/microsoft/TypeScript/tsc/internal/compiler"
-	core "github.com/microsoft/TypeScript/tsc/internal/core"
-	diagnostics "github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	lsproto "github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	nodebuilder "github.com/microsoft/TypeScript/tsc/internal/nodebuilder"
-	printer "github.com/microsoft/TypeScript/tsc/internal/printer"
-	spanmap "github.com/microsoft/TypeScript/tsc/internal/spanmap"
-	tspath "github.com/microsoft/TypeScript/tsc/internal/tspath"
+	api "github.com/0x706b/neoscript/tsc/internal/api"
+	ast "github.com/0x706b/neoscript/tsc/internal/ast"
+	checker "github.com/0x706b/neoscript/tsc/internal/checker"
+	compiler "github.com/0x706b/neoscript/tsc/internal/compiler"
+	core "github.com/0x706b/neoscript/tsc/internal/core"
+	diagnostics "github.com/0x706b/neoscript/tsc/internal/diagnostics"
+	lsproto "github.com/0x706b/neoscript/tsc/internal/lsp/lsproto"
+	nodebuilder "github.com/0x706b/neoscript/tsc/internal/nodebuilder"
+	printer "github.com/0x706b/neoscript/tsc/internal/printer"
+	spanmap "github.com/0x706b/neoscript/tsc/internal/spanmap"
+	tspath "github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 func main() {

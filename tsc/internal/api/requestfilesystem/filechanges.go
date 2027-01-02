@@ -4,12 +4,12 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsconv"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/project"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs"
+	"github.com/0x706b/neoscript/tsc/internal/collections"
+	"github.com/0x706b/neoscript/tsc/internal/ls/lsconv"
+	"github.com/0x706b/neoscript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/neoscript/tsc/internal/project"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/vfs"
 )
 
 func (s *requestFileSystem) ExpandFileChanges(summary project.FileChangeSummary) project.FileChangeSummary {

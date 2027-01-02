@@ -9,16 +9,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/jsonrpc"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsconv"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/lsptestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/osvfs"
+	"github.com/0x706b/neoscript/tsc/internal/bundled"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/json"
+	"github.com/0x706b/neoscript/tsc/internal/jsonrpc"
+	"github.com/0x706b/neoscript/tsc/internal/ls/lsconv"
+	"github.com/0x706b/neoscript/tsc/internal/lsp"
+	"github.com/0x706b/neoscript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/lsptestutil"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/vfs/osvfs"
 )
 
 var (

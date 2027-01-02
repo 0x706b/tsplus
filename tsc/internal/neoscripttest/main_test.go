@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/bundled"
+	"github.com/0x706b/neoscript/tsc/internal/bundled"
 )
 
 func TestMain(m *testing.M) {

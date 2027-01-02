@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ipc"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs"
+	"github.com/0x706b/neoscript/tsc/internal/ipc"
+	"github.com/0x706b/neoscript/tsc/internal/json"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/vfs"
 )
 
 // callbackFS wraps a base filesystem and delegates certain operations

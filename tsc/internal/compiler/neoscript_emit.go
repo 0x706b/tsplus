@@ -1,12 +1,12 @@
 package compiler
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
-	"github.com/microsoft/TypeScript/tsc/internal/printer"
-	"github.com/microsoft/TypeScript/tsc/internal/transformers"
-	"github.com/microsoft/TypeScript/tsc/internal/transformers/neoscripttransforms"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/diagnostics"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/printer"
+	"github.com/0x706b/neoscript/tsc/internal/transformers"
+	"github.com/0x706b/neoscript/tsc/internal/transformers/neoscripttransforms"
 )
 
 func neoscriptRuntimeReference(kind neoscript.AnnotationKind) bool {

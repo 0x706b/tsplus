@@ -5,15 +5,15 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/debug"
-	"github.com/microsoft/TypeScript/tsc/internal/module"
-	"github.com/microsoft/TypeScript/tsc/internal/outputpaths"
-	"github.com/microsoft/TypeScript/tsc/internal/packagejson"
-	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/collections"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/debug"
+	"github.com/0x706b/neoscript/tsc/internal/module"
+	"github.com/0x706b/neoscript/tsc/internal/outputpaths"
+	"github.com/0x706b/neoscript/tsc/internal/packagejson"
+	"github.com/0x706b/neoscript/tsc/internal/stringutil"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 func GetModuleSpecifiers(

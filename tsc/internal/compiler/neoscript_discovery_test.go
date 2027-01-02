@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/tsoptions"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/vfs/vfstest"
 )
 
 func TestNeoscriptPackageDiscovery(t *testing.T) {

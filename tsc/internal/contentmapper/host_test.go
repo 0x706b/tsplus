@@ -13,14 +13,14 @@ import (
 	"testing"
 	"testing/synctest"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/ipc"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/locale"
-	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/contentmapper"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/ipc"
+	"github.com/0x706b/neoscript/tsc/internal/json"
+	"github.com/0x706b/neoscript/tsc/internal/locale"
+	"github.com/0x706b/neoscript/tsc/internal/spanmap"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

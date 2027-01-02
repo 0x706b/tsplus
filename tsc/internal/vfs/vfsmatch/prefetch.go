@@ -3,10 +3,10 @@ package vfsmatch
 import (
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/core"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/vfs"
 )
 
 type prefetchedDirectory struct {

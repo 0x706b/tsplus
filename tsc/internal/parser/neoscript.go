@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
-	"github.com/microsoft/TypeScript/tsc/internal/scanner"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/diagnostics"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/scanner"
 )
 
 // ExtractNeoscriptAnnotations performs an explicit pass over a finalized source

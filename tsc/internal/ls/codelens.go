@@ -4,15 +4,15 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/locale"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/lsutil"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/scanner"
-	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/collections"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/diagnostics"
+	"github.com/0x706b/neoscript/tsc/internal/locale"
+	"github.com/0x706b/neoscript/tsc/internal/ls/lsutil"
+	"github.com/0x706b/neoscript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/neoscript/tsc/internal/scanner"
+	"github.com/0x706b/neoscript/tsc/internal/spanmap"
 )
 
 func (l *LanguageService) ProvideCodeLenses(ctx context.Context, documentURI lsproto.DocumentUri) (lsproto.CodeLensResponse, error) {

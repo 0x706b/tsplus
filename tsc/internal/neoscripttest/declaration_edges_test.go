@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/compiler"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/compiler"
+	"github.com/0x706b/neoscript/tsc/internal/core"
 )
 
 func TestNeoscriptDeclarationExternalRoundTrip(t *testing.T) {

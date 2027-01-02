@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/microsoft/TypeScript/tsc/internal/json"
+	"github.com/0x706b/neoscript/tsc/internal/json"
 	"golang.org/x/text/language"
 )
 

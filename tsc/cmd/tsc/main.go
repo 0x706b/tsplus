@@ -5,10 +5,10 @@ import (
 	"os"
 	"syscall"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/execute"
-	"github.com/microsoft/TypeScript/tsc/internal/osutil"
-	"github.com/microsoft/TypeScript/tsc/internal/pprof"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/execute"
+	"github.com/0x706b/neoscript/tsc/internal/osutil"
+	"github.com/0x706b/neoscript/tsc/internal/pprof"
 )
 
 func main() {

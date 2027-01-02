@@ -1,13 +1,13 @@
 package ls
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/checker"
-	"github.com/microsoft/TypeScript/tsc/internal/compiler"
-	"github.com/microsoft/TypeScript/tsc/internal/ls/autoimport"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
-	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/checker"
+	"github.com/0x706b/neoscript/tsc/internal/compiler"
+	"github.com/0x706b/neoscript/tsc/internal/ls/autoimport"
+	"github.com/0x706b/neoscript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/spanmap"
 )
 
 // neoscriptCompanionAutoImport only inspects symbols owned by the acquired

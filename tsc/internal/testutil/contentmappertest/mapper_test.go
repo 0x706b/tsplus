@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/locale"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/contentmappertest"
+	"github.com/0x706b/neoscript/tsc/internal/contentmapper"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/locale"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/contentmappertest"
 	"gotest.tools/v3/assert"
 )
 

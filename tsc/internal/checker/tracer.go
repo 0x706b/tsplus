@@ -3,8 +3,8 @@ package checker
 import (
 	"maps"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/tracing"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/tracing"
 )
 
 // Tracer records types and trace events during type checking. A nil *Tracer

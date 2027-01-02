@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
-	"github.com/microsoft/TypeScript/tsc/internal/printer"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/printer"
 )
 
 func (tx *FluentTransformer) arrow(parameters []*ast.Node, body *ast.Node) *ast.Node {

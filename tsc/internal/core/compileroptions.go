@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 // noCopy may be embedded into structs which must not be copied

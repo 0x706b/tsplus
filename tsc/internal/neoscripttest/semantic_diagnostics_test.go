@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/core"
 )
 
 func TestNeoscriptOptionalAndIndirectEval(t *testing.T) {

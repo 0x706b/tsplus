@@ -1,8 +1,8 @@
 package autoimport
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/modulespecifiers"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/modulespecifiers"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 func (v *View) GetModuleSpecifier(

@@ -2,7 +2,7 @@
 
 package spanmap
 
-import "github.com/microsoft/TypeScript/tsc/internal/core"
+import "github.com/0x706b/neoscript/tsc/internal/core"
 
 // Kind describes the relationship between positions in a virtual span and its original span.
 type Kind int32

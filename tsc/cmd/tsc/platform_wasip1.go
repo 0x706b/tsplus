@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 const maxStdinPollDelay = 50 * time.Millisecond

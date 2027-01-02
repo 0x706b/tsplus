@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/stringtestutil"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/stringtestutil"
 )
 
 func TestShowConfig(t *testing.T) {

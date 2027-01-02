@@ -3,9 +3,9 @@ package neoscripttransforms
 import (
 	"strconv"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
 )
 
 func (tx *FluentTransformer) traceArguments(node *ast.Node, args []*ast.Node, offset int) []*ast.Node {

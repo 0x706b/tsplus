@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 type StaticResolutionEntry struct {

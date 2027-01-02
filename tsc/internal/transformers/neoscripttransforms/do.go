@@ -3,8 +3,8 @@ package neoscripttransforms
 import (
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
 )
 
 // Lower from the end so each continuation owns exactly the statements that

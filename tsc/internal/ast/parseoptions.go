@@ -1,8 +1,8 @@
 package ast
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 type SourceFileParseOptions struct {

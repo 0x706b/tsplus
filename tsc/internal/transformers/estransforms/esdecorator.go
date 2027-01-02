@@ -1,13 +1,13 @@
 package estransforms
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/debug"
-	"github.com/microsoft/TypeScript/tsc/internal/printer"
-	"github.com/microsoft/TypeScript/tsc/internal/scanner"
-	"github.com/microsoft/TypeScript/tsc/internal/transformers"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/collections"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/debug"
+	"github.com/0x706b/neoscript/tsc/internal/printer"
+	"github.com/0x706b/neoscript/tsc/internal/scanner"
+	"github.com/0x706b/neoscript/tsc/internal/transformers"
 )
 
 // Class/Decorator evaluation order, as it pertains to this transformer:

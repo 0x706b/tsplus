@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/core"
 )
 
 const extensionLibrary = `/** @@ type test/Cell

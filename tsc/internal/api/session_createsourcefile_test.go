@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/api/encoder"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/projecttestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/api/encoder"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/projecttestutil"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

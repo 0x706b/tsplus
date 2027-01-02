@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
+	"github.com/0x706b/neoscript/tsc/internal/collections"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/diagnostics"
+	"github.com/0x706b/neoscript/tsc/internal/lsp/lsproto"
 )
 
 type progressEvent struct {

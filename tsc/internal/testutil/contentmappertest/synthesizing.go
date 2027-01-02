@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/microsoft/TypeScript/tsc/internal/contentmapper"
-	"github.com/microsoft/TypeScript/tsc/internal/json"
-	"github.com/microsoft/TypeScript/tsc/internal/spanmap"
+	"github.com/0x706b/neoscript/tsc/internal/contentmapper"
+	"github.com/0x706b/neoscript/tsc/internal/json"
+	"github.com/0x706b/neoscript/tsc/internal/spanmap"
 )
 
 const synthesizedOutput = "export const el = jsxRuntime(Widget);\n"

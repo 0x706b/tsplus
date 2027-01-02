@@ -4,8 +4,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fswatch"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/fswatch"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 // WatchBackend abstracts fswatch.Watcher for testing

@@ -1,6 +1,6 @@
 package tsoptions
 
-import "github.com/microsoft/TypeScript/tsc/internal/core"
+import "github.com/0x706b/neoscript/tsc/internal/core"
 
 // ApplyNeoscriptDefault supplies a host fallback after configuration inheritance and
 // command-line overrides have been resolved. Explicit options remain authoritative.

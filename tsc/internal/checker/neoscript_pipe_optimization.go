@@ -3,8 +3,8 @@ package checker
 import (
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
 )
 
 // Backing provenance alone does not request a runtime import. Only the forms

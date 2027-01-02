@@ -1,8 +1,8 @@
 package tsoptionstest
 
 import (
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/tsoptions"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

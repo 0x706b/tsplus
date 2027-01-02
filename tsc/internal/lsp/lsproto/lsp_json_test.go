@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/json"
+	"github.com/0x706b/neoscript/tsc/internal/json"
 	"gotest.tools/v3/assert"
 )
 

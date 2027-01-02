@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/execute/incremental"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/execute/incremental"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

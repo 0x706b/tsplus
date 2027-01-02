@@ -3,10 +3,10 @@ package tsctests
 import (
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/fsbaselineutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/neoscriptbaseline"
-	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/fsbaselineutil"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/neoscriptbaseline"
+	"github.com/0x706b/neoscript/tsc/internal/tsoptions"
 )
 
 // GetFileMapWithBuildAndNeoscriptBaseline carries artifact provenance into a caller's baseline renderer.

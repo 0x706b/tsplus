@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/core"
 )
 
 func TestNeoscriptTraceFileIsolationAndUTF16(t *testing.T) {

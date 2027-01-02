@@ -1,6 +1,6 @@
 package neoscript
 
-import "github.com/microsoft/TypeScript/tsc/internal/core"
+import "github.com/0x706b/neoscript/tsc/internal/core"
 
 type ExternalTag struct {
 	Payload string

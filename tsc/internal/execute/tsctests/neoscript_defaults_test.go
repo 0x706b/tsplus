@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/execute"
-	"github.com/microsoft/TypeScript/tsc/internal/execute/tsc"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/execute"
+	"github.com/0x706b/neoscript/tsc/internal/execute/tsc"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 	"gotest.tools/v3/assert"
 )
 

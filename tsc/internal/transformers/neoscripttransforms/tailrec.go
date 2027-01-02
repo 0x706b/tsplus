@@ -3,10 +3,10 @@ package neoscripttransforms
 import (
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
-	"github.com/microsoft/TypeScript/tsc/internal/printer"
-	"github.com/microsoft/TypeScript/tsc/internal/transformers"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/printer"
+	"github.com/0x706b/neoscript/tsc/internal/transformers"
 )
 
 // TailRecTransformer consumes complete validated function plans after neoscript

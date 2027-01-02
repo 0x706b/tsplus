@@ -3,8 +3,8 @@ package printer
 import (
 	"context"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
 )
 
 // SetNeoscriptDeclarationGlobal records the registration selected for a synthesized identifier.

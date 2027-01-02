@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/locale"
+	"github.com/0x706b/neoscript/tsc/internal/locale"
 	"golang.org/x/text/language"
 )
 

@@ -8,16 +8,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/collections"
-	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/diagnosticwriter"
-	"github.com/microsoft/TypeScript/tsc/internal/outputpaths"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/baseline"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/harnessutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/tsbaseline"
-	"github.com/microsoft/TypeScript/tsc/internal/transpile"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/osvfs"
+	"github.com/0x706b/neoscript/tsc/internal/collections"
+	"github.com/0x706b/neoscript/tsc/internal/core"
+	"github.com/0x706b/neoscript/tsc/internal/diagnosticwriter"
+	"github.com/0x706b/neoscript/tsc/internal/outputpaths"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/baseline"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/harnessutil"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/tsbaseline"
+	"github.com/0x706b/neoscript/tsc/internal/transpile"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/vfs/osvfs"
 )
 
 var transpileBaselineRegex = regexp.MustCompile(`\.[cm]?[tj]sx?$`)

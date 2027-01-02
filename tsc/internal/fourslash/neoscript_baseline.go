@@ -3,7 +3,7 @@ package fourslash
 import (
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/neoscriptbaseline"
+	"github.com/0x706b/neoscript/tsc/internal/testutil/neoscriptbaseline"
 )
 
 func newNeoscriptBaselineProjection(options map[string]string) *neoscriptbaseline.Projection {

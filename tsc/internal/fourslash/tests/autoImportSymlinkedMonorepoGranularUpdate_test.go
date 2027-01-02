@@ -3,8 +3,8 @@ package fourslash_test
 import (
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/fourslash"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil"
+	"github.com/0x706b/neoscript/tsc/internal/fourslash"
+	"github.com/0x706b/neoscript/tsc/internal/testutil"
 )
 
 // TestAutoImportSymlinkedMonorepoGranularUpdate verifies that when a file in a symlinked

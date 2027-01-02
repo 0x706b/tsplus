@@ -3,8 +3,8 @@ package neoscripttransforms
 import (
 	"slices"
 
-	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
+	"github.com/0x706b/neoscript/tsc/internal/ast"
+	"github.com/0x706b/neoscript/tsc/internal/neoscript"
 )
 
 func (tx *FluentTransformer) generatePipeable(generation *neoscript.PipeableGeneration) *ast.Node {

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/internal/execute"
-	"github.com/microsoft/TypeScript/tsc/internal/fswatch"
-	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/0x706b/neoscript/tsc/internal/execute"
+	"github.com/0x706b/neoscript/tsc/internal/fswatch"
+	"github.com/0x706b/neoscript/tsc/internal/tspath"
 )
 
 // BenchmarkNeoscriptWatch measures a complete mock watch cycle, including checking
