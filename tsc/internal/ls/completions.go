@@ -540,7 +540,7 @@ func (l *LanguageService) getCompletionData(
 	inCheckedFile := isCheckedFile(file, l.GetProgram().Options())
 
 	currentToken := astnav.GetTokenAtPosition(file, position)
-	if err := typeChecker.PrepareTsPlusLocation(ctx, currentToken); err != nil {
+	if err := typeChecker.PrepareNeoscriptLocation(ctx, currentToken); err != nil {
 		return nil, err
 	}
 
@@ -906,7 +906,7 @@ func (l *LanguageService) getCompletionData(
 		}
 
 		if !ast.IsPartOfTypeNode(node) || checker.IsInTypeQuery(node) {
-			for _, symbol := range typeChecker.TsPlusCompletionSymbols(node) {
+			for _, symbol := range typeChecker.NeoscriptCompletionSymbols(node) {
 				addPropertySymbol(symbol, false /*insertAwait*/, insertQuestionDot)
 			}
 		}
@@ -1643,7 +1643,7 @@ func (l *LanguageService) getCompletionData(
 		for _, symbol := range symbols {
 			visibleNames.Add(symbol.Name())
 		}
-		for _, symbol := range typeChecker.TsPlusGlobalSymbols() {
+		for _, symbol := range typeChecker.NeoscriptGlobalSymbols() {
 			if visibleNames.AddIfAbsent(symbol.Name()) {
 				symbols = append(symbols, symbol)
 			}
@@ -2127,7 +2127,7 @@ func (l *LanguageService) getCompletionEntriesFromSymbols(
 					continue
 				}
 			} else if data.importStatementCompletion == nil && autoImport.Export.Flags&ast.SymbolFlagsValue == 0 &&
-				!tsPlusCompanionAutoImport(typeChecker, l.GetProgram(), autoImport.Export) {
+				!neoscriptCompanionAutoImport(typeChecker, l.GetProgram(), autoImport.Export) {
 				continue
 			}
 		}
@@ -3221,7 +3221,7 @@ func shouldIncludeSymbol(
 	}
 
 	// expressions are value space (which includes the value namespaces)
-	return allFlags&ast.SymbolFlagsValue != 0 || len(typeChecker.TsPlusCompanionTags(symbol)) != 0
+	return allFlags&ast.SymbolFlagsValue != 0 || len(typeChecker.NeoscriptCompanionTags(symbol)) != 0
 }
 
 func getCompletionEntryDisplayNameForSymbol(
@@ -5816,7 +5816,7 @@ func (l *LanguageService) createCompletionDetailsForSymbol(
 	position int,
 	docFormat lsproto.MarkupKind,
 ) *lsproto.CompletionItem {
-	if detail, documentation, ok := l.getTsPlusCompletionDetails(checker, symbol, location, docFormat); ok {
+	if detail, documentation, ok := l.getNeoscriptCompletionDetails(checker, symbol, location, docFormat); ok {
 		return createCompletionDetails(item, detail, documentation, docFormat)
 	}
 	quickInfo, documentation, _, _ := l.getQuickInfoAndDocumentationForSymbol(checker, symbol, location, docFormat, nil, false /*vsCapability*/)

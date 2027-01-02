@@ -19,9 +19,9 @@ type PluginImport struct {
 type CompilerOptions struct {
 	_                                         noCopy
 	Transformers                              []PluginImport                            `json:"transformers,omitzero"`
-	TsPlusConfig                              string                                    `json:"tsPlusConfig,omitzero"`
-	TsPlusTypes                               []string                                  `json:"tsPlusTypes,omitzero"`
-	TsPlusEnabled                             Tristate                                  `json:"tsPlusEnabled,omitzero"`
+	NeoscriptConfig                           string                                    `json:"neoscriptConfig,omitzero"`
+	NeoscriptTypes                            []string                                  `json:"neoscriptTypes,omitzero"`
+	NeoscriptEnabled                          Tristate                                  `json:"neoscriptEnabled,omitzero"`
 	AllowJs                                   Tristate                                  `json:"allowJs,omitzero"`
 	AllowArbitraryExtensions                  Tristate                                  `json:"allowArbitraryExtensions,omitzero"`
 	AllowImportingTsExtensions                Tristate                                  `json:"allowImportingTsExtensions,omitzero"`
@@ -172,9 +172,9 @@ type CompilerOptions struct {
 func (options *CompilerOptions) Clone() *CompilerOptions {
 	return &CompilerOptions{
 		Transformers:               options.Transformers,
-		TsPlusConfig:               options.TsPlusConfig,
-		TsPlusTypes:                options.TsPlusTypes,
-		TsPlusEnabled:              options.TsPlusEnabled,
+		NeoscriptConfig:            options.NeoscriptConfig,
+		NeoscriptTypes:             options.NeoscriptTypes,
+		NeoscriptEnabled:           options.NeoscriptEnabled,
 		AllowJs:                    options.AllowJs,
 		AllowArbitraryExtensions:   options.AllowArbitraryExtensions,
 		AllowImportingTsExtensions: options.AllowImportingTsExtensions,
@@ -324,13 +324,13 @@ func (options *CompilerOptions) Equals(other *CompilerOptions) bool {
 	if (options.Transformers == nil) != (other.Transformers == nil) || !slices.Equal(options.Transformers, other.Transformers) {
 		return false
 	}
-	if options.TsPlusConfig != other.TsPlusConfig {
+	if options.NeoscriptConfig != other.NeoscriptConfig {
 		return false
 	}
-	if (options.TsPlusTypes == nil) != (other.TsPlusTypes == nil) || !slices.Equal(options.TsPlusTypes, other.TsPlusTypes) {
+	if (options.NeoscriptTypes == nil) != (other.NeoscriptTypes == nil) || !slices.Equal(options.NeoscriptTypes, other.NeoscriptTypes) {
 		return false
 	}
-	if options.TsPlusEnabled != other.TsPlusEnabled {
+	if options.NeoscriptEnabled != other.NeoscriptEnabled {
 		return false
 	}
 	if options.AllowJs != other.AllowJs {

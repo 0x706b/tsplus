@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"slices"
@@ -6,10 +6,10 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func TestTsPlusPipeableInvalidSelf(t *testing.T) {
+func TestNeoscriptPipeableInvalidSelf(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -41,7 +41,7 @@ func TestTsPlusPipeableInvalidSelf(t *testing.T) {
 	}
 }
 
-func TestTsPlusPipeableInvalidSelfOtherLanes(t *testing.T) {
+func TestNeoscriptPipeableInvalidSelfOtherLanes(t *testing.T) {
 	t.Parallel()
 
 	for _, annotation := range []string{"pipeable-operator Box +", "pipeable-index Box"} {
@@ -58,7 +58,7 @@ export declare const bad: { (n: number): (self: Box<number>, extra: number) => n
 	}
 }
 
-func TestTsPlusPipeableAgreementAndPrecedence(t *testing.T) {
+func TestNeoscriptPipeableAgreementAndPrecedence(t *testing.T) {
 	t.Parallel()
 
 	source := pipeableBox + `
@@ -103,10 +103,10 @@ b.choose(true);
 	defer release()
 	selected := 0
 	for _, call := range fluentCalls(file) {
-		if result, ok := c.TsPlusResult(call); ok {
+		if result, ok := c.NeoscriptResult(call); ok {
 			selected++
 			op := result.Plan.Operations[0]
-			if op.Kind != tsplus.AnnotationFluent || op.Pipeable != tsplus.PipeableNone || op.ExportName != "dataNumber" && op.ExportName != "dataString" {
+			if op.Kind != neoscript.AnnotationFluent || op.Pipeable != neoscript.PipeableNone || op.ExportName != "dataNumber" && op.ExportName != "dataString" {
 				t.Fatalf("pipeable family replaced data-first family: %+v", op)
 			}
 		}
@@ -116,7 +116,7 @@ b.choose(true);
 	}
 }
 
-func TestTsPlusPipeableChecksUnusedSuppressedDeclarations(t *testing.T) {
+func TestNeoscriptPipeableChecksUnusedSuppressedDeclarations(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
@@ -144,7 +144,7 @@ export declare function badIndexer(n: number): () => number;`,
 	}
 }
 
-func TestTsPlusPipeableAgreementIsOneWay(t *testing.T) {
+func TestNeoscriptPipeableAgreementIsOneWay(t *testing.T) {
 	t.Parallel()
 
 	// The source contract accepts any one contributing data-first function type

@@ -2,7 +2,7 @@
 // @target: es2020
 // @module: commonjs, esnext
 // @declaration: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 
 // @filename: lib.ts
 /** @@ type integration/Box */
@@ -19,7 +19,7 @@ export function transform<A, B>(self: Box<A>, f: (a: A) => B): Box<B> {
  * @@ location "./lib.js"
  */
 export function item<A>(self: Box<A>): A { return self.value; }
-/** @@ type tsplus/LazyArgument */
+/** @@ type neoscript/LazyArgument */
 export interface Lazy<A> { (): A }
 export function evaluate<A>(a: Lazy<A>): A { return a(); }
 export function evidence<A>(a: A, /** @@ auto */ label: "evidence"): [A, "evidence"] {

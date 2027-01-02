@@ -3,14 +3,14 @@ package fourslash
 import (
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/tsplusbaseline"
+	"github.com/microsoft/TypeScript/tsc/internal/testutil/neoscriptbaseline"
 )
 
-func newTsPlusBaselineProjection(options map[string]string) *tsplusbaseline.Projection {
-	projection := tsplusbaseline.New()
+func newNeoscriptBaselineProjection(options map[string]string) *neoscriptbaseline.Projection {
+	projection := neoscriptbaseline.New()
 	for name := range options {
 		switch strings.ToLower(name) {
-		case "tsplusenabled", "tsplusconfig", "tsplustypes":
+		case "neoscriptenabled", "neoscriptconfig", "neoscripttypes":
 			projection.Disable()
 		}
 	}

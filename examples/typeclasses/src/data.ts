@@ -4,7 +4,7 @@ import type {
     Functor,
 } from "./typeclasses.js";
 
-// Augment global Array with a nominal tsplus tag so derivation rules can target `[std/Array]`.
+// Augment global Array with a nominal neoscript tag so derivation rules can target `[std/Array]`.
 declare global {
     /**
      * @@ type std/Array
@@ -18,7 +18,7 @@ declare global {
 
 /**
  * Represents an optional value: either `Some<A>` or `None`.
- * Declared as a nominal interface so `tsplus` derivation rules can target `std/Option` directly.
+ * Declared as a nominal interface so `neoscript` derivation rules can target `std/Option` directly.
  *
  * @@ type std/Option
  * @@ companion std/OptionOps
@@ -118,7 +118,7 @@ export function getOrElseOption<A>(self: Option<A>, fallback: Lazy<A>): A {
 
 /**
  * Represents a computation that yields either an error `Left<E>` or a value `Right<A>`.
- * Declared as a nominal interface so `tsplus` derivation rules can target `std/Either` directly.
+ * Declared as a nominal interface so `neoscript` derivation rules can target `std/Either` directly.
  *
  * @@ type std/Either
  * @@ companion std/EitherOps
@@ -234,7 +234,7 @@ export function getOrElseEither<E, A>(
 
 /**
  * Error-accumulating applicative result: either `Failure<E>` or `Success<A>`.
- * Declared as a nominal interface so `tsplus` derivation rules can target `std/Validation` directly.
+ * Declared as a nominal interface so `neoscript` derivation rules can target `std/Validation` directly.
  *
  * @@ type std/Validation
  * @@ companion std/ValidationOps

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -38,7 +38,7 @@ func operatorChainExpression(size int) string {
 	return b.String()
 }
 
-func TestTsPlusOperatorChainPlans(t *testing.T) {
+func TestNeoscriptOperatorChainPlans(t *testing.T) {
 	t.Parallel()
 	for _, size := range []int{32, 128} {
 		t.Run(strconv.Itoa(size), func(t *testing.T) {
@@ -52,8 +52,8 @@ export const result: Verdict<number> = ` + operatorChainExpression(size) + ";"
 			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 			defer release()
 			count := 0
-			for _, node := range tsPlusNodes(file, ast.KindBinaryExpression) {
-				result, ok := c.TsPlusResult(node)
+			for _, node := range neoscriptNodes(file, ast.KindBinaryExpression) {
+				result, ok := c.NeoscriptResult(node)
 				if !ok || len(result.Plan.Operations) != 1 || len(result.Selections) != 1 {
 					t.Fatal("operator chain lost a selected operation")
 				}
@@ -66,7 +66,7 @@ export const result: Verdict<number> = ` + operatorChainExpression(size) + ";"
 	}
 }
 
-func TestTsPlusOperatorChainReplay(t *testing.T) {
+func TestNeoscriptOperatorChainReplay(t *testing.T) {
 	t.Parallel()
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck", "signatureHelp"} {
@@ -92,13 +92,13 @@ export const result = pick(wrap(` + operatorChainExpression(size) + `), "b");`
 				if mode == "signatureHelp" {
 					file := p.GetSourceFile("/src/main.ts")
 					c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-					for _, node := range tsPlusNodes(file, ast.KindCallExpression) {
+					for _, node := range neoscriptNodes(file, ast.KindCallExpression) {
 						if ast.IsIdentifier(node.Expression()) && node.Expression().Text() == "pick" {
 							checker.GetResolvedSignatureForSignatureHelp(node, 2, c)
 						}
 					}
-					for _, node := range tsPlusNodes(file, ast.KindBinaryExpression) {
-						if _, ok := c.TsPlusResult(node); ok {
+					for _, node := range neoscriptNodes(file, ast.KindBinaryExpression) {
+						if _, ok := c.NeoscriptResult(node); ok {
 							t.Fatal("signature help published a chain operation")
 						}
 					}

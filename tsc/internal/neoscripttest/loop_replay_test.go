@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -7,7 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusLoopPredicateQueryAndEmit(t *testing.T) {
+func TestNeoscriptLoopPredicateQueryAndEmit(t *testing.T) {
 	t.Parallel()
 	source := `/** @@ type Box */
 export interface Box { value: string | number }
@@ -33,7 +33,7 @@ export const result = run({value:"ok"});`
 			if query {
 				c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 				var node *ast.Node
-				for _, n := range tsPlusNodes(file, ast.KindPropertyAccessExpression) {
+				for _, n := range neoscriptNodes(file, ast.KindPropertyAccessExpression) {
 					if n.Name().Text() == "value" && n.Parent != nil && ast.IsPropertyAccessExpression(n.Parent) && n.Parent.Name().Text() == "toUpperCase" {
 						node = n
 					}
@@ -57,7 +57,7 @@ export const result = run({value:"ok"});`
 			if predicate == nil {
 				t.Fatal("missing predicate call")
 			}
-			selected, ok := c.TsPlusResult(predicate)
+			selected, ok := c.NeoscriptResult(predicate)
 			if !ok || len(selected.Plan.Operations) != 1 || len(selected.Selections) != 1 || selected.Plan.Operations[0].ExportName != "isString" {
 				t.Fatalf("incorrect predicate selection: %+v", selected)
 			}

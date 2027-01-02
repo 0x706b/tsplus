@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -11,7 +11,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusDeclarationExternalRoundTrip(t *testing.T) {
+func TestNeoscriptDeclarationExternalRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -27,7 +27,7 @@ export const untouched=1;
 `,
 					"/src/annotations.json": `{"./lib.js":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"external/Box"}]},{"definitionName":"__map","definitionKind":"function","extensions":[{"kind":"fluent","typeName":"external/Box","name":"map"}]}]}`,
 				}
-				p := newProgram(t, files, []string{"/src/lib.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Declaration: core.TSTrue, DeclarationMap: core.TSTrue, OutDir: "/out", Types: []string{}, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse), ConfigFilePath: "/src/tsconfig.json", TsPlusTypes: []string{"./annotations.json"}})
+				p := newProgram(t, files, []string{"/src/lib.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Declaration: core.TSTrue, DeclarationMap: core.TSTrue, OutDir: "/out", Types: []string{}, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse), ConfigFilePath: "/src/tsconfig.json", NeoscriptTypes: []string{"./annotations.json"}})
 				requireNoDiagnostics(t, diagnostics(t.Context(), p))
 				producer := emit(t, p)
 				declaration := producer["/out/lib.d.ts"]
@@ -57,7 +57,7 @@ const bad:string=result.value;
 	}
 }
 
-func TestTsPlusDeclarationPublicExportAliases(t *testing.T) {
+func TestNeoscriptDeclarationPublicExportAliases(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -106,7 +106,7 @@ export const result=[({value:1} as Box).add(2).value,use<number>(0),Derive<Evide
 	}
 }
 
-func TestTsPlusDeclarationGlobalRegistrationAndScript(t *testing.T) {
+func TestNeoscriptDeclarationGlobalRegistrationAndScript(t *testing.T) {
 	t.Parallel()
 
 	for _, remove := range []bool{false, true} {
@@ -130,7 +130,7 @@ declare const scriptValue:ScriptPublic;`,
 			if strings.Count(out["/out/globals.d.ts"], `from "model"`) != 1 || !strings.Contains(out["/out/globals.d.ts"], "@@ global") {
 				t.Fatal(out["/out/globals.d.ts"])
 			}
-			consumer := newProgram(t, map[string]string{"/src/node_modules/model/index.d.ts": files["/src/node_modules/model/index.d.ts"], "/src/lib.d.ts": out["/out/lib.d.ts"], "/src/main.ts": `const model:number=scriptValue.factory(1).value; const p:ScriptPublic=scriptValue;`}, []string{"/src/lib.d.ts", "/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: core.TSFalse})
+			consumer := newProgram(t, map[string]string{"/src/node_modules/model/index.d.ts": files["/src/node_modules/model/index.d.ts"], "/src/lib.d.ts": out["/out/lib.d.ts"], "/src/main.ts": `const model:number=scriptValue.factory(1).value; const p:ScriptPublic=scriptValue;`}, []string{"/src/lib.d.ts", "/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, NeoscriptEnabled: core.TSFalse})
 			requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
 			// The retained global registration must itself work without the source.
 			registered := newProgram(t, map[string]string{"/src/node_modules/model/index.d.ts": files["/src/node_modules/model/index.d.ts"], "/src/globals.d.ts": out["/out/globals.d.ts"], "/src/main.ts": `const model:GlobalModel={value:1}; const make:typeof createModel=n=>({value:n}); export {};`}, []string{"/src/globals.d.ts", "/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
@@ -139,7 +139,7 @@ declare const scriptValue:ScriptPublic;`,
 	}
 }
 
-func TestTsPlusDeclarationGlobalReferences(t *testing.T) {
+func TestNeoscriptDeclarationGlobalReferences(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
@@ -179,11 +179,11 @@ const text: string = unrelated("value");
 const validated: number = inferredObject.validate(inferred).value;
 // @ts-expect-error inferred parameter remains World
 inferredObject.validate({value: "wrong"});`,
-	}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: core.TSFalse})
+	}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, NeoscriptEnabled: core.TSFalse})
 	requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
 }
 
-func TestTsPlusDeclarationParallelEmit(t *testing.T) {
+func TestNeoscriptDeclarationParallelEmit(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{"/src/lib.ts": evidenceLibrary, "/src/main.ts": `import {show} from "./lib.js"; export const result=show(2);`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, OutDir: "/out", Types: []string{}, RemoveComments: core.TSTrue})
@@ -204,7 +204,7 @@ func TestTsPlusDeclarationParallelEmit(t *testing.T) {
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusDeclarationCrossFileSignatures(t *testing.T) {
+func TestNeoscriptDeclarationCrossFileSignatures(t *testing.T) {
 	t.Parallel()
 
 	for _, remove := range []bool{false, true} {
@@ -245,7 +245,7 @@ export const local=localFactory();
 	}
 }
 
-func TestTsPlusDeclarationUnsupportedScriptHeritage(t *testing.T) {
+func TestNeoscriptDeclarationUnsupportedScriptHeritage(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{"/src/node_modules/model/index.d.ts": `export interface Model {value:number}`, "/src/globals.ts": `/** @@ global */

@@ -1006,7 +1006,7 @@ describe("API - generator batching", { concurrency: areTestsFiltered() }, () => 
         function* getTranspiledText() {
             const config = yield* api.readConfigFile.gen("/tsconfig.json");
             const parsed = yield* api.parseJsonConfigFileContent.gen(config.config, { configFileName: "/tsconfig.json" });
-            const output = yield* api.transpileModule.gen("const value: string = 'ok';", { compilerOptions: { ...parsed.options, tsPlusEnabled: false } });
+            const output = yield* api.transpileModule.gen("const value: string = 'ok';", { compilerOptions: { ...parsed.options, neoscriptEnabled: false } });
             return output.outputText;
         }
 
@@ -1710,7 +1710,7 @@ describe("API - generator batching", { concurrency: areTestsFiltered() }, () => 
                 parityCase("Program", "isSourceFileFromExternalLibrary", program.isSourceFileFromExternalLibrary, assertDeepEquivalent, indexFile),
                 parityCase("Program", "isSourceFileDefaultLibrary", program.isSourceFileDefaultLibrary, assertDeepEquivalent, indexFile),
                 parityCase("Program", "getConfigFileNames", program.getConfigFileNames, assertDeepEquivalent),
-                parityCase("Program", "getTsPlusWatchInputs", program.getTsPlusWatchInputs, assertDeepEquivalent),
+                parityCase("Program", "getNeoscriptWatchInputs", program.getNeoscriptWatchInputs, assertDeepEquivalent),
                 parityCase("Program", "getConfigSourceFile", program.getConfigSourceFile, assertOptionalSourceFilesEquivalent, "/base.json"),
                 parityCase("Program", "getSyntacticDiagnostics", program.getSyntacticDiagnostics, assertDeepEquivalent),
                 parityCase("Program", "getSyntacticDiagnostics", program.getSyntacticDiagnostics, assertDeepEquivalent, "/src/syntax.ts"),

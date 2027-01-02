@@ -213,7 +213,7 @@ func (l *LanguageService) getRenameInfoForNode(ctx context.Context, newName stri
 	ch, done := program.GetTypeChecker(ctx)
 	defer done()
 
-	if ch.PrepareTsPlusLocation(ctx, node) != nil || ch.TsPlusRenameUnsafe(node) {
+	if ch.PrepareNeoscriptLocation(ctx, node) != nil || ch.NeoscriptRenameUnsafe(node) {
 		return getRenameInfoError(ctx, diagnostics.You_cannot_rename_this_element), true
 	}
 	symbol := ch.GetSymbolAtLocation(node)

@@ -1795,7 +1795,7 @@ func (b *NodeBuilderImpl) symbolToParameterDeclaration(parameterSymbol *ast.Symb
 		parameterTypeNode,
 		/*initializer*/ nil,
 	)
-	b.tsPlusDeclarationOrigin(parameterNode, parameterDeclaration)
+	b.neoscriptDeclarationOrigin(parameterNode, parameterDeclaration)
 	b.ctx.approximateLength += len(parameterSymbol.Name()) + 3
 	return parameterNode
 }
@@ -2018,7 +2018,7 @@ func (b *NodeBuilderImpl) signatureToSignatureDeclarationHelper(signature *Signa
 		b.e.SetDisplayTypeArguments(node, b.f.NewNodeList(typeArguments))
 	}
 
-	b.tsPlusDeclarationOrigin(node, signature.declaration)
+	b.neoscriptDeclarationOrigin(node, signature.declaration)
 	cleanup()
 	return node
 }
@@ -2845,7 +2845,7 @@ func (b *NodeBuilderImpl) createTypeNodeFromObjectType(t *Type) *ast.TypeNode {
 
 		if len(callSigs) == 1 && len(ctorSigs) == 0 {
 			signature := callSigs[0]
-			if b.tsPlusMacroCallSignature(signature) {
+			if b.neoscriptMacroCallSignature(signature) {
 				return b.f.NewTypeLiteralNode(b.f.NewNodeList([]*ast.Node{b.signatureToSignatureDeclarationHelper(signature, ast.KindCallSignature, nil)}))
 			}
 			signatureNode := b.signatureToSignatureDeclarationHelper(signature, ast.KindFunctionType, nil)
@@ -3752,8 +3752,8 @@ func (b *NodeBuilderImpl) newIdentifier(text string, symbol *ast.Symbol) *ast.No
 	if symbol != nil {
 		b.idToSymbol[id] = symbol
 		if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
-			if registration, ok := b.ch.tsPlus.registry.globals[text]; ok && registration.Symbol == symbol {
-				b.e.SetTsPlusDeclarationGlobal(id, registration.Operation)
+			if registration, ok := b.ch.neoscript.registry.globals[text]; ok && registration.Symbol == symbol {
+				b.e.SetNeoscriptDeclarationGlobal(id, registration.Operation)
 			}
 		}
 	}

@@ -49,7 +49,7 @@ function waitForEvent(
 
 describe("WatchManager supplemental watches and ownership", () => {
     test("detects external metadata, node_modules install, empty typeRoot addition/removal, symlink recreation, and atomic rename", async t => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-watch-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-watch-")));
         t.after(() => rmSync(root, { recursive: true, force: true }));
         const appDir = join(root, "app");
         const sharedDir = join(root, "shared");
@@ -126,7 +126,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("reports coverage error, recovers on reconcile, and preserves host watcher on close", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-watch-err-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-watch-err-")));
         try {
             const tsconfig = join(root, "tsconfig.json");
             writeFileSync(tsconfig, "{}");
@@ -185,7 +185,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("does not emit duplicate event when reconcile() runs after hostWatcher event", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-dup-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-dup-")));
         try {
             const tsconfig = join(root, "tsconfig.json");
             const file = join(root, "src.ts");
@@ -228,7 +228,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("keeps previous watches active when installing a replacement watch fails", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-keep-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-keep-")));
         const dirA = join(root, "a");
         const dirB = join(root, "b");
         try {
@@ -269,7 +269,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("emits create event when a child appears in a membership directory during reconcile", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-mem-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-mem-")));
         const srcDir = join(root, "src");
         try {
             const tsconfig = join(root, "tsconfig.json");
@@ -305,7 +305,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("ambiguous fs.watch event with null filename diffs membership directories", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-null-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-null-")));
         const srcDir = join(root, "src");
         try {
             const tsconfig = join(root, "tsconfig.json");
@@ -341,7 +341,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("never calls hostWatcher.unwatch() on reconcile() or close()", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-unwatch-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-unwatch-")));
         try {
             const tsconfig = join(root, "tsconfig.json");
             const fileA = join(root, "a.ts");
@@ -383,7 +383,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("recursive membership diff detects nested file added under existing subdirectory", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-nested-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-nested-")));
         const srcDir = join(root, "src");
         const subDir = join(srcDir, "sub");
         try {
@@ -423,7 +423,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("reconcile() does not re-emit a membership create event already observed by hostWatcher", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-mem-dedup-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-mem-dedup-")));
         const srcDir = join(root, "src");
         try {
             const tsconfig = join(root, "tsconfig.json");
@@ -464,7 +464,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("recursive root membership does not watch or emit events for unrelated node_modules files", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-nm-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-nm-")));
         const nmDir = join(root, "node_modules");
         const unrelatedDir = join(nmDir, "unrelated");
         try {
@@ -506,7 +506,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("detects external ancestor directory removal, recreation, and subsequent file edits", async () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-anc-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-anc-")));
         const appDir = join(root, "app");
         const sharedDir = join(root, "shared");
         const mapsFile = join(sharedDir, "maps.data");
@@ -551,7 +551,7 @@ describe("WatchManager supplemental watches and ownership", () => {
     });
 
     test("creating a dangling symlink emits create instead of delete", () => {
-        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-wm-dangle-")));
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-wm-dangle-")));
         const appDir = join(root, "app");
         const linkPath = join(appDir, "maps.data");
         try {

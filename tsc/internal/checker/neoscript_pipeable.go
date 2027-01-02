@@ -3,24 +3,24 @@ package checker
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-type tsPlusPipeableState struct {
-	signatures map[TsPlusRegistration][]*Signature
+type neoscriptPipeableState struct {
+	signatures map[NeoscriptRegistration][]*Signature
 	originals  map[*Signature]*Signature
-	backing    map[TsPlusRegistration]*TsPlusRegistration
-	generated  map[*Signature]tsplus.Operation
+	backing    map[NeoscriptRegistration]*NeoscriptRegistration
+	generated  map[*Signature]neoscript.Operation
 }
 
-// getTsPlusPipeableSignatures flattens extra => self => result to data-first
+// getNeoscriptPipeableSignatures flattens extra => self => result to data-first
 // signatures for fluent, operator, and index checking. Every returned call
 // signature must have exactly one non-rest self; accepting only part of a
 // malformed overload family could hide arguments that lowering cannot forward.
-func (c *Checker) getTsPlusPipeableSignatures(registration TsPlusRegistration) []*Signature {
-	state := &c.tsPlus.pipeable
+func (c *Checker) getNeoscriptPipeableSignatures(registration NeoscriptRegistration) []*Signature {
+	state := &c.neoscript.pipeable
 	if state.signatures == nil {
-		state.signatures = make(map[TsPlusRegistration][]*Signature)
+		state.signatures = make(map[NeoscriptRegistration][]*Signature)
 		state.originals = make(map[*Signature]*Signature)
 	}
 	if signatures, done := state.signatures[registration]; done {
@@ -74,28 +74,28 @@ func (c *Checker) getTsPlusPipeableSignatures(registration TsPlusRegistration) [
 
 // Check declarations even when their data-first family suppresses pipeable
 // lookup, or when there are no uses of the extension in the program.
-func (c *Checker) checkTsPlusPipeables(file *ast.SourceFile) {
-	for _, registration := range c.tsPlus.registry.pipeablesBySource[file] {
-		signatures := c.getTsPlusPipeableSignatures(registration)
-		if len(signatures) != 0 && registration.Annotation.Kind == tsplus.AnnotationPipeable {
-			c.checkTsPlusPipeableAgreement(registration, signatures)
+func (c *Checker) checkNeoscriptPipeables(file *ast.SourceFile) {
+	for _, registration := range c.neoscript.registry.pipeablesBySource[file] {
+		signatures := c.getNeoscriptPipeableSignatures(registration)
+		if len(signatures) != 0 && registration.Annotation.Kind == neoscript.AnnotationPipeable {
+			c.checkNeoscriptPipeableAgreement(registration, signatures)
 		}
 	}
 }
 
-func (c *Checker) checkTsPlusPipeableAgreement(registration TsPlusRegistration, signatures []*Signature) {
+func (c *Checker) checkNeoscriptPipeableAgreement(registration NeoscriptRegistration, signatures []*Signature) {
 	a := registration.Annotation
-	fluents := c.tsPlus.registry.entries[tsPlusRegistryKey{tsplus.AnnotationFluent, a.Target, a.Name}]
+	fluents := c.neoscript.registry.entries[neoscriptRegistryKey{neoscript.AnnotationFluent, a.Target, a.Name}]
 	if len(fluents) == 0 {
 		return
 	}
 	pipeableType := c.newAnonymousType(nil, nil, signatures, nil, nil)
 	for _, fluent := range fluents {
 		if c.isTypeAssignableTo(c.getTypeOfSymbol(fluent.Symbol), pipeableType) {
-			if c.tsPlus.pipeable.backing == nil {
-				c.tsPlus.pipeable.backing = make(map[TsPlusRegistration]*TsPlusRegistration)
+			if c.neoscript.pipeable.backing == nil {
+				c.neoscript.pipeable.backing = make(map[NeoscriptRegistration]*NeoscriptRegistration)
 			}
-			c.tsPlus.pipeable.backing[registration] = &fluent
+			c.neoscript.pipeable.backing[registration] = &fluent
 			return
 		}
 	}

@@ -22,9 +22,9 @@ export { ScriptTarget } from "../../enums/scriptTarget.js";
 /** CompilerOptions contains the compiler options exposed by the API. */
 export interface CompilerOptions {
     transformers?: PluginImport[] | undefined;
-    tsPlusConfig?: string | undefined;
-    tsPlusTypes?: string[] | undefined;
-    tsPlusEnabled?: boolean | undefined;
+    neoscriptConfig?: string | undefined;
+    neoscriptTypes?: string[] | undefined;
+    neoscriptEnabled?: boolean | undefined;
     allowJs?: boolean | undefined;
     allowArbitraryExtensions?: boolean | undefined;
     allowImportingTsExtensions?: boolean | undefined;

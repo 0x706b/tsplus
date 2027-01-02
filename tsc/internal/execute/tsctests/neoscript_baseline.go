@@ -5,40 +5,40 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/fsbaselineutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/tsplusbaseline"
+	"github.com/microsoft/TypeScript/tsc/internal/testutil/neoscriptbaseline"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 )
 
-// GetFileMapWithBuildAndTsPlusBaseline carries artifact provenance into a caller's baseline renderer.
-func GetFileMapWithBuildAndTsPlusBaseline(files FileMap, args []string, fallback core.Tristate, projection *tsplusbaseline.Projection) FileMap {
-	return getFileMapWithBuildAndTsPlusDefault(files, args, fallback, projection)
+// GetFileMapWithBuildAndNeoscriptBaseline carries artifact provenance into a caller's baseline renderer.
+func GetFileMapWithBuildAndNeoscriptBaseline(files FileMap, args []string, fallback core.Tristate, projection *neoscriptbaseline.Projection) FileMap {
+	return getFileMapWithBuildAndNeoscriptDefault(files, args, fallback, projection)
 }
 
-// OnTsPlusConfig retains the origin of resolved test-host defaults for presentation only.
-func (s *TestSys) OnTsPlusConfig(config *tsoptions.ParsedCommandLine, injected bool) {
-	if s.tsPlusBaseline != nil {
-		if s.defaultTsPlusEnabled != core.TSFalse {
-			s.tsPlusBaseline.Disable()
+// OnNeoscriptConfig retains the origin of resolved test-host defaults for presentation only.
+func (s *TestSys) OnNeoscriptConfig(config *tsoptions.ParsedCommandLine, injected bool) {
+	if s.neoscriptBaseline != nil {
+		if s.defaultNeoscriptEnabled != core.TSFalse {
+			s.neoscriptBaseline.Disable()
 		}
-		s.tsPlusBaseline.Observe(config, injected)
+		s.neoscriptBaseline.Observe(config, injected)
 	}
 }
 
-func (s *TestSys) prepareTsPlusBaseline(args []string) {
-	if s.tsPlusBaseline == nil {
+func (s *TestSys) prepareNeoscriptBaseline(args []string) {
+	if s.neoscriptBaseline == nil {
 		return
 	}
 	for _, arg := range args {
 		switch strings.ToLower(arg) {
-		case "--tsplusenabled", "--tsplusconfig", "--tsplustypes":
-			s.tsPlusBaseline.Disable()
+		case "--neoscriptenabled", "--neoscriptconfig", "--neoscripttypes":
+			s.neoscriptBaseline.Disable()
 		}
 	}
 }
 
-func (s *TestSys) projectTsPlusBaselineFile(path, content string, snapshot *fsbaselineutil.Snapshot) string {
-	if s.tsPlusBaseline == nil {
+func (s *TestSys) projectNeoscriptBaselineFile(path, content string, snapshot *fsbaselineutil.Snapshot) string {
+	if s.neoscriptBaseline == nil {
 		return content
 	}
-	return s.tsPlusBaseline.FormatContent(path, content, snapshot)
+	return s.neoscriptBaseline.FormatContent(path, content, snapshot)
 }

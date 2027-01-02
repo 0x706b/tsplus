@@ -18,7 +18,7 @@ import {
     createServer,
 } from "vite";
 import { startVitest } from "vitest/node";
-import tsplus from "../dist/index.js";
+import neoscript from "../dist/index.js";
 import {
     BASIC_FIXTURE_DIR,
     REPO_ROOT,
@@ -33,14 +33,14 @@ function copyFixture(prefix: string): string {
 
 describe("teardown, restart, failure, and rapid-edit lifecycle", () => {
     test("releases compiler session cleanly after successful and failed production builds", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-life-build-");
+        const dir = copyFixture("vite-plugin-neoscript-life-build-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         // Successful build.
         await build({
             root: dir,
             configFile: false,
-            plugins: [tsplus()],
+            plugins: [neoscript()],
             build: { outDir: "dist-ok", sourcemap: true },
             logLevel: "silent",
         });
@@ -53,7 +53,7 @@ describe("teardown, restart, failure, and rapid-edit lifecycle", () => {
                 build({
                     root: dir,
                     configFile: false,
-                    plugins: [tsplus()],
+                    plugins: [neoscript()],
                     build: { outDir: "dist-fail", sourcemap: true },
                     logLevel: "silent",
                 }),
@@ -67,7 +67,7 @@ describe("teardown, restart, failure, and rapid-edit lifecycle", () => {
                 build({
                     root: dir,
                     configFile: false,
-                    plugins: [tsplus()],
+                    plugins: [neoscript()],
                     build: { outDir: "dist-bad-cfg", sourcemap: true },
                     logLevel: "silent",
                 }),
@@ -75,13 +75,13 @@ describe("teardown, restart, failure, and rapid-edit lifecycle", () => {
     });
 
     test("detaches owned listeners and closes cleanly across Vite dev server close and restart with rapid edits", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-life-dev-");
+        const dir = copyFixture("vite-plugin-neoscript-life-dev-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         const server = await createServer({
             root: dir,
             configFile: false,
-            plugins: [tsplus()],
+            plugins: [neoscript()],
             server: { port: 0, host: "127.0.0.1" },
             logLevel: "silent",
         });
@@ -112,7 +112,7 @@ export const defaultEvidence: Evidence<string> = { label: "edit-${i}" };
         const server2 = await createServer({
             root: dir,
             configFile: false,
-            plugins: [tsplus()],
+            plugins: [neoscript()],
             server: { port: 0, host: "127.0.0.1" },
             logLevel: "silent",
         });
@@ -129,7 +129,7 @@ export const defaultEvidence: Evidence<string> = { label: "edit-${i}" };
     });
 
     test("Vitest shutdown cleans up cleanly without leaking watchers or failing exit", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-life-vitest-");
+        const dir = copyFixture("vite-plugin-neoscript-life-vitest-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         const prevExitCode = process.exitCode;
@@ -144,7 +144,7 @@ export const defaultEvidence: Evidence<string> = { label: "edit-${i}" };
             },
             {
                 configFile: false,
-                plugins: [tsplus()],
+                plugins: [neoscript()],
             },
         );
         assert.ok(vitest);
@@ -153,13 +153,13 @@ export const defaultEvidence: Evidence<string> = { label: "edit-${i}" };
     });
 
     test("detaches host watcher listeners and closes cleanly in middlewareMode without httpServer", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-life-mw-");
+        const dir = copyFixture("vite-plugin-neoscript-life-mw-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         const server = await createServer({
             root: dir,
             configFile: false,
-            plugins: [tsplus()],
+            plugins: [neoscript()],
             server: { middlewareMode: true },
             logLevel: "silent",
         });

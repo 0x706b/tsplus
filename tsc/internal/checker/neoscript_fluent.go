@@ -3,36 +3,36 @@ package checker
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-type tsPlusFluentSignature struct {
-	registration TsPlusRegistration
+type neoscriptFluentSignature struct {
+	registration NeoscriptRegistration
 	original     *Signature
 }
 
 // Fluent members exist only as direct call callees, never as runtime properties.
-func (c *Checker) getTsPlusFluentType(node *ast.Node, receiverType *Type, name string) *Type {
-	return c.getTsPlusFluentTypeForTags(node, receiverType, name, append(c.TsPlusRelevantTags(receiverType), "global"))
+func (c *Checker) getNeoscriptFluentType(node *ast.Node, receiverType *Type, name string) *Type {
+	return c.getNeoscriptFluentTypeForTags(node, receiverType, name, append(c.NeoscriptRelevantTags(receiverType), "global"))
 }
 
-func (c *Checker) getTsPlusFluentTypeForTags(node *ast.Node, receiverType *Type, name string, tags []string) *Type {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || !ast.IsPropertyAccessExpression(node) || node.Parent == nil || !ast.IsCallExpression(node.Parent) || node.Parent.Expression() != node || ast.IsOptionalChain(node) || ast.IsOptionalChain(node.Parent) {
+func (c *Checker) getNeoscriptFluentTypeForTags(node *ast.Node, receiverType *Type, name string, tags []string) *Type {
+	if c.neoscript.index == nil || c.neoscript.index.Empty() || !ast.IsPropertyAccessExpression(node) || node.Parent == nil || !ast.IsCallExpression(node.Parent) || node.Parent.Expression() != node || ast.IsOptionalChain(node) || ast.IsOptionalChain(node.Parent) {
 		return nil
 	}
 	var signatures []*Signature
 	familyFound := false
 	for _, tag := range tags {
-		for _, registration := range c.TsPlusRegistrations(tsplus.AnnotationFluent, tag, name) {
+		for _, registration := range c.NeoscriptRegistrations(neoscript.AnnotationFluent, tag, name) {
 			familyFound = true
 			originals := c.getSignaturesOfType(c.getTypeOfSymbol(registration.Symbol), SignatureKindCall)
-			if registration.Annotation.Kind == tsplus.AnnotationPipeable {
-				originals = c.getTsPlusPipeableSignatures(registration)
+			if registration.Annotation.Kind == neoscript.AnnotationPipeable {
+				originals = c.getNeoscriptPipeableSignatures(registration)
 			}
 			for _, original := range originals {
-				signature := c.thisifyTsPlusSignature(original, registration)
+				signature := c.thisifyNeoscriptSignature(original, registration)
 				if signature != nil {
-					signatures = appendTsPlusUnique(signatures, signature)
+					signatures = appendNeoscriptUnique(signatures, signature)
 				}
 			}
 		}
@@ -47,15 +47,15 @@ func (c *Checker) getTsPlusFluentTypeForTags(node *ast.Node, receiverType *Type,
 	return c.newAnonymousType(nil, nil, signatures, nil, nil)
 }
 
-func (c *Checker) thisifyTsPlusSignature(original *Signature, registration TsPlusRegistration) *Signature {
-	if c.tsPlus.fluentAdapted == nil {
-		c.tsPlus.fluentAdapted = make(map[tsPlusFluentSignature]*Signature)
-		if c.tsPlus.fluentSignatures == nil {
-			c.tsPlus.fluentSignatures = make(map[*Signature]tsPlusFluentSignature)
+func (c *Checker) thisifyNeoscriptSignature(original *Signature, registration NeoscriptRegistration) *Signature {
+	if c.neoscript.fluentAdapted == nil {
+		c.neoscript.fluentAdapted = make(map[neoscriptFluentSignature]*Signature)
+		if c.neoscript.fluentSignatures == nil {
+			c.neoscript.fluentSignatures = make(map[*Signature]neoscriptFluentSignature)
 		}
 	}
-	info := tsPlusFluentSignature{registration: registration, original: original}
-	if adapted := c.tsPlus.fluentAdapted[info]; adapted != nil {
+	info := neoscriptFluentSignature{registration: registration, original: original}
+	if adapted := c.neoscript.fluentAdapted[info]; adapted != nil {
 		return adapted
 	}
 	if len(original.parameters) == 0 {
@@ -90,42 +90,42 @@ func (c *Checker) thisifyTsPlusSignature(original *Signature, registration TsPlu
 	signature := c.newSignature(original.flags&SignatureFlagsPropagatingFlags, original.declaration, original.TypeParameters(), thisParameter, original.parameters[1:], nil, predicate, max(0, int(original.minArgumentCount)-1))
 	// Return types remain lazy, including inferred returns on implementation declarations.
 	signature.target = original
-	c.tsPlus.fluentAdapted[info] = signature
-	c.tsPlus.fluentSignatures[signature] = info
+	c.neoscript.fluentAdapted[info] = signature
+	c.neoscript.fluentSignatures[signature] = info
 	return signature
 }
 
-func (c *Checker) tsPlusFluentSignature(signature *Signature) (tsPlusFluentSignature, bool) {
+func (c *Checker) neoscriptFluentSignature(signature *Signature) (neoscriptFluentSignature, bool) {
 	for signature != nil {
-		if info, ok := c.tsPlus.fluentSignatures[signature]; ok {
+		if info, ok := c.neoscript.fluentSignatures[signature]; ok {
 			return info, true
 		}
 		signature = signature.target
 	}
-	return tsPlusFluentSignature{}, false
+	return neoscriptFluentSignature{}, false
 }
 
 // Only normal overload success reaches this hook; recovery signatures do not.
-func (c *Checker) selectTsPlusFluent(node *ast.Node, signature *Signature, mode CheckMode) {
-	info, ok := c.tsPlusFluentSignature(signature)
+func (c *Checker) selectNeoscriptFluent(node *ast.Node, signature *Signature, mode CheckMode) {
+	info, ok := c.neoscriptFluentSignature(signature)
 	if !ok || !ast.IsCallExpression(node) {
 		return
 	}
-	if c.tsPlus.fluentWinners == nil {
-		c.tsPlus.fluentWinners = make(map[*ast.Node]map[*Signature]struct{})
+	if c.neoscript.fluentWinners == nil {
+		c.neoscript.fluentWinners = make(map[*ast.Node]map[*Signature]struct{})
 	}
-	if c.tsPlus.fluentWinners[node] == nil {
-		c.tsPlus.fluentWinners[node] = make(map[*Signature]struct{})
+	if c.neoscript.fluentWinners[node] == nil {
+		c.neoscript.fluentWinners[node] = make(map[*Signature]struct{})
 	}
 	// Successful applicability is cache provenance, not an emit decision. A
 	// blocked-inference probe may cache a signature for a descendant call; normal
 	// checking must still recognize that success without publishing during probes.
-	c.tsPlus.fluentWinners[node][signature] = struct{}{}
+	c.neoscript.fluentWinners[node][signature] = struct{}{}
 	if c.isInferencePartiallyBlocked {
 		return
 	}
 	operation := info.registration.Operation
-	if receiver, callable := c.tsPlus.callReceivers[node]; callable {
+	if receiver, callable := c.neoscript.callReceivers[node]; callable {
 		operation.Receiver = receiver
 	} else if ast.IsPropertyAccessExpression(node.Expression()) {
 		operation.Receiver = node.Expression().Expression()
@@ -133,21 +133,21 @@ func (c *Checker) selectTsPlusFluent(node *ast.Node, signature *Signature, mode 
 		return
 	}
 	original := info.original
-	if curried := c.tsPlus.pipeable.originals[original]; curried != nil {
+	if curried := c.neoscript.pipeable.originals[original]; curried != nil {
 		original = curried
 	}
-	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-	result := c.currentTsPlusResult(node)
-	result.Selections = []TsPlusSelection{{Operation: operation, Original: original, Instantiated: signature, Editor: signature, Symbol: info.registration.Symbol, Backing: c.tsPlus.pipeable.backing[info.registration]}}
-	result.Plan.Operations = []tsplus.Operation{operation}
+	candidate := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
+	result := c.currentNeoscriptResult(node)
+	result.Selections = []NeoscriptSelection{{Operation: operation, Original: original, Instantiated: signature, Editor: signature, Symbol: info.registration.Symbol, Backing: c.neoscript.pipeable.backing[info.registration]}}
+	result.Plan.Operations = []neoscript.Operation{operation}
 	candidate.set(node, result)
 	candidate.finish(true)
 }
 
 // Inference within a normal applicability attempt is staged with that attempt.
 // Standalone probes and signature help still cannot publish emit decisions.
-func (c *Checker) tsPlusResolutionMode(mode CheckMode) CheckMode {
-	if c.tsPlus.candidate != nil && c.tsPlus.candidate.mode == CheckModeNormal && mode&(CheckModeIsForSignatureHelp|CheckModeTypeOnly) == 0 {
+func (c *Checker) neoscriptResolutionMode(mode CheckMode) CheckMode {
+	if c.neoscript.candidate != nil && c.neoscript.candidate.mode == CheckModeNormal && mode&(CheckModeIsForSignatureHelp|CheckModeTypeOnly) == 0 {
 		return CheckModeNormal
 	}
 	return mode
@@ -155,19 +155,19 @@ func (c *Checker) tsPlusResolutionMode(mode CheckMode) CheckMode {
 
 // Fluent effects must follow normal call selection rather than the explicit,
 // un-narrowed receiver used to guard assertion-flow circularities.
-func (c *Checker) hasTsPlusFluentEffectsSignature(signatures []*Signature) bool {
+func (c *Checker) hasNeoscriptFluentEffectsSignature(signatures []*Signature) bool {
 	for _, signature := range signatures {
-		if _, fluent := c.tsPlusFluentSignature(signature); fluent && c.hasTypePredicateOrNeverReturnType(signature) {
+		if _, fluent := c.neoscriptFluentSignature(signature); fluent && c.hasTypePredicateOrNeverReturnType(signature) {
 			return true
 		}
 	}
 	return false
 }
 
-func (c *Checker) beginTsPlusOverload() func(bool) {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() {
+func (c *Checker) beginNeoscriptOverload() func(bool) {
+	if c.neoscript.index == nil || c.neoscript.index.Empty() {
 		return func(bool) {}
 	}
-	candidate := c.beginTsPlusCandidate(c.ctx, CheckModeNormal)
+	candidate := c.beginNeoscriptCandidate(c.ctx, CheckModeNormal)
 	return func(success bool) { candidate.finish(success) }
 }

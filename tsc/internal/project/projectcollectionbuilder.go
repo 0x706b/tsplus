@@ -1606,7 +1606,7 @@ func (b *ProjectCollectionBuilder) updateProgram(entry dirty.Value[*Project], lo
 					entry.Change(func(p *Project) {
 						p.configResolutionInputs = configInputs
 						if !updateProgram {
-							p.tsPlusWatchInputs = p.buildTsPlusWatchInputs(b.fs.fs)
+							p.neoscriptWatchInputs = p.buildNeoscriptWatchInputs(b.fs.fs)
 						}
 					})
 				}
@@ -1634,20 +1634,20 @@ func (b *ProjectCollectionBuilder) updateProgram(entry dirty.Value[*Project], lo
 				oldHost := project.host
 				oldProgram := project.Program
 				oldCheckerPool := project.checkerPool
-				oldTsPlusInputs := project.tsPlusInputs
+				oldNeoscriptInputs := project.neoscriptInputs
 				project.host = newCompilerHost(project, b, logger.Fork("CompilerHost"))
 				result := project.CreateProgram(b.ctx)
 				// Materialize overlays while the host still tracks reads and before
 				// freezing the snapshot or publishing its dependency watches.
-				project.tsPlusInputs = compiler.RetainTsPlusInputAliases(result.Program.TsPlusInputs(), oldTsPlusInputs)
+				project.neoscriptInputs = compiler.RetainNeoscriptInputAliases(result.Program.NeoscriptInputs(), oldNeoscriptInputs)
 				oldResolutionInputs := project.resolutionInputs
 				if result.UpdateKind == ProgramUpdateKindCloned {
 					project.resolutionInputs = oldResolutionInputs
 				} else {
-					project.resolutionInputs = compiler.RetainTsPlusInputAliases(result.ResolutionInputs, oldResolutionInputs)
+					project.resolutionInputs = compiler.RetainNeoscriptInputAliases(result.ResolutionInputs, oldResolutionInputs)
 				}
-				project.tsPlusWatch = project.tsPlusWatch.Clone(project.tsPlusInputs)
-				for _, input := range project.tsPlusInputs {
+				project.neoscriptWatch = project.neoscriptWatch.Clone(project.neoscriptInputs)
+				for _, input := range project.neoscriptInputs {
 					if input.Path != "" && (input.Kind == "read" || input.Kind == "file") {
 						project.host.sourceFS.Track(tspath.RootedFilePathFromPath(input.Path))
 					}
@@ -1675,7 +1675,7 @@ func (b *ProjectCollectionBuilder) updateProgram(entry dirty.Value[*Project], lo
 				}
 				project.Program = result.Program
 				if project.Kind == KindConfigured {
-					project.tsPlusWatchInputs = project.buildTsPlusWatchInputs(b.fs.fs)
+					project.neoscriptWatchInputs = project.buildNeoscriptWatchInputs(b.fs.fs)
 				}
 				project.checkerPool = result.Program.GetCheckerPool().(*checkerPool)
 				project.ProgramUpdateKind = result.UpdateKind
@@ -1689,7 +1689,7 @@ func (b *ProjectCollectionBuilder) updateProgram(entry dirty.Value[*Project], lo
 				if result.UpdateKind == ProgramUpdateKindNewFiles {
 					filesChanged = true
 				}
-				if result.UpdateKind == ProgramUpdateKindNewFiles || !slices.Equal(oldTsPlusInputs, project.tsPlusInputs) {
+				if result.UpdateKind == ProgramUpdateKindNewFiles || !slices.Equal(oldNeoscriptInputs, project.neoscriptInputs) {
 					project.programFilesWatch = project.CloneWatchers()
 				}
 				project.dirty = false
@@ -1722,7 +1722,7 @@ func (b *ProjectCollectionBuilder) markFilesChanged(entry dirty.Value[*Project],
 
 			dirtyFilePath = p.dirtyFilePath
 			for _, path := range paths {
-				if compiler.TsPlusInputAffectsPath(p.tsPlusInputs, path, b.base.caseSensitivity) {
+				if compiler.NeoscriptInputAffectsPath(p.neoscriptInputs, path, b.base.caseSensitivity) {
 					dirty = true
 					dirtyFilePath = ""
 					break
@@ -1746,8 +1746,8 @@ func (b *ProjectCollectionBuilder) markFilesChanged(entry dirty.Value[*Project],
 						dirtyFilePath = ""
 						break
 					}
-				} else if compiler.TsPlusInputAffectsPath(p.resolutionInputs, path, b.base.caseSensitivity) ||
-					compiler.TsPlusInputAffectsPath(p.configResolutionInputs, path, b.base.caseSensitivity) ||
+				} else if compiler.NeoscriptInputAffectsPath(p.resolutionInputs, path, b.base.caseSensitivity) ||
+					compiler.NeoscriptInputAffectsPath(p.configResolutionInputs, path, b.base.caseSensitivity) ||
 					p.automaticTypeRootAffectsPath(path, b.base.caseSensitivity) ||
 					(p.host != nil &&
 						(changeType == lsproto.FileChangeTypeCreated && p.host.sourceFS.SeenFileOrMissingParentDirectory(path) ||

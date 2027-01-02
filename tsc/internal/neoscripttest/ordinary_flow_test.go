@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusEmitDiagnosticStability(t *testing.T) {
+func TestNeoscriptEmitDiagnosticStability(t *testing.T) {
 	t.Parallel()
 	for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
 		t.Run(fmt.Sprint(enabled), func(t *testing.T) {
@@ -20,7 +20,7 @@ f();
 switch (2) {
  case 0: let x;
  case 1: x = 0;
-}`}, []string{"/src/main.ts"}, &core.CompilerOptions{TsPlusEnabled: enabled, NoUnusedLocals: core.TSTrue, Declaration: core.TSTrue, Types: []string{}, OutDir: "/out"})
+}`}, []string{"/src/main.ts"}, &core.CompilerOptions{NeoscriptEnabled: enabled, NoUnusedLocals: core.TSTrue, Declaration: core.TSTrue, Types: []string{}, OutDir: "/out"})
 			before := diagnostics(t.Context(), p)
 			emit(t, p)
 			after := diagnostics(t.Context(), p)
@@ -39,7 +39,7 @@ switch (2) {
 	}
 }
 
-func TestTsPlusOrdinaryLoopCallFlow(t *testing.T) {
+func TestNeoscriptOrdinaryLoopCallFlow(t *testing.T) {
 	t.Parallel()
 	for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
 		t.Run(fmt.Sprint(enabled), func(t *testing.T) {
@@ -52,7 +52,7 @@ function f() {
   if (typeof x === "number") x = "abc";
   else x = x.slice();
  }
-}`}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, TsPlusEnabled: enabled, Types: []string{}})
+}`}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, NeoscriptEnabled: enabled, Types: []string{}})
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			emit(t, p)
 		})

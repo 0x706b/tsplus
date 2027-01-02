@@ -1,5 +1,5 @@
 // @sourceMap: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 // @target: es2020
 // @strict: true
 // @module: commonjs, esnext
@@ -34,7 +34,7 @@ export function add(left: Box<number>, right: Box<number>): Box<number> {
     return { value: left.value + right.value };
 }
 
-/** @@ type tsplus/LazyArgument */
+/** @@ type neoscript/LazyArgument */
 export interface LazyArgument<A> {
     (): A;
 }

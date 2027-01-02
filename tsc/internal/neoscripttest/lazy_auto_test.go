@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"context"
@@ -10,10 +10,10 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-const lazyAutoExtensions = `/** @@ type tsplus/LazyArgument */
+const lazyAutoExtensions = `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 /** @@ type Box */
 export interface Box{n:number}
@@ -46,7 +46,7 @@ export function result(){
 
 func requireLazyInputs(t *testing.T, c *checker.Checker, owner *ast.Node, inputs ...*ast.Node) {
 	t.Helper()
-	result, _ := c.TsPlusResult(owner)
+	result, _ := c.NeoscriptResult(owner)
 	got := result.Plan.Lazy
 	if len(got) != len(inputs) {
 		t.Errorf("%v at %d: got %d lazy inputs, want %d", owner.Kind, owner.Pos(), len(got), len(inputs))
@@ -59,7 +59,7 @@ func requireLazyInputs(t *testing.T, c *checker.Checker, owner *ast.Node, inputs
 	}
 }
 
-func TestTsPlusLazyOwnership(t *testing.T) {
+func TestNeoscriptLazyOwnership(t *testing.T) {
 	t.Parallel()
 	source := lazyAutoExtensions + `
 function consume(n:Lazy<number>){return n()}
@@ -75,7 +75,7 @@ const multiple=receiver().many(operand(),operand());`
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	checked := 0
-	for _, decl := range tsPlusNodes(file, ast.KindVariableDeclaration) {
+	for _, decl := range neoscriptNodes(file, ast.KindVariableDeclaration) {
 		n := decl.Initializer()
 		var inputs []*ast.Node
 		switch decl.Name().Text() {
@@ -107,7 +107,7 @@ const multiple=receiver().many(operand(),operand());`
 	}
 }
 
-func TestTsPlusLazyAutoExtensions(t *testing.T) {
+func TestNeoscriptLazyAutoExtensions(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -123,13 +123,13 @@ func TestTsPlusLazyAutoExtensions(t *testing.T) {
 				if mode == "signatureHelp" {
 					file := p.GetSourceFile("/src/main.ts")
 					c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-					for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
+					for _, call := range neoscriptNodes(file, ast.KindCallExpression) {
 						if ast.IsPropertyAccessExpression(call.Expression()) && call.Expression().Name().Text() == "deferred" {
 							checker.GetResolvedSignatureForSignatureHelp(call, 1, c)
 						}
 					}
-					for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
-						if result, ok := c.TsPlusResult(call); ok && (len(result.Plan.Auto) != 0 || len(result.Plan.Lazy) != 0) {
+					for _, call := range neoscriptNodes(file, ast.KindCallExpression) {
+						if result, ok := c.NeoscriptResult(call); ok && (len(result.Plan.Auto) != 0 || len(result.Plan.Lazy) != 0) {
 							t.Fatal("signature help published adaptation")
 						}
 					}
@@ -147,10 +147,10 @@ func TestTsPlusLazyAutoExtensions(t *testing.T) {
 	}
 }
 
-func TestTsPlusLazyFluentCallback(t *testing.T) {
+func TestNeoscriptLazyFluentCallback(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @@ type tsplus/LazyArgument */
+	source := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A> { (): A }
 /** @@ type Ref */
 export interface Ref<A> { value: A }
@@ -199,7 +199,7 @@ export function result() {
 			if mode == "signatureHelp" {
 				file := p.GetSourceFile("/src/main.ts")
 				c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-				for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
+				for _, call := range neoscriptNodes(file, ast.KindCallExpression) {
 					if ast.IsPropertyAccessExpression(call.Expression()) && call.Expression().Expression().Text() == "IO" {
 						checker.GetResolvedSignatureForSignatureHelp(call, len(call.Arguments()), c)
 					}
@@ -218,7 +218,7 @@ export function result() {
 			file := p.GetSourceFile("/src/main.ts")
 			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 			defer release()
-			for _, decl := range tsPlusNodes(file, ast.KindVariableDeclaration) {
+			for _, decl := range neoscriptNodes(file, ast.KindVariableDeclaration) {
 				call := decl.Initializer()
 				switch decl.Name().Text() {
 				case "deferred", "acquired":
@@ -238,10 +238,10 @@ export function result() {
 	}
 }
 
-func TestTsPlusRejectedOperandLazyConversion(t *testing.T) {
+func TestNeoscriptRejectedOperandLazyConversion(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @@ type tsplus/LazyArgument */
+	source := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 /** @@ type Box */
 export interface Box {n:number;[key:number]:number}
@@ -258,10 +258,10 @@ export const native=box[0];`
 	}
 	file := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-	if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript); err != nil {
+	if _, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript); err != nil {
 		t.Fatal(err)
 	}
-	for _, binary := range tsPlusNodes(file, ast.KindBinaryExpression) {
+	for _, binary := range neoscriptNodes(file, ast.KindBinaryExpression) {
 		if ast.IsIdentifier(binary.AsBinaryExpression().Left) && binary.AsBinaryExpression().Left.Text() == "box" {
 			requireLazyInputs(t, c, binary)
 			requireLazyInputs(t, c, binary.AsBinaryExpression().Left)
@@ -274,7 +274,7 @@ export const native=box[0];`
 	}
 }
 
-func TestTsPlusEvidenceOrderAndCheckerIsolation(t *testing.T) {
+func TestNeoscriptEvidenceOrderAndCheckerIsolation(t *testing.T) {
 	t.Parallel()
 
 	for _, reverse := range []bool{false, true} {
@@ -296,15 +296,15 @@ export const second:{n:number}={n:2};`,
 		count := 2
 		p := newProgram(t, files, roots, &core.CompilerOptions{Strict: core.TSTrue, Checkers: &count, Types: []string{}})
 		file := p.GetSourceFile("/src/main.ts")
-		call := tsPlusNodes(file, ast.KindCallExpression)[0]
+		call := neoscriptNodes(file, ast.KindCallExpression)[0]
 		var checked atomic.Int32
 		p.ForEachCheckerParallel(func(_ int, c *checker.Checker) {
-			for _, kind := range []tsplus.EmitKind{tsplus.EmitDeclaration, tsplus.EmitJavaScript} {
-				if _, err := c.PrepareTsPlusEmit(t.Context(), file, kind); err != nil {
+			for _, kind := range []neoscript.EmitKind{neoscript.EmitDeclaration, neoscript.EmitJavaScript} {
+				if _, err := c.PrepareNeoscriptEmit(t.Context(), file, kind); err != nil {
 					t.Error(err)
 					return
 				}
-				result, ok := c.TsPlusResult(call)
+				result, ok := c.NeoscriptResult(call)
 				if !ok || len(result.Plan.Evidence) != 1 || result.Plan.Evidence[0].Operation.ExportName != want {
 					t.Errorf("wrong evidence: %+v", result)
 					return
@@ -319,7 +319,7 @@ export const second:{n:number}={n:2};`,
 	}
 }
 
-func TestTsPlusAutoTupleSpread(t *testing.T) {
+func TestNeoscriptAutoTupleSpread(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -337,10 +337,10 @@ export const result=[f(...args),box.f(...args)];`
 	}
 }
 
-func TestTsPlusEvidenceAliasInteractions(t *testing.T) {
+func TestNeoscriptEvidenceAliasInteractions(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @@ type tsplus/LazyArgument */
+	source := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 function use(e:Lazy<{value:number}>){return e().value}
 function f(e:{value:number}) {Derive<{value:number}>();return use(e)}
@@ -365,7 +365,7 @@ export const result=[f({value:9}),g(),calls,c.derived,c.direct,c["e"].value];`
 	}
 }
 
-func TestTsPlusEvidenceParameterInitializers(t *testing.T) {
+func TestNeoscriptEvidenceParameterInitializers(t *testing.T) {
 	t.Parallel()
 
 	source := `export function f(e:{n:number},derived=Derive<{n:number}>()){return [derived.n,derived===e]}
@@ -379,7 +379,7 @@ export const result=[f({n:4}),new C({n:5}).result];`
 	}
 }
 
-func TestTsPlusAutoMultipleAndConstructors(t *testing.T) {
+func TestNeoscriptAutoMultipleAndConstructors(t *testing.T) {
 	t.Parallel()
 
 	source := `function f<A>(value:A,/** @@ auto */ a:{n:1},/** @@ auto */ b:{s:"b"}){return [value,a.n,b.s]}
@@ -393,7 +393,7 @@ export const result=[f(2),f<string>("x"),f(3,{n:1}),f(4,{n:1},{s:"b"}),new C<str
 	}
 }
 
-func TestTsPlusEvidenceCountsAsUsed(t *testing.T) {
+func TestNeoscriptEvidenceCountsAsUsed(t *testing.T) {
 	t.Parallel()
 
 	source := `export function f(e:{n:number}){return Derive<{n:number}>()}
@@ -406,7 +406,7 @@ export function g(){
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusLazyContextualAndDiagnosticBoundaries(t *testing.T) {
+func TestNeoscriptLazyContextualAndDiagnosticBoundaries(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -419,7 +419,7 @@ func TestTsPlusLazyContextualAndDiagnosticBoundaries(t *testing.T) {
 		{"never", `declare const a:never;function f(a:Lazy<number>){};f(a);`, true},
 		{"assignability", `const a:Lazy<number>=1;`, true},
 		{"non-leading-tag", `/** @@ type Ordinary
- * @@ type tsplus/LazyArgument */
+ * @@ type neoscript/LazyArgument */
 export interface NotLazy<A>{():A}
 function f(a:NotLazy<number>){};f(1);`, true},
 		{"plain-thunk", `function f(a:()=>number){};f(1);`, true},
@@ -433,7 +433,7 @@ function f(a:NotLazy<number>){};f(1);`, true},
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			source := `/** @@ type tsplus/LazyArgument */
+			source := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 ` + test.source
 			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
@@ -472,14 +472,14 @@ export interface Lazy<A>{():A}
 	}
 }
 
-func TestTsPlusAdaptationBlockedInferencePreparation(t *testing.T) {
+func TestNeoscriptAdaptationBlockedInferencePreparation(t *testing.T) {
 	t.Parallel()
 
 	for _, expression := range []string{`defer(7)()`, `auto(1)`, `Derive<{n:7}>().n`} {
 		t.Run(expression, func(t *testing.T) {
 			t.Parallel()
 
-			source := `/** @@ type tsplus/LazyArgument */
+			source := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 function defer(a:Lazy<number>){return a}
 function auto(a:number,/** @@ auto */ e:{n:7}){return a+e.n-1}
@@ -488,12 +488,12 @@ export const result=use(` + expression + `,"label");`
 			p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 			file := p.GetSourceFile("/src/main.ts")
 			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-			for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
+			for _, call := range neoscriptNodes(file, ast.KindCallExpression) {
 				if ast.IsIdentifier(call.Expression()) && call.Expression().Text() == "use" {
 					c.GetContextualType(call.Arguments()[1], checker.ContextFlagsIgnoreNodeInferences)
 				}
 			}
-			if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript); err != nil {
+			if _, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript); err != nil {
 				t.Fatal(err)
 			}
 			release()
@@ -506,7 +506,7 @@ export const result=use(` + expression + `,"label");`
 	}
 }
 
-func TestTsPlusAdaptationCachedWrapperReplay(t *testing.T) {
+func TestNeoscriptAdaptationCachedWrapperReplay(t *testing.T) {
 	t.Parallel()
 
 	for _, expression := range []string{`defer(value())()`, `auto(1)`, `Derive<{n:7}>().n`} {
@@ -514,7 +514,7 @@ func TestTsPlusAdaptationCachedWrapperReplay(t *testing.T) {
 			t.Run(expression+"/"+mode, func(t *testing.T) {
 				t.Parallel()
 
-				source := `/** @@ type tsplus/LazyArgument */
+				source := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 let count=0;function value(){count++;return 7}
 function defer(a:Lazy<number>){return a}
@@ -529,7 +529,7 @@ export const result=pick(wrap(` + expression + `),"b");export const calls=count;
 					file := p.GetSourceFile("/src/main.ts")
 					c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 					if mode == "signatureHelp" {
-						for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
+						for _, call := range neoscriptNodes(file, ast.KindCallExpression) {
 							if ast.IsIdentifier(call.Expression()) && call.Expression().Text() == "pick" {
 								checker.GetResolvedSignatureForSignatureHelp(call, 2, c)
 							}
@@ -537,7 +537,7 @@ export const result=pick(wrap(` + expression + `),"b");export const calls=count;
 					} else {
 						ctx, cancel := context.WithCancel(t.Context())
 						cancel()
-						if _, err := c.PrepareTsPlusEmit(ctx, file, tsplus.EmitJavaScript); err == nil {
+						if _, err := c.PrepareNeoscriptEmit(ctx, file, neoscript.EmitJavaScript); err == nil {
 							t.Fatal("expected cancellation")
 						}
 					}
@@ -563,7 +563,7 @@ interface Available {value:number}
 export const available:Available={value:7};
 `
 
-func TestTsPlusOptionalAutoArguments(t *testing.T) {
+func TestNeoscriptOptionalAutoArguments(t *testing.T) {
 	t.Parallel()
 
 	for _, exact := range []core.Tristate{core.TSFalse, core.TSTrue} {
@@ -595,28 +595,28 @@ export const result=f(undefined);`, `[1,true]`},
 	}
 }
 
-func TestTsPlusOptionalAutoCallPositions(t *testing.T) {
+func TestNeoscriptOptionalAutoCallPositions(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, test := range []struct{ name, source, expression, want string }{
 			{"later-auto", `function f(/** @@ auto */ missing?:Missing,/** @@ auto */ e?:Available){return [arguments.length,missing===undefined,e===available]}`, `f()`, `[2,true,true]`},
-			{"trace", `function f(/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,missing===undefined,__tsplusTrace]}`, `f()`, `[2,true,"trace"]`},
-			{"earlier-auto-and-trace", `function f(/** @@ auto */ e:Available,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,e===available,missing===undefined,__tsplusTrace]}`, `f()`, `[3,true,true,"trace"]`},
-			{"constructor-trace", `class C {result:unknown;constructor(/** @@ auto */ missing?:Missing,__tsplusTrace?:string){this.result=[arguments.length,missing===undefined,__tsplusTrace]}}`, `new C().result`, `[2,true,"trace"]`},
+			{"trace", `function f(/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,missing===undefined,__neoscriptTrace]}`, `f()`, `[2,true,"trace"]`},
+			{"earlier-auto-and-trace", `function f(/** @@ auto */ e:Available,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,e===available,missing===undefined,__neoscriptTrace]}`, `f()`, `[3,true,true,"trace"]`},
+			{"constructor-trace", `class C {result:unknown;constructor(/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){this.result=[arguments.length,missing===undefined,__neoscriptTrace]}}`, `new C().result`, `[2,true,"trace"]`},
 			{"tuple-trace", `const pair=[1,"x"] as const;
-function f(a:number,b:string,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,a,b,missing===undefined,__tsplusTrace]}`, `f(...pair)`, `[4,1,"x",true,"trace"]`},
+function f(a:number,b:string,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,a,b,missing===undefined,__neoscriptTrace]}`, `f(...pair)`, `[4,1,"x",true,"trace"]`},
 			{"tuple-earlier-auto-and-trace", `const pair=[1,"x"] as const;
-function f(a:number,b:string,/** @@ auto */ e:Available,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,a,b,e===available,missing===undefined,__tsplusTrace]}`, `f(...pair)`, `[5,1,"x",true,true,"trace"]`},
+function f(a:number,b:string,/** @@ auto */ e:Available,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,a,b,e===available,missing===undefined,__neoscriptTrace]}`, `f(...pair)`, `[5,1,"x",true,true,"trace"]`},
 			{"fluent-trace", `/** @@ type OptionalBox */
 export interface Box {n:number}
 /** @@ fluent OptionalBox inspect */
-export function inspect(self:Box,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,missing===undefined,__tsplusTrace]}
+export function inspect(self:Box,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,self.n,missing===undefined,__neoscriptTrace]}
 const box:Box={n:2};`, `box.inspect()`, `[3,2,true,"trace"]`},
 			{"pipeable-trace", `/** @@ type OptionalBox */
 export interface Box {n:number}
 /** @@ pipeable OptionalBox inspect */
-export function inspect(/** @@ auto */ missing?:Missing,__tsplusTrace?:string){const count=arguments.length;return (self:Box)=>[count,self.n,missing===undefined,__tsplusTrace]}
+export function inspect(/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){const count=arguments.length;return (self:Box)=>[count,self.n,missing===undefined,__neoscriptTrace]}
 const box:Box={n:2};`, `box.inspect()`, `[2,2,true,"trace"]`},
 			{"optimized-pipe-trace", `import {Box,inspect} from "./inspect.js";
 /** @@ macro pipe */
@@ -625,35 +625,35 @@ const box:Box={n:2};`, `pipe(box,inspect())`, `[3,2,true,"trace"]`},
 			{"getter-trace", `/** @@ type OptionalBox */
 export interface Box {n:number}
 /** @@ getter OptionalBox inspect */
-export function inspect(self:Box,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,missing===undefined,__tsplusTrace]}
+export function inspect(self:Box,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,self.n,missing===undefined,__neoscriptTrace]}
 const box:Box={n:2};`, `box.inspect`, `[3,2,true,"trace"]`},
 			{"indexer-trace", `/** @@ type OptionalBox */
 export interface Box {n:number}
 /** @@ index OptionalBox */
-export function inspect(self:Box,key:number,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,key,missing===undefined,__tsplusTrace]}
+export function inspect(self:Box,key:number,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,self.n,key,missing===undefined,__neoscriptTrace]}
 const box:Box={n:2};`, `box[3]`, `[4,2,3,true,"trace"]`},
 			{"binary-trace", `/** @@ type OptionalBox */
 export interface Box {n:number}
 /** @@ operator OptionalBox + */
-export function inspect(self:Box,right:number,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,right,missing===undefined,__tsplusTrace]}
+export function inspect(self:Box,right:number,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,self.n,right,missing===undefined,__neoscriptTrace]}
 const box:Box={n:2};`, `box+3`, `[4,2,3,true,"trace"]`},
-			{"unrelated-gap", `function f(ordinary?:number,__tsplusTrace?:string){return [arguments.length,ordinary===undefined,__tsplusTrace===undefined]}`, `f()`, `[0,true,true]`},
-			{"unrelated-gap-before-optional-auto", `function f(ordinary?:number,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,missing===undefined,ordinary===undefined,__tsplusTrace===undefined]}`, `f()`, `[0,true,true,true]`},
+			{"unrelated-gap", `function f(ordinary?:number,__neoscriptTrace?:string){return [arguments.length,ordinary===undefined,__neoscriptTrace===undefined]}`, `f()`, `[0,true,true]`},
+			{"unrelated-gap-before-optional-auto", `function f(ordinary?:number,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,missing===undefined,ordinary===undefined,__neoscriptTrace===undefined]}`, `f()`, `[0,true,true,true]`},
 		} {
 			t.Run(fmt.Sprintf("%v/%s", module, test.name), func(t *testing.T) {
 				t.Parallel()
 
 				source := optionalAutoCallPrelude + test.source + `
-function run(__tsplusTrace?:string){return ` + test.expression + `}
+function run(__neoscriptTrace?:string){return ` + test.expression + `}
 export const result=run("trace");`
 				files := map[string]string{"/src/main.ts": source, "/src/inspect.ts": `/** @@ type OptionalBox */
 export interface Box {n:number}
 interface Missing {missing:number}
 /** @@ fluent OptionalBox inspect
  * @@ location "./inspect.js" */
-export function inspectFirst(self:Box,/** @@ auto */ missing?:Missing,__tsplusTrace?:string){return [arguments.length,self.n,missing===undefined,__tsplusTrace]}
+export function inspectFirst(self:Box,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string){return [arguments.length,self.n,missing===undefined,__neoscriptTrace]}
 /** @@ pipeable OptionalBox inspect */
-export function inspect(/** @@ auto */ missing?:Missing,__tsplusTrace?:string):(self:Box)=>ReturnType<typeof inspectFirst>{throw new Error("stage not optimized")}`}
+export function inspect(/** @@ auto */ missing?:Missing,__neoscriptTrace?:string):(self:Box)=>ReturnType<typeof inspectFirst>{throw new Error("stage not optimized")}`}
 				p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 				requireNoDiagnostics(t, diagnostics(t.Context(), p))
 				out := emit(t, p)
@@ -665,7 +665,7 @@ export function inspect(/** @@ auto */ missing?:Missing,__tsplusTrace?:string):(
 	}
 }
 
-func TestTsPlusOptionalAutoDoTrace(t *testing.T) {
+func TestNeoscriptOptionalAutoDoTrace(t *testing.T) {
 	t.Parallel()
 
 	source := optionalAutoCallPrelude + `/** @@ type OptionalDoBox */
@@ -673,14 +673,14 @@ export interface Box<A> {run:()=>A}
 function box<A>(a:A):Box<A>{return {run:()=>a}}
 const events:unknown[]=[];
 /** @@ fluent OptionalDoBox map */
-export function map<A,B>(self:Box<A>,f:(a:A)=>B,/** @@ auto */ missing?:Missing,__tsplusTrace?:string):Box<B>{
- events.push(["map",arguments.length,missing===undefined,__tsplusTrace]);return {run:()=>f(self.run())};
+export function map<A,B>(self:Box<A>,f:(a:A)=>B,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string):Box<B>{
+ events.push(["map",arguments.length,missing===undefined,__neoscriptTrace]);return {run:()=>f(self.run())};
 }
 /** @@ fluent OptionalDoBox flatMap */
-export function flatMap<A,B>(self:Box<A>,f:(a:A)=>Box<B>,/** @@ auto */ e:Available,/** @@ auto */ missing?:Missing,__tsplusTrace?:string):Box<B>{
- events.push(["flatMap",arguments.length,e===available,missing===undefined,__tsplusTrace]);return {run:()=>f(self.run()).run()};
+export function flatMap<A,B>(self:Box<A>,f:(a:A)=>Box<B>,/** @@ auto */ e:Available,/** @@ auto */ missing?:Missing,__neoscriptTrace?:string):Box<B>{
+ events.push(["flatMap",arguments.length,e===available,missing===undefined,__neoscriptTrace]);return {run:()=>f(self.run()).run()};
 }
-function run(__tsplusTrace?:string){
+function run(__neoscriptTrace?:string){
  const effect=Do($=>{const a=$(box(1));const b=$(box(a+1));return a+b});
  return [effect.run(),events];
 }
@@ -694,7 +694,7 @@ export const result=run("trace");`
 	}
 }
 
-func TestTsPlusOptionalAutoDiagnosticBoundaries(t *testing.T) {
+func TestNeoscriptOptionalAutoDiagnosticBoundaries(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -706,7 +706,7 @@ func TestTsPlusOptionalAutoDiagnosticBoundaries(t *testing.T) {
 		{"optional-tuple-spread", `function f(a?:number,/** @@ auto */ e?:Missing){};const args:[number?]=[];f(...args);`, 50217},
 		{"variadic-tuple-spread", `function f(a:number,b?:Missing,/** @@ auto */ e?:Missing){};const args:[number,...Missing[]]=[1];f(...args);`, 50217},
 		{"tagged-template", "function tag(strings:TemplateStringsArray,/** @@ auto */ e?:Missing){};tag`x`;", 50218},
-		{"trace-optional-tuple-spread", `function f(a?:number,__tsplusTrace?:string){};const args:[number?]=[];f(...args);`, 50216},
+		{"trace-optional-tuple-spread", `function f(a?:number,__neoscriptTrace?:string){};const args:[number?]=[];f(...args);`, 50216},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

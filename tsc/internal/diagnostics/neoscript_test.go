@@ -8,7 +8,7 @@ import (
 	"golang.org/x/text/language"
 )
 
-func TestTsPlusSemanticDiagnosticCatalog(t *testing.T) {
+func TestNeoscriptSemanticDiagnosticCatalog(t *testing.T) {
 	t.Parallel()
 
 	seen := map[int32]bool{}
@@ -24,7 +24,7 @@ func TestTsPlusSemanticDiagnosticCatalog(t *testing.T) {
 		if message.Category() != CategoryError {
 			t.Fatalf("semantic diagnostic %d is not an error", message.Code())
 		}
-		if strings.Contains(message.text, "Invalid ts-plus input") || placeholderRegexp.MatchString(message.text) {
+		if strings.Contains(message.text, "Invalid neoscript input") || placeholderRegexp.MatchString(message.text) {
 			t.Fatalf("semantic diagnostic %d requires an English explanation argument", message.Code())
 		}
 		for _, tag := range []language.Tag{language.Und, language.German} {
@@ -51,7 +51,7 @@ func TestTsPlusSemanticDiagnosticCatalog(t *testing.T) {
 		}
 	}
 
-	if got := Invalid_ts_plus_input_Colon_0.Localize(locale.Locale(language.Und), "config.json: unexpected input"); got != "Invalid ts-plus input: config.json: unexpected input" {
+	if got := Invalid_neoscript_input_Colon_0.Localize(locale.Locale(language.Und), "config.json: unexpected input"); got != "Invalid neoscript input: config.json: unexpected input" {
 		t.Fatalf("external-input diagnostic changed: %q", got)
 	}
 }

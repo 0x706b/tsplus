@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusOperatorLogicalContextReplay(t *testing.T) {
+func TestNeoscriptOperatorLogicalContextReplay(t *testing.T) {
 	t.Parallel()
 	for _, operator := range []string{"&&", "||", "??"} {
 		t.Run(operator, func(t *testing.T) {
@@ -29,7 +29,7 @@ export const result: Box<never> = pick(left OP empty(), "b");
 	}
 }
 
-func TestTsPlusOperatorGenericOperandInference(t *testing.T) {
+func TestNeoscriptOperatorGenericOperandInference(t *testing.T) {
 	t.Parallel()
 	source := `
 /** @@ type Box */

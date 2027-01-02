@@ -50,7 +50,7 @@ function makeHost(): { host: DiagnosticHost; warnings: string[]; } {
 
 describe("source comparison and diagnostics reporting", () => {
     test("refreshes snapshot when disk changed and incoming code matches disk", async t => {
-        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-diag-disk-")));
+        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-diag-disk-")));
         t.after(() => rmSync(dir, { recursive: true, force: true }));
         const tsconfig = join(dir, "tsconfig.json");
         const mainPath = join(dir, "main.ts");
@@ -63,7 +63,7 @@ describe("source comparison and diagnostics reporting", () => {
                     moduleResolution: "bundler",
                     sourceMap: true,
                     noEmit: true,
-                    tsPlusEnabled: true,
+                    neoscriptEnabled: true,
                 },
                 files: ["main.ts"],
             }),
@@ -100,7 +100,7 @@ describe("source comparison and diagnostics reporting", () => {
     });
 
     test("reports ordering error when earlier transform modified source text", async t => {
-        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-diag-order-")));
+        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-diag-order-")));
         t.after(() => rmSync(dir, { recursive: true, force: true }));
         const tsconfig = join(dir, "tsconfig.json");
         const mainPath = join(dir, "main.ts");
@@ -113,7 +113,7 @@ describe("source comparison and diagnostics reporting", () => {
                     moduleResolution: "bundler",
                     sourceMap: true,
                     noEmit: true,
-                    tsPlusEnabled: true,
+                    neoscriptEnabled: true,
                 },
                 files: ["main.ts"],
             }),
@@ -137,14 +137,14 @@ describe("source comparison and diagnostics reporting", () => {
             (err: unknown) => {
                 assert.ok(err instanceof HostError);
                 assert.match(err.message, /ordering error/i);
-                assert.equal(typeof err.details === "object" ? err.details.pluginCode : undefined, "TSPLUS_ORDERING");
+                assert.equal(typeof err.details === "object" ? err.details.pluginCode : undefined, "NEOSCRIPT_ORDERING");
                 return true;
             },
         );
     });
 
     test("reports requested-file errors (syntax, binding, semantic, TS18027 under noEmit) and ignores unrelated file error", async t => {
-        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-diag-files-")));
+        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-diag-files-")));
         t.after(() => rmSync(dir, { recursive: true, force: true }));
         const tsconfig = join(dir, "tsconfig.json");
         const goodPath = join(dir, "good.ts");
@@ -163,7 +163,7 @@ describe("source comparison and diagnostics reporting", () => {
                     moduleResolution: "bundler",
                     sourceMap: true,
                     noEmit: true,
-                    tsPlusEnabled: true,
+                    neoscriptEnabled: true,
                 },
                 files: ["good.ts", "bad.ts", "collision.ts", "syntax.ts", "bind.ts"],
             }),
@@ -279,7 +279,7 @@ describe("source comparison and diagnostics reporting", () => {
     });
 
     test("reports incompatible tsconfig options via revision diagnostics", async t => {
-        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-diag-opt-")));
+        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-diag-opt-")));
         t.after(() => rmSync(dir, { recursive: true, force: true }));
         const tsconfig = join(dir, "tsconfig.json");
         const mainPath = join(dir, "main.ts");
@@ -289,7 +289,7 @@ describe("source comparison and diagnostics reporting", () => {
                 compilerOptions: {
                     module: "CommonJS",
                     sourceMap: false,
-                    tsPlusEnabled: false,
+                    neoscriptEnabled: false,
                 },
                 files: ["main.ts"],
             }),
@@ -313,7 +313,7 @@ describe("source comparison and diagnostics reporting", () => {
                 }),
             (err: unknown) => {
                 assert.ok(err instanceof HostError);
-                assert.match(err.message, /tsPlusEnabled/);
+                assert.match(err.message, /neoscriptEnabled/);
                 assert.match(err.message, /module/);
                 assert.match(err.message, /sourceMap/);
                 return true;
@@ -325,7 +325,7 @@ describe("source comparison and diagnostics reporting", () => {
         let configCalls = 0;
         let programCalls = 0;
         const program = {
-            getCompilerOptions: () => ({ tsPlusEnabled: true, module: ModuleKind.ESNext, sourceMap: true }),
+            getCompilerOptions: () => ({ neoscriptEnabled: true, module: ModuleKind.ESNext, sourceMap: true }),
             getConfigFileParsingDiagnostics: async () => {
                 configCalls++;
                 return [];

@@ -1,5 +1,5 @@
 {
-  description = "Development shell for tsplus with Node.js, Go, and Chromium for Playwright tests";
+  description = "Development shell for neoscript with Node.js, Go, and Chromium for Playwright tests";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

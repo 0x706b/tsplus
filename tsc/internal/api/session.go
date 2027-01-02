@@ -986,8 +986,8 @@ func (s *Session) HandleRequest(ctx context.Context, method string, params json.
 		return s.handleGetConfigFileNames(ctx, parsed.(*GetProjectDiagnosticsParams))
 	case string(MethodGetConfigSourceFile):
 		return s.handleGetConfigSourceFile(ctx, parsed.(*GetSourceFileParams))
-	case string(MethodGetTsPlusWatchInputs):
-		return s.handleGetTsPlusWatchInputs(ctx, parsed.(*GetProjectDiagnosticsParams))
+	case string(MethodGetNeoscriptWatchInputs):
+		return s.handleGetNeoscriptWatchInputs(ctx, parsed.(*GetProjectDiagnosticsParams))
 	case string(MethodGetSymbolAtPosition):
 		return s.handleGetSymbolAtPosition(ctx, parsed.(*GetSymbolAtPositionParams))
 	case string(MethodGetSymbolsAtPositions):
@@ -2566,9 +2566,9 @@ func (s *Session) handleGetConfigFileNames(ctx context.Context, params *GetProje
 	return configFiles, nil
 }
 
-// handleGetTsPlusWatchInputs returns read-only, detached watch records for the
-// project's retained tsplus inputs, configuration, membership scopes, and symlinks.
-func (s *Session) handleGetTsPlusWatchInputs(ctx context.Context, params *GetProjectDiagnosticsParams) ([]*TsPlusWatchInputResponse, error) {
+// handleGetNeoscriptWatchInputs returns read-only, detached watch records for the
+// project's retained neoscript inputs, configuration, membership scopes, and symlinks.
+func (s *Session) handleGetNeoscriptWatchInputs(ctx context.Context, params *GetProjectDiagnosticsParams) ([]*NeoscriptWatchInputResponse, error) {
 	sd, err := s.getSnapshotData(params.Snapshot)
 	if err != nil {
 		return nil, err
@@ -2582,10 +2582,10 @@ func (s *Session) handleGetTsPlusWatchInputs(ctx context.Context, params *GetPro
 		return nil, err
 	}
 
-	inputs := proj.TsPlusWatchInputs()
-	result := make([]*TsPlusWatchInputResponse, len(inputs))
+	inputs := proj.NeoscriptWatchInputs()
+	result := make([]*NeoscriptWatchInputResponse, len(inputs))
 	for i, input := range inputs {
-		result[i] = &TsPlusWatchInputResponse{
+		result[i] = &NeoscriptWatchInputResponse{
 			Kind:      input.Kind,
 			Path:      input.Path,
 			Exists:    input.Exists,

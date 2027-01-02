@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"maps"
@@ -30,7 +30,7 @@ func testProjectMatchesFreshProgram(t *testing.T, enabled string) {
 		if enabled == "unset" {
 			return text
 		}
-		return strings.Replace(text, `"strict":true`, `"strict":true,"tsPlusEnabled":`+enabled, 1)
+		return strings.Replace(text, `"strict":true`, `"strict":true,"neoscriptEnabled":`+enabled, 1)
 	}
 	ctx := t.Context()
 	files := map[string]any{

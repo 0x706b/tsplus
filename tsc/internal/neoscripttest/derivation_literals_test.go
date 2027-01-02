@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -8,7 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 )
 
-func TestTsPlusDerivationLiterals(t *testing.T) {
+func TestNeoscriptDerivationLiterals(t *testing.T) {
 	t.Parallel()
 
 	const source = `
@@ -95,7 +95,7 @@ export const runtimeChecks = {
 	}
 }
 
-func TestTsPlusDerivationImplicitNullPrecedence(t *testing.T) {
+func TestNeoscriptDerivationImplicitNullPrecedence(t *testing.T) {
 	t.Parallel()
 
 	const source = `

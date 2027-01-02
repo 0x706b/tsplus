@@ -7,17 +7,17 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 )
 
-func (c *Checker) collectTsPlusRelevantSymbols(target *Type) []*ast.Symbol {
+func (c *Checker) collectNeoscriptRelevantSymbols(target *Type) []*ast.Symbol {
 	worker := func(t *Type) []*ast.Symbol {
-		symbols := c.collectTsPlusSymbols(t, nil, nil)
-		r := &c.tsPlus.registry
+		symbols := c.collectNeoscriptSymbols(t, nil, nil)
+		r := &c.neoscript.registry
 		for i, flag := range []TypeFlags{TypeFlagsStringLike, TypeFlagsNumberLike, TypeFlagsBooleanLike, TypeFlagsBigIntLike} {
 			if t.flags&flag != 0 && r.primitives[i] != nil {
-				symbols = appendTsPlusUnique(symbols, r.primitives[i])
+				symbols = appendNeoscriptUnique(symbols, r.primitives[i])
 			}
 		}
 		if c.isFunctionType(t) && r.primitives[4] != nil {
-			symbols = appendTsPlusUnique(symbols, r.primitives[4])
+			symbols = appendNeoscriptUnique(symbols, r.primitives[4])
 		}
 		if isTupleType(t) {
 			index := 6
@@ -25,11 +25,11 @@ func (c *Checker) collectTsPlusRelevantSymbols(target *Type) []*ast.Symbol {
 				index = 7
 			}
 			if r.primitives[index] != nil {
-				symbols = appendTsPlusUnique(symbols, r.primitives[index])
+				symbols = appendNeoscriptUnique(symbols, r.primitives[index])
 			}
 		}
 		if t.flags&TypeFlagsObject != 0 && r.primitives[5] != nil {
-			symbols = appendTsPlusUnique(symbols, r.primitives[5])
+			symbols = appendNeoscriptUnique(symbols, r.primitives[5])
 		}
 		return symbols
 	}
@@ -40,7 +40,7 @@ func (c *Checker) collectTsPlusRelevantSymbols(target *Type) []*ast.Symbol {
 	return symbols
 }
 
-func (c *Checker) tsPlusConstructorTarget(t *Type) (*ast.Symbol, *Type) {
+func (c *Checker) neoscriptConstructorTarget(t *Type) (*ast.Symbol, *Type) {
 	if t.kind == typeKindTypeApplication {
 		t = t.AsTypeApplicationType().target
 	}
@@ -55,7 +55,7 @@ func (c *Checker) tsPlusConstructorTarget(t *Type) (*ast.Symbol, *Type) {
 	return symbol, ctor.targetType
 }
 
-func (c *Checker) collectTsPlusSymbols(target *Type, priorExcluded map[string]bool, priorSeen map[*Type]bool) []*ast.Symbol {
+func (c *Checker) collectNeoscriptSymbols(target *Type, priorExcluded map[string]bool, priorSeen map[*Type]bool) []*ast.Symbol {
 	excluded := maps.Clone(priorExcluded)
 	if excluded == nil {
 		excluded = make(map[string]bool)
@@ -66,7 +66,7 @@ func (c *Checker) collectTsPlusSymbols(target *Type, priorExcluded map[string]bo
 	}
 	var relevant []*ast.Symbol
 	queue := []*Type{target}
-	r := &c.tsPlus.registry
+	r := &c.neoscript.registry
 	shouldInherit := func(symbol *ast.Symbol) bool {
 		for _, tag := range r.tags[symbol] {
 			if excluded[tag] {
@@ -93,10 +93,10 @@ func (c *Checker) collectTsPlusSymbols(target *Type, priorExcluded map[string]bo
 	for len(queue) != 0 {
 		t := queue[0]
 		queue = queue[1:]
-		symbol, alias := t.symbol, tsPlusAliasSymbol(t)
+		symbol, alias := t.symbol, neoscriptAliasSymbol(t)
 		if t.flags&TypeFlagsHigherKinded != 0 {
 			var underlying *Type
-			symbol, underlying = c.tsPlusConstructorTarget(t)
+			symbol, underlying = c.neoscriptConstructorTarget(t)
 			if underlying != nil && !seen[underlying] {
 				seen[underlying] = true
 				queue = append(queue, underlying)
@@ -112,15 +112,15 @@ func (c *Checker) collectTsPlusSymbols(target *Type, priorExcluded map[string]bo
 			}
 		}
 		if symbol != nil && shouldInherit(symbol) {
-			relevant = appendTsPlusUnique(relevant, symbol)
-			c.cacheTsPlusHeritage(symbol)
+			relevant = appendNeoscriptUnique(relevant, symbol)
+			c.cacheNeoscriptHeritage(symbol)
 			for _, inherited := range r.inheritance[symbol] {
 				addInherited(inherited)
 			}
 		}
 		includeMembers := symbol == nil && alias == nil
 		if alias != nil && shouldInherit(alias) {
-			relevant = appendTsPlusUnique(relevant, alias)
+			relevant = appendNeoscriptUnique(relevant, alias)
 			for _, inherited := range r.inheritance[alias] {
 				addInherited(inherited)
 			}
@@ -130,7 +130,7 @@ func (c *Checker) collectTsPlusSymbols(target *Type, priorExcluded map[string]bo
 			var branches [][]*ast.Symbol
 			for _, member := range t.Types() {
 				if !seen[member] {
-					branches = append(branches, c.collectTsPlusSymbols(member, excluded, seen))
+					branches = append(branches, c.collectNeoscriptSymbols(member, excluded, seen))
 				}
 			}
 			for _, member := range t.Types() {
@@ -155,7 +155,7 @@ func (c *Checker) collectTsPlusSymbols(target *Type, priorExcluded map[string]bo
 						}
 					}
 					if shared {
-						relevant = appendTsPlusUnique(relevant, common)
+						relevant = appendNeoscriptUnique(relevant, common)
 					}
 				}
 			}
@@ -172,15 +172,15 @@ func (c *Checker) collectTsPlusSymbols(target *Type, priorExcluded map[string]bo
 	return relevant
 }
 
-func (c *Checker) cacheTsPlusHeritage(symbol *ast.Symbol) {
-	r := &c.tsPlus.registry
+func (c *Checker) cacheNeoscriptHeritage(symbol *ast.Symbol) {
+	r := &c.neoscript.registry
 	if r.heritageDone[symbol] {
 		return
 	}
 	r.heritageDone[symbol] = true
 	add := func(s *ast.Symbol) {
 		if s != nil {
-			r.inheritance[symbol] = appendTsPlusUnique(r.inheritance[symbol], s)
+			r.inheritance[symbol] = appendNeoscriptUnique(r.inheritance[symbol], s)
 		}
 	}
 	for _, declaration := range symbol.Declarations() {
@@ -201,11 +201,11 @@ func (c *Checker) cacheTsPlusHeritage(symbol *ast.Symbol) {
 				if node.Kind == ast.KindTypeReference {
 					t := c.getTypeOfNode(node)
 					add(t.symbol)
-					add(tsPlusAliasSymbol(t))
+					add(neoscriptAliasSymbol(t))
 					if t.flags&TypeFlagsIntersection != 0 {
 						for _, member := range t.Types() {
 							add(member.symbol)
-							add(tsPlusAliasSymbol(member))
+							add(neoscriptAliasSymbol(member))
 						}
 					}
 					continue
@@ -216,11 +216,11 @@ func (c *Checker) cacheTsPlusHeritage(symbol *ast.Symbol) {
 					if t.flags&TypeFlagsIntersection != 0 {
 						for _, member := range t.Types() {
 							add(member.symbol)
-							add(tsPlusAliasSymbol(member))
+							add(neoscriptAliasSymbol(member))
 						}
 					}
 					add(t.symbol)
-					add(tsPlusAliasSymbol(t))
+					add(neoscriptAliasSymbol(t))
 				} else if ast.IsCallExpression(expression) {
 					signature := c.getResolvedSignature(expression, nil, CheckModeNormal)
 					t := c.getReturnTypeOfSignature(signature)
@@ -228,7 +228,7 @@ func (c *Checker) cacheTsPlusHeritage(symbol *ast.Symbol) {
 					if t.flags&TypeFlagsIntersection != 0 {
 						for _, member := range t.Types() {
 							add(member.symbol)
-							add(tsPlusAliasSymbol(member))
+							add(neoscriptAliasSymbol(member))
 						}
 					}
 				}

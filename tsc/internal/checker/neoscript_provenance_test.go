@@ -8,30 +8,30 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func TestTsPlusCollectLazyConversion(t *testing.T) {
+func TestNeoscriptCollectLazyConversion(t *testing.T) {
 	t.Parallel()
 	node, eager := &ast.Node{}, &ast.Node{}
-	candidate := &tsPlusCandidate{checker: &Checker{}, ctx: t.Context()}
-	older := TsPlusResult{
-		Plan:        tsplus.NodePlan{Lazy: []tsplus.LazyConversion{{Expression: node}}, Operations: []tsplus.Operation{{ExportName: "old"}}},
-		Selections:  []TsPlusSelection{{Original: &Signature{}}},
+	candidate := &neoscriptCandidate{checker: &Checker{}, ctx: t.Context()}
+	older := NeoscriptResult{
+		Plan:        neoscript.NodePlan{Lazy: []neoscript.LazyConversion{{Expression: node}}, Operations: []neoscript.Operation{{ExportName: "old"}}},
+		Selections:  []NeoscriptSelection{{Original: &Signature{}}},
 		Diagnostics: []*ast.Diagnostic{{}},
 	}
 	candidate.set(node, older)
 	candidate.set(node, older)
-	candidate.set(eager, TsPlusResult{})
+	candidate.set(eager, NeoscriptResult{})
 	signature, diagnostic := &Signature{}, &ast.Diagnostic{}
-	candidate.set(node, TsPlusResult{
-		Plan:        tsplus.NodePlan{Operations: []tsplus.Operation{{ExportName: "new"}}},
-		Selections:  []TsPlusSelection{{Original: signature}},
+	candidate.set(node, NeoscriptResult{
+		Plan:        neoscript.NodePlan{Operations: []neoscript.Operation{{ExportName: "new"}}},
+		Selections:  []NeoscriptSelection{{Original: signature}},
 		Diagnostics: []*ast.Diagnostic{diagnostic},
 	})
 
-	results := map[*ast.Node]TsPlusResult{eager: {Plan: tsplus.NodePlan{Lazy: []tsplus.LazyConversion{{Expression: eager}}}}}
-	collectTsPlusProvenance(candidate.pending, results)
+	results := map[*ast.Node]NeoscriptResult{eager: {Plan: neoscript.NodePlan{Lazy: []neoscript.LazyConversion{{Expression: eager}}}}}
+	collectNeoscriptProvenance(candidate.pending, results)
 	got := results[node]
 	if len(got.Plan.Lazy) != 0 {
 		t.Error("newest result inherited an older conversion")
@@ -46,15 +46,15 @@ func TestTsPlusCollectLazyConversion(t *testing.T) {
 	}
 }
 
-func TestTsPlusProvenanceIndex(t *testing.T) {
+func TestNeoscriptProvenanceIndex(t *testing.T) {
 	t.Parallel()
 	rng := rand.New(rand.NewSource(42))
 	nodes := make([]*ast.Node, 24)
 	for i := range nodes {
 		nodes[i] = &ast.Node{}
 	}
-	candidate := &tsPlusCandidate{checker: &Checker{}, ctx: context.Background()}
-	var snapshots []*tsPlusProvenance
+	candidate := &neoscriptCandidate{checker: &Checker{}, ctx: context.Background()}
+	var snapshots []*neoscriptProvenance
 	for i := range 500 {
 		switch rng.Intn(5) {
 		case 0:
@@ -64,16 +64,16 @@ func TestTsPlusProvenanceIndex(t *testing.T) {
 			}
 		case 1:
 			if len(snapshots) != 0 {
-				candidate.pending = joinTsPlusProvenance(candidate.pending, snapshots[rng.Intn(len(snapshots))])
+				candidate.pending = joinNeoscriptProvenance(candidate.pending, snapshots[rng.Intn(len(snapshots))])
 			}
 		default:
-			candidate.set(nodes[rng.Intn(len(nodes)-1)], TsPlusResult{Plan: tsplus.NodePlan{Macro: strconv.Itoa(i)}})
+			candidate.set(nodes[rng.Intn(len(nodes)-1)], NeoscriptResult{Plan: neoscript.NodePlan{Macro: strconv.Itoa(i)}})
 		}
 		if i%7 == 0 {
 			snapshots = append(snapshots, candidate.pending)
 		}
-		want := make(map[*ast.Node]TsPlusResult)
-		collectTsPlusProvenance(candidate.pending, want)
+		want := make(map[*ast.Node]NeoscriptResult)
+		collectNeoscriptProvenance(candidate.pending, want)
 		for _, node := range nodes {
 			got, ok := candidate.get(node)
 			expected, exists := want[node]
@@ -84,15 +84,15 @@ func TestTsPlusProvenanceIndex(t *testing.T) {
 	}
 }
 
-func TestTsPlusProvenanceIndexCandidateLifetime(t *testing.T) {
+func TestNeoscriptProvenanceIndexCandidateLifetime(t *testing.T) {
 	t.Parallel()
 	c := &Checker{}
 	node := &ast.Node{}
-	parent := c.beginTsPlusCandidate(context.Background(), CheckModeNormal)
-	parent.set(node, TsPlusResult{Plan: tsplus.NodePlan{Macro: "parent"}})
+	parent := c.beginNeoscriptCandidate(context.Background(), CheckModeNormal)
+	parent.set(node, NeoscriptResult{Plan: neoscript.NodePlan{Macro: "parent"}})
 	parent.get(node)
-	child := c.beginTsPlusCandidate(context.Background(), CheckModeNormal)
-	child.set(node, TsPlusResult{Plan: tsplus.NodePlan{Macro: "child"}})
+	child := c.beginNeoscriptCandidate(context.Background(), CheckModeNormal)
+	child.set(node, NeoscriptResult{Plan: neoscript.NodePlan{Macro: "child"}})
 	child.get(node)
 	if !child.finish(true) || child.index != nil || child.indexedRoot != nil {
 		t.Fatal("successful child did not release its index")
@@ -101,8 +101,8 @@ func TestTsPlusProvenanceIndexCandidateLifetime(t *testing.T) {
 		t.Fatal("child merge did not override indexed parent")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	rejected := c.beginTsPlusCandidate(ctx, CheckModeNormal)
-	rejected.set(node, TsPlusResult{Plan: tsplus.NodePlan{Macro: "canceled"}})
+	rejected := c.beginNeoscriptCandidate(ctx, CheckModeNormal)
+	rejected.set(node, NeoscriptResult{Plan: neoscript.NodePlan{Macro: "canceled"}})
 	rejected.get(node)
 	cancel()
 	if rejected.finish(true) || rejected.index != nil || rejected.indexedRoot != nil {
@@ -117,18 +117,18 @@ func TestTsPlusProvenanceIndexCandidateLifetime(t *testing.T) {
 	}
 }
 
-func TestTsPlusProvenanceIndexBudget(t *testing.T) {
+func TestNeoscriptProvenanceIndexBudget(t *testing.T) {
 	t.Parallel()
 	c := &Checker{}
-	var root *tsPlusProvenance
+	var root *neoscriptProvenance
 	nodes := make([]*ast.Node, 128)
 	for i := range nodes {
 		nodes[i] = &ast.Node{}
-		root = joinTsPlusProvenance(root, &tsPlusProvenance{node: nodes[i], result: TsPlusResult{Plan: tsplus.NodePlan{Macro: strconv.Itoa(i)}}})
+		root = joinNeoscriptProvenance(root, &neoscriptProvenance{node: nodes[i], result: NeoscriptResult{Plan: neoscript.NodePlan{Macro: strconv.Itoa(i)}}})
 	}
-	candidates := make([]*tsPlusCandidate, 80)
+	candidates := make([]*neoscriptCandidate, 80)
 	for i := range candidates {
-		candidate := c.beginTsPlusCandidate(context.Background(), CheckModeNormal)
+		candidate := c.beginNeoscriptCandidate(context.Background(), CheckModeNormal)
 		candidate.pending = root
 		candidates[i] = candidate
 		if got, ok := candidate.get(nodes[0]); !ok || got.Plan.Macro != "0" {
@@ -138,15 +138,15 @@ func TestTsPlusProvenanceIndexBudget(t *testing.T) {
 		for _, active := range candidates[:i+1] {
 			entries += len(active.index)
 		}
-		if entries != c.tsPlus.provenanceIndexEntries || entries > tsPlusProvenanceIndexLimit {
-			t.Fatalf("index accounting: %d actual, %d accounted", entries, c.tsPlus.provenanceIndexEntries)
+		if entries != c.neoscript.provenanceIndexEntries || entries > neoscriptProvenanceIndexLimit {
+			t.Fatalf("index accounting: %d actual, %d accounted", entries, c.neoscript.provenanceIndexEntries)
 		}
 	}
 	last := candidates[len(candidates)-1]
 	if last.index != nil || last.declinedRoot != root {
 		t.Fatal("expected index to be declined")
 	}
-	last.set(nodes[0], TsPlusResult{Plan: tsplus.NodePlan{Macro: "fallback"}})
+	last.set(nodes[0], NeoscriptResult{Plan: neoscript.NodePlan{Macro: "fallback"}})
 	if got, ok := last.get(nodes[0]); !ok || got.Plan.Macro != "fallback" || last.index != nil {
 		t.Fatal("direct lookup did not respect the latest write")
 	}
@@ -157,7 +157,7 @@ func TestTsPlusProvenanceIndexBudget(t *testing.T) {
 	if last.index != nil || last.declinedRoot != declined {
 		t.Fatal("unchanged declined root was rebuilt")
 	}
-	last.set(nodes[0], TsPlusResult{Plan: tsplus.NodePlan{Macro: "new"}})
+	last.set(nodes[0], NeoscriptResult{Plan: neoscript.NodePlan{Macro: "new"}})
 	if got, ok := last.get(nodes[0]); !ok || got.Plan.Macro != "new" {
 		t.Fatal("new write did not override replayed root")
 	}
@@ -167,18 +167,18 @@ func TestTsPlusProvenanceIndexBudget(t *testing.T) {
 	for _, candidate := range slices.Backward(candidates) {
 		candidate.finish(false)
 	}
-	if c.tsPlus.provenanceIndexEntries != 0 {
-		t.Fatalf("retained %d index entries after finish", c.tsPlus.provenanceIndexEntries)
+	if c.neoscript.provenanceIndexEntries != 0 {
+		t.Fatalf("retained %d index entries after finish", c.neoscript.provenanceIndexEntries)
 	}
 }
 
-type tsPlusCancelAfterChecks struct {
+type neoscriptCancelAfterChecks struct {
 	context.Context
 	checks int
 	limit  int
 }
 
-func (c *tsPlusCancelAfterChecks) Err() error {
+func (c *neoscriptCancelAfterChecks) Err() error {
 	c.checks++
 	if c.checks >= c.limit {
 		return context.Canceled
@@ -186,55 +186,55 @@ func (c *tsPlusCancelAfterChecks) Err() error {
 	return nil
 }
 
-func TestTsPlusProvenanceIndexCancellation(t *testing.T) {
+func TestNeoscriptProvenanceIndexCancellation(t *testing.T) {
 	t.Parallel()
 	c := &Checker{}
-	candidate := c.beginTsPlusCandidate(context.Background(), CheckModeNormal)
+	candidate := c.beginNeoscriptCandidate(context.Background(), CheckModeNormal)
 	for range 600 {
-		candidate.set(&ast.Node{}, TsPlusResult{})
+		candidate.set(&ast.Node{}, NeoscriptResult{})
 	}
-	ctx := &tsPlusCancelAfterChecks{Context: context.Background(), limit: 4}
+	ctx := &neoscriptCancelAfterChecks{Context: context.Background(), limit: 4}
 	candidate.ctx = ctx
-	if _, ok := candidate.get(&ast.Node{}); ok || candidate.index != nil || c.tsPlus.provenanceIndexEntries != 0 {
+	if _, ok := candidate.get(&ast.Node{}); ok || candidate.index != nil || c.neoscript.provenanceIndexEntries != 0 {
 		t.Fatal("canceled indexing retained an index or returned a result")
 	}
 	// A short append spine reaches the subtree collector before cancellation.
-	candidate.pending = &tsPlusProvenance{right: candidate.pending}
-	candidate.ctx = &tsPlusCancelAfterChecks{Context: context.Background(), limit: 4}
-	if _, ok := candidate.get(&ast.Node{}); ok || candidate.index != nil || c.tsPlus.provenanceIndexEntries != 0 {
+	candidate.pending = &neoscriptProvenance{right: candidate.pending}
+	candidate.ctx = &neoscriptCancelAfterChecks{Context: context.Background(), limit: 4}
+	if _, ok := candidate.get(&ast.Node{}); ok || candidate.index != nil || c.neoscript.provenanceIndexEntries != 0 {
 		t.Fatal("canceled subtree collection retained an index or returned a result")
 	}
 	candidate.declinedRoot = candidate.pending
-	candidate.ctx = &tsPlusCancelAfterChecks{Context: context.Background(), limit: 3}
+	candidate.ctx = &neoscriptCancelAfterChecks{Context: context.Background(), limit: 3}
 	if _, ok := candidate.get(&ast.Node{}); ok {
 		t.Fatal("canceled direct lookup returned a result")
 	}
 	candidate.finish(false)
 }
 
-func TestTsPlusNestedProvenanceSharing(t *testing.T) {
+func TestNeoscriptNestedProvenanceSharing(t *testing.T) {
 	t.Parallel()
 	for _, depth := range []int{16, 64, 256} {
 		t.Run(strconv.Itoa(depth), func(t *testing.T) {
 			t.Parallel()
-			index := tsplus.NewIndex([]tsplus.FileAnnotations{tsplus.NewFileAnnotations(tsplus.FileKey{}, []tsplus.Annotation{{Kind: tsplus.AnnotationType}}, nil)})
-			c := &Checker{ctx: t.Context(), tsPlus: tsPlusState{index: index}}
-			outer := c.beginTsPlusCandidate(t.Context(), CheckModeNormal)
+			index := neoscript.NewIndex([]neoscript.FileAnnotations{neoscript.NewFileAnnotations(neoscript.FileKey{}, []neoscript.Annotation{{Kind: neoscript.AnnotationType}}, nil)})
+			c := &Checker{ctx: t.Context(), neoscript: neoscriptState{index: index}}
+			outer := c.beginNeoscriptCandidate(t.Context(), CheckModeNormal)
 			nodes := make([]*ast.Node, depth)
 			finishes := make([]func(), depth)
 			for i := range depth {
 				nodes[i] = &ast.Node{}
-				finishes[i] = c.beginTsPlusSignatureRequest(nodes[i], CheckModeNormal)
+				finishes[i] = c.beginNeoscriptSignatureRequest(nodes[i], CheckModeNormal)
 				c.signatureLinks.Get(nodes[i]).resolvedSignature = &Signature{}
-				c.tsPlus.candidate.set(nodes[i], TsPlusResult{Plan: tsplus.NodePlan{Macro: strconv.Itoa(i)}})
+				c.neoscript.candidate.set(nodes[i], NeoscriptResult{Plan: neoscript.NodePlan{Macro: strconv.Itoa(i)}})
 			}
 			for i := depth - 1; i >= 0; i-- {
 				finishes[i]()
 			}
 			outer.finish(false)
-			seen := map[*tsPlusProvenance]bool{}
-			stack := []*tsPlusProvenance{}
-			for _, p := range c.tsPlus.signaturePlans {
+			seen := map[*neoscriptProvenance]bool{}
+			stack := []*neoscriptProvenance{}
+			for _, p := range c.neoscript.signaturePlans {
 				stack = append(stack, p.results)
 			}
 			leaves := 0
@@ -254,11 +254,11 @@ func TestTsPlusNestedProvenanceSharing(t *testing.T) {
 			if leaves != depth || len(seen) > 2*depth {
 				t.Fatalf("depth %d retained %d results and %d DAG nodes", depth, leaves, len(seen))
 			}
-			replay := c.beginTsPlusSignatureRequest(nodes[0], CheckModeNormal)
-			c.replayTsPlusSignature(nodes[0], c.signatureLinks.Get(nodes[0]).resolvedSignature)
+			replay := c.beginNeoscriptSignatureRequest(nodes[0], CheckModeNormal)
+			c.replayNeoscriptSignature(nodes[0], c.signatureLinks.Get(nodes[0]).resolvedSignature)
 			replay()
 			for i, node := range nodes {
-				r, ok := c.TsPlusResult(node)
+				r, ok := c.NeoscriptResult(node)
 				if !ok || r.Plan.Macro != strconv.Itoa(i) {
 					t.Fatalf("missing replay result %d", i)
 				}

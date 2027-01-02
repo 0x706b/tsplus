@@ -245,7 +245,7 @@ const miss = Option.none.orElse((fallbackCalls++, Option.some(7)));
 assert.equal(miss.show(), "Some(7)");
 assert.equal(fallbackCalls, 1);
 
-// Verify `getOrElse` also short-circuits via `tsplus/LazyArgument`
+// Verify `getOrElse` also short-circuits via `neoscript/LazyArgument`
 let getOrElseCalls = 0;
 assert.equal(Option.some("ok").getOrElse((getOrElseCalls++, "fallback")), "ok");
 assert.equal(getOrElseCalls, 0);
@@ -387,4 +387,4 @@ const stackedSum = Do($ => {
 });
 assert.equal(stackedSum.show(), "EitherT(Right(Right(42)))");
 
-console.log("All typeclasses HKT + tsplus assertions passed.");
+console.log("All typeclasses HKT + neoscript assertions passed.");

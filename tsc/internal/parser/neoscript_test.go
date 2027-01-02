@@ -11,15 +11,15 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-func tsPlusParse(text string, kind core.ScriptKind) *ast.SourceFile {
+func neoscriptParse(text string, kind core.ScriptKind) *ast.SourceFile {
 	return parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: "/annotations.ts"}, text, kind)
 }
 
-func tsPlusCodes(diagnostics []*ast.Diagnostic) []int32 {
+func neoscriptCodes(diagnostics []*ast.Diagnostic) []int32 {
 	codes := make([]int32, len(diagnostics))
 	for i, diagnostic := range diagnostics {
 		codes[i] = diagnostic.Code()
@@ -28,35 +28,35 @@ func tsPlusCodes(diagnostics []*ast.Diagnostic) []int32 {
 	return codes
 }
 
-func TestTsPlusAnnotationGrammar(t *testing.T) {
+func TestNeoscriptAnnotationGrammar(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
 		tag          string
-		kind         tsplus.AnnotationKind
+		kind         neoscript.AnnotationKind
 		target, name string
 	}{
-		{"fluent Box map 2junk surplus", tsplus.AnnotationFluent, "Box", "map"},
-		{"pipeable Box map", tsplus.AnnotationPipeable, "Box", "map"},
-		{"operator Box arbitrary", tsplus.AnnotationOperator, "Box", "arbitrary"},
-		{"pipeable-operator Box +", tsplus.AnnotationPipeableOperator, "Box", "+"},
-		{"static Box make", tsplus.AnnotationStatic, "Box", "make"},
-		{"getter Box value", tsplus.AnnotationGetter, "Box", "value"},
-		{"unify Box", tsplus.AnnotationUnifier, "Box", ""},
-		{"index Box", tsplus.AnnotationIndexer, "Box", ""},
-		{"pipeable-index Box", tsplus.AnnotationPipeableIndexer, "Box", ""},
-		{"macro identity extra", tsplus.AnnotationMacro, "identity", "identity"},
-		{"derive", tsplus.AnnotationDerive, "", ""},
-		{"tailRec", tsplus.AnnotationTailRec, "", ""},
+		{"fluent Box map 2junk surplus", neoscript.AnnotationFluent, "Box", "map"},
+		{"pipeable Box map", neoscript.AnnotationPipeable, "Box", "map"},
+		{"operator Box arbitrary", neoscript.AnnotationOperator, "Box", "arbitrary"},
+		{"pipeable-operator Box +", neoscript.AnnotationPipeableOperator, "Box", "+"},
+		{"static Box make", neoscript.AnnotationStatic, "Box", "make"},
+		{"getter Box value", neoscript.AnnotationGetter, "Box", "value"},
+		{"unify Box", neoscript.AnnotationUnifier, "Box", ""},
+		{"index Box", neoscript.AnnotationIndexer, "Box", ""},
+		{"pipeable-index Box", neoscript.AnnotationPipeableIndexer, "Box", ""},
+		{"macro identity extra", neoscript.AnnotationMacro, "identity", "identity"},
+		{"derive", neoscript.AnnotationDerive, "", ""},
+		{"tailRec", neoscript.AnnotationTailRec, "", ""},
 	} {
 		t.Run(tc.tag, func(t *testing.T) {
 			t.Parallel()
 
 			text := "/** @@ " + tc.tag + " */ export function operation() {}"
-			file := tsPlusParse(text, core.ScriptKindTS)
-			records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
+			file := neoscriptParse(text, core.ScriptKindTS)
+			records, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
 			if len(diags) != 0 || len(records) != 1 {
-				t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
+				t.Fatalf("records=%+v diagnostics=%v", records, neoscriptCodes(diags))
 			}
 			r := records[0]
 			if r.Kind != tc.kind || r.Target != tc.target || r.Name != tc.name || r.Payload != tc.tag || r.Declaration != file.Statements.Nodes[0] {
@@ -69,7 +69,7 @@ func TestTsPlusAnnotationGrammar(t *testing.T) {
 	}
 }
 
-func TestTsPlusPriorityCompatibility(t *testing.T) {
+func TestNeoscriptPriorityCompatibility(t *testing.T) {
 	t.Parallel()
 
 	// Expected values also verified against the pinned source parser.
@@ -97,20 +97,20 @@ func TestTsPlusPriorityCompatibility(t *testing.T) {
 		t.Run(tc.priority, func(t *testing.T) {
 			t.Parallel()
 
-			file := tsPlusParse("/** @@ fluent Box map "+tc.priority+" */ export const op = 1;", core.ScriptKindTS)
-			records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
+			file := neoscriptParse("/** @@ fluent Box map "+tc.priority+" */ export const op = 1;", core.ScriptKindTS)
+			records, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
 			if tc.valid {
 				if len(diags) != 0 || len(records) != 1 || records[0].Priority != tc.want {
-					t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
+					t.Fatalf("records=%+v diagnostics=%v", records, neoscriptCodes(diags))
 				}
-			} else if !slices.Equal(tsPlusCodes(diags), []int32{50007}) || len(records) != 0 {
-				t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
+			} else if !slices.Equal(neoscriptCodes(diags), []int32{50007}) || len(records) != 0 {
+				t.Fatalf("records=%+v diagnostics=%v", records, neoscriptCodes(diags))
 			}
 		})
 	}
 }
 
-func TestTsPlusMalformedAnnotations(t *testing.T) {
+func TestNeoscriptMalformedAnnotations(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -143,14 +143,14 @@ func TestTsPlusMalformedAnnotations(t *testing.T) {
 			t.Parallel()
 
 			text := "/** @@ " + tc.tag + " */ export " + tc.declaration
-			file := tsPlusParse(text, core.ScriptKindTS)
-			_, diags := parser.ExtractTsPlusAnnotations(file, true, false)
+			file := neoscriptParse(text, core.ScriptKindTS)
+			_, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
 			want := []int32{}
 			if tc.code != 0 {
 				want = append(want, tc.code)
 			}
-			if !slices.Equal(tsPlusCodes(diags), want) {
-				t.Fatalf("got %v want %v", tsPlusCodes(diags), want)
+			if !slices.Equal(neoscriptCodes(diags), want) {
+				t.Fatalf("got %v want %v", neoscriptCodes(diags), want)
 			}
 			for _, d := range diags {
 				if d.File() != file || !strings.HasPrefix(text[d.Pos():d.End()], "@@") {
@@ -164,7 +164,7 @@ func TestTsPlusMalformedAnnotations(t *testing.T) {
 	}
 }
 
-func TestTsPlusAttachmentAndBlocks(t *testing.T) {
+func TestNeoscriptAttachmentAndBlocks(t *testing.T) {
 	t.Parallel()
 
 	text := `
@@ -184,10 +184,10 @@ export const d = /** @@ fluent */ function(x: number) { return x; };
 /** @@ fluent Box destructured */ export const { field } = { field: 1 };
 /** @@ unify Box */ export const unifyVariable = 0;
 `
-	file := tsPlusParse(text, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
-	if !slices.Equal(tsPlusCodes(diags), []int32{50007}) {
-		t.Fatalf("diagnostics=%v", tsPlusCodes(diags))
+	file := neoscriptParse(text, core.ScriptKindTS)
+	records, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
+	if !slices.Equal(neoscriptCodes(diags), []int32{50007}) {
+		t.Fatalf("diagnostics=%v", neoscriptCodes(diags))
 	}
 	if len(records) != 8 {
 		t.Fatalf("records=%+v", records)
@@ -204,7 +204,7 @@ export const d = /** @@ fluent */ function(x: number) { return x; };
 	}
 }
 
-func TestTsPlusCollectionBoundaries(t *testing.T) {
+func TestNeoscriptCollectionBoundaries(t *testing.T) {
 	t.Parallel()
 
 	text := `
@@ -236,16 +236,16 @@ function outer() {
     /** @@ type Box */ interface LocalType {}
 }
 `
-	file := tsPlusParse(text, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
-	if !slices.Equal(tsPlusCodes(diags), []int32{50021, 50021, 50021, 50021, 50021}) {
+	file := neoscriptParse(text, core.ScriptKindTS)
+	records, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
+	if !slices.Equal(neoscriptCodes(diags), []int32{50021, 50021, 50021, 50021, 50021}) {
 		for _, d := range diags {
 			t.Logf("diagnostic on %q", text[d.Pos():d.End()])
 		}
 		for _, r := range records {
 			t.Logf("record %q registered=%v", r.Declaration.Name().Text(), r.InProgramRegistry)
 		}
-		t.Fatalf("diagnostics=%v", tsPlusCodes(diags))
+		t.Fatalf("diagnostics=%v", neoscriptCodes(diags))
 	}
 	var registered []string
 	for _, r := range records {
@@ -264,7 +264,7 @@ function outer() {
 	}
 }
 
-func TestTsPlusParametersSignaturesAndGlobals(t *testing.T) {
+func TestNeoscriptParametersSignaturesAndGlobals(t *testing.T) {
 	t.Parallel()
 
 	text := `
@@ -283,47 +283,47 @@ export interface Callable {
 /** @@ global */ import "pkg";
 /** @@ global */ import {} from "pkg";
 `
-	file := tsPlusParse(text, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
-	if !slices.Equal(tsPlusCodes(diags), []int32{50014, 60005, 60005, 60005}) {
-		t.Fatalf("diagnostics=%v", tsPlusCodes(diags))
+	file := neoscriptParse(text, core.ScriptKindTS)
+	records, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
+	if !slices.Equal(neoscriptCodes(diags), []int32{50014, 60005, 60005, 60005}) {
+		t.Fatalf("diagnostics=%v", neoscriptCodes(diags))
 	}
-	counts := make(map[tsplus.AnnotationKind]int)
+	counts := make(map[neoscript.AnnotationKind]int)
 	for _, r := range records {
 		counts[r.Kind]++
-		if r.Kind == tsplus.AnnotationAuto && r.Declaration.Name().Text() == "this" {
+		if r.Kind == neoscript.AnnotationAuto && r.Declaration.Name().Text() == "this" {
 			t.Fatal("this parameter must bypass auto extraction")
 		}
-		if r.Kind == tsplus.AnnotationMacro && r.Name != "Bind" {
+		if r.Kind == neoscript.AnnotationMacro && r.Name != "Bind" {
 			t.Fatalf("macro=%+v", r)
 		}
-		if r.Kind == tsplus.AnnotationGlobalImport && (r.Target != "pkg" || !r.InProgramRegistry) {
+		if r.Kind == neoscript.AnnotationGlobalImport && (r.Target != "pkg" || !r.InProgramRegistry) {
 			t.Fatalf("global=%+v", r)
 		}
 	}
-	if counts[tsplus.AnnotationAuto] != 4 || counts[tsplus.AnnotationMacro] != 1 || counts[tsplus.AnnotationGlobalImport] != 3 {
+	if counts[neoscript.AnnotationAuto] != 4 || counts[neoscript.AnnotationMacro] != 1 || counts[neoscript.AnnotationGlobalImport] != 3 {
 		t.Fatalf("counts=%v", counts)
 	}
 }
 
-func TestTsPlusImplicitFactory(t *testing.T) {
+func TestNeoscriptImplicitFactory(t *testing.T) {
 	t.Parallel()
 	const source = `
 /** @@ implicit */ export declare function factory<E>(): E;
 /** @@ implicit local */ export declare function local<E>(): E;
 { /** @@ implicit */ function nested<E>(): E { throw 0; } }
 `
-	records, diags := parser.ExtractTsPlusAnnotations(tsPlusParse(source, core.ScriptKindTS), true, false)
+	records, diags := parser.ExtractNeoscriptAnnotations(neoscriptParse(source, core.ScriptKindTS), true, false)
 	if len(diags) != 0 || len(records) != 0 {
-		t.Fatalf("flag off: records=%+v diagnostics=%v", records, tsPlusCodes(diags))
+		t.Fatalf("flag off: records=%+v diagnostics=%v", records, neoscriptCodes(diags))
 	}
-	records, diags = parser.ExtractTsPlusAnnotations(tsPlusParse(source, core.ScriptKindTS), true, true)
-	if len(diags) != 0 || len(records) != 1 || records[0].Kind != tsplus.AnnotationImplicit || !records[0].InProgramRegistry || records[0].Declaration.Name().Text() != "factory" {
-		t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
+	records, diags = parser.ExtractNeoscriptAnnotations(neoscriptParse(source, core.ScriptKindTS), true, true)
+	if len(diags) != 0 || len(records) != 1 || records[0].Kind != neoscript.AnnotationImplicit || !records[0].InProgramRegistry || records[0].Declaration.Name().Text() != "factory" {
+		t.Fatalf("records=%+v diagnostics=%v", records, neoscriptCodes(diags))
 	}
 }
 
-func TestTsPlusImplicitLocationAndTailRec(t *testing.T) {
+func TestNeoscriptImplicitLocationAndTailRec(t *testing.T) {
 	t.Parallel()
 
 	text := `
@@ -341,15 +341,15 @@ func TestTsPlusImplicitLocationAndTailRec(t *testing.T) {
 /** @@ location "" */ export interface EmptyLocation {}
 /** @@ derive nominal extra */ export class Nominal {}
 `
-	file := tsPlusParse(text, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
+	file := neoscriptParse(text, core.ScriptKindTS)
+	records, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
 	if len(diags) != 0 || len(records) != 8 {
-		t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
+		t.Fatalf("records=%+v diagnostics=%v", records, neoscriptCodes(diags))
 	}
-	if records[0].Kind != tsplus.AnnotationImplicit || !records[0].InProgramRegistry || records[2].Kind != tsplus.AnnotationImplicitLocal || records[2].InProgramRegistry {
+	if records[0].Kind != neoscript.AnnotationImplicit || !records[0].InProgramRegistry || records[2].Kind != neoscript.AnnotationImplicitLocal || records[2].InProgramRegistry {
 		t.Fatal("implicit distinction lost")
 	}
-	if records[3].Kind != tsplus.AnnotationTailRec || records[3].Declaration.Name().Text() != "exact" {
+	if records[3].Kind != neoscript.AnnotationTailRec || records[3].Declaration.Name().Text() != "exact" {
 		t.Fatal("tailRec must be exact")
 	}
 	if records[4].Payload != "locationBroken" || records[4].Location != "" || records[5].Location != "pkg" || records[6].Location != "" {
@@ -357,7 +357,7 @@ func TestTsPlusImplicitLocationAndTailRec(t *testing.T) {
 	}
 }
 
-func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
+func TestNeoscriptJSDocPathsAndRepeatedExtraction(t *testing.T) {
 	t.Parallel()
 
 	for _, kind := range []core.ScriptKind{core.ScriptKindTS, core.ScriptKindTSX, core.ScriptKindJS, core.ScriptKindJSX} {
@@ -368,16 +368,16 @@ func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
  * @@ fluent Box map 3
  * @@ fluent Box linked {@link Box}
  */ export function map() {}`
-			file := tsPlusParse(text, kind)
+			file := neoscriptParse(text, kind)
 			before := slices.Clone(file.Diagnostics())
-			want, diags := parser.ExtractTsPlusAnnotations(file, true, false)
+			want, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
 			if len(diags) != 0 || len(want) != 1 || want[0].Priority != 3 {
-				t.Fatalf("records=%+v diagnostics=%v", want, tsPlusCodes(diags))
+				t.Fatalf("records=%+v diagnostics=%v", want, neoscriptCodes(diags))
 			}
 			var wg sync.WaitGroup
 			for range 8 {
 				wg.Go(func() {
-					got, repeatedDiags := parser.ExtractTsPlusAnnotations(file, true, false)
+					got, repeatedDiags := parser.ExtractNeoscriptAnnotations(file, true, false)
 					if !reflect.DeepEqual(got, want) || len(repeatedDiags) != 0 {
 						t.Errorf("repeated/concurrent extraction changed records")
 					}
@@ -387,8 +387,8 @@ func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
 			if !slices.Equal(before, file.Diagnostics()) {
 				t.Fatal("ordinary parse diagnostics changed")
 			}
-			reparsed := tsPlusParse(text, kind)
-			got, _ := parser.ExtractTsPlusAnnotations(reparsed, true, false)
+			reparsed := neoscriptParse(text, kind)
+			got, _ := parser.ExtractNeoscriptAnnotations(reparsed, true, false)
 			if len(got) != len(want) || got[0].Span != want[0].Span || got[0].Declaration == want[0].Declaration {
 				t.Fatal("reparse retained old node identity")
 			}
@@ -396,11 +396,11 @@ func TestTsPlusJSDocPathsAndRepeatedExtraction(t *testing.T) {
 	}
 }
 
-func TestTsPlusDoubleAtTag(t *testing.T) {
+func TestNeoscriptDoubleAtTag(t *testing.T) {
 	t.Parallel()
 
 	for _, kind := range []core.ScriptKind{core.ScriptKindTS, core.ScriptKindTSX, core.ScriptKindJS, core.ScriptKindJSX} {
-		file := tsPlusParse("/** @@ fluent Box map */ function map() {}", kind)
+		file := neoscriptParse("/** @@ fluent Box map */ function map() {}", kind)
 		tags := file.Statements.Nodes[0].JSDoc(file)[0].AsJSDoc().Tags
 		if len(file.Diagnostics()) != 0 || tags == nil || len(tags.Nodes) != 1 {
 			t.Fatalf("kind %v: expected one tag and no parse errors", kind)
@@ -413,15 +413,15 @@ func TestTsPlusDoubleAtTag(t *testing.T) {
 	}
 }
 
-func TestTsPlusDoubleAtBoundaries(t *testing.T) {
+func TestNeoscriptDoubleAtBoundaries(t *testing.T) {
 	t.Parallel()
 
 	for _, comment := range []string{
-		"@tsplus fluent Box map", "@tsplus getter @@fluent", "@@fluent Box map", "@@hasInstance",
+		"@neoscript fluent Box map", "@neoscript getter @@fluent", "@@fluent Box map", "@@hasInstance",
 		"@@@ fluent", "@@@@@@ fluent", "email@@example.com", "email@@ fluent",
 		"`@@ fluent`", "```ts\n * @@ fluent\n * ```",
 	} {
-		file := tsPlusParse("/** "+comment+" */ export function map() {}", core.ScriptKindTS)
+		file := neoscriptParse("/** "+comment+" */ export function map() {}", core.ScriptKindTS)
 		tags := file.Statements.Nodes[0].JSDoc(file)[0].AsJSDoc().Tags
 		if tags != nil {
 			for _, tag := range tags.Nodes {
@@ -430,48 +430,48 @@ func TestTsPlusDoubleAtBoundaries(t *testing.T) {
 				}
 			}
 		}
-		if records, diags := parser.ExtractTsPlusAnnotations(file, true, false); len(records) != 0 || len(diags) != 0 {
-			t.Errorf("%q: records=%v diagnostics=%v", comment, records, tsPlusCodes(diags))
+		if records, diags := parser.ExtractNeoscriptAnnotations(file, true, false); len(records) != 0 || len(diags) != 0 {
+			t.Errorf("%q: records=%v diagnostics=%v", comment, records, neoscriptCodes(diags))
 		}
 	}
 
 	for _, comment := range []string{"/** @@ */", "/** @@*/", "/** @@\n */"} {
-		file := tsPlusParse(comment+" function f() {}", core.ScriptKindJS)
+		file := neoscriptParse(comment+" function f() {}", core.ScriptKindJS)
 		tags := file.Statements.Nodes[0].JSDoc(file)[0].AsJSDoc().Tags
 		if len(file.Diagnostics()) != 0 || tags == nil || len(tags.Nodes) != 1 || tags.Nodes[0].TagName().Text() != "@" || tags.Nodes[0].CommentList() != nil {
 			t.Errorf("%q: expected one empty @@ tag without parse errors", comment)
 		}
-		if records, diags := parser.ExtractTsPlusAnnotations(file, true, false); len(records) != 0 || len(diags) != 0 {
+		if records, diags := parser.ExtractNeoscriptAnnotations(file, true, false); len(records) != 0 || len(diags) != 0 {
 			t.Errorf("%q: expected no annotations or diagnostics", comment)
 		}
 	}
 }
 
-func TestTsPlusTypeAnnotationForms(t *testing.T) {
+func TestNeoscriptTypeAnnotationForms(t *testing.T) {
 	t.Parallel()
 
 	for _, declaration := range []string{"interface T {}", "class T {}", "type T = {};"} {
 		for _, tag := range []struct {
 			payload string
-			kind    tsplus.AnnotationKind
+			kind    neoscript.AnnotationKind
 		}{
-			{"type Box", tsplus.AnnotationType},
-			{"companion Box", tsplus.AnnotationCompanion},
-			{"no-inherit Box", tsplus.AnnotationNoInherit},
+			{"type Box", neoscript.AnnotationType},
+			{"companion Box", neoscript.AnnotationCompanion},
+			{"no-inherit Box", neoscript.AnnotationNoInherit},
 		} {
-			file := tsPlusParse("/** @@ "+tag.payload+" */ export "+declaration, core.ScriptKindTS)
-			records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
+			file := neoscriptParse("/** @@ "+tag.payload+" */ export "+declaration, core.ScriptKindTS)
+			records, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
 			if len(diags) != 0 || len(records) != 1 || records[0].Kind != tag.kind || records[0].Target != "Box" || !records[0].InProgramRegistry {
-				t.Fatalf("%s %s: records=%+v diagnostics=%v", declaration, tag.payload, records, tsPlusCodes(diags))
+				t.Fatalf("%s %s: records=%+v diagnostics=%v", declaration, tag.payload, records, neoscriptCodes(diags))
 			}
 		}
 	}
 }
 
-func TestTsPlusLocalValidationAndCommentOwnership(t *testing.T) {
+func TestNeoscriptLocalValidationAndCommentOwnership(t *testing.T) {
 	t.Parallel()
 
-	file := tsPlusParse(`
+	file := neoscriptParse(`
 function outer() {
     /** @@ fluent */ function local() {}
     /** @@ type */ interface LocalType {}
@@ -481,20 +481,20 @@ namespace Inline { /** @@ type Box */ interface NotAttached {} }
 /** @@ static Box make */ export default class {}
 /** @@ fluent Box map */ export var variable = 0;
 `, core.ScriptKindTS)
-	records, diags := parser.ExtractTsPlusAnnotations(file, true, false)
-	if !slices.Equal(tsPlusCodes(diags), []int32{50007, 50010}) || len(records) != 2 || records[0].InProgramRegistry || !records[1].InProgramRegistry {
-		t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
+	records, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
+	if !slices.Equal(neoscriptCodes(diags), []int32{50007, 50010}) || len(records) != 2 || records[0].InProgramRegistry || !records[1].InProgramRegistry {
+		t.Fatalf("records=%+v diagnostics=%v", records, neoscriptCodes(diags))
 	}
 }
 
-func TestTsPlusUnicodeSpans(t *testing.T) {
+func TestNeoscriptUnicodeSpans(t *testing.T) {
 	t.Parallel()
 
 	text := "/** 日本語 @@ fluent */ function 名() {}"
-	file := tsPlusParse(text, core.ScriptKindTS)
-	_, diags := parser.ExtractTsPlusAnnotations(file, true, false)
-	if !slices.Equal(tsPlusCodes(diags), []int32{50007, 50021}) {
-		t.Fatalf("diagnostics=%v", tsPlusCodes(diags))
+	file := neoscriptParse(text, core.ScriptKindTS)
+	_, diags := parser.ExtractNeoscriptAnnotations(file, true, false)
+	if !slices.Equal(neoscriptCodes(diags), []int32{50007, 50021}) {
+		t.Fatalf("diagnostics=%v", neoscriptCodes(diags))
 	}
 	for _, d := range diags {
 		span := text[d.Pos():d.End()]
@@ -504,7 +504,7 @@ func TestTsPlusUnicodeSpans(t *testing.T) {
 	}
 }
 
-func TestTsPlusDisabledAndJSON(t *testing.T) {
+func TestNeoscriptDisabledAndJSON(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -516,10 +516,10 @@ func TestTsPlusDisabledAndJSON(t *testing.T) {
 		{"{\"@@ fluent\": 1}", core.ScriptKindJSON, true},
 		{"export const value = 1;", core.ScriptKindTS, true},
 	} {
-		file := tsPlusParse(tc.text, tc.kind)
-		records, diags := parser.ExtractTsPlusAnnotations(file, tc.enabled, false)
+		file := neoscriptParse(tc.text, tc.kind)
+		records, diags := parser.ExtractNeoscriptAnnotations(file, tc.enabled, false)
 		if len(records) != 0 || len(diags) != 0 {
-			t.Fatalf("records=%+v diagnostics=%v", records, tsPlusCodes(diags))
+			t.Fatalf("records=%+v diagnostics=%v", records, neoscriptCodes(diags))
 		}
 	}
 }

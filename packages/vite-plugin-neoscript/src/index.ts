@@ -42,15 +42,15 @@ export type { WatchEventKind, WatchInputSetData } from "./watch-inputs.js";
 export { WatchManager } from "./watcher.js";
 export type { HostWatcherLike, WatchCoverageError, WatchEvent, WatchFn, WatchManagerOptions } from "./watcher.js";
 
-export interface TsPlusPluginOptions {
+export interface NeoscriptPluginOptions {
     tsconfig?: string;
 }
 
-export type TsPlusPlugin = Plugin & {
+export type NeoscriptPlugin = Plugin & {
     configureVitest?: (context: VitestContextLike) => void;
 };
 
-export default function tsplus(options?: TsPlusPluginOptions): TsPlusPlugin {
+export default function neoscript(options?: NeoscriptPluginOptions): NeoscriptPlugin {
     // State lives strictly inside this factory invocation (one host session per plugin instance).
     let tsconfigPath: string | undefined;
     let session: CompilerSession | undefined;
@@ -130,7 +130,7 @@ export default function tsplus(options?: TsPlusPluginOptions): TsPlusPlugin {
 
     function ensureSession(): CompilerSession {
         if (!tsconfigPath) {
-            throw new Error("vite-plugin-tsplus has not resolved its Vite configuration yet.");
+            throw new Error("vite-plugin-neoscript has not resolved its Vite configuration yet.");
         }
         if (!session) {
             session = new CompilerSession({ tsconfigPath });
@@ -139,7 +139,7 @@ export default function tsplus(options?: TsPlusPluginOptions): TsPlusPlugin {
     }
 
     return {
-        name: "vite-plugin-tsplus",
+        name: "vite-plugin-neoscript",
         enforce: "pre",
         configResolved(config) {
             tsconfigPath = resolveTsConfigPath(config.root, options?.tsconfig);
@@ -185,7 +185,7 @@ export default function tsplus(options?: TsPlusPluginOptions): TsPlusPlugin {
                     },
                     onCoverageError(err) {
                         lastCoverageError = new Error(
-                            `tsplus watch coverage failed (${err.path}: ${err.reason}). Outputs are not current.`,
+                            `neoscript watch coverage failed (${err.path}: ${err.reason}). Outputs are not current.`,
                         );
                         if (vitest.invalidateFile) {
                             for (const filePath of recordedFilePaths) {
@@ -213,7 +213,7 @@ export default function tsplus(options?: TsPlusPluginOptions): TsPlusPlugin {
                         }
                         // Never send browser reload messages in Vitest mode.
                         void coordinator.scheduleRerun().catch(err => {
-                            console.error("[vite-plugin-tsplus] Vitest rerun failed:", err);
+                            console.error("[vite-plugin-neoscript] Vitest rerun failed:", err);
                         });
                     },
                 });
@@ -233,7 +233,7 @@ export default function tsplus(options?: TsPlusPluginOptions): TsPlusPlugin {
                     },
                     onCoverageError(err) {
                         lastCoverageError = new Error(
-                            `tsplus watch coverage failed (${err.path}: ${err.reason}). Outputs are not current.`,
+                            `neoscript watch coverage failed (${err.path}: ${err.reason}). Outputs are not current.`,
                         );
                         invalidateBrowserModules();
                         server.ws.send({
@@ -331,7 +331,7 @@ export default function tsplus(options?: TsPlusPluginOptions): TsPlusPlugin {
                 this.error({
                     message: lastCoverageError.message,
                     id: filtered.filePath,
-                    pluginCode: "TSPLUS_WATCH_COVERAGE",
+                    pluginCode: "NEOSCRIPT_WATCH_COVERAGE",
                 });
             }
 

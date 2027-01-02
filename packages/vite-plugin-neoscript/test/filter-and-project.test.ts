@@ -14,7 +14,7 @@ import {
     test,
 } from "node:test";
 import { resolveConfig } from "vite";
-import tsplus, {
+import neoscript, {
     filterModuleId,
     formatNonMemberError,
     isProjectMember,
@@ -71,7 +71,7 @@ describe("pre-transform filter and project selection", () => {
     });
 
     test("checks project membership using logical and symlinked paths and case sensitivity", t => {
-        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-member-")));
+        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-member-")));
         t.after(() => rmSync(dir, { recursive: true, force: true }));
         const target = join(dir, "real.ts");
         const link = join(dir, "link.ts");
@@ -91,7 +91,7 @@ describe("pre-transform filter and project selection", () => {
 
     test("validates compatible and incompatible compiler options without mutating input", () => {
         const valid = Object.freeze({
-            tsPlusEnabled: true,
+            neoscriptEnabled: true,
             noCheck: false,
             module: ModuleKind.ESNext,
             sourceMap: true,
@@ -100,8 +100,8 @@ describe("pre-transform filter and project selection", () => {
         });
         assert.deepEqual(validateProjectOptions(valid, "/app/tsconfig.json"), []);
 
-        const tsPlusDisabled = validateProjectOptions({ ...valid, tsPlusEnabled: false }, "/app/tsconfig.json");
-        assert.ok(tsPlusDisabled.some(e => e.includes("tsPlusEnabled")));
+        const neoscriptDisabled = validateProjectOptions({ ...valid, neoscriptEnabled: false }, "/app/tsconfig.json");
+        assert.ok(neoscriptDisabled.some(e => e.includes("neoscriptEnabled")));
 
         const noCheckEnabled = validateProjectOptions({ ...valid, noCheck: true }, "/app/tsconfig.json");
         assert.ok(noCheckEnabled.some(e => e.includes("noCheck")));
@@ -123,7 +123,7 @@ describe("pre-transform filter and project selection", () => {
             server: { fs: { allow: ["/allowed/dir"], deny: [".env", "*.pem"] } },
         };
         const withoutPlugin = await resolveConfig({ ...baseConfig, plugins: [] }, "serve");
-        const withPlugin = await resolveConfig({ ...baseConfig, plugins: [tsplus()] }, "serve");
+        const withPlugin = await resolveConfig({ ...baseConfig, plugins: [neoscript()] }, "serve");
         assert.deepEqual(withPlugin.server.fs.allow, withoutPlugin.server.fs.allow);
         assert.deepEqual(withPlugin.server.fs.deny, withoutPlugin.server.fs.deny);
     });

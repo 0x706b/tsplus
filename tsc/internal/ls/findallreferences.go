@@ -1279,21 +1279,21 @@ func (l *LanguageService) getReferencedSymbolsForNode(ctx context.Context, posit
 	checker, done := program.GetTypeChecker(ctx)
 	defer done()
 
-	if checker.PrepareTsPlusLocation(ctx, node) != nil {
+	if checker.PrepareNeoscriptLocation(ctx, node) != nil {
 		return nil
 	}
-	if options.use == referenceUseRename && checker.TsPlusRenameUnsafe(node) {
+	if options.use == referenceUseRename && checker.NeoscriptRenameUnsafe(node) {
 		return nil
 	}
 	if !options.implementations && options.use != referenceUseRename {
-		extensions := l.tsPlusReferenceEntries(ctx, checker, node, sourceFiles)
+		extensions := l.neoscriptReferenceEntries(ctx, checker, node, sourceFiles)
 		defer func() {
 			if ctx.Err() != nil {
 				result = nil
 			} else {
 				result = l.mergeReferences(program, result, extensions)
 				if len(extensions) != 0 {
-					result = deduplicateTsPlusReferences(result)
+					result = deduplicateNeoscriptReferences(result)
 				}
 			}
 		}()
@@ -1330,7 +1330,7 @@ func (l *LanguageService) getReferencedSymbolsForNode(ctx context.Context, posit
 	// constructors should use the class symbol, detected by name, if present
 	symbol := checker.GetSymbolAtLocation(core.IfElse(node.Kind == ast.KindConstructor && node.Parent.Name() != nil, node.Parent.Name(), node))
 	searchNode := node
-	if selection, ok := checker.TsPlusSelectionAtLocation(node); ok && !options.implementations {
+	if selection, ok := checker.NeoscriptSelectionAtLocation(node); ok && !options.implementations {
 		symbol = selection.Symbol
 		searchNode = selection.Operation.Declaration.Name()
 	}

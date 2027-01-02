@@ -2,7 +2,7 @@
 // @target: es2020
 // @module: esnext
 // @declaration: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 
 /** @@ type integration/Box */
 export interface Box { readonly value: number }

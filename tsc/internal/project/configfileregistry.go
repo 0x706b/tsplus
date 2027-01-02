@@ -141,7 +141,7 @@ type configFileEntry struct {
 	retainingConfigs map[tspath.PathKey]struct{}
 	// rootFilesWatch is a watch for the root files of this config file.
 	rootFilesWatch   *WatchedFiles[PatternsAndIgnored]
-	resolutionInputs []compiler.TsPlusInput
+	resolutionInputs []compiler.NeoscriptInput
 }
 
 func newConfigFileEntry(hasRelativePatternCapability bool, fileName tspath.RootedFilePath) *configFileEntry {

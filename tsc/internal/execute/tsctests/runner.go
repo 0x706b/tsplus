@@ -43,7 +43,7 @@ type tscInput struct {
 }
 
 func (test *tscInput) executeCommand(ctx context.Context, sys *TestSys, baselineBuilder *strings.Builder, commandLineArgs []string) tsc.CommandLineResult {
-	sys.prepareTsPlusBaseline(commandLineArgs)
+	sys.prepareNeoscriptBaseline(commandLineArgs)
 	fmt.Fprint(baselineBuilder, "tsc ", strings.Join(commandLineArgs, " "), "\n")
 	result := execute.CommandLine(ctx, sys, commandLineArgs, sys)
 	switch result.Status {
@@ -137,8 +137,8 @@ func (test *tscInput) run(t *testing.T, scenario string) {
 			if diff != "" {
 				baselineBuilder.WriteString(fmt.Sprintf("\n\nDiff:: %s\n", core.IfElse(do.expectedDiff == "", "!!! Unexpected diff, please review and either fix or write explanation as expectedDiff !!!", do.expectedDiff)))
 				displayDiff := diff
-				if sys.tsPlusBaseline != nil {
-					displayDiff = sys.tsPlusBaseline.OutputDiff(displayDiff)
+				if sys.neoscriptBaseline != nil {
+					displayDiff = sys.neoscriptBaseline.OutputDiff(displayDiff)
 				}
 				baselineBuilder.WriteString(displayDiff)
 				if do.expectedDiff == "" {

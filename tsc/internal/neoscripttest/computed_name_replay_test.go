@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"strings"
@@ -14,7 +14,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
-func TestTsPlusComputedNameDependencyFirstEmit(t *testing.T) {
+func TestNeoscriptComputedNameDependencyFirstEmit(t *testing.T) {
 	t.Parallel()
 	fs := bundled.WrapFS(vfstest.FromMap(map[string]string{
 		"/src/keys.ts": `/** @@ type Keys
@@ -45,7 +45,7 @@ export const result = pick(new Model(), "b");`,
 	}
 	main := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), main)
-	for _, call := range tsPlusNodes(main, ast.KindCallExpression) {
+	for _, call := range neoscriptNodes(main, ast.KindCallExpression) {
 		checker.GetResolvedSignatureForSignatureHelp(call, 2, c)
 	}
 	release()

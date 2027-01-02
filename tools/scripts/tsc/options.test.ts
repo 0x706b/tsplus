@@ -226,10 +226,10 @@ test("option comparisons use value equality for every stored option type", () =>
 
 test("comparable list options use value equality for invalidation", () => {
     const generated = generateOptionComparisons();
-    assert.match(generated, /!slices.Equal\(oldOptions.TsPlusTypes, newOptions.TsPlusTypes\)/);
+    assert.match(generated, /!slices.Equal\(oldOptions.NeoscriptTypes, newOptions.NeoscriptTypes\)/);
     assert.match(generated, /!slices.Equal\(oldOptions.Transformers, newOptions.Transformers\)/);
-    assert.match(generated, /oldOptions.TsPlusConfig != newOptions.TsPlusConfig/);
-    assert.match(generated, /oldOptions.TsPlusEnabled != newOptions.TsPlusEnabled/);
+    assert.match(generated, /oldOptions.NeoscriptConfig != newOptions.NeoscriptConfig/);
+    assert.match(generated, /oldOptions.NeoscriptEnabled != newOptions.NeoscriptEnabled/);
 });
 
 test("option section headings are detached line comments", () => {

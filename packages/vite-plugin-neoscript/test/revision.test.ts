@@ -4,7 +4,7 @@ import {
     describe,
     test,
 } from "node:test";
-import tsplus from "../dist/index.js";
+import neoscript from "../dist/index.js";
 import { RevisionController } from "../dist/revision.js";
 import {
     CompilerSession,
@@ -22,7 +22,7 @@ interface FakeProject {
     readonly program: {
         getSourceFileNames(): Promise<readonly string[]>;
         getConfigFileNames(): Promise<readonly string[]>;
-        getTsPlusWatchInputs(): Promise<readonly any[]>;
+        getNeoscriptWatchInputs(): Promise<readonly any[]>;
     };
 }
 
@@ -49,7 +49,7 @@ describe("RevisionController serialization, coalescing, and recovery", () => {
                     program: {
                         getSourceFileNames: async () => ["/app/main.ts"],
                         getConfigFileNames: async () => [tsconfig],
-                        getTsPlusWatchInputs: async () => [],
+                        getNeoscriptWatchInputs: async () => [],
                     },
                 }),
                 async update() {
@@ -116,7 +116,7 @@ describe("RevisionController serialization, coalescing, and recovery", () => {
                     program: {
                         getSourceFileNames: async () => ["/app/main.ts"],
                         getConfigFileNames: async () => [tsconfig],
-                        getTsPlusWatchInputs: async () => [
+                        getNeoscriptWatchInputs: async () => [
                             { kind: "alias", path: "/app/maps.data", target: "/shared/maps.data" },
                         ],
                     },
@@ -186,7 +186,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                         module: 99,
                         sourceMap: true,
                         inlineSourceMap: false,
-                        tsPlusEnabled: true,
+                        neoscriptEnabled: true,
                     }),
                     getConfigFileParsingDiagnostics: async () => [],
                     getProgramDiagnostics: async () => [],
@@ -300,7 +300,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
         await h.session.close();
     });
 
-    test("allows newer disk text on retry after editing the requested file itself without TSPLUS_ORDERING", async () => {
+    test("allows newer disk text on retry after editing the requested file itself without NEOSCRIPT_ORDERING", async () => {
         const codeV1 = "export const value = 1;\n";
         const codeV2 = "export const value = 2;\n";
         let currentText = codeV1;
@@ -334,7 +334,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
         await h.session.close();
     });
 
-    test("throws TSPLUS_SUPERSEDED on the final attempt instead of returning stale output", async () => {
+    test("throws NEOSCRIPT_SUPERSEDED on the final attempt instead of returning stale output", async () => {
         const code = "export const value = 1;\n";
         const h = createHarness({
             diskText: () => code,
@@ -359,7 +359,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                     realpath: h.realpath,
                     maxAttempts: 3,
                 }),
-            (err: any) => err.pluginCode === "TSPLUS_SUPERSEDED",
+            (err: any) => err.pluginCode === "NEOSCRIPT_SUPERSEDED",
         );
 
         assert.equal(h.getEmitCalls(), 3);
@@ -382,7 +382,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                         module: 99,
                         sourceMap: true,
                         inlineSourceMap: false,
-                        tsPlusEnabled: true,
+                        neoscriptEnabled: true,
                     }),
                     getConfigFileParsingDiagnostics: async () => [],
                     getProgramDiagnostics: async () => [],
@@ -480,7 +480,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                         module: 99,
                         sourceMap: true,
                         inlineSourceMap: false,
-                        tsPlusEnabled: true,
+                        neoscriptEnabled: true,
                     }),
                     getConfigFileParsingDiagnostics: async () => [],
                     getProgramDiagnostics: async () => [],
@@ -568,7 +568,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
         RevisionController.prototype.notifyChange = async function (ev: any) {
             events.push(ev);
         };
-        const plugin = tsplus();
+        const plugin = neoscript();
         try {
             (plugin as any).configResolved({ root: "/app", command: "serve", build: {} });
             const watcher = Object.assign(new EventEmitter(), { add() {}, unwatch() {} });
@@ -610,7 +610,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                         module: 99,
                         sourceMap: true,
                         inlineSourceMap: false,
-                        tsPlusEnabled: true,
+                        neoscriptEnabled: true,
                     }),
                     getConfigFileParsingDiagnostics: async () => [],
                     getProgramDiagnostics: async () => [],
@@ -679,7 +679,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
         });
         assert.match(result.code, /export const value = 2;/);
 
-        // Unknown text from an earlier plugin MUST still fail with TSPLUS_ORDERING.
+        // Unknown text from an earlier plugin MUST still fail with NEOSCRIPT_ORDERING.
         await assert.rejects(
             () =>
                 transformModuleWithRetry({
@@ -693,7 +693,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                     readDiskFile: () => codeV2,
                     realpath: p => p,
                 }),
-            (err: any) => err.pluginCode === "TSPLUS_ORDERING",
+            (err: any) => err.pluginCode === "NEOSCRIPT_ORDERING",
         );
         await session.close();
     });
@@ -707,7 +707,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                 program: {
                     getSourceFileNames: async () => [filePath],
                     getConfigFileNames: async () => [tsconfig],
-                    getTsPlusWatchInputs: async () => [],
+                    getNeoscriptWatchInputs: async () => [],
                 },
             }),
             async update() {
@@ -766,7 +766,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                 program: {
                     getSourceFileNames: async () => [filePath],
                     getConfigFileNames: async () => [tsconfig],
-                    getTsPlusWatchInputs: async () => [],
+                    getNeoscriptWatchInputs: async () => [],
                 },
             }),
             async update(params) {
@@ -819,7 +819,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
             onCoverageError = this.watchManager?.onCoverageError;
             onRevisionChanged = this.onRevisionChanged;
         };
-        const plugin = tsplus();
+        const plugin = neoscript();
         try {
             (plugin as any).configResolved({ root: "/app", command: "serve", build: {} });
             const watcher = Object.assign(new EventEmitter(), { add() {}, unwatch() {} });
@@ -849,7 +849,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
         RevisionController.prototype.start = async function (this: any) {
             onCoverageError = this.watchManager?.onCoverageError;
         };
-        const plugin = tsplus();
+        const plugin = neoscript();
         try {
             (plugin as any).configResolved({ root: "/app", command: "serve", build: {} });
             const watcher = Object.assign(new EventEmitter(), { add() {}, unwatch() {} });
@@ -874,7 +874,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
             assert.equal(await (plugin as any).transform.call(ctx, "export default 1;", "\0virtual:mod"), null);
             await assert.rejects(
                 () => (plugin as any).transform.call(ctx, "export const x = 1;", "/app/src/a.ts"),
-                (err: any) => err.pluginCode === "TSPLUS_WATCH_COVERAGE",
+                (err: any) => err.pluginCode === "NEOSCRIPT_WATCH_COVERAGE",
             );
         }
         finally {
@@ -883,7 +883,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
         }
     });
 
-    test("prepareAndCheckModule throws TSPLUS_STALE_SNAPSHOT when snapshot stays stale after all retries", async () => {
+    test("prepareAndCheckModule throws NEOSCRIPT_STALE_SNAPSHOT when snapshot stays stale after all retries", async () => {
         const staleCode = "export const value = 1;\n";
         const diskCode = "export const value = 2;\n";
         let updates = 0;
@@ -896,7 +896,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                         module: 99,
                         sourceMap: true,
                         inlineSourceMap: false,
-                        tsPlusEnabled: true,
+                        neoscriptEnabled: true,
                     }),
                     getConfigFileParsingDiagnostics: async () => [],
                     getProgramDiagnostics: async () => [],
@@ -941,7 +941,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                     realpath: p => p,
                     maxDiskRetries: 2,
                 }),
-            (err: any) => err.pluginCode === "TSPLUS_STALE_SNAPSHOT",
+            (err: any) => err.pluginCode === "NEOSCRIPT_STALE_SNAPSHOT",
         );
         assert.equal(updates, 2);
         await session.close();
@@ -960,7 +960,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                 program: {
                     getSourceFileNames: async () => [realPath],
                     getConfigFileNames: async () => [tsconfig],
-                    getTsPlusWatchInputs: async () => [
+                    getNeoscriptWatchInputs: async () => [
                         { kind: "alias", path: symlinkPath, target: realPath },
                     ],
                     getSourceFile: async (f: string) => (f === realPath ? { text: currentCode } : undefined),
@@ -1010,7 +1010,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                 program: {
                     getSourceFileNames: async () => [filePath],
                     getConfigFileNames: async () => [tsconfig],
-                    getTsPlusWatchInputs: async () => [],
+                    getNeoscriptWatchInputs: async () => [],
                 },
             }),
             async update(params) {
@@ -1071,7 +1071,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                         module: 99,
                         sourceMap: true,
                         inlineSourceMap: false,
-                        tsPlusEnabled: true,
+                        neoscriptEnabled: true,
                     }),
                     getConfigFileParsingDiagnostics: async () => [],
                     getProgramDiagnostics: async () => [],
@@ -1177,7 +1177,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                 program: {
                     getSourceFileNames: async () => [filePath],
                     getConfigFileNames: async () => [tsconfig],
-                    getTsPlusWatchInputs: async () => {
+                    getNeoscriptWatchInputs: async () => {
                         watchInputCalls++;
                         return idx === 2
                             ? [{ kind: "file", path: "/shared/new-meta.data", exists: true }]
@@ -1187,7 +1187,7 @@ describe("transformModuleWithRetry revision guard and retry loop", () => {
                         module: 99,
                         sourceMap: true,
                         inlineSourceMap: false,
-                        tsPlusEnabled: true,
+                        neoscriptEnabled: true,
                     }),
                     getConfigFileParsingDiagnostics: async () => [],
                     getProgramDiagnostics: async () => [],

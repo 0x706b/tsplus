@@ -12,7 +12,7 @@ import (
 	"gotest.tools/v3/assert"
 )
 
-func TestTsPlusStateBaselineProjection(t *testing.T) {
+func TestNeoscriptStateBaselineProjection(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
 		name, option string
@@ -20,7 +20,7 @@ func TestTsPlusStateBaselineProjection(t *testing.T) {
 		visible      bool
 	}{
 		{name: "inherited"},
-		{name: "explicit config false", option: `,"tsPlusEnabled":false`, visible: true},
+		{name: "explicit config false", option: `,"neoscriptEnabled":false`, visible: true},
 		{name: "explicit directive false", directive: true, visible: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -28,19 +28,19 @@ func TestTsPlusStateBaselineProjection(t *testing.T) {
 
 			options := map[string]string{}
 			if test.directive {
-				options["tsplusenabled"] = "false"
+				options["neoscriptenabled"] = "false"
 			}
-			projection := newTsPlusBaselineProjection(options)
+			projection := newNeoscriptBaselineProjection(options)
 			const root = "/home/src/workspaces/project/"
 			files := tsctests.FileMap{
 				root + "tsconfig.json": `{"compilerOptions":{"incremental":true` + test.option + `},"files":["main.ts"]}`,
 				root + "main.ts":       "export const value = 1;",
 			}
-			tsctests.GetFileMapWithBuildAndTsPlusBaseline(files, []string{"--build"}, core.TSFalse, projection)
+			tsctests.GetFileMapWithBuildAndNeoscriptBaseline(files, []string{"--build"}, core.TSFalse, projection)
 			path := root + "tsconfig.tsbuildinfo"
 			raw, ok := files[path].(string)
 			assert.Assert(t, ok)
-			assert.Assert(t, strings.Contains(raw, `"tsPlusEnabled":false`), raw)
+			assert.Assert(t, strings.Contains(raw, `"neoscriptEnabled":false`), raw)
 			fs := vfstest.FromMap(files, tspath.CaseSensitive).(iovfs.FsWithSys)
 			state := newStateBaseline(fs, projection)
 			assert.Equal(t, strings.Contains(state.baseline.String(), raw), test.visible, state.baseline.String())

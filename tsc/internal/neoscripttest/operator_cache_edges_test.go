@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusOperatorCachedCallbacksInRejectedOverload(t *testing.T) {
+func TestNeoscriptOperatorCachedCallbacksInRejectedOverload(t *testing.T) {
 	t.Parallel()
 	source := `
 /** @@ type Box */
@@ -28,7 +28,7 @@ const check: Box<number> = result;
 	}
 }
 
-func TestTsPlusOperatorGenericFunctionInference(t *testing.T) {
+func TestNeoscriptOperatorGenericFunctionInference(t *testing.T) {
 	t.Parallel()
 	source := `
 /** @@ type Box */
@@ -47,7 +47,7 @@ export const result: 123 = apply(box + box, 123 as const);
 	}
 }
 
-func TestTsPlusOperatorCachePreservesLoopFlow(t *testing.T) {
+func TestNeoscriptOperatorCachePreservesLoopFlow(t *testing.T) {
 	t.Parallel()
 	source := `
 /** @@ type Box */

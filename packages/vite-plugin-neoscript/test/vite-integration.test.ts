@@ -26,7 +26,7 @@ import {
     createServer,
     type Plugin,
 } from "vite";
-import tsplus from "../dist/index.js";
+import neoscript from "../dist/index.js";
 import {
     BASIC_FIXTURE_DIR,
     EXPECTED_FIXTURE_RESULT,
@@ -129,9 +129,9 @@ async function readBrowserResult(url: string): Promise<unknown> {
             }
         });
         await page.goto(url, { waitUntil: "networkidle" });
-        await page.waitForFunction(() => "__TSPLUS_RESULT__" in globalThis, null, { timeout: 10000 });
+        await page.waitForFunction(() => "__NEOSCRIPT_RESULT__" in globalThis, null, { timeout: 10000 });
         assert.deepEqual(errors, [], `unexpected browser errors: ${errors.join("\n")}`);
-        return await page.evaluate(() => (globalThis as Record<string, unknown>).__TSPLUS_RESULT__);
+        return await page.evaluate(() => (globalThis as Record<string, unknown>).__NEOSCRIPT_RESULT__);
     }
     finally {
         await browser.close();
@@ -140,13 +140,13 @@ async function readBrowserResult(url: string): Promise<unknown> {
 
 describe("Vite dev, build, browser execution, and source map trace", () => {
     test("serves fixture in Vite dev server and executes in browser with generated imports", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-dev-");
+        const dir = copyFixture("vite-plugin-neoscript-dev-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         const server = await createServer({
             root: dir,
             configFile: false,
-            plugins: [tsplus()],
+            plugins: [neoscript()],
             server: { port: 0, host: "127.0.0.1" },
             logLevel: "silent",
         });
@@ -161,7 +161,7 @@ describe("Vite dev, build, browser execution, and source map trace", () => {
     });
 
     test("builds fixture for production, executes in browser, and traces rewritten expressions through a downstream transform map", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-build-");
+        const dir = copyFixture("vite-plugin-neoscript-build-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         const bannerPlugin: Plugin = {
@@ -189,7 +189,7 @@ describe("Vite dev, build, browser execution, and source map trace", () => {
         await build({
             root: dir,
             configFile: false,
-            plugins: [tsplus(), bannerPlugin],
+            plugins: [neoscript(), bannerPlugin],
             build: {
                 sourcemap: true,
                 outDir: "dist",
@@ -247,10 +247,10 @@ describe("Vite dev, build, browser execution, and source map trace", () => {
     });
 
     test("fails build when generated import cannot be resolved", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-bad-import-");
+        const dir = copyFixture("vite-plugin-neoscript-bad-import-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
         writeFileSync(
-            join(dir, "tsplus.config.json"),
+            join(dir, "neoscript.config.json"),
             JSON.stringify({
                 importMap: {
                     ".*[/\\\\]src[/\\\\]providers\\.ts$": "#app/does-not-exist",
@@ -264,7 +264,7 @@ describe("Vite dev, build, browser execution, and source map trace", () => {
                 build({
                     root: dir,
                     configFile: false,
-                    plugins: [tsplus()],
+                    plugins: [neoscript()],
                     build: { sourcemap: true, outDir: "dist", minify: false },
                     logLevel: "silent",
                 }),

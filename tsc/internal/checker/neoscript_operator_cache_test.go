@@ -5,59 +5,59 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 func operatorCacheChecker(t *testing.T) (*Checker, *ast.Node) {
 	t.Helper()
-	index := tsplus.NewIndex([]tsplus.FileAnnotations{tsplus.NewFileAnnotations(tsplus.FileKey{}, []tsplus.Annotation{{Kind: tsplus.AnnotationType}}, nil)})
-	c := &Checker{ctx: t.Context(), tsPlus: tsPlusState{index: index}}
+	index := neoscript.NewIndex([]neoscript.FileAnnotations{neoscript.NewFileAnnotations(neoscript.FileKey{}, []neoscript.Annotation{{Kind: neoscript.AnnotationType}}, nil)})
+	c := &Checker{ctx: t.Context(), neoscript: neoscriptState{index: index}}
 	f := ast.NewNodeFactory(ast.NodeFactoryHooks{})
 	node := f.NewBinaryExpression(nil, f.NewIdentifier("left"), nil, f.NewToken(ast.KindPlusToken), f.NewIdentifier("right"))
 	return c, node
 }
 
-func TestTsPlusOperatorCacheRejectedParentReplay(t *testing.T) {
+func TestNeoscriptOperatorCacheRejectedParentReplay(t *testing.T) {
 	t.Parallel()
 	c, node := operatorCacheChecker(t)
-	parent := c.beginTsPlusCandidate(t.Context(), CheckModeNormal)
-	cached, finish := c.beginTsPlusOperatorRequest(node, CheckModeSkipContextSensitive|CheckModeInferential)
+	parent := c.beginNeoscriptCandidate(t.Context(), CheckModeNormal)
+	cached, finish := c.beginNeoscriptOperatorRequest(node, CheckModeSkipContextSensitive|CheckModeInferential)
 	if cached != nil || finish == nil {
 		t.Fatal("normal containing transaction did not open an operator request")
 	}
 	descendant := &ast.Node{}
-	c.tsPlus.candidate.set(descendant, TsPlusResult{Plan: tsplus.NodePlan{Lazy: []tsplus.LazyConversion{{Expression: descendant}}}})
+	c.neoscript.candidate.set(descendant, NeoscriptResult{Plan: neoscript.NodePlan{Lazy: []neoscript.LazyConversion{{Expression: descendant}}}})
 	signature := &Signature{}
 	finish(signature)
 	parent.finish(false)
-	if len(c.tsPlus.results) != 0 {
+	if len(c.neoscript.results) != 0 {
 		t.Fatal("rejected parent published the cached subtree")
 	}
-	cached, finish = c.beginTsPlusOperatorRequest(node, CheckModeNormal)
+	cached, finish = c.beginNeoscriptOperatorRequest(node, CheckModeNormal)
 	if cached != signature || finish == nil {
 		t.Fatal("completed operator resolution was not retained")
 	}
-	if _, ok := c.TsPlusResult(descendant); ok {
+	if _, ok := c.NeoscriptResult(descendant); ok {
 		t.Fatal("cache hit published outside its transaction")
 	}
 	finish(cached)
-	if result, ok := c.TsPlusResult(descendant); !ok || len(result.Plan.Lazy) != 1 {
+	if result, ok := c.NeoscriptResult(descendant); !ok || len(result.Plan.Lazy) != 1 {
 		t.Fatal("cached operator did not replay descendant plans")
 	}
 }
 
-func TestTsPlusOperatorCacheExcludesSpeculativeChecks(t *testing.T) {
+func TestNeoscriptOperatorCacheExcludesSpeculativeChecks(t *testing.T) {
 	t.Parallel()
 	for _, scenario := range []string{"typeOnly", "signatureHelp", "standaloneSkip", "probeParent", "blocked", "flow"} {
 		t.Run(scenario, func(t *testing.T) {
 			t.Parallel()
 			c, node := operatorCacheChecker(t)
-			_, finish := c.beginTsPlusOperatorRequest(node, CheckModeNormal)
-			c.tsPlus.candidate.set(node, TsPlusResult{})
+			_, finish := c.beginNeoscriptOperatorRequest(node, CheckModeNormal)
+			c.neoscript.candidate.set(node, NeoscriptResult{})
 			signature := &Signature{}
 			finish(signature)
 			mode := CheckModeNormal
-			var parent *tsPlusCandidate
+			var parent *neoscriptCandidate
 			switch scenario {
 			case "typeOnly":
 				mode = CheckModeTypeOnly
@@ -66,17 +66,17 @@ func TestTsPlusOperatorCacheExcludesSpeculativeChecks(t *testing.T) {
 			case "standaloneSkip":
 				mode = CheckModeSkipContextSensitive
 			case "probeParent":
-				parent = c.beginTsPlusCandidate(t.Context(), CheckModeIsForSignatureHelp)
+				parent = c.beginNeoscriptCandidate(t.Context(), CheckModeIsForSignatureHelp)
 			case "blocked":
 				c.isInferencePartiallyBlocked = true
 			case "flow":
 				c.flowLoopStack = []FlowLoopInfo{{}}
 			}
-			cached, finish := c.beginTsPlusOperatorRequest(node, mode)
+			cached, finish := c.beginNeoscriptOperatorRequest(node, mode)
 			if cached != nil || finish != nil {
 				t.Fatal("speculative or transient check reused an operator signature")
 			}
-			if c.tsPlus.operatorPlans[node].signature != signature {
+			if c.neoscript.operatorPlans[node].signature != signature {
 				t.Fatal("speculative check replaced the normal cache")
 			}
 			if parent != nil {
@@ -86,7 +86,7 @@ func TestTsPlusOperatorCacheExcludesSpeculativeChecks(t *testing.T) {
 	}
 }
 
-func TestTsPlusOperatorCacheRequiresCompletedPlans(t *testing.T) {
+func TestNeoscriptOperatorCacheRequiresCompletedPlans(t *testing.T) {
 	t.Parallel()
 	for _, scenario := range []string{"failed", "canceled", "blocked", "flow", "noPlans"} {
 		t.Run(scenario, func(t *testing.T) {
@@ -95,9 +95,9 @@ func TestTsPlusOperatorCacheRequiresCompletedPlans(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			c.ctx = ctx
-			_, finish := c.beginTsPlusOperatorRequest(node, CheckModeNormal)
+			_, finish := c.beginNeoscriptOperatorRequest(node, CheckModeNormal)
 			if scenario != "noPlans" {
-				c.tsPlus.candidate.set(node, TsPlusResult{})
+				c.neoscript.candidate.set(node, NeoscriptResult{})
 			}
 			signature := &Signature{}
 			switch scenario {
@@ -115,7 +115,7 @@ func TestTsPlusOperatorCacheRequiresCompletedPlans(t *testing.T) {
 			c.ctx = t.Context()
 			c.isInferencePartiallyBlocked = false
 			c.flowLoopStack = nil
-			cached, finish := c.beginTsPlusOperatorRequest(node, CheckModeNormal)
+			cached, finish := c.beginNeoscriptOperatorRequest(node, CheckModeNormal)
 			if cached != nil {
 				t.Fatal("incomplete operator check was cached")
 			}

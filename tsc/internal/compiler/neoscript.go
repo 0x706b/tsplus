@@ -5,73 +5,73 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-// TsPlusAnnotationHost supplies source records and project-specific overlays
+// NeoscriptAnnotationHost supplies source records and project-specific overlays
 // after file loading. Implementations must use the supplied program's files and
 // effective inputs, not retain an index from a different program.
-type TsPlusAnnotationHost interface {
-	LoadTsPlusAnnotations(program *Program) *tsplus.Index
+type NeoscriptAnnotationHost interface {
+	LoadNeoscriptAnnotations(program *Program) *neoscript.Index
 }
 
-type tsPlusSourceAnnotations struct {
-	records     []tsplus.Annotation
+type neoscriptSourceAnnotations struct {
+	records     []neoscript.Annotation
 	diagnostics []*ast.Diagnostic
 }
 
-// getTsPlusSourceAnnotations extracts each file once, independently of external
+// getNeoscriptSourceAnnotations extracts each file once, independently of external
 // inputs. Both syntax diagnostics and the program index reuse these records.
-func (p *Program) getTsPlusSourceAnnotations(file *ast.SourceFile) *tsPlusSourceAnnotations {
-	entry, ok := p.tsPlusSourceAnnotations.Load(file)
+func (p *Program) getNeoscriptSourceAnnotations(file *ast.SourceFile) *neoscriptSourceAnnotations {
+	entry, ok := p.neoscriptSourceAnnotations.Load(file)
 	if !ok {
-		entry, _ = p.tsPlusSourceAnnotations.LoadOrStore(file, &lazyValue[tsPlusSourceAnnotations]{})
+		entry, _ = p.neoscriptSourceAnnotations.LoadOrStore(file, &lazyValue[neoscriptSourceAnnotations]{})
 	}
-	return entry.getValue(func() *tsPlusSourceAnnotations {
-		records, diagnostics := parser.ExtractTsPlusAnnotations(file, true, p.Options().ExperimentalHigherKindedTypes.IsTrue())
-		return &tsPlusSourceAnnotations{records: records, diagnostics: diagnostics}
+	return entry.getValue(func() *neoscriptSourceAnnotations {
+		records, diagnostics := parser.ExtractNeoscriptAnnotations(file, true, p.Options().ExperimentalHigherKindedTypes.IsTrue())
+		return &neoscriptSourceAnnotations{records: records, diagnostics: diagnostics}
 	})
 }
 
-// TsPlusAnnotations returns the program-owned immutable declaration index.
+// NeoscriptAnnotations returns the program-owned immutable declaration index.
 // It is deliberately not reused from another Program: identical parsed files
 // can have different effective options and external metadata overlays.
-func (p *Program) TsPlusAnnotations() *tsplus.Index {
-	p.tsPlusAnnotationsOnce.Do(func() {
-		if p.Options().TsPlusEnabled == core.TSFalse {
-			p.tsPlusAnnotations = tsplus.NewIndex(nil)
+func (p *Program) NeoscriptAnnotations() *neoscript.Index {
+	p.neoscriptAnnotationsOnce.Do(func() {
+		if p.Options().NeoscriptEnabled == core.TSFalse {
+			p.neoscriptAnnotations = neoscript.NewIndex(nil)
 			return
 		}
-		inputs := newTsPlusInputs(p)
+		inputs := newNeoscriptInputs(p)
 		inputs.loadMaps()
-		files := make([]tsplus.FileAnnotations, 0, len(p.GetSourceFiles()))
+		files := make([]neoscript.FileAnnotations, 0, len(p.GetSourceFiles()))
 		for _, file := range p.GetSourceFiles() {
-			source := p.getTsPlusSourceAnnotations(file)
+			source := p.getNeoscriptSourceAnnotations(file)
 			external, version := inputs.external(file)
-			files = append(files, tsplus.NewFileAnnotations(tsplus.FileKey{Source: file, Options: inputs.optionsVersion, External: version}, source.records, external))
+			files = append(files, neoscript.NewFileAnnotations(neoscript.FileKey{Source: file, Options: inputs.optionsVersion, External: version}, source.records, external))
 		}
 		version := inputs.version()
 		for i, file := range files {
 			key := file.Key()
 			key.External += ":" + version
-			files[i] = tsplus.NewFileAnnotations(key, slices.Collect(file.Source()), slices.Collect(file.External()))
+			files[i] = neoscript.NewFileAnnotations(key, slices.Collect(file.Source()), slices.Collect(file.External()))
 		}
-		data := inputs.tsPlusInputData
-		p.tsPlusInputs = &data
-		if host, ok := p.Host().(TsPlusAnnotationHost); ok {
-			p.tsPlusAnnotations = host.LoadTsPlusAnnotations(p)
+		data := inputs.neoscriptInputData
+		p.neoscriptInputs = &data
+		if host, ok := p.Host().(NeoscriptAnnotationHost); ok {
+			p.neoscriptAnnotations = host.LoadNeoscriptAnnotations(p)
 		}
-		if p.tsPlusAnnotations == nil {
-			p.tsPlusAnnotations = tsplus.NewIndex(files)
+		if p.neoscriptAnnotations == nil {
+			p.neoscriptAnnotations = neoscript.NewIndex(files)
 		}
 	})
-	return p.tsPlusAnnotations
+	return p.neoscriptAnnotations
 }
 
-func (p *Program) tsPlusSyntacticDiagnostics(file *ast.SourceFile) []*ast.Diagnostic {
-	if p.Options().TsPlusEnabled == core.TSFalse {
+func (p *Program) neoscriptSyntacticDiagnostics(file *ast.SourceFile) []*ast.Diagnostic {
+	if p.Options().NeoscriptEnabled == core.TSFalse {
 		return nil
 	}
-	return p.getTsPlusSourceAnnotations(file).diagnostics
+	return p.getNeoscriptSourceAnnotations(file).diagnostics
 }

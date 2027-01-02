@@ -110,6 +110,7 @@ import type {
     LanguageServerSnapshotChanges as ProtocolLanguageServerSnapshotChanges,
     ModuleResolutionEntry,
     ModuleResolutionSpec,
+    NeoscriptWatchInputResponse,
     PackageId,
     ParsedCommandLine,
     ProgramStatisticsResponse,
@@ -136,7 +137,6 @@ import type {
     SymbolsPropertyMethod,
     SyntheticProjectId,
     TextEdit,
-    TsPlusWatchInputResponse,
     TypeAcquisition,
     TypePropertyMethod,
     TypeResponse,
@@ -190,6 +190,7 @@ import type {
     JSDocTagInfo,
     LiteralType,
     MappedType,
+    NeoscriptWatchInput,
     NumberLiteralType,
     ObjectType,
     StringLiteralType,
@@ -198,7 +199,6 @@ import type {
     SubstitutionType,
     TemplateLiteralType,
     ThisTypePredicate,
-    TsPlusWatchInput,
     TupleType,
     TupleTypeReference,
     Type,
@@ -265,6 +265,7 @@ export type {
     MappedType,
     ModuleResolutionEntry,
     ModuleResolutionSpec,
+    NeoscriptWatchInput,
     NumberLiteralType,
     ObjectType,
     PackageId,
@@ -293,7 +294,6 @@ export type {
     ThisTypePredicate,
     TimingAccumulators,
     TimingInfo,
-    TsPlusWatchInput,
     TupleType,
     TupleTypeReference,
     Type,
@@ -2157,15 +2157,15 @@ export class Program<Id extends ProjectId = ProjectId> implements FormatDiagnost
     }
 
     /**
-     * Get read-only, detached watch records for this program's retained tsplus
+     * Get read-only, detached watch records for this program's retained neoscript
      * inputs, configuration files, membership scopes, and symlink aliases.
      */
-    async getTsPlusWatchInputs(): Promise<readonly TsPlusWatchInput[]> {
-        const data = await this.client.apiRequest("getTsPlusWatchInputs", {
+    async getNeoscriptWatchInputs(): Promise<readonly NeoscriptWatchInput[]> {
+        const data = await this.client.apiRequest("getNeoscriptWatchInputs", {
             snapshot: this.snapshotId,
             project: this.project.handle,
         });
-        return data.map(toTsPlusWatchInput);
+        return data.map(toNeoscriptWatchInput);
     }
 
     /**
@@ -2484,7 +2484,7 @@ export class BuildOrchestrator {
     }
 }
 
-function toTsPlusWatchInput(item: TsPlusWatchInputResponse): TsPlusWatchInput {
+function toNeoscriptWatchInput(item: NeoscriptWatchInputResponse): NeoscriptWatchInput {
     switch (item.kind) {
         case "file":
         case "directory":
@@ -2494,7 +2494,7 @@ function toTsPlusWatchInput(item: TsPlusWatchInputResponse): TsPlusWatchInput {
         case "membership":
             return { kind: "membership", path: item.path, recursive: item.recursive ?? false };
         default:
-            throw new Error(`Unknown tsplus watch input kind: ${item.kind}`);
+            throw new Error(`Unknown neoscript watch input kind: ${item.kind}`);
     }
 }
 

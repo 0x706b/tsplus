@@ -80,9 +80,9 @@ export interface RawCompilerOptions`,
     compilerOptions: RawCompilerOptions;`,
 		`export interface RawCompilerOptions {
     transformers?: PluginImport[] | undefined;
-    tsPlusConfig?: string | undefined;
-    tsPlusTypes?: string[] | undefined;
-    tsPlusEnabled?: boolean | undefined;
+    neoscriptConfig?: string | undefined;
+    neoscriptTypes?: string[] | undefined;
+    neoscriptEnabled?: boolean | undefined;
     allowJs?: boolean | undefined;`,
 		`declarationDir?: string | undefined;`,
 		`rootDirs?: string[] | undefined;`,

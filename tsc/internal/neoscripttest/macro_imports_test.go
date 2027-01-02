@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusAmbientMacroImportElision(t *testing.T) {
+func TestNeoscriptAmbientMacroImportElision(t *testing.T) {
 	t.Parallel()
 
 	library := `/** @@ macro identity */
@@ -61,7 +61,7 @@ export const result=flow(renamed(2),n=>n+1);erase(renamed(9));`
 	}
 }
 
-func TestTsPlusMacroShapeAndDisabled(t *testing.T) {
+func TestNeoscriptMacroShapeAndDisabled(t *testing.T) {
 	t.Parallel()
 
 	for _, disabled := range []bool{false, true} {
@@ -70,7 +70,7 @@ function same(...args:number[]){return args.length}
 /** @@ macro remove */
 function erase(n:number){return n+1}
 export const result=[same(4),same(1,2),same(...[1,2]),erase(7)];`
-		p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, TsPlusEnabled: core.IfElse(disabled, core.TSFalse, core.TSTrue)})
+		p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, NeoscriptEnabled: core.IfElse(disabled, core.TSFalse, core.TSTrue)})
 		ds := diagnostics(t.Context(), p)
 		if disabled {
 			requireNoDiagnostics(t, ds)
@@ -88,7 +88,7 @@ export const result=[same(4),same(1,2),same(...[1,2]),erase(7)];`
 	}
 }
 
-func TestTsPlusPipeSpreadDiagnostic(t *testing.T) {
+func TestNeoscriptPipeSpreadDiagnostic(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ macro pipe */

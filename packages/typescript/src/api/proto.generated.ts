@@ -98,7 +98,7 @@ export interface APIMethodInfo {
     getResolvedTypeReferenceDirectiveFromTypeReferenceDirective: APIMethod<GetResolvedTypeReferenceDirectiveFromReferenceParams, ResolvedTypeReferenceDirective | null>;
     getConfigFileNames: APIMethod<GetProjectDiagnosticsParams, RootedFilePath[] | null>;
     getConfigSourceFile: APIMethod<GetSourceFileParams, SourceFileResponse | null>;
-    getTsPlusWatchInputs: APIMethod<GetProjectDiagnosticsParams, TsPlusWatchInputResponse[]>;
+    getNeoscriptWatchInputs: APIMethod<GetProjectDiagnosticsParams, NeoscriptWatchInputResponse[]>;
     resolveName: APIMethod<ResolveNameParams, SymbolResponse | null>;
     getSymbolsInScope: APIMethod<GetSymbolsInScopeParams, SymbolResponse[]>;
     getSignaturesOfType: APIMethod<GetSignaturesOfTypeParams, SignatureResponse[]>;
@@ -749,10 +749,10 @@ export interface GetResolvedTypeReferenceDirectiveFromReferenceParams {
 }
 
 /**
- * TsPlusWatchInputResponse is a read-only, detached filesystem watch record
- * returned by getTsPlusWatchInputs.
+ * NeoscriptWatchInputResponse is a read-only, detached filesystem watch record
+ * returned by getNeoscriptWatchInputs.
  */
-export interface TsPlusWatchInputResponse {
+export interface NeoscriptWatchInputResponse {
     kind: string;
     path: RootedPath;
     exists?: boolean | undefined;
@@ -1455,6 +1455,7 @@ export interface BatchRequest {
         | "getModeForResolutionAtIndex"
         | "getModeForUsageLocation"
         | "getNameTypeOfMappedType"
+        | "getNeoscriptWatchInputs"
         | "getNeverType"
         | "getNonMissingTypeOfSymbol"
         | "getNonNullableType"
@@ -1523,7 +1524,6 @@ export interface BatchRequest {
         | "getTrueType"
         | "getTrueTypeOfConditionalType"
         | "getTsBuildInfoEmitOutputFilePath"
-        | "getTsPlusWatchInputs"
         | "getTypeArguments"
         | "getTypeArgumentsForResolvedSignature"
         | "getTypeAtLocation"
@@ -1674,6 +1674,7 @@ export interface BatchResponse {
         | "getModeForResolutionAtIndex"
         | "getModeForUsageLocation"
         | "getNameTypeOfMappedType"
+        | "getNeoscriptWatchInputs"
         | "getNeverType"
         | "getNonMissingTypeOfSymbol"
         | "getNonNullableType"
@@ -1742,7 +1743,6 @@ export interface BatchResponse {
         | "getTrueType"
         | "getTrueTypeOfConditionalType"
         | "getTsBuildInfoEmitOutputFilePath"
-        | "getTsPlusWatchInputs"
         | "getTypeArguments"
         | "getTypeArgumentsForResolvedSignature"
         | "getTypeAtLocation"
@@ -2134,9 +2134,9 @@ export interface StaticModuleResolution {
  */
 export interface RawCompilerOptions {
     transformers?: PluginImport[] | undefined;
-    tsPlusConfig?: string | undefined;
-    tsPlusTypes?: string[] | undefined;
-    tsPlusEnabled?: boolean | undefined;
+    neoscriptConfig?: string | undefined;
+    neoscriptTypes?: string[] | undefined;
+    neoscriptEnabled?: boolean | undefined;
     allowJs?: boolean | undefined;
     allowArbitraryExtensions?: boolean | undefined;
     allowImportingTsExtensions?: boolean | undefined;

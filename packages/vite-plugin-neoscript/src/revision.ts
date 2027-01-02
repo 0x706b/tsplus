@@ -1,7 +1,7 @@
 import type {
     FileNotifications,
+    NeoscriptWatchInput,
     Project,
-    TsPlusWatchInput,
 } from "@typescript/typescript/async";
 import { createHash } from "node:crypto";
 import {
@@ -27,7 +27,7 @@ import type {
 export interface WatchableProgram {
     getSourceFileNames(): Promise<readonly string[]>;
     getConfigFileNames?(): Promise<readonly string[]>;
-    getTsPlusWatchInputs?(): Promise<readonly TsPlusWatchInput[]>;
+    getNeoscriptWatchInputs?(): Promise<readonly NeoscriptWatchInput[]>;
     getSourceFile?(file: string): Promise<{ readonly text: string; } | undefined>;
 }
 
@@ -56,7 +56,7 @@ export interface RevisionControllerOptions<P extends WatchableProject = Project<
 
 function formatCoverageError(errors: readonly WatchCoverageError[]): Error {
     const details = errors.map(e => `${e.path}: ${e.reason}`).join("; ");
-    return new Error(`tsplus watch coverage failed (${details}). Outputs are not current until watch coverage returns or the host restarts.`);
+    return new Error(`neoscript watch coverage failed (${details}). Outputs are not current until watch coverage returns or the host restarts.`);
 }
 
 function isDanglingSymlink(filePath: string): boolean {
@@ -360,14 +360,14 @@ export class RevisionController<P extends WatchableProject = Project<any>> {
                 const [sourceFileNames, configFileNames, rawWatchInputs] = await Promise.all([
                     program.getSourceFileNames(),
                     program.getConfigFileNames ? program.getConfigFileNames() : Promise.resolve([]),
-                    program.getTsPlusWatchInputs ? program.getTsPlusWatchInputs() : Promise.resolve([]),
+                    program.getNeoscriptWatchInputs ? program.getNeoscriptWatchInputs() : Promise.resolve([]),
                 ]);
 
                 const nextAliases = rawWatchInputs
-                    .filter((i): i is Extract<TsPlusWatchInput, { kind: "alias"; }> => i.kind === "alias")
+                    .filter((i): i is Extract<NeoscriptWatchInput, { kind: "alias"; }> => i.kind === "alias")
                     .map(i => ({ path: i.path, target: i.target }));
                 const missingPaths = rawWatchInputs
-                    .filter((i): i is Extract<TsPlusWatchInput, { kind: "file" | "directory"; }> => (i.kind === "file" || i.kind === "directory") && !i.exists)
+                    .filter((i): i is Extract<NeoscriptWatchInput, { kind: "file" | "directory"; }> => (i.kind === "file" || i.kind === "directory") && !i.exists)
                     .map(i => i.path);
                 this.retainedAliases = retainAliases(nextAliases, this.retainedAliases, missingPaths, this.caseSensitive, isDanglingSymlink);
 

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"slices"
@@ -7,7 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusDerivationIndexAction(t *testing.T) {
+func TestNeoscriptDerivationIndexAction(t *testing.T) {
 	t.Parallel()
 
 	const source = `
@@ -101,7 +101,7 @@ export const result = {
 	}
 }
 
-func TestTsPlusDerivationIndexPriorityAndFailures(t *testing.T) {
+func TestNeoscriptDerivationIndexPriorityAndFailures(t *testing.T) {
 	t.Parallel()
 
 	t.Run("higher-priority-rule-wins-over-index", func(t *testing.T) {

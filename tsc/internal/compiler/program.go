@@ -22,6 +22,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/module"
 	"github.com/microsoft/TypeScript/tsc/internal/modulespecifiers"
 	"github.com/microsoft/TypeScript/tsc/internal/nativepath"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/outputpaths"
 	"github.com/microsoft/TypeScript/tsc/internal/packagejson"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
@@ -33,7 +34,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tracing"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 type ProgramOptions struct {
@@ -100,10 +100,10 @@ type packageNamesInfo struct {
 }
 
 type Program struct {
-	tsPlusAnnotationsOnce   sync.Once
-	tsPlusAnnotations       *tsplus.Index
-	tsPlusSourceAnnotations collections.SyncMap[*ast.SourceFile, *lazyValue[tsPlusSourceAnnotations]]
-	tsPlusInputs            *tsPlusInputData
+	neoscriptAnnotationsOnce   sync.Once
+	neoscriptAnnotations       *neoscript.Index
+	neoscriptSourceAnnotations collections.SyncMap[*ast.SourceFile, *lazyValue[neoscriptSourceAnnotations]]
+	neoscriptInputs            *neoscriptInputData
 
 	opts                  ProgramConfig
 	hosts                 ProgramHosts
@@ -869,7 +869,7 @@ func (p *Program) GetSyntacticDiagnostics(ctx context.Context, sourceFile *ast.S
 		if diagnostic := p.getContentMapperModuleFormatDiagnostic(file); diagnostic != nil {
 			diags = append(diags, diagnostic)
 		}
-		diags = core.Concatenate(diags, p.tsPlusSyntacticDiagnostics(file))
+		diags = core.Concatenate(diags, p.neoscriptSyntacticDiagnostics(file))
 		// For JS files that won't be checked by the checker (no checkJs/ts-check), we need
 		// program-level syntactic checks that require compiler options. This mirrors Strada's
 		// getJSSyntacticDiagnosticsForFile in program.ts.
@@ -1002,13 +1002,13 @@ func (p *Program) GetSuggestionDiagnostics(ctx context.Context, sourceFile *ast.
 }
 
 func (p *Program) GetProgramDiagnostics() []*ast.Diagnostic {
-	p.TsPlusAnnotations()
-	var tsPlusDiagnostics []*ast.Diagnostic
-	if p.tsPlusInputs != nil {
-		tsPlusDiagnostics = p.tsPlusInputs.diagnostics
+	p.NeoscriptAnnotations()
+	var neoscriptDiagnostics []*ast.Diagnostic
+	if p.neoscriptInputs != nil {
+		neoscriptDiagnostics = p.neoscriptInputs.diagnostics
 	}
 	return SortAndDeduplicateDiagnostics(slices.Concat(
-		tsPlusDiagnostics,
+		neoscriptDiagnostics,
 		p.programDiagnostics,
 		p.contentMapperDiagnostics,
 		p.contentMapperOptionDiagnostics,
@@ -1196,7 +1196,7 @@ func (p *Program) verifyCompilerOptions() {
 		}
 	}
 
-	p.verifyTsPlusPluginOptions(createOptionValueDiagnostic)
+	p.verifyNeoscriptPluginOptions(createOptionValueDiagnostic)
 
 	// Removed in TS7
 
@@ -2104,7 +2104,7 @@ func (p *Program) Emit(ctx context.Context, options EmitOptions) *EmitResult {
 	if ctx.Err() != nil {
 		return nil
 	}
-	if diagnostic := p.tsPlusPluginEmitDiagnostic(); diagnostic != nil {
+	if diagnostic := p.neoscriptPluginEmitDiagnostic(); diagnostic != nil {
 		return &EmitResult{EmitSkipped: true, Diagnostics: []*ast.Diagnostic{diagnostic}}
 	}
 	if tr := p.hosts.Tracing; tr != nil {

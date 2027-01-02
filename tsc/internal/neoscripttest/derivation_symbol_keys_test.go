@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"slices"
@@ -26,7 +26,7 @@ func requireOnlyDiagnosticCode(t *testing.T, ds []*ast.Diagnostic, want int32) {
 	}
 }
 
-func TestTsPlusDerivationLocalAndWellKnownSymbolKeys(t *testing.T) {
+func TestNeoscriptDerivationLocalAndWellKnownSymbolKeys(t *testing.T) {
 	t.Parallel()
 
 	const source = `
@@ -122,7 +122,7 @@ export const result = [
 	}
 }
 
-func TestTsPlusDerivationUnavailableLocalSymbolKeys(t *testing.T) {
+func TestNeoscriptDerivationUnavailableLocalSymbolKeys(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -319,7 +319,7 @@ export const x = Derive<{ inner: { [key]: "x" } }>();
 	}
 }
 
-func TestTsPlusDerivationSameFileNamespaceAndClassKeys(t *testing.T) {
+func TestNeoscriptDerivationSameFileNamespaceAndClassKeys(t *testing.T) {
 	t.Parallel()
 
 	const source = `
@@ -420,7 +420,7 @@ export const result = [
 	}
 }
 
-func TestTsPlusDerivationUnavailableNamespaceAndClassKeys(t *testing.T) {
+func TestNeoscriptDerivationUnavailableNamespaceAndClassKeys(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {

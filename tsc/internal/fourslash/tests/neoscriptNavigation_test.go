@@ -7,11 +7,11 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/testutil"
 )
 
-func TestTsPlusNavigationProtocol(t *testing.T) {
+func TestNeoscriptNavigationProtocol(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 // @Filename: lib.ts
 /** @@ type ProtocolBox */
 export interface Box<A> { value: A }
@@ -37,11 +37,11 @@ const sum = box /*operator*/+ box;
 	f.VerifyBaselineDocumentHighlights(t, nil, "second")
 }
 
-func TestTsPlusNavigationEditsAndRename(t *testing.T) {
+func TestNeoscriptNavigationEditsAndRename(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	const content = `// @strict: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 /** @@ type EditBox */
 export interface Box<A> { value: A }
 /** @@ fluent EditBox map */

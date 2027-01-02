@@ -24,12 +24,12 @@ func parseCompilerOptions(key string, value any, allOptions *core.CompilerOption
 				return core.PluginImport{}
 			})
 		}
-	case "tsPlusConfig":
-		allOptions.TsPlusConfig = ParseString(value)
-	case "tsPlusTypes":
-		allOptions.TsPlusTypes = ParseStringArray(value)
-	case "tsPlusEnabled":
-		allOptions.TsPlusEnabled = ParseTristate(value)
+	case "neoscriptConfig":
+		allOptions.NeoscriptConfig = ParseString(value)
+	case "neoscriptTypes":
+		allOptions.NeoscriptTypes = ParseStringArray(value)
+	case "neoscriptEnabled":
+		allOptions.NeoscriptEnabled = ParseTristate(value)
 	case "allowJs":
 		allOptions.AllowJs = ParseTristate(value)
 	case "allowArbitraryExtensions":
@@ -396,13 +396,13 @@ func CompilerOptionsAffectSemanticDiagnostics(oldOptions *core.CompilerOptions, 
 	if (oldOptions.Transformers == nil) != (newOptions.Transformers == nil) || !slices.Equal(oldOptions.Transformers, newOptions.Transformers) {
 		return true
 	}
-	if oldOptions.TsPlusConfig != newOptions.TsPlusConfig {
+	if oldOptions.NeoscriptConfig != newOptions.NeoscriptConfig {
 		return true
 	}
-	if (oldOptions.TsPlusTypes == nil) != (newOptions.TsPlusTypes == nil) || !slices.Equal(oldOptions.TsPlusTypes, newOptions.TsPlusTypes) {
+	if (oldOptions.NeoscriptTypes == nil) != (newOptions.NeoscriptTypes == nil) || !slices.Equal(oldOptions.NeoscriptTypes, newOptions.NeoscriptTypes) {
 		return true
 	}
-	if oldOptions.TsPlusEnabled != newOptions.TsPlusEnabled {
+	if oldOptions.NeoscriptEnabled != newOptions.NeoscriptEnabled {
 		return true
 	}
 	if oldOptions.AllowArbitraryExtensions != newOptions.AllowArbitraryExtensions {
@@ -619,13 +619,13 @@ func CompilerOptionsAffectEmit(oldOptions *core.CompilerOptions, newOptions *cor
 	if (oldOptions.Transformers == nil) != (newOptions.Transformers == nil) || !slices.Equal(oldOptions.Transformers, newOptions.Transformers) {
 		return true
 	}
-	if oldOptions.TsPlusConfig != newOptions.TsPlusConfig {
+	if oldOptions.NeoscriptConfig != newOptions.NeoscriptConfig {
 		return true
 	}
-	if (oldOptions.TsPlusTypes == nil) != (newOptions.TsPlusTypes == nil) || !slices.Equal(oldOptions.TsPlusTypes, newOptions.TsPlusTypes) {
+	if (oldOptions.NeoscriptTypes == nil) != (newOptions.NeoscriptTypes == nil) || !slices.Equal(oldOptions.NeoscriptTypes, newOptions.NeoscriptTypes) {
 		return true
 	}
-	if oldOptions.TsPlusEnabled != newOptions.TsPlusEnabled {
+	if oldOptions.NeoscriptEnabled != newOptions.NeoscriptEnabled {
 		return true
 	}
 	if oldOptions.AllowArbitraryExtensions != newOptions.AllowArbitraryExtensions {
@@ -815,14 +815,14 @@ func ForEachCompilerOptionAffectingBuildInfo(options *core.CompilerOptions, fn f
 	if options.Transformers != nil {
 		fn(CommandLineCompilerOptionsMap.Get("transformers"), options.Transformers)
 	}
-	if options.TsPlusConfig != "" {
-		fn(CommandLineCompilerOptionsMap.Get("tsPlusConfig"), options.TsPlusConfig)
+	if options.NeoscriptConfig != "" {
+		fn(CommandLineCompilerOptionsMap.Get("neoscriptConfig"), options.NeoscriptConfig)
 	}
-	if options.TsPlusTypes != nil {
-		fn(CommandLineCompilerOptionsMap.Get("tsPlusTypes"), options.TsPlusTypes)
+	if options.NeoscriptTypes != nil {
+		fn(CommandLineCompilerOptionsMap.Get("neoscriptTypes"), options.NeoscriptTypes)
 	}
-	if options.TsPlusEnabled != core.TSUnknown {
-		fn(CommandLineCompilerOptionsMap.Get("tsPlusEnabled"), options.TsPlusEnabled)
+	if options.NeoscriptEnabled != core.TSUnknown {
+		fn(CommandLineCompilerOptionsMap.Get("neoscriptEnabled"), options.NeoscriptEnabled)
 	}
 	if options.AllowJs != core.TSUnknown {
 		fn(CommandLineCompilerOptionsMap.Get("allowJs"), options.AllowJs)
@@ -1084,20 +1084,20 @@ func mergeCompilerOptionFields(targetOptions, sourceOptions *core.CompilerOption
 	} else if sourceOptions.Transformers != nil {
 		targetOptions.Transformers = sourceOptions.Transformers
 	}
-	if explicitNullFields.Has("tsPlusConfig") {
-		targetOptions.TsPlusConfig = ""
-	} else if sourceOptions.TsPlusConfig != "" {
-		targetOptions.TsPlusConfig = sourceOptions.TsPlusConfig
+	if explicitNullFields.Has("neoscriptConfig") {
+		targetOptions.NeoscriptConfig = ""
+	} else if sourceOptions.NeoscriptConfig != "" {
+		targetOptions.NeoscriptConfig = sourceOptions.NeoscriptConfig
 	}
-	if explicitNullFields.Has("tsPlusTypes") {
-		targetOptions.TsPlusTypes = nil
-	} else if sourceOptions.TsPlusTypes != nil {
-		targetOptions.TsPlusTypes = sourceOptions.TsPlusTypes
+	if explicitNullFields.Has("neoscriptTypes") {
+		targetOptions.NeoscriptTypes = nil
+	} else if sourceOptions.NeoscriptTypes != nil {
+		targetOptions.NeoscriptTypes = sourceOptions.NeoscriptTypes
 	}
-	if explicitNullFields.Has("tsPlusEnabled") {
-		targetOptions.TsPlusEnabled = core.TSUnknown
-	} else if sourceOptions.TsPlusEnabled != core.TSUnknown {
-		targetOptions.TsPlusEnabled = sourceOptions.TsPlusEnabled
+	if explicitNullFields.Has("neoscriptEnabled") {
+		targetOptions.NeoscriptEnabled = core.TSUnknown
+	} else if sourceOptions.NeoscriptEnabled != core.TSUnknown {
+		targetOptions.NeoscriptEnabled = sourceOptions.NeoscriptEnabled
 	}
 	if explicitNullFields.Has("allowJs") {
 		targetOptions.AllowJs = core.TSUnknown
@@ -1806,14 +1806,14 @@ func serializeCompilerOptions(options *core.CompilerOptions, configFilePath tspa
 	if options.Transformers != nil {
 		result.Set("transformers", options.Transformers)
 	}
-	if options.TsPlusConfig != "" {
-		result.Set("tsPlusConfig", options.TsPlusConfig)
+	if options.NeoscriptConfig != "" {
+		result.Set("neoscriptConfig", options.NeoscriptConfig)
 	}
-	if options.TsPlusTypes != nil {
-		result.Set("tsPlusTypes", options.TsPlusTypes)
+	if options.NeoscriptTypes != nil {
+		result.Set("neoscriptTypes", options.NeoscriptTypes)
 	}
-	if options.TsPlusEnabled == core.TSTrue || options.TsPlusEnabled == core.TSFalse {
-		result.Set("tsPlusEnabled", options.TsPlusEnabled == core.TSTrue)
+	if options.NeoscriptEnabled == core.TSTrue || options.NeoscriptEnabled == core.TSFalse {
+		result.Set("neoscriptEnabled", options.NeoscriptEnabled == core.TSTrue)
 	}
 	if options.AllowJs == core.TSTrue || options.AllowJs == core.TSFalse {
 		result.Set("allowJs", options.AllowJs == core.TSTrue)

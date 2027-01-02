@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusInlineAutoMemberBasics(t *testing.T) {
+func TestNeoscriptInlineAutoMemberBasics(t *testing.T) {
 	t.Parallel()
 
 	for _, expression := range []string{"Derive<Evidence>()", "read()"} {
@@ -38,7 +38,7 @@ const inlineAutoMemberEvidence = `/** @@ type Evidence
 export interface Evidence { value:number }
 `
 
-func TestTsPlusInlineAutoMemberLookup(t *testing.T) {
+func TestNeoscriptInlineAutoMemberLookup(t *testing.T) {
 	t.Parallel()
 
 	for _, strict := range []core.Tristate{core.TSFalse, core.TSTrue} {
@@ -86,7 +86,7 @@ func TestTsPlusInlineAutoMemberLookup(t *testing.T) {
 	}
 }
 
-func TestTsPlusInlineAutoMemberOrdering(t *testing.T) {
+func TestNeoscriptInlineAutoMemberOrdering(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct{ name, source, binding string }{
@@ -111,7 +111,7 @@ func TestTsPlusInlineAutoMemberOrdering(t *testing.T) {
 	}
 }
 
-func TestTsPlusInlineAutoMemberSafety(t *testing.T) {
+func TestNeoscriptInlineAutoMemberSafety(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -136,14 +136,14 @@ func TestTsPlusInlineAutoMemberSafety(t *testing.T) {
 			if !found {
 				t.Fatalf("expected safety diagnostic TS%d", test.code)
 			}
-			if js := emit(t, p)["/out/main.js"]; !strings.Contains(js, "Cannot derive ts-plus evidence") {
+			if js := emit(t, p)["/out/main.js"]; !strings.Contains(js, "Cannot derive neoscript evidence") {
 				t.Fatalf("safety failure was discarded:\n%s", js)
 			}
 		})
 	}
 }
 
-func TestTsPlusInlineAutoMemberKeys(t *testing.T) {
+func TestNeoscriptInlineAutoMemberKeys(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct{ name, declarations, key, access string }{
@@ -171,7 +171,7 @@ export const result=use({` + test.key + `:{value:42}});`
 	}
 }
 
-func TestTsPlusInlineAutoMemberRuntime(t *testing.T) {
+func TestNeoscriptInlineAutoMemberRuntime(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -215,7 +215,7 @@ export const result=[use({}),use({F:{value:42}})];`, `["absent",42]`},
 	}
 }
 
-func TestTsPlusInlineAutoMemberExplanation(t *testing.T) {
+func TestNeoscriptInlineAutoMemberExplanation(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct{ parameter, want string }{
@@ -237,7 +237,7 @@ func TestTsPlusInlineAutoMemberExplanation(t *testing.T) {
 	}
 }
 
-func TestTsPlusInlineAutoMemberHigherKinded(t *testing.T) {
+func TestNeoscriptInlineAutoMemberHigherKinded(t *testing.T) {
 	t.Parallel()
 
 	source := `interface Option<A> { value:A }
@@ -253,7 +253,7 @@ function use<F extends Kind<Out<_>>, M>(/** @@ auto */ _:{F:RichFoldable<F>;M:Mo
  return [Derive<Foldable<F>>().id, Derive<Monoid<M>>().value, readFoldable<F>(), readMonoid<M>()];
 }
 export const result=use<Option,number>({F:{id:7,lift:value=>({value}),rich:true},M:{value:42}});`
-	options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, TsPlusEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue}
+	options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, NeoscriptEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue}
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, options)
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 	out := emit(t, p)
@@ -262,7 +262,7 @@ export const result=use<Option,number>({F:{id:7,lift:value=>({value}),rich:true}
 	}
 }
 
-func TestTsPlusOptionalAutoFailures(t *testing.T) {
+func TestNeoscriptOptionalAutoFailures(t *testing.T) {
 	t.Parallel()
 
 	const invalidRule = `/** @@ type Evidence */
@@ -314,14 +314,14 @@ read();`, 60002},
 			if !found {
 				t.Fatalf("expected %d, got %v", test.code, ds)
 			}
-			if js := emit(t, p)["/out/main.js"]; !strings.Contains(js, "Cannot derive ts-plus evidence") {
+			if js := emit(t, p)["/out/main.js"]; !strings.Contains(js, "Cannot derive neoscript evidence") {
 				t.Fatalf("failed search was omitted or replaced:\n%s", js)
 			}
 		})
 	}
 }
 
-func TestTsPlusOptionalAutoDiscardedEvidence(t *testing.T) {
+func TestNeoscriptOptionalAutoDiscardedEvidence(t *testing.T) {
 	t.Parallel()
 
 	main := `import type { Show } from "./lib.js";
@@ -336,7 +336,7 @@ export const result = [dependency(), partial()];`
 	}
 }
 
-func TestTsPlusStructuralDerivation(t *testing.T) {
+func TestNeoscriptStructuralDerivation(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -383,7 +383,7 @@ export function showObject<A>(...args:[fields:A extends object ? {[K in keyof A]
 export function show<A>(a:A, /** @@ auto */ evidence:Show<A>):string { return evidence.show(a) }
 `
 
-func TestTsPlusEvidenceAutoRoundTrip(t *testing.T) {
+func TestNeoscriptEvidenceAutoRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -432,7 +432,7 @@ export const result=[Derive<Show<{a:number;b:string}>>().show({a:2,b:"!"}),show(
 	}
 }
 
-func TestTsPlusRecursiveEvidenceDeclarationRoundTrip(t *testing.T) {
+func TestNeoscriptRecursiveEvidenceDeclarationRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	library := evidenceLibrary + `
@@ -461,7 +461,7 @@ export const result=Derive<Show<Tree>>().show({value:1,children:[{value:2,childr
 	}
 }
 
-func TestTsPlusLocalEvidenceHygiene(t *testing.T) {
+func TestNeoscriptLocalEvidenceHygiene(t *testing.T) {
 	t.Parallel()
 
 	source := `export interface Evidence { value:number }
@@ -495,10 +495,10 @@ export const result=[parameter({value:9}),locals()];`
 	}
 }
 
-func TestTsPlusLazyConversion(t *testing.T) {
+func TestNeoscriptLazyConversion(t *testing.T) {
 	t.Parallel()
 
-	source := `/** @@ type tsplus/LazyArgument */
+	source := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 let calls=0;
 function value(){calls++;return 7}
@@ -533,7 +533,7 @@ export interface Applicative<F> { readonly kind:"applicative"; readonly F:F }
 export interface Monad<F> { readonly kind:"monad"; readonly F:F }
 `
 
-func TestTsPlusOptionalAutoRequiredFailures(t *testing.T) {
+func TestNeoscriptOptionalAutoRequiredFailures(t *testing.T) {
 	t.Parallel()
 
 	for _, exact := range []core.Tristate{core.TSFalse, core.TSTrue} {
@@ -560,7 +560,7 @@ example<ListHKT>();`
 	}
 }
 
-func TestTsPlusOptionalAutoInlineObject(t *testing.T) {
+func TestNeoscriptOptionalAutoInlineObject(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct{ name, evidence, parameter, want string }{
@@ -657,7 +657,7 @@ export const result=example<ListHKT>();`
 	}
 }
 
-func TestTsPlusOptionalAutoPartialWholeObject(t *testing.T) {
+func TestNeoscriptOptionalAutoPartialWholeObject(t *testing.T) {
 	t.Parallel()
 
 	source := `interface Logger { log():void }
@@ -678,7 +678,7 @@ export const result=run({}, {} as never, whole);`
 	}
 }
 
-func TestTsPlusOptionalAutoOnlyOptionalFields(t *testing.T) {
+func TestNeoscriptOptionalAutoOnlyOptionalFields(t *testing.T) {
 	t.Parallel()
 
 	for _, optional := range []bool{false, true} {
@@ -729,7 +729,7 @@ export const result=example<ListHKT>();`
 	}
 }
 
-func TestTsPlusOptionalAutoGenericMethod(t *testing.T) {
+func TestNeoscriptOptionalAutoGenericMethod(t *testing.T) {
 	t.Parallel()
 
 	for _, withMonad := range []bool{false, true} {
@@ -763,7 +763,7 @@ export const monad:Monad<OptionHKT>={kind:"monad",F:{option:true}};
 	}
 }
 
-func TestTsPlusOptionalAutoInlineSignatures(t *testing.T) {
+func TestNeoscriptOptionalAutoInlineSignatures(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct{ name, shape, evidence, use, want string }{
@@ -805,7 +805,7 @@ export const result=example();`
 	}
 }
 
-func TestTsPlusOptionalAutoNamedAndDirectCompatibility(t *testing.T) {
+func TestNeoscriptOptionalAutoNamedAndDirectCompatibility(t *testing.T) {
 	t.Parallel()
 
 	for _, exact := range []core.Tristate{core.TSFalse, core.TSTrue} {
@@ -840,7 +840,7 @@ export const result=[named(),interfaced(),Derive<Named>()===whole,Derive<Instanc
 	}
 }
 
-func TestTsPlusOptionalAutoExplicitUnionTargets(t *testing.T) {
+func TestNeoscriptOptionalAutoExplicitUnionTargets(t *testing.T) {
 	t.Parallel()
 
 	for _, undefinedEvidence := range []bool{false, true} {

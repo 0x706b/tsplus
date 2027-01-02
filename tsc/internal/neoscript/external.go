@@ -1,4 +1,4 @@
-package tsplus
+package neoscript
 
 import "github.com/microsoft/TypeScript/tsc/internal/core"
 

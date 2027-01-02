@@ -1,4 +1,4 @@
-package tsplusbaseline
+package neoscriptbaseline
 
 import (
 	"regexp"
@@ -29,9 +29,9 @@ func projectPublicOutput(text string) string {
 	isHelp := helpHeader.MatchString(text)
 	if isHelp {
 		for name, body := range map[string]string{
-			"tsPlusEnabled": "Enable ts-plus annotations and language features.\ntype: boolean\ndefault: true",
-			"tsPlusConfig":  "Specify the ts-plus import and trace mapping file.",
-			"tsPlusTypes":   "Specify ts-plus external annotation files or modules.",
+			"neoscriptEnabled": "Enable neoscript annotations and language features.\ntype: boolean\ndefault: true",
+			"neoscriptConfig":  "Specify the neoscript import and trace mapping file.",
+			"neoscriptTypes":   "Specify neoscript external annotation files or modules.",
 		} {
 			text = strings.ReplaceAll(text, "\x1b[94m--"+name+"\x1b[39m\n"+body+"\n\n", "")
 		}
@@ -54,7 +54,7 @@ func projectPublicOutput(text string) string {
 			list := strings.TrimLeft(plain, " ")
 			_, libraries, isList := strings.Cut(list, "one or more:")
 			if list == "" || isList && strings.HasPrefix(strings.TrimLeft(libraries, " "), "es5,") || strings.HasPrefix(plain, "                         ") {
-				if trimmed, ok := strings.CutSuffix(line, ", tsplus"); ok {
+				if trimmed, ok := strings.CutSuffix(line, ", neoscript"); ok {
 					lines[i] = trimmed
 				}
 				continue
@@ -62,7 +62,7 @@ func projectPublicOutput(text string) string {
 			inLibraryList = false
 		}
 		if libArgumentDiagnostic.MatchString(plain) {
-			lines[i] = strings.Replace(line, ", 'tsplus'.", ".", 1)
+			lines[i] = strings.Replace(line, ", 'neoscript'.", ".", 1)
 		}
 	}
 	return strings.Join(lines, "\n")

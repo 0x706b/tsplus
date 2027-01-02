@@ -34,7 +34,7 @@ instead. API tests are not run by `npx hereby validate` without `--api`.
 ## Fork Maintenance and Upstream Rebasing
 
 This branch keeps fork branding and Go module-path renames isolated at the tip so rebasing onto `upstream/main` stays clean.
-Before rebasing onto upstream or stacking new commits on `tsplus`, follow [docs/tsplus/rebasing.md](docs/tsplus/rebasing.md).
+Before rebasing onto upstream or stacking new commits on `neoscript`, follow [docs/neoscript/rebasing.md](docs/neoscript/rebasing.md).
 
 ## Go Concurrency Tests
 

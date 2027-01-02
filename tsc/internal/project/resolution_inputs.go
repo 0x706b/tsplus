@@ -14,7 +14,7 @@ import (
 )
 
 // probeRecordingFS wraps a vfs.FS and records filesystem probes (read, file,
-// directory, realpath) in a concurrency-safe, deduplicated slice of TsPlusInput
+// directory, realpath) in a concurrency-safe, deduplicated slice of NeoscriptInput
 // records without modifying directory tracking on the underlying sourceFS.
 type probeRecordingFS struct {
 	vfs.FS
@@ -22,7 +22,7 @@ type probeRecordingFS struct {
 	recordVersion bool
 	mu            sync.Mutex
 	seen          map[probeKey]struct{}
-	inputs        []compiler.TsPlusInput
+	inputs        []compiler.NeoscriptInput
 	dirExists     map[tspath.RootedDirectoryPath]bool
 	dirRealpath   map[tspath.RootedDirectoryPath]tspath.RootedDirectoryPath
 }
@@ -115,7 +115,7 @@ func (p *probeRecordingFS) record(kind string, path tspath.RootedPath, exists bo
 		return
 	}
 	p.seen[key] = struct{}{}
-	p.inputs = append(p.inputs, compiler.TsPlusInput{
+	p.inputs = append(p.inputs, compiler.NeoscriptInput{
 		Kind:    kind,
 		Path:    path,
 		Exists:  exists,
@@ -131,7 +131,7 @@ func (p *probeRecordingFS) record(kind string, path tspath.RootedPath, exists bo
 	}
 }
 
-func (p *probeRecordingFS) addAll(inputs []compiler.TsPlusInput) {
+func (p *probeRecordingFS) addAll(inputs []compiler.NeoscriptInput) {
 	if len(inputs) == 0 {
 		return
 	}
@@ -156,7 +156,7 @@ func (p *probeRecordingFS) addAll(inputs []compiler.TsPlusInput) {
 	}
 }
 
-func (p *probeRecordingFS) Inputs() []compiler.TsPlusInput {
+func (p *probeRecordingFS) Inputs() []compiler.NeoscriptInput {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return slices.Clone(p.inputs)

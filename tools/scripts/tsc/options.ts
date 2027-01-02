@@ -74,7 +74,7 @@ export const options: OptionsModel = {
             },
         },
         {
-            name: "tsPlusConfig",
+            name: "neoscriptConfig",
             type: "string",
             declaration: {
                 group: "commonOptionsWithBuild",
@@ -82,11 +82,11 @@ export const options: OptionsModel = {
                 affectsEmit: true,
                 affectsBuildInfo: true,
                 category: diagnostic("Language and Environment"),
-                description: diagnostic("Specify the ts-plus import and trace mapping file."),
+                description: diagnostic("Specify the neoscript import and trace mapping file."),
             },
         },
         {
-            name: "tsPlusTypes",
+            name: "neoscriptTypes",
             type: "[]string",
             declaration: {
                 group: "commonOptionsWithBuild",
@@ -94,11 +94,11 @@ export const options: OptionsModel = {
                 affectsEmit: true,
                 affectsBuildInfo: true,
                 category: diagnostic("Language and Environment"),
-                description: diagnostic("Specify ts-plus external annotation files or modules."),
+                description: diagnostic("Specify neoscript external annotation files or modules."),
             },
         },
         {
-            name: "tsPlusEnabled",
+            name: "neoscriptEnabled",
             type: "Tristate",
             declaration: {
                 group: "commonOptionsWithBuild",
@@ -106,7 +106,7 @@ export const options: OptionsModel = {
                 affectsEmit: true,
                 affectsBuildInfo: true,
                 category: diagnostic("Language and Environment"),
-                description: diagnostic("Enable ts-plus annotations and language features."),
+                description: diagnostic("Enable neoscript annotations and language features."),
                 defaultValueDescription: true,
             },
         },
@@ -1789,9 +1789,9 @@ export const options: OptionsModel = {
             "sourceMap",
             "inlineSourceMap",
             "noCheck",
-            "tsPlusEnabled",
-            "tsPlusConfig",
-            "tsPlusTypes",
+            "neoscriptEnabled",
+            "neoscriptConfig",
+            "neoscriptTypes",
             "transformers",
             "deduplicatePackages",
             "noEmit",
@@ -2043,8 +2043,8 @@ export const options: OptionsModel = {
             name: "types",
             kind: "String",
         },
-        tsPlusTypes: {
-            name: "tsPlusTypes",
+        neoscriptTypes: {
+            name: "neoscriptTypes",
             kind: "String",
         },
         moduleSuffixes: {
@@ -2218,7 +2218,7 @@ export const options: OptionsModel = {
                 { name: "esnext.temporal", value: "lib.esnext.temporal.d.ts" },
                 { name: "decorators", value: "lib.decorators.d.ts" },
                 { name: "decorators.legacy", value: "lib.decorators.legacy.d.ts" },
-                { name: "tsplus", value: "lib.tsplus.d.ts" },
+                { name: "neoscript", value: "lib.neoscript.d.ts" },
             ],
         },
         moduleResolution: {

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusFluentCyclicESMNamespace(t *testing.T) {
+func TestNeoscriptFluentCyclicESMNamespace(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{"/src/lib.ts": fluentLibrary + `
@@ -25,7 +25,7 @@ export const result=operations.duringInit;
 	}
 }
 
-func TestTsPlusFluentLateNamespaceImport(t *testing.T) {
+func TestNeoscriptFluentLateNamespaceImport(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {

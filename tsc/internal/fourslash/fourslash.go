@@ -214,14 +214,14 @@ func newFourslash(t *testing.T, content string, options *FourslashOptions, testP
 		SkipDefaultLibCheck: core.TSTrue,
 		Target:              core.ScriptTargetLatestStandard,
 		Jsx:                 core.JsxEmitPreserve,
-		TsPlusEnabled:       core.TSFalse,
+		NeoscriptEnabled:    core.TSFalse,
 	}
 	harnessOptions := harnessutil.HarnessOptions{CaseSensitivity: tspath.CaseSensitive, CurrentDirectory: rootDir}
 	harnessutil.SetOptionsFromTestConfig(t, testData.GlobalOptions, compilerOptions, &harnessOptions, rootDir, true /*allowUnknownOptions*/)
-	baselineProjection := newTsPlusBaselineProjection(testData.GlobalOptions)
+	baselineProjection := newNeoscriptBaselineProjection(testData.GlobalOptions)
 	if commandLines := testData.GlobalOptions["tsc"]; commandLines != "" {
 		for commandLine := range strings.SplitSeq(commandLines, ",") {
-			tsctests.GetFileMapWithBuildAndTsPlusBaseline(testfs, strings.Split(commandLine, " "), compilerOptions.TsPlusEnabled, baselineProjection)
+			tsctests.GetFileMapWithBuildAndNeoscriptBaseline(testfs, strings.Split(commandLine, " "), compilerOptions.NeoscriptEnabled, baselineProjection)
 		}
 	}
 
@@ -233,10 +233,10 @@ func newFourslash(t *testing.T, content string, options *FourslashOptions, testP
 	serverOpts := lsp.ServerOptions{
 		Err: io.Discard,
 
-		Cwd:                  rootDir,
-		FS:                   fs,
-		DefaultLibraryPath:   bundled.LibPath(),
-		DefaultTsPlusEnabled: compilerOptions.TsPlusEnabled,
+		Cwd:                     rootDir,
+		FS:                      fs,
+		DefaultLibraryPath:      bundled.LibPath(),
+		DefaultNeoscriptEnabled: compilerOptions.NeoscriptEnabled,
 
 		ParseCache: parseCache,
 	}

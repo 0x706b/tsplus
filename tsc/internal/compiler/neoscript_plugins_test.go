@@ -13,7 +13,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
-func TestTsPlusDeferredTransformerConfig(t *testing.T) {
+func TestNeoscriptDeferredTransformerConfig(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -26,7 +26,7 @@ func TestTsPlusDeferredTransformerConfig(t *testing.T) {
 		{"configured", `{"compilerOptions":{"transformers":[{"name":"./missing.js","position":"before","debug":true}]}}`, true},
 		{"unnamed", `{"compilerOptions":{"transformers":[{}]}}`, true},
 		{"null entry", `{"compilerOptions":{"transformers":[null]}}`, true},
-		{"disabled", `{"compilerOptions":{"tsPlusEnabled":false,"transformers":[{"name":"./missing.ts"}]}}`, true},
+		{"disabled", `{"compilerOptions":{"neoscriptEnabled":false,"transformers":[{"name":"./missing.ts"}]}}`, true},
 		{"inherited", `{"extends":"./base.json"}`, true},
 		{"override", `{"extends":"./base.json","compilerOptions":{"transformers":[]}}`, false},
 	} {
@@ -42,7 +42,7 @@ func TestTsPlusDeferredTransformerConfig(t *testing.T) {
 			if len(errors) != 0 || len(config.Errors) != 0 {
 				t.Fatalf("config errors=%v, %v", errors, config.Errors)
 			}
-			p := newTsPlusTestProgram(t, ProgramOptions{Config: config, Host: NewCompilerHost(fs, "/", nil, nil, nil)})
+			p := newNeoscriptTestProgram(t, ProgramOptions{Config: config, Host: NewCompilerHost(fs, "/", nil, nil, nil)})
 			diagnostics := p.GetProgramDiagnostics()
 			if len(diagnostics) != 0 && !tc.wantError || tc.wantError && (len(diagnostics) != 1 || diagnostics[0].Code() != 50104) {
 				t.Fatalf("diagnostics=%v", diagnostics)
@@ -63,16 +63,16 @@ func TestTsPlusDeferredTransformerConfig(t *testing.T) {
 	}
 }
 
-func TestTsPlusDeferredTransformerDirectEmit(t *testing.T) {
+func TestNeoscriptDeferredTransformerDirectEmit(t *testing.T) {
 	t.Parallel()
 
 	for _, enabled := range []core.Tristate{core.TSUnknown, core.TSTrue, core.TSFalse} {
 		for _, noCheck := range []core.Tristate{core.TSUnknown, core.TSTrue} {
 			for _, emitOnly := range []EmitOnly{EmitAll, EmitOnlyJs, EmitOnlyDts, EmitOnlyBuilderSignature} {
 				for _, force := range []bool{false, true} {
-					options := &core.CompilerOptions{TsPlusEnabled: enabled, NoCheck: noCheck, NoLib: core.TSTrue, Declaration: core.TSTrue, Transformers: []core.PluginImport{{Name: "missing-plugin"}}}
+					options := &core.CompilerOptions{NeoscriptEnabled: enabled, NoCheck: noCheck, NoLib: core.TSTrue, Declaration: core.TSTrue, Transformers: []core.PluginImport{{Name: "missing-plugin"}}}
 					fs := vfstest.FromMap(map[string]string{"/a.ts": "export const x = 1;"}, tspath.CaseSensitive)
-					p := tsPlusInputProgram(t, fs, options, "/a.ts")
+					p := neoscriptInputProgram(t, fs, options, "/a.ts")
 					writes := 0
 					result := p.Emit(t.Context(), EmitOptions{EmitOnly: emitOnly, ForceEmit: force, WriteFile: func(tspath.RootedFilePath, string, *WriteFileData) error { writes++; return nil }})
 					if result == nil || !result.EmitSkipped || len(result.Diagnostics) != 1 || result.Diagnostics[0].Code() != 50104 || len(result.EmittedFiles) != 0 || writes != 0 {
@@ -84,7 +84,7 @@ func TestTsPlusDeferredTransformerDirectEmit(t *testing.T) {
 	}
 }
 
-func TestTsPlusDeferredTransformerObjectConfig(t *testing.T) {
+func TestNeoscriptDeferredTransformerObjectConfig(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{"/a.ts": "export const x = 1;"}, tspath.CaseSensitive)
@@ -96,13 +96,13 @@ func TestTsPlusDeferredTransformerObjectConfig(t *testing.T) {
 	if len(parsed.Errors) != 0 || len(parsed.CompilerOptions().Transformers) != 1 {
 		t.Fatalf("null transformer entry lost: %+v, errors=%v", parsed.CompilerOptions(), parsed.Errors)
 	}
-	p := newTsPlusTestProgram(t, ProgramOptions{Config: parsed, Host: NewCompilerHost(fs, "/", nil, nil, nil)})
+	p := newNeoscriptTestProgram(t, ProgramOptions{Config: parsed, Host: NewCompilerHost(fs, "/", nil, nil, nil)})
 	if ds := p.GetProgramDiagnostics(); len(ds) != 1 || ds[0].Code() != 50104 {
 		t.Fatalf("diagnostics=%v", ds)
 	}
 }
 
-func TestTsPlusDeferredTransformerOptionParsing(t *testing.T) {
+func TestNeoscriptDeferredTransformerOptionParsing(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{}, tspath.CaseSensitive)

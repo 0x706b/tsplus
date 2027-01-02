@@ -1,12 +1,12 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"slices"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 func (tx *FluentTransformer) arrow(parameters []*ast.Node, body *ast.Node) *ast.Node {
@@ -53,7 +53,7 @@ func (tx *FluentTransformer) collectEvidenceBindings(source *ast.Node) {
 	collect(source, nil)
 }
 
-func (tx *FluentTransformer) propertyKeyName(d tsplus.Derivation) *ast.Node {
+func (tx *FluentTransformer) propertyKeyName(d neoscript.Derivation) *ast.Node {
 	if d.PropertyKey == nil {
 		if d.Property == "__proto__" {
 			// A computed name creates an own data property instead of changing the prototype.
@@ -63,14 +63,14 @@ func (tx *FluentTransformer) propertyKeyName(d tsplus.Derivation) *ast.Node {
 	}
 	var expr *ast.Node
 	switch d.PropertyKey.Kind {
-	case tsplus.PropertyKeyWellKnown:
+	case neoscript.PropertyKeyWellKnown:
 		expr = tx.memberAccess(tx.Factory().NewIdentifier("Symbol"), d.PropertyKey.Name)
-	case tsplus.PropertyKeyLocal:
+	case neoscript.PropertyKeyLocal:
 		expr = tx.Visitor().VisitNode(d.PropertyKey.Expression)
 		for _, member := range d.PropertyKey.Members {
 			expr = tx.memberAccess(expr, member)
 		}
-	case tsplus.PropertyKeyExported:
+	case neoscript.PropertyKeyExported:
 		expr = tx.memberAccess(tx.namespace(d.PropertyKey.Operation.Location), d.PropertyKey.Operation.ExportName)
 		for _, member := range d.PropertyKey.Members {
 			expr = tx.memberAccess(expr, member)
@@ -79,14 +79,14 @@ func (tx *FluentTransformer) propertyKeyName(d tsplus.Derivation) *ast.Node {
 	return tx.Factory().NewComputedPropertyName(expr)
 }
 
-func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
+func (tx *FluentTransformer) derivation(d neoscript.Derivation) *ast.Node {
 	switch d.Kind {
-	case tsplus.DerivationEmptyObject:
+	case neoscript.DerivationEmptyObject:
 		return tx.Factory().NewObjectLiteralExpression(tx.Factory().NewNodeList(nil), false)
-	case tsplus.DerivationLocal:
+	case neoscript.DerivationLocal:
 		declaration := tx.evidenceDeclarations[d.Expression]
-		if ast.IsVariableDeclaration(declaration) && tsplus.PreserveEvidenceBinding(declaration) {
-			return tx.implementation(tsplus.Operation{Declaration: declaration, Source: tx.source})
+		if ast.IsVariableDeclaration(declaration) && neoscript.PreserveEvidenceBinding(declaration) {
+			return tx.implementation(neoscript.Operation{Declaration: declaration, Source: tx.source})
 		}
 		expr := tx.localEvidenceName(declaration).AsIdentifier().Clone(tx.Factory())
 		if tx.parameterProperties[declaration] {
@@ -96,52 +96,52 @@ func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
 			return tx.memberAccess(expr, d.Member)
 		}
 		return expr
-	case tsplus.DerivationExported:
+	case neoscript.DerivationExported:
 		return tx.implementation(d.Operation)
-	case tsplus.DerivationLiteral:
+	case neoscript.DerivationLiteral:
 		switch d.LiteralKind {
-		case tsplus.DerivationLiteralNumber:
+		case neoscript.DerivationLiteralNumber:
 			if rest, negative := strings.CutPrefix(d.Name, "-"); negative {
 				return tx.Factory().NewPrefixUnaryExpression(ast.KindMinusToken, tx.Factory().NewNumericLiteral(rest, ast.TokenFlagsNone))
 			}
 			return tx.Factory().NewNumericLiteral(d.Name, ast.TokenFlagsNone)
-		case tsplus.DerivationLiteralBigInt:
+		case neoscript.DerivationLiteralBigInt:
 			if rest, negative := strings.CutPrefix(d.Name, "-"); negative {
 				return tx.Factory().NewPrefixUnaryExpression(ast.KindMinusToken, tx.Factory().NewBigIntLiteral(rest, ast.TokenFlagsNone))
 			}
 			return tx.Factory().NewBigIntLiteral(d.Name, ast.TokenFlagsNone)
-		case tsplus.DerivationLiteralBoolean:
+		case neoscript.DerivationLiteralBoolean:
 			if d.Name == "true" {
 				return tx.Factory().NewToken(ast.KindTrueKeyword)
 			}
 			return tx.Factory().NewToken(ast.KindFalseKeyword)
-		case tsplus.DerivationLiteralNull:
+		case neoscript.DerivationLiteralNull:
 			return tx.Factory().NewToken(ast.KindNullKeyword)
 		default:
 			return tx.Factory().NewStringLiteral(d.Name, ast.TokenFlagsNone)
 		}
-	case tsplus.DerivationTuple:
+	case neoscript.DerivationTuple:
 		var elements []*ast.Node
 		for _, input := range d.Inputs {
 			elements = append(elements, tx.derivation(input))
 		}
 		return tx.Factory().NewArrayLiteralExpression(tx.Factory().NewNodeList(elements), false)
-	case tsplus.DerivationObject, tsplus.DerivationIntersection:
+	case neoscript.DerivationObject, neoscript.DerivationIntersection:
 		var fields []*ast.Node
 		for _, input := range d.Inputs {
 			value := tx.derivation(input)
-			if d.Kind == tsplus.DerivationIntersection {
+			if d.Kind == neoscript.DerivationIntersection {
 				fields = append(fields, tx.Factory().NewSpreadAssignment(value))
 			} else {
 				fields = append(fields, tx.Factory().NewPropertyAssignment(nil, tx.propertyKeyName(input), nil, nil, value))
 			}
 		}
 		return tx.Factory().NewObjectLiteralExpression(tx.Factory().NewNodeList(fields), false)
-	case tsplus.DerivationReference:
+	case neoscript.DerivationReference:
 		if name := tx.evidenceNames[d.Reference]; name != nil {
 			return name.AsIdentifier().Clone(tx.Factory())
 		}
-	case tsplus.DerivationRule:
+	case neoscript.DerivationRule:
 		if d.Lazy {
 			if d.LazyRule == nil {
 				break
@@ -165,7 +165,7 @@ func (tx *FluentTransformer) derivation(d tsplus.Derivation) *ast.Node {
 		}
 		return tx.call(tx.implementation(d.Operation), arguments)
 	}
-	message := tx.Factory().NewStringLiteral("Cannot derive ts-plus evidence", ast.TokenFlagsNone)
+	message := tx.Factory().NewStringLiteral("Cannot derive neoscript evidence", ast.TokenFlagsNone)
 	errorValue := tx.Factory().NewNewExpression(tx.Factory().NewIdentifier("Error"), nil, tx.Factory().NewNodeList([]*ast.Node{message}))
 	body := tx.Factory().NewBlock(tx.Factory().NewNodeList([]*ast.Node{tx.Factory().NewThrowStatement(errorValue)}), true)
 	return tx.call(tx.arrow(nil, body), nil)

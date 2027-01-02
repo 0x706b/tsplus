@@ -88,7 +88,7 @@ func (l *LanguageService) GetSignatureHelpItems(
 		// We are at the beginning of the file
 		return nil
 	}
-	if err := typeChecker.PrepareTsPlusLocation(ctx, startingToken); err != nil {
+	if err := typeChecker.PrepareNeoscriptLocation(ctx, startingToken); err != nil {
 		return nil
 	}
 
@@ -330,15 +330,15 @@ func (l *LanguageService) createSignatureHelpItems(ctx context.Context, candidat
 		}
 	}
 	if callTargetDisplayParts.Len() == 0 && argumentInfo.invocation.contextualInvocation == nil {
-		if selection, ok := c.TsPlusSelectionAtLocation(getExpressionFromInvocation(argumentInfo)); ok {
+		if selection, ok := c.NeoscriptSelectionAtLocation(getExpressionFromInvocation(argumentInfo)); ok {
 			callTargetDisplayParts.WriteString(selection.Operation.Name)
-		} else if operation, ok := c.TsPlusSignatureOperation(resolvedSignature); ok {
+		} else if operation, ok := c.NeoscriptSignatureOperation(resolvedSignature); ok {
 			callTargetDisplayParts.WriteString(operation.Name)
 		}
 	}
 	items := make([][]signatureInformation, len(candidates))
 	for i, candidateSignature := range candidates {
-		displaySignature := c.TsPlusDisplaySignature(candidateSignature, false, argumentInfo.argumentCount)
+		displaySignature := c.NeoscriptDisplaySignature(candidateSignature, false, argumentInfo.argumentCount)
 		items[i] = l.getSignatureHelpItem(displaySignature, argumentInfo.isTypeParameterList, callTargetDisplayParts.String(), callTargetSymbol, enclosingDeclaration, sourceFile, c, docFormat, vsCapability)
 	}
 

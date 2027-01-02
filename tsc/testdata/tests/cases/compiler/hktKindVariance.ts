@@ -1,5 +1,5 @@
 // @experimentalHigherKindedTypes: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 // @strict: true
 // @declaration: true
 

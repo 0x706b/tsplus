@@ -8,16 +8,16 @@ import (
 )
 
 // Inherited compiler baselines describe the upstream library environment.
-// Explicit ts-plus options keep their product meaning in feature fixtures.
-func tsPlusCompilerBaselineConfig(config harnessutil.TestConfiguration, parsed *tsoptions.ParsedCommandLine) harnessutil.TestConfiguration {
-	for _, name := range []string{"tsplusenabled", "tsplusconfig", "tsplustypes"} {
+// Explicit neoscript options keep their product meaning in feature fixtures.
+func neoscriptCompilerBaselineConfig(config harnessutil.TestConfiguration, parsed *tsoptions.ParsedCommandLine) harnessutil.TestConfiguration {
+	for _, name := range []string{"neoscriptenabled", "neoscriptconfig", "neoscripttypes"} {
 		if _, explicit := config[name]; explicit {
 			return config
 		}
 	}
 	if parsed != nil {
 		options := parsed.CompilerOptions()
-		if !options.TsPlusEnabled.IsUnknown() || options.TsPlusConfig != "" || len(options.TsPlusTypes) != 0 {
+		if !options.NeoscriptEnabled.IsUnknown() || options.NeoscriptConfig != "" || len(options.NeoscriptTypes) != 0 {
 			return config
 		}
 	}
@@ -25,6 +25,6 @@ func tsPlusCompilerBaselineConfig(config harnessutil.TestConfiguration, parsed *
 	if result == nil {
 		result = harnessutil.TestConfiguration{}
 	}
-	result["tsplusenabled"] = "false"
+	result["neoscriptenabled"] = "false"
 	return result
 }

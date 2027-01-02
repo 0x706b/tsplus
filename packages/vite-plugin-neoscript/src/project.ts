@@ -82,15 +82,15 @@ export function isProjectMember(
 }
 
 export function formatNonMemberError(filePath: string, tsconfigPath: string): string {
-    return `Requested file "${filePath}" is not a member of tsplus project "${tsconfigPath}". Add it to the project's tsconfig or select the owning tsconfig.`;
+    return `Requested file "${filePath}" is not a member of neoscript project "${tsconfigPath}". Add it to the project's tsconfig or select the owning tsconfig.`;
 }
 
 export function validateProjectOptions(options: CompilerOptions, tsconfigPath: string): string[] {
     const errors: string[] = [];
 
-    if (options.tsPlusEnabled === false) {
+    if (options.neoscriptEnabled === false) {
         errors.push(
-            `Incompatible tsconfig "${tsconfigPath}": "tsPlusEnabled" is false. Enable "compilerOptions.tsPlusEnabled": true.`,
+            `Incompatible tsconfig "${tsconfigPath}": "neoscriptEnabled" is false. Enable "compilerOptions.neoscriptEnabled": true.`,
         );
     }
 

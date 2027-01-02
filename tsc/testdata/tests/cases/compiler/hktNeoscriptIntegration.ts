@@ -1,5 +1,5 @@
 // @experimentalHigherKindedTypes: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 // @strict: true
 // @target: es2020
 // @module: commonjs
@@ -13,29 +13,29 @@ function box<A>(value: A): Box<A> { return { value }; }
 
 /** @@ getter global contents
  * @@ fluent global __call
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function contents<F extends Kind<_>, A>(self: F<A>): A { return (self as any).value; }
 /** @@ fluent global map
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function map<F extends Kind<_>, A, B>(self: F<A>, f: (a: A) => B): F<B> {
     return box(f(contents(self))) as any;
 }
 /** @@ fluent global flatMap
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function flatMap<F extends Kind<_>, A, B>(self: F<A>, f: (a: A) => F<B>): F<B> {
     return f(contents(self));
 }
 /** @@ operator Box +
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function add<F extends Kind<_>>(left: F<number>, right: F<number>): F<number> {
     return box(contents(left) + contents(right)) as any;
 }
 /** @@ unify Box
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export declare function unify<F extends Kind<_>, A>(self: F<A>): F<A>;
 
@@ -53,15 +53,15 @@ export const unified = Math.random() < 0 ? box("s") : box(4);
  */
 export interface Functor<F extends Kind<_>> { lift: (n: number) => F<number> }
 /** @@ derive Functor<_> 0
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function invalid<A>(...args: []): Functor<Box> { throw new Error(); }
 /** @@ derive Functor<_> 0
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function wrongArity<F extends Kind<_, _>>(...args: []): Functor<Box> { throw new Error(); }
 /** @@ derive Functor[Box]<_> 1
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function functor<F extends Kind<_>>(...args: []): Functor<F> { return { lift: n => box(n) as any }; }
 /** @@ type Show
@@ -69,15 +69,15 @@ export function functor<F extends Kind<_>>(...args: []): Functor<F> { return { l
  */
 export interface Show<A> { show: (a: A) => string }
 /** @@ implicit
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export const numberShow: Show<number> = { show: n => "n" + n };
 /** @@ derive Show<_> 0
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function uninferred<F extends Kind<_>, A>(...args: []): Show<A> { throw new Error(); }
 /** @@ derive Show<_> 1
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function show<F extends Kind<_>, A>(...args: [Functor<F>, Show<A>]): Show<F<A>> {
     return { show: a => args[1].show(contents(a)) };
@@ -104,15 +104,15 @@ export const partialResults = [mappedEither.value, chained.value, combined.value
  */
 export interface Monad<F extends Kind<_>> extends Functor<F> { name: string }
 /** @@ derive std/Monad[std/Either]<_> 0
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function constrained<E extends number>(...args: []): Monad<Either<E, _>> { throw new Error(); }
 /** @@ derive std/Monad[std/Either]<_> 0
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function mismatched<E>(...args: []): Monad<Either<_, E>> { throw new Error(); }
 /** @@ derive std/Monad[std/Either]<_> 1
- * @@ location "./hktTsPlusIntegration.js"
+ * @@ location "./hktNeoscriptIntegration.js"
  */
 export function deriveEitherMonad<E extends string>(...args: []): Monad<Either<E, _>> {
     return { name: "rule", lift: n => ({ value: n }) };

@@ -1,9 +1,9 @@
 {
     "private": true,
-    "name": "vite-plugin-tsplus",
+    "name": "vite-plugin-neoscript",
     "version": "0.1.0",
     "type": "module",
-    "description": "Vite 8 and Vitest 4 plugin for tsplus projects",
+    "description": "Vite 8 and Vitest 4 plugin for neoscript projects",
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",

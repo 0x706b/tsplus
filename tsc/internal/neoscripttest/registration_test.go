@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"slices"
@@ -8,10 +8,10 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func tsPlusNamedNode(t *testing.T, file *ast.SourceFile, name string) *ast.Node {
+func neoscriptNamedNode(t *testing.T, file *ast.SourceFile, name string) *ast.Node {
 	t.Helper()
 	var result *ast.Node
 	var visit func(*ast.Node) bool
@@ -32,7 +32,7 @@ func tsPlusNamedNode(t *testing.T, file *ast.SourceFile, name string) *ast.Node 
 	return result
 }
 
-func registrationNames(entries []checker.TsPlusRegistration) []string {
+func registrationNames(entries []checker.NeoscriptRegistration) []string {
 	var names []string
 	for _, entry := range entries {
 		names = append(names, entry.Operation.ExportName)
@@ -40,7 +40,7 @@ func registrationNames(entries []checker.TsPlusRegistration) []string {
 	return names
 }
 
-func TestTsPlusRegistrationOrder(t *testing.T) {
+func TestNeoscriptRegistrationOrder(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
@@ -82,9 +82,9 @@ func TestTsPlusRegistrationOrder(t *testing.T) {
 					expected = []string{"second", "first", "late"}
 					getter, index, unifier = "getA", "indexA", "unifyA"
 				}
-				check := func(kind tsplus.AnnotationKind, target, name string, want []string) {
+				check := func(kind neoscript.AnnotationKind, target, name string, want []string) {
 					t.Helper()
-					entries := c.TsPlusRegistrations(kind, target, name)
+					entries := c.NeoscriptRegistrations(kind, target, name)
 					if got := registrationNames(entries); !slices.Equal(got, want) {
 						t.Errorf("reverse=%v kind=%v got %v want %v", reverse, kind, got, want)
 					}
@@ -92,21 +92,21 @@ func TestTsPlusRegistrationOrder(t *testing.T) {
 						entries[0].Operation.ExportName = "mutated"
 					}
 				}
-				check(tsplus.AnnotationFluent, "Box", "map", expected)
-				check(tsplus.AnnotationOperator, "Box", "+", []string{"add", "curriedAdd"})
-				check(tsplus.AnnotationStatic, "Ops", "make", []string{"value"})
-				check(tsplus.AnnotationGetter, "Box", "get", []string{getter})
-				check(tsplus.AnnotationIndexer, "Box", "", []string{index})
-				check(tsplus.AnnotationUnifier, "Box", "", []string{unifier})
-				for _, kind := range []tsplus.AnnotationKind{tsplus.AnnotationGetter, tsplus.AnnotationIndexer, tsplus.AnnotationImplicit, tsplus.AnnotationDerive} {
+				check(neoscript.AnnotationFluent, "Box", "map", expected)
+				check(neoscript.AnnotationOperator, "Box", "+", []string{"add", "curriedAdd"})
+				check(neoscript.AnnotationStatic, "Ops", "make", []string{"value"})
+				check(neoscript.AnnotationGetter, "Box", "get", []string{getter})
+				check(neoscript.AnnotationIndexer, "Box", "", []string{index})
+				check(neoscript.AnnotationUnifier, "Box", "", []string{unifier})
+				for _, kind := range []neoscript.AnnotationKind{neoscript.AnnotationGetter, neoscript.AnnotationIndexer, neoscript.AnnotationImplicit, neoscript.AnnotationDerive} {
 					want := 2
-					if kind == tsplus.AnnotationIndexer || kind == tsplus.AnnotationImplicit || kind == tsplus.AnnotationDerive {
+					if kind == neoscript.AnnotationIndexer || kind == neoscript.AnnotationImplicit || kind == neoscript.AnnotationDerive {
 						want = 1
 					}
-					if got := len(c.TsPlusDefiningFiles(kind, "Box")); kind != tsplus.AnnotationImplicit && kind != tsplus.AnnotationDerive && got != want {
+					if got := len(c.NeoscriptDefiningFiles(kind, "Box")); kind != neoscript.AnnotationImplicit && kind != neoscript.AnnotationDerive && got != want {
 						t.Errorf("defining files kind %v: %d want %d", kind, got, want)
 					}
-					if (kind == tsplus.AnnotationImplicit || kind == tsplus.AnnotationDerive) && len(c.TsPlusDefiningFiles(kind, "")) != 1 {
+					if (kind == neoscript.AnnotationImplicit || kind == neoscript.AnnotationDerive) && len(c.NeoscriptDefiningFiles(kind, "")) != 1 {
 						t.Errorf("missing evidence dependency kind %v", kind)
 					}
 				}
@@ -118,7 +118,7 @@ func TestTsPlusRegistrationOrder(t *testing.T) {
 	}
 }
 
-func TestTsPlusRelevantTags(t *testing.T) {
+func TestNeoscriptRelevantTags(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Base */ export interface Base { base: number }
@@ -192,8 +192,8 @@ export declare const nil: null;
 			file := p.GetSourceFile("/src/a.ts")
 			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 			defer release()
-			node := tsPlusNamedNode(t, file, name)
-			got := c.TsPlusRelevantTags(c.GetTypeAtLocation(node))
+			node := neoscriptNamedNode(t, file, name)
+			got := c.NeoscriptRelevantTags(c.GetTypeAtLocation(node))
 			if !slices.Equal(got, want) {
 				t.Errorf("got %v want %v", got, want)
 			}
@@ -201,13 +201,13 @@ export declare const nil: null;
 	}
 }
 
-func TestTsPlusNames(t *testing.T) {
+func TestNeoscriptNames(t *testing.T) {
 	t.Parallel()
 
 	for _, disabled := range []bool{false, true} {
 		options := &core.CompilerOptions{Strict: core.TSTrue, ModuleResolution: core.ModuleResolutionKindNodeNext, Module: core.ModuleKindNodeNext}
 		if disabled {
-			options.TsPlusEnabled = core.TSFalse
+			options.NeoscriptEnabled = core.TSFalse
 		}
 		p := newProgram(t, map[string]string{
 			"/src/a.ts": `/** @@ global */ import { first as Selected, first as GlobalValue, Type as GlobalType, Companion as GlobalCompanion } from "pkg-a";
@@ -237,7 +237,7 @@ export const notCompanion = GlobalType.value;`,
 		}, []string{"/src/a.ts", "/src/b.ts", "/src/use.ts"}, options)
 		file := p.GetSourceFile("/src/use.ts")
 		c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-		selected := tsPlusNamedNode(t, file, "selected").Initializer()
+		selected := neoscriptNamedNode(t, file, "selected").Initializer()
 		// Resolve silently before diagnostics, including the checker reuse path.
 		if !disabled && c.GetSymbolAtLocation(selected) == nil {
 			t.Error("silent global lookup failed")
@@ -267,23 +267,23 @@ export const notCompanion = GlobalType.value;`,
 			t.Errorf("unexpected errors: %v", codes)
 		}
 		for _, name := range []string{"companion", "imported", "localCompanion", "typeOnlyImported", "typeOnlyGlobal"} {
-			node := tsPlusNamedNode(t, file, name)
+			node := neoscriptNamedNode(t, file, name)
 			if got := c.TypeToString(c.GetTypeAtLocation(node)); got != "number" {
 				t.Errorf("%s has type %s, want number", name, got)
 			}
 		}
-		result, ok := c.TsPlusResult(selected)
+		result, ok := c.NeoscriptResult(selected)
 		if !ok || len(result.Plan.Globals) != 1 || result.Plan.Globals[0].Operation.Location != "pkg-b" || result.Plan.Globals[0].Operation.ExportName != "second" {
 			t.Errorf("missing selected global provenance: %+v", result)
 		}
-		if len(c.TsPlusDefiningFiles(tsplus.AnnotationGlobalImport, "")) != 2 {
+		if len(c.NeoscriptDefiningFiles(neoscript.AnnotationGlobalImport, "")) != 2 {
 			t.Error("global dependency files missing")
 		}
 		release()
 	}
 }
 
-func TestTsPlusGlobalsPrepareAfterSilentQueries(t *testing.T) {
+func TestNeoscriptGlobalsPrepareAfterSilentQueries(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{
@@ -294,14 +294,14 @@ func TestTsPlusGlobalsPrepareAfterSilentQueries(t *testing.T) {
 	file := p.GetSourceFile("/src/b.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
-	declaration := tsPlusNamedNode(t, file, "result")
+	declaration := neoscriptNamedNode(t, file, "result")
 	value := declaration.Initializer()
 	typeName := declaration.Type().AsTypeReferenceNode().TypeName
 	if c.GetSymbolAtLocation(value) == nil || c.GetSymbolAtLocation(typeName) == nil {
 		t.Fatal("silent lookup failed")
 	}
-	for _, kind := range []tsplus.EmitKind{tsplus.EmitJavaScript, tsplus.EmitDeclaration} {
-		prepared, err := c.PrepareTsPlusEmit(t.Context(), file, kind)
+	for _, kind := range []neoscript.EmitKind{neoscript.EmitJavaScript, neoscript.EmitDeclaration} {
+		prepared, err := c.PrepareNeoscriptEmit(t.Context(), file, kind)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -313,7 +313,7 @@ func TestTsPlusGlobalsPrepareAfterSilentQueries(t *testing.T) {
 		}
 		slices.Sort(names)
 		want := []string{"Type", "value"}
-		if kind == tsplus.EmitJavaScript {
+		if kind == neoscript.EmitJavaScript {
 			want = []string{"value"}
 		}
 		if !slices.Equal(names, want) {
@@ -322,7 +322,7 @@ func TestTsPlusGlobalsPrepareAfterSilentQueries(t *testing.T) {
 	}
 }
 
-func TestTsPlusRelativeGlobalImport(t *testing.T) {
+func TestNeoscriptRelativeGlobalImport(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{

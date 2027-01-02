@@ -3,7 +3,7 @@
 // @moduleResolution: bundler
 // @strict: true
 // @declaration: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 
 // @filename: lib.ts
 /** @@ companion QualifiedBoxOps */

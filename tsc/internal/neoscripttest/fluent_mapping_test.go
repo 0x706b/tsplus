@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusFluentFirstLocation(t *testing.T) {
+func TestNeoscriptFluentFirstLocation(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -33,7 +33,7 @@ export function add(self: Box, n: number): number { return self.value + n }`,
 				"/src/main.ts": `import {Box} from "./lib.js";
 export const result = ({value: 1} as Box).add(2);`,
 			}
-			p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, OutDir: "/out", Declaration: core.TSTrue, RemoveComments: core.TSTrue, Types: []string{}, ConfigFilePath: "/src/tsconfig.json", TsPlusConfig: "./maps.json"})
+			p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindESNext, Strict: core.TSTrue, OutDir: "/out", Declaration: core.TSTrue, RemoveComments: core.TSTrue, Types: []string{}, ConfigFilePath: "/src/tsconfig.json", NeoscriptConfig: "./maps.json"})
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			out := emit(t, p)
 			if js := out["/out/main.js"]; !strings.Contains(js, fmt.Sprintf(`from %q`, test.want)) || strings.Contains(js, "./later.js") {
@@ -46,7 +46,7 @@ export const result = ({value: 1} as Box).add(2);`,
 	}
 }
 
-func TestTsPlusFluentImportMappings(t *testing.T) {
+func TestNeoscriptFluentImportMappings(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -59,7 +59,7 @@ func TestTsPlusFluentImportMappings(t *testing.T) {
 				"/src/main.ts": `import {Box} from "./lib.js";
 export const result=({value:7} as Box<number>).map(n=>n+1);`,
 			}
-			p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Declaration: core.TSTrue, Types: []string{}, ConfigFilePath: "/src/tsconfig.json", TsPlusConfig: "./maps.json"})
+			p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Declaration: core.TSTrue, Types: []string{}, ConfigFilePath: "/src/tsconfig.json", NeoscriptConfig: "./maps.json"})
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			outputs := emit(t, p)
 			if !strings.Contains(outputs["/out/lib.d.ts"], `@@ location "./lib.js"`) {

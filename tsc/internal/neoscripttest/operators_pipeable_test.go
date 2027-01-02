@@ -1,14 +1,14 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func TestTsPlusPipeableOperatorAndIndexerPlans(t *testing.T) {
+func TestNeoscriptPipeableOperatorAndIndexerPlans(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
@@ -26,20 +26,20 @@ export const indexed: number = box["key"];
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	for _, kind := range []ast.Kind{ast.KindBinaryExpression, ast.KindElementAccessExpression} {
-		nodes := tsPlusNodes(file, kind)
+		nodes := neoscriptNodes(file, kind)
 		if len(nodes) != 1 {
 			t.Fatalf("got %d nodes of kind %v", len(nodes), kind)
 		}
-		result, ok := c.TsPlusResult(nodes[0])
+		result, ok := c.NeoscriptResult(nodes[0])
 		if !ok || len(result.Plan.Operations) != 1 {
 			t.Fatalf("missing pipeable plan for %v", kind)
 		}
 		op := result.Plan.Operations[0]
-		want := tsplus.AnnotationPipeableOperator
+		want := neoscript.AnnotationPipeableOperator
 		if kind == ast.KindElementAccessExpression {
-			want = tsplus.AnnotationPipeableIndexer
+			want = neoscript.AnnotationPipeableIndexer
 		}
-		if op.Kind != want || op.Pipeable != tsplus.PipeableCurried || op.Receiver == nil {
+		if op.Kind != want || op.Pipeable != neoscript.PipeableCurried || op.Receiver == nil {
 			t.Fatalf("lost original pipeable kind: %+v", op)
 		}
 	}

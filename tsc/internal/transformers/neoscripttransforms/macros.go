@@ -1,11 +1,11 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"strconv"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 func (tx *FluentTransformer) traceArguments(node *ast.Node, args []*ast.Node, offset int) []*ast.Node {
@@ -37,7 +37,7 @@ func (tx *FluentTransformer) lowerMacro(node *ast.Node, name string) *ast.Node {
 	}
 	switch name {
 	case "invalid":
-		result := tx.derivation(tsplus.Derivation{Kind: tsplus.DerivationInvalid})
+		result := tx.derivation(neoscript.Derivation{Kind: neoscript.DerivationInvalid})
 		tx.EmitContext().AssignCommentAndSourceMapRanges(result, node)
 		return result
 	case "remove":
@@ -52,7 +52,7 @@ func (tx *FluentTransformer) lowerMacro(node *ast.Node, name string) *ast.Node {
 			args := node.Arguments()
 			var before *ast.Node
 			if op, ok := tx.operations[node]; ok && op.Receiver != nil {
-				if op.Kind == tsplus.AnnotationStatic {
+				if op.Kind == neoscript.AnnotationStatic {
 					before = tx.Visitor().VisitNode(op.Receiver)
 				} else {
 					args = append([]*ast.Node{op.Receiver}, args...)
@@ -74,7 +74,7 @@ func (tx *FluentTransformer) lowerMacro(node *ast.Node, name string) *ast.Node {
 		} else if ast.IsCallExpression(node) {
 			args = node.Arguments()
 			if op, ok := tx.operations[node]; ok && op.Receiver != nil {
-				if op.Kind == tsplus.AnnotationStatic {
+				if op.Kind == neoscript.AnnotationStatic {
 					before = tx.Visitor().VisitNode(op.Receiver)
 				} else {
 					args = append([]*ast.Node{op.Receiver}, args...)

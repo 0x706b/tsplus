@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 )
 
-func TestTsPlusDerivationCrossFileOrdinaryImports(t *testing.T) {
+func TestNeoscriptDerivationCrossFileOrdinaryImports(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -146,7 +146,7 @@ export const result = derived[myKey] === "strVal";
 	}
 }
 
-func TestTsPlusDerivationCrossFileUnavailableOrdinaryImports(t *testing.T) {
+func TestNeoscriptDerivationCrossFileUnavailableOrdinaryImports(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -260,7 +260,7 @@ export const x = Derive<Obj>();
 	}
 }
 
-func TestTsPlusDerivationAnnotatedFallbackClearRoutes(t *testing.T) {
+func TestNeoscriptDerivationAnnotatedFallbackClearRoutes(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -398,7 +398,7 @@ export const result = derived[key] === "ok";
 	}
 }
 
-func TestTsPlusDerivationAnnotatedFallbackBlockedAndUnknownRoutes(t *testing.T) {
+func TestNeoscriptDerivationAnnotatedFallbackBlockedAndUnknownRoutes(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -587,7 +587,7 @@ export const x = Derive<{ inner: Obj }>();
 	}
 }
 
-func TestTsPlusDerivationImportMapFallback(t *testing.T) {
+func TestNeoscriptDerivationImportMapFallback(t *testing.T) {
 	t.Parallel()
 
 	t.Run("matching-importMap-clear-route", func(t *testing.T) {
@@ -608,13 +608,13 @@ export const result = Object.getOwnPropertySymbols(derived).length === 1;
 			t.Run(module.String(), func(t *testing.T) {
 				t.Parallel()
 				opts := &core.CompilerOptions{
-					Target:         core.ScriptTargetES2020,
-					Module:         module,
-					Strict:         core.TSTrue,
-					OutDir:         "/out",
-					Types:          []string{},
-					ConfigFilePath: "/src/tsconfig.json",
-					TsPlusConfig:   "./maps.json",
+					Target:          core.ScriptTargetES2020,
+					Module:          module,
+					Strict:          core.TSTrue,
+					OutDir:          "/out",
+					Types:           []string{},
+					ConfigFilePath:  "/src/tsconfig.json",
+					NeoscriptConfig: "./maps.json",
 				}
 				p := newProgram(t, files, []string{"/src/keys.ts", "/src/main.ts"}, opts)
 				requireNoDiagnostics(t, diagnostics(t.Context(), p))
@@ -648,13 +648,13 @@ export const result = derived[key] === "ok";
 			t.Run(module.String(), func(t *testing.T) {
 				t.Parallel()
 				opts := &core.CompilerOptions{
-					Target:         core.ScriptTargetES2020,
-					Module:         module,
-					Strict:         core.TSTrue,
-					OutDir:         "/out",
-					Types:          []string{},
-					ConfigFilePath: "/src/tsconfig.json",
-					TsPlusConfig:   "./maps.json",
+					Target:          core.ScriptTargetES2020,
+					Module:          module,
+					Strict:          core.TSTrue,
+					OutDir:          "/out",
+					Types:           []string{},
+					ConfigFilePath:  "/src/tsconfig.json",
+					NeoscriptConfig: "./maps.json",
 				}
 				p := newProgram(t, files, []string{"/src/keys.ts", "/src/barrel.ts", "/src/main.ts"}, opts)
 				requireNoDiagnostics(t, diagnostics(t.Context(), p))
@@ -667,11 +667,11 @@ export const result = derived[key] === "ok";
 	})
 
 	failureCases := []struct {
-		name         string
-		files        map[string]string
-		roots        []string
-		tsPlusConfig string
-		code         int32
+		name            string
+		files           map[string]string
+		roots           []string
+		neoscriptConfig string
+		code            int32
 	}{
 		{
 			name: "missing-importMap-entry-root",
@@ -686,9 +686,9 @@ import type { Obj } from "./keys.js";
 export const x = Derive<Obj>();
 `,
 			},
-			roots:        []string{"/src/keys.ts", "/src/main.ts"},
-			tsPlusConfig: "./maps.json",
-			code:         60000,
+			roots:           []string{"/src/keys.ts", "/src/main.ts"},
+			neoscriptConfig: "./maps.json",
+			code:            60000,
 		},
 		{
 			name: "missing-importMap-entry-dep",
@@ -703,9 +703,9 @@ import type { Obj } from "./keys.js";
 export const x = Derive<{ inner: Obj }>();
 `,
 			},
-			roots:        []string{"/src/keys.ts", "/src/main.ts"},
-			tsPlusConfig: "./maps.json",
-			code:         60001,
+			roots:           []string{"/src/keys.ts", "/src/main.ts"},
+			neoscriptConfig: "./maps.json",
+			code:            60001,
 		},
 		{
 			name: "no-mapping-config-rejects-raw-filename",
@@ -773,9 +773,9 @@ import type { Obj } from "./barrel.js";
 export const x = Derive<Obj>();
 `,
 			},
-			roots:        []string{"/src/keys.ts", "/src/barrel.ts", "/src/main.ts"},
-			tsPlusConfig: "./maps.json",
-			code:         60000,
+			roots:           []string{"/src/keys.ts", "/src/barrel.ts", "/src/main.ts"},
+			neoscriptConfig: "./maps.json",
+			code:            60000,
 		},
 		{
 			name: "importMap-does-not-bypass-unknown-transformed-root",
@@ -791,9 +791,9 @@ type Copy<T> = { [K in keyof T]: T[K] };
 export const x = Derive<Copy<Obj>>();
 `,
 			},
-			roots:        []string{"/src/keys.ts", "/src/main.ts"},
-			tsPlusConfig: "./maps.json",
-			code:         60000,
+			roots:           []string{"/src/keys.ts", "/src/main.ts"},
+			neoscriptConfig: "./maps.json",
+			code:            60000,
 		},
 		{
 			name: "importMap-does-not-bypass-unknown-dependency",
@@ -808,9 +808,9 @@ import type { Obj } from "./keys.js";
 export const x = Derive<{ inner: Obj }>();
 `,
 			},
-			roots:        []string{"/src/keys.ts", "/src/main.ts"},
-			tsPlusConfig: "./maps.json",
-			code:         60001,
+			roots:           []string{"/src/keys.ts", "/src/main.ts"},
+			neoscriptConfig: "./maps.json",
+			code:            60001,
 		},
 	}
 
@@ -825,9 +825,9 @@ export const x = Derive<{ inner: Obj }>();
 					OutDir: "/out",
 					Types:  []string{},
 				}
-				if tc.tsPlusConfig != "" {
+				if tc.neoscriptConfig != "" {
 					opts.ConfigFilePath = "/src/tsconfig.json"
-					opts.TsPlusConfig = tc.tsPlusConfig
+					opts.NeoscriptConfig = tc.neoscriptConfig
 				}
 				p := newProgram(t, tc.files, tc.roots, opts)
 				ds := diagnostics(t.Context(), p)
@@ -837,7 +837,7 @@ export const x = Derive<{ inner: Obj }>();
 	}
 }
 
-func TestTsPlusDerivationCrossFileMemberPaths(t *testing.T) {
+func TestNeoscriptDerivationCrossFileMemberPaths(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -967,7 +967,7 @@ export const result = derived[topKey] === "leaf";
 	}
 }
 
-func TestTsPlusDerivationCrossFileInvalidMemberPaths(t *testing.T) {
+func TestNeoscriptDerivationCrossFileInvalidMemberPaths(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -1055,7 +1055,7 @@ export const x = Derive<Obj>();
 	}
 }
 
-func TestTsPlusDerivationDeclarationConsumerSymbolKeys(t *testing.T) {
+func TestNeoscriptDerivationDeclarationConsumerSymbolKeys(t *testing.T) {
 	t.Parallel()
 
 	const library = `

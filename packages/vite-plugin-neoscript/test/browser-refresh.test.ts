@@ -15,7 +15,7 @@ import {
 } from "node:test";
 import { chromium } from "playwright";
 import { createServer } from "vite";
-import tsplus from "../dist/index.js";
+import neoscript from "../dist/index.js";
 import {
     BASIC_FIXTURE_DIR,
     EXPECTED_FIXTURE_RESULT,
@@ -34,7 +34,7 @@ async function waitForResult(
 ): Promise<void> {
     await page.waitForFunction(
         want => {
-            const actual = (globalThis as Record<string, unknown>).__TSPLUS_RESULT__;
+            const actual = (globalThis as Record<string, unknown>).__NEOSCRIPT_RESULT__;
             return actual !== undefined && JSON.stringify(actual) === JSON.stringify(want);
         },
         expected,
@@ -44,13 +44,13 @@ async function waitForResult(
 
 describe("browser refresh on unimported provider and metadata changes", () => {
     test("refreshes unchanged consumer across add, edit, reprioritize, delete, broken-to-valid recovery, and rapid edits", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-refresh-");
+        const dir = copyFixture("vite-plugin-neoscript-refresh-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         const server = await createServer({
             root: dir,
             configFile: false,
-            plugins: [tsplus()],
+            plugins: [neoscript()],
             server: { port: 0, host: "127.0.0.1" },
             logLevel: "silent",
         });

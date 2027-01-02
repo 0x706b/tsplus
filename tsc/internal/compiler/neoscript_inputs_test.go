@@ -11,29 +11,29 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/bundled"
 	"github.com/microsoft/TypeScript/tsc/internal/collections"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
-func tsPlusInputProgram(t *testing.T, fs vfs.FS, options *core.CompilerOptions, roots ...tspath.RootedFilePath) *Program {
+func neoscriptInputProgram(t *testing.T, fs vfs.FS, options *core.CompilerOptions, roots ...tspath.RootedFilePath) *Program {
 	t.Helper()
-	return newTsPlusTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, roots, nil, "/", fs.CaseSensitivity()), SingleThreaded: core.TSFalse, Host: NewCompilerHost(fs, "/", nil, nil, nil)})
+	return newNeoscriptTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, roots, nil, "/", fs.CaseSensitivity()), SingleThreaded: core.TSFalse, Host: NewCompilerHost(fs, "/", nil, nil, nil)})
 }
 
-func tsPlusExternalRecords(p *Program) []tsplus.Annotation {
-	var records []tsplus.Annotation
-	for record := range p.TsPlusAnnotations().Declarations() {
-		if record.ID.Origin == tsplus.OriginExternal {
+func neoscriptExternalRecords(p *Program) []neoscript.Annotation {
+	var records []neoscript.Annotation
+	for record := range p.NeoscriptAnnotations().Declarations() {
+		if record.ID.Origin == neoscript.OriginExternal {
 			records = append(records, record)
 		}
 	}
 	return records
 }
 
-func TestTsPlusNegativeInputRealpath(t *testing.T) {
+func TestNeoscriptNegativeInputRealpath(t *testing.T) {
 	t.Parallel()
 	for _, sensitivity := range []tspath.CaseSensitivity{tspath.CaseSensitive, tspath.CaseInsensitive} {
 		for _, test := range []struct {
@@ -52,7 +52,7 @@ func TestTsPlusNegativeInputRealpath(t *testing.T) {
 						"/p/link":      vfstest.Symlink("/shared"),
 						"/shared/keep": "",
 					}, sensitivity)
-					loader := &tsPlusInputs{FS: fs, seen: make(map[string]bool)}
+					loader := &neoscriptInputs{FS: fs, seen: make(map[string]bool)}
 					switch kind {
 					case "read":
 						loader.ReadFile(tspath.RootedFilePathFromPath(test.logical))
@@ -62,23 +62,23 @@ func TestTsPlusNegativeInputRealpath(t *testing.T) {
 						loader.DirectoryExists(tspath.RootedDirectoryPathFromPath(test.logical))
 					}
 					for _, path := range []tspath.RootedPath{test.logical, test.physical} {
-						if !slices.ContainsFunc(loader.inputs, func(input TsPlusInput) bool {
+						if !slices.ContainsFunc(loader.inputs, func(input NeoscriptInput) bool {
 							return input.Kind == kind && input.Path == path && !input.Exists
 						}) {
 							t.Fatalf("missing negative %s dependency for %s: %+v", kind, path, loader.inputs)
 						}
 					}
-					if test.logical != test.physical && !slices.ContainsFunc(loader.inputs, func(input TsPlusInput) bool {
+					if test.logical != test.physical && !slices.ContainsFunc(loader.inputs, func(input NeoscriptInput) bool {
 						return input.Kind == "realpath" && input.Path == test.logical && input.Version == test.physical.AsString()
 					}) {
 						t.Fatalf("missing logical alias: %+v", loader.inputs)
 					}
 					for _, path := range []tspath.RootedPath{test.physical, test.physical.Directory().AsPath()} {
-						if !TsPlusInputAffectsPath(loader.inputs, sensitivity.PathKey(path), sensitivity) {
+						if !NeoscriptInputAffectsPath(loader.inputs, sensitivity.PathKey(path), sensitivity) {
 							t.Fatalf("physical event %s must invalidate: %+v", path, loader.inputs)
 						}
 					}
-					if TsPlusInputAffectsPath(loader.inputs, sensitivity.PathKey("/shared/unrelated.data"), sensitivity) {
+					if NeoscriptInputAffectsPath(loader.inputs, sensitivity.PathKey("/shared/unrelated.data"), sensitivity) {
 						t.Fatal("parent probe made an unrelated sibling relevant")
 					}
 				})
@@ -87,7 +87,7 @@ func TestTsPlusNegativeInputRealpath(t *testing.T) {
 	}
 }
 
-func TestTsPlusLibraries(t *testing.T) {
+func TestNeoscriptLibraries(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -95,12 +95,12 @@ func TestTsPlusLibraries(t *testing.T) {
 		lib             []string
 		noLib, disabled bool
 		normal          string
-		tsplus          bool
+		neoscript       bool
 	}{
-		{name: "default", normal: "default", tsplus: true},
-		{name: "explicit", lib: []string{"lib.es2020.d.ts"}, normal: "lib.es2020.d.ts", tsplus: true},
-		{name: "empty", lib: []string{}, tsplus: true},
-		{name: "duplicate", lib: []string{"lib.tsplus.d.ts", "lib.tsplus.d.ts"}, tsplus: true},
+		{name: "default", normal: "default", neoscript: true},
+		{name: "explicit", lib: []string{"lib.es2020.d.ts"}, normal: "lib.es2020.d.ts", neoscript: true},
+		{name: "empty", lib: []string{}, neoscript: true},
+		{name: "duplicate", lib: []string{"lib.neoscript.d.ts", "lib.neoscript.d.ts"}, neoscript: true},
 		{name: "noLib", noLib: true},
 		{name: "disabled", disabled: true, normal: "default"},
 		{name: "disabled empty", disabled: true, lib: []string{}},
@@ -113,18 +113,18 @@ func TestTsPlusLibraries(t *testing.T) {
 				options.NoLib = core.TSTrue
 			}
 			if tc.disabled {
-				options.TsPlusEnabled = core.TSFalse
+				options.NeoscriptEnabled = core.TSFalse
 			}
 			fs := bundled.WrapFS(vfstest.FromMap(map[string]string{"/a.ts": "const x=1"}, tspath.CaseSensitive))
-			p := newTsPlusTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/a.ts"}, nil, "/", fs.CaseSensitivity()), Host: NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)})
+			p := newNeoscriptTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/a.ts"}, nil, "/", fs.CaseSensitivity()), Host: NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)})
 			count := 0
 			for _, file := range p.GetSourceFiles() {
-				if strings.HasSuffix(file.FileName().AsString(), "/lib.tsplus.d.ts") {
+				if strings.HasSuffix(file.FileName().AsString(), "/lib.neoscript.d.ts") {
 					count++
 				}
 			}
-			if (count == 1) != tc.tsplus || count > 1 {
-				t.Fatalf("tsplus libraries=%d", count)
+			if (count == 1) != tc.neoscript || count > 1 {
+				t.Fatalf("neoscript libraries=%d", count)
 			}
 			if tc.normal == "default" {
 				tc.normal = tsoptions.GetDefaultLibFileName(options)
@@ -142,9 +142,9 @@ func TestTsPlusLibraries(t *testing.T) {
 	}
 }
 
-const tsPlusMetadata = `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"external/Box"}]},{"definitionName":"__map","definitionKind":"function","extensions":[{"kind":"fluent","typeName":"external/Box","name":"map","priority":"2junk"}]}]}`
+const neoscriptMetadata = `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"external/Box"}]},{"definitionName":"__map","definitionKind":"function","extensions":[{"kind":"fluent","typeName":"external/Box","name":"map","priority":"2junk"}]}]}`
 
-func TestTsPlusPackageDiscoveryUnicode(t *testing.T) {
+func TestNeoscriptPackageDiscoveryUnicode(t *testing.T) {
 	t.Parallel()
 
 	for _, parent := range []string{"/app/K", "/app/K"} {
@@ -156,15 +156,15 @@ func TestTsPlusPackageDiscoveryUnicode(t *testing.T) {
 			metadata := pkg + "/annotations.json"
 			fs := vfstest.FromMap(map[string]string{
 				main.AsString():       `import { Box } from "@scope/pkg"; export const result: 42 = ({} as Box).map(2);`,
-				pkg + "/package.json": `{"types":"model.d.ts","tsPlusTypes":"./annotations.json"}`,
+				pkg + "/package.json": `{"types":"model.d.ts","neoscriptTypes":"./annotations.json"}`,
 				pkg + "/model.d.ts":   `export interface Box {} export declare function __map(self: Box, n: number): 42;`,
-				metadata:              tsPlusMetadata,
+				metadata:              neoscriptMetadata,
 			}, tspath.CaseSensitive)
-			p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, Module: core.ModuleKindNodeNext}, main)
+			p := neoscriptInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, Module: core.ModuleKindNodeNext}, main)
 			if p.GetSourceFile(tspath.RootedFilePathFromNormalized(pkg+"/model.d.ts")) == nil {
 				t.Error("package declaration not loaded")
 			}
-			if !slices.ContainsFunc(p.TsPlusInputs(), func(input TsPlusInput) bool {
+			if !slices.ContainsFunc(p.NeoscriptInputs(), func(input NeoscriptInput) bool {
 				return input.Kind == "read" && input.Exists && input.Path.AsString() == metadata
 			}) {
 				t.Errorf("missing package metadata input %s", metadata)
@@ -176,7 +176,7 @@ func TestTsPlusPackageDiscoveryUnicode(t *testing.T) {
 	}
 }
 
-func TestTsPlusExternalOverlay(t *testing.T) {
+func TestNeoscriptExternalOverlay(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
@@ -184,30 +184,30 @@ func TestTsPlusExternalOverlay(t *testing.T) {
 /** @@ unknown */ export interface SourceWins {}
 /** @\u0074splus unknown */ export interface LegacyTag {}
 /** ordinary */ /** @@ type Source */ export interface SecondBlock {}`,
-		"/annotations.json": tsPlusMetadata,
+		"/annotations.json": neoscriptMetadata,
 		"/later.json":       `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"later"}]}]}`,
 	}, tspath.CaseSensitive)
-	options := &core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json", "./later.json"}, ConfigFilePath: "/tsconfig.json"}
-	p := tsPlusInputProgram(t, fs, options, "/model.ts")
-	records := tsPlusExternalRecords(p)
+	options := &core.CompilerOptions{NoLib: core.TSTrue, NeoscriptTypes: []string{"./annotations.json", "./later.json"}, ConfigFilePath: "/tsconfig.json"}
+	p := neoscriptInputProgram(t, fs, options, "/model.ts")
+	records := neoscriptExternalRecords(p)
 	if len(p.GetProgramDiagnostics()) != 0 {
 		t.Fatal(p.GetProgramDiagnostics())
 	}
 	var typ, fluent, locations int
 	for _, record := range records {
-		if record.Kind == tsplus.AnnotationType {
+		if record.Kind == neoscript.AnnotationType {
 			typ++
 			if record.Target != "external/Box" {
 				t.Fatalf("first metadata lost: %+v", record)
 			}
 		}
-		if record.Kind == tsplus.AnnotationFluent {
+		if record.Kind == neoscript.AnnotationFluent {
 			fluent++
 			if record.Declaration.Name().Text() != "__map" || record.Priority != 2 || !record.InProgramRegistry {
 				t.Fatalf("fluent=%+v", record)
 			}
 		}
-		if record.Kind == tsplus.AnnotationLocation {
+		if record.Kind == neoscript.AnnotationLocation {
 			locations++
 			if record.Declaration.Name().Text() == "SourceWins" {
 				t.Fatal("source first block must suppress location")
@@ -227,22 +227,22 @@ func TestTsPlusExternalOverlay(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			if len(tsPlusExternalRecords(p)) != len(records) {
+			if len(neoscriptExternalRecords(p)) != len(records) {
 				t.Error("unstable overlay")
 			}
 			p.GetProgramDiagnostics()
-			p.TsPlusInputs()
+			p.NeoscriptInputs()
 		})
 	}
 	wg.Wait()
 }
 
-func TestTsPlusExternalValidation(t *testing.T) {
+func TestNeoscriptExternalValidation(t *testing.T) {
 	t.Parallel()
 
 	for _, text := range []string{`{`, `{"./model":[]} trailing`, `{"./model":[],}`, `{"./model":/* comment */[]}`, `[]`, `{"./model":{}}`, `{"./model":[{}]}`, `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":3}]}]}`, `{"./model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":""}]}]}`} {
 		fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {}", "/bad.json": text}, tspath.CaseSensitive)
-		p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./bad.json"}}, "/model.ts")
+		p := neoscriptInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, NeoscriptTypes: []string{"./bad.json"}}, "/model.ts")
 		ds := p.GetProgramDiagnostics()
 		if len(ds) == 0 || ds[0].File() == nil || ds[0].File().FileName() != "/bad.json" || ds[0].Len() == 0 {
 			t.Fatalf("text=%s diagnostics=%v", text, ds)
@@ -250,7 +250,7 @@ func TestTsPlusExternalValidation(t *testing.T) {
 	}
 }
 
-func TestTsPlusExternalDefinitionListsAreReadOnce(t *testing.T) {
+func TestNeoscriptExternalDefinitionListsAreReadOnce(t *testing.T) {
 	t.Parallel()
 
 	const metadata = `{
@@ -264,23 +264,23 @@ func TestTsPlusExternalDefinitionListsAreReadOnce(t *testing.T) {
 		"/src/two.ts":       "export interface Box {}",
 		"/annotations.json": metadata,
 	}, tspath.CaseSensitive)
-	p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json"}}, "/src/one.ts", "/src/two.ts")
-	records := tsPlusExternalRecords(p)
+	p := neoscriptInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, NeoscriptTypes: []string{"./annotations.json"}}, "/src/one.ts", "/src/two.ts")
+	records := neoscriptExternalRecords(p)
 	// GetProgramDiagnostics deduplicates these errors; check the loader output instead.
-	ds := p.tsPlusInputs.diagnostics
+	ds := p.neoscriptInputs.diagnostics
 	if len(ds) != 1 || ds[0].File() == nil || ds[0].File().FileName() != "/annotations.json" || ds[0].Pos() != strings.Index(metadata, `"invalid before either match"`) {
 		t.Fatalf("expected one error from the first list before deduplication, got %v", ds)
 	}
 	for file, target := range map[tspath.RootedFilePath]string{"/src/one.ts": "one/Box", "/src/two.ts": "two/Box"} {
-		if !slices.ContainsFunc(records, func(record tsplus.Annotation) bool {
-			return record.ID.File.Source.FileName() == file && record.Kind == tsplus.AnnotationType && record.Target == target
+		if !slices.ContainsFunc(records, func(record neoscript.Annotation) bool {
+			return record.ID.File.Source.FileName() == file && record.Kind == neoscript.AnnotationType && record.Target == target
 		}) {
 			t.Errorf("missing %s for %s: %+v", target, file, records)
 		}
 	}
 }
 
-func TestTsPlusExternalJSONUnicodeCompatibility(t *testing.T) {
+func TestNeoscriptExternalJSONUnicodeCompatibility(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ name, value string }{
 		{name: "lone surrogate", value: `"\ud800"`},
@@ -288,14 +288,14 @@ func TestTsPlusExternalJSONUnicodeCompatibility(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			metadata := strings.Replace(tsPlusMetadata, `"definitionName":"Box"`, `"extra":`+tc.value+`,"definitionName":"Box"`, 1)
+			metadata := strings.Replace(neoscriptMetadata, `"definitionName":"Box"`, `"extra":`+tc.value+`,"definitionName":"Box"`, 1)
 			fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {} export function __map() {}", "/annotations.json": metadata}, tspath.CaseSensitive)
-			p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json"}}, "/model.ts")
+			p := neoscriptInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, NeoscriptTypes: []string{"./annotations.json"}}, "/model.ts")
 			if ds := p.GetProgramDiagnostics(); len(ds) != 0 {
 				t.Fatal(ds)
 			}
-			if records := tsPlusExternalRecords(p); !slices.ContainsFunc(records, func(record tsplus.Annotation) bool {
-				return record.Kind == tsplus.AnnotationType && record.Target == "external/Box"
+			if records := neoscriptExternalRecords(p); !slices.ContainsFunc(records, func(record neoscript.Annotation) bool {
+				return record.Kind == neoscript.AnnotationType && record.Target == "external/Box"
 			}) {
 				t.Fatal("permissive Unicode validation dropped external metadata")
 			}
@@ -303,38 +303,38 @@ func TestTsPlusExternalJSONUnicodeCompatibility(t *testing.T) {
 	}
 }
 
-func TestTsPlusInputIsolationAndChanges(t *testing.T) {
+func TestNeoscriptInputIsolationAndChanges(t *testing.T) {
 	t.Parallel()
 
-	fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {}", "/annotations.json": tsPlusMetadata}, tspath.CaseSensitive)
-	host := &tsPlusSharedSourceHost{CompilerHost: NewCompilerHost(fs, "/", nil, nil, nil), files: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
+	fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {}", "/annotations.json": neoscriptMetadata}, tspath.CaseSensitive)
+	host := &neoscriptSharedSourceHost{CompilerHost: NewCompilerHost(fs, "/", nil, nil, nil), files: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
 	makeProgram := func(options *core.CompilerOptions) *Program {
-		return newTsPlusTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/model.ts"}, nil, "/", tspath.CaseSensitive), SingleThreaded: core.TSFalse, Host: host})
+		return newNeoscriptTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/model.ts"}, nil, "/", tspath.CaseSensitive), SingleThreaded: core.TSFalse, Host: host})
 	}
-	first := makeProgram(&core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json"}})
-	before := tsPlusExternalRecords(first)
-	if err := fs.WriteFile("/annotations.json", strings.ReplaceAll(tsPlusMetadata, "external/Box", "changed/Box")); err != nil {
+	first := makeProgram(&core.CompilerOptions{NoLib: core.TSTrue, NeoscriptTypes: []string{"./annotations.json"}})
+	before := neoscriptExternalRecords(first)
+	if err := fs.WriteFile("/annotations.json", strings.ReplaceAll(neoscriptMetadata, "external/Box", "changed/Box")); err != nil {
 		t.Fatal(err)
 	}
-	second := makeProgram(&core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json"}})
-	after := tsPlusExternalRecords(second)
+	second := makeProgram(&core.CompilerOptions{NoLib: core.TSTrue, NeoscriptTypes: []string{"./annotations.json"}})
+	after := neoscriptExternalRecords(second)
 	if first.GetSourceFile("/model.ts") != second.GetSourceFile("/model.ts") || before[0].ID.File.External == after[0].ID.File.External || after[0].Target != "changed/Box" {
 		t.Fatal("metadata did not isolate reused source")
 	}
-	if tsPlusExternalRecords(first)[0].Target != "external/Box" {
+	if neoscriptExternalRecords(first)[0].Target != "external/Box" {
 		t.Fatal("first program changed")
 	}
-	disabled := makeProgram(&core.CompilerOptions{NoLib: core.TSTrue, TsPlusEnabled: core.TSFalse, TsPlusTypes: []string{"./missing.json"}, TsPlusConfig: "missing.json"})
-	if !disabled.TsPlusAnnotations().Empty() || len(disabled.GetProgramDiagnostics()) != 0 || len(disabled.TsPlusInputs()) != 0 {
+	disabled := makeProgram(&core.CompilerOptions{NoLib: core.TSTrue, NeoscriptEnabled: core.TSFalse, NeoscriptTypes: []string{"./missing.json"}, NeoscriptConfig: "missing.json"})
+	if !disabled.NeoscriptAnnotations().Empty() || len(disabled.GetProgramDiagnostics()) != 0 || len(disabled.NeoscriptInputs()) != 0 {
 		t.Fatal("disabled inputs were loaded")
 	}
-	missing := makeProgram(&core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./missing.json"}})
-	if len(missing.GetProgramDiagnostics()) == 0 || !slices.ContainsFunc(missing.TsPlusInputs(), func(input TsPlusInput) bool { return input.Path == "/missing.json" && !input.Exists }) {
+	missing := makeProgram(&core.CompilerOptions{NoLib: core.TSTrue, NeoscriptTypes: []string{"./missing.json"}})
+	if len(missing.GetProgramDiagnostics()) == 0 || !slices.ContainsFunc(missing.NeoscriptInputs(), func(input NeoscriptInput) bool { return input.Path == "/missing.json" && !input.Exists }) {
 		t.Fatal("missing input not reported")
 	}
 }
 
-func TestTsPlusProjectOptionsIsolation(t *testing.T) {
+func TestNeoscriptProjectOptionsIsolation(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
@@ -342,24 +342,24 @@ func TestTsPlusProjectOptionsIsolation(t *testing.T) {
 		"/one/types.json": `{"../model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"one/Box"}]}]}`,
 		"/two/types.json": `{"../model":[{"definitionName":"Box","definitionKind":"interface","extensions":[{"kind":"type","typeName":"two/Box"}]}]}`,
 	}, tspath.CaseSensitive)
-	host := &tsPlusSharedSourceHost{CompilerHost: NewCompilerHost(fs, "/", nil, nil, nil), files: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
+	host := &neoscriptSharedSourceHost{CompilerHost: NewCompilerHost(fs, "/", nil, nil, nil), files: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
 	var original *ast.SourceFile
 	for _, project := range []string{"one", "two", "one"} {
-		options := &core.CompilerOptions{NoLib: core.TSTrue, ConfigFilePath: tspath.RootedFilePathFromNormalized("/" + project + "/tsconfig.json"), TsPlusTypes: []string{"./types.json"}}
-		p := newTsPlusTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/model.ts"}, nil, "/", tspath.CaseSensitive), Host: host})
+		options := &core.CompilerOptions{NoLib: core.TSTrue, ConfigFilePath: tspath.RootedFilePathFromNormalized("/" + project + "/tsconfig.json"), NeoscriptTypes: []string{"./types.json"}}
+		p := newNeoscriptTestProgram(t, ProgramOptions{Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/model.ts"}, nil, "/", tspath.CaseSensitive), Host: host})
 		source := p.GetSourceFile("/model.ts")
 		if original != nil && source != original {
 			t.Fatal("must share parsed source")
 		}
 		original = source
-		records := tsPlusExternalRecords(p)
+		records := neoscriptExternalRecords(p)
 		if len(records) != 2 || records[0].Target != project+"/Box" {
 			t.Fatalf("project=%s records=%+v", project, records)
 		}
 	}
 }
 
-func TestTsPlusJSONOrderingAndLocalOverlays(t *testing.T) {
+func TestNeoscriptJSONOrderingAndLocalOverlays(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
@@ -367,14 +367,14 @@ func TestTsPlusJSONOrderingAndLocalOverlays(t *testing.T) {
 		"/annotations.json": `{"./model":[],"./model":[{"definitionName":"ignored","definitionName":"map","definitionKind":"function","extensions":[{"kind":"fluent","typeName":"Box","name":"map"}]}]}`,
 		"/maps.json":        `{"importMap":{"a":"old","a":"new"},"traceMap":{"2":"two","1":"one"}}`,
 	}, tspath.CaseSensitive)
-	p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, TsPlusTypes: []string{"./annotations.json"}, TsPlusConfig: "./maps.json"}, "/model.ts")
+	p := neoscriptInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, NeoscriptTypes: []string{"./annotations.json"}, NeoscriptConfig: "./maps.json"}, "/model.ts")
 	if ds := p.GetProgramDiagnostics(); len(ds) != 0 {
 		t.Fatal(ds)
 	}
 	fluents := 0
 	registered := 0
-	for _, record := range tsPlusExternalRecords(p) {
-		if record.Kind == tsplus.AnnotationFluent {
+	for _, record := range neoscriptExternalRecords(p) {
+		if record.Kind == neoscript.AnnotationFluent {
 			fluents++
 			if record.InProgramRegistry {
 				registered++
@@ -384,15 +384,15 @@ func TestTsPlusJSONOrderingAndLocalOverlays(t *testing.T) {
 	if fluents != 2 || registered != 1 {
 		t.Fatalf("fluents=%d registered=%d", fluents, registered)
 	}
-	if result, diag := p.TsPlusImportLocation("a"); result != "new" || diag != nil {
+	if result, diag := p.NeoscriptImportLocation("a"); result != "new" || diag != nil {
 		t.Fatalf("result=%s diagnostic=%v", result, diag)
 	}
-	if result := p.TsPlusTraceLocation("12"); result != "one2" {
+	if result := p.NeoscriptTraceLocation("12"); result != "one2" {
 		t.Fatal(result)
 	}
 }
 
-func TestTsPlusOptionsVersionStable(t *testing.T) {
+func TestNeoscriptOptionsVersionStable(t *testing.T) {
 	t.Parallel()
 	fs := vfstest.FromMap(map[string]string{"/model.ts": "export interface Box {}"}, tspath.CaseSensitive)
 	var want string
@@ -401,9 +401,9 @@ func TestTsPlusOptionsVersionStable(t *testing.T) {
 		for _, name := range []string{"z", "a", "m"} {
 			paths.Set(name, []string{"./" + name + ".ts"})
 		}
-		p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, Paths: paths}, "/model.ts")
+		p := neoscriptInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, Paths: paths}, "/model.ts")
 		var version string
-		for _, input := range p.TsPlusInputs() {
+		for _, input := range p.NeoscriptInputs() {
 			if input.Kind == "options" {
 				version = input.Version
 			}
@@ -419,32 +419,32 @@ func TestTsPlusOptionsVersionStable(t *testing.T) {
 	}
 }
 
-func TestTsPlusMappings(t *testing.T) {
+func TestNeoscriptMappings(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
-		"/src/a.ts":           "export const a=1",
-		"/maps.json":          `{"importMap":{"^/src/(.*)\\.ts$":"pkg/$1","src":"wrong"},"traceMap":{"src":"$$&/$&"}}`,
-		"/tsplus.config.json": "not discovered",
+		"/src/a.ts":              "export const a=1",
+		"/maps.json":             `{"importMap":{"^/src/(.*)\\.ts$":"pkg/$1","src":"wrong"},"traceMap":{"src":"$$&/$&"}}`,
+		"/neoscript.config.json": "not discovered",
 	}, tspath.CaseSensitive)
-	p := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, TsPlusConfig: "./maps.json", ConfigFilePath: "/tsconfig.json"}, "/src/a.ts")
+	p := neoscriptInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue, NeoscriptConfig: "./maps.json", ConfigFilePath: "/tsconfig.json"}, "/src/a.ts")
 	if ds := p.GetProgramDiagnostics(); len(ds) != 0 {
 		t.Fatal(ds)
 	}
-	if location, diag := p.TsPlusImportLocation("/src/a.ts"); location != "pkg/a" || diag != nil {
+	if location, diag := p.NeoscriptImportLocation("/src/a.ts"); location != "pkg/a" || diag != nil {
 		t.Fatalf("location=%s diagnostic=%v", location, diag)
 	}
-	if _, diag := p.TsPlusImportLocation("/unknown.ts"); diag == nil {
+	if _, diag := p.NeoscriptImportLocation("/unknown.ts"); diag == nil {
 		t.Fatal("missing import match succeeded")
 	}
-	if location := p.TsPlusTraceLocation("/src/a.ts"); location != "/$&/src/a.ts" {
+	if location := p.NeoscriptTraceLocation("/src/a.ts"); location != "/$&/src/a.ts" {
 		t.Fatalf("trace=%s", location)
 	}
-	if location := p.TsPlusTraceLocation("/unknown.ts"); location != "/unknown.ts" {
+	if location := p.NeoscriptTraceLocation("/unknown.ts"); location != "/unknown.ts" {
 		t.Fatal(location)
 	}
-	automatic := tsPlusInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue}, "/src/a.ts")
-	if len(automatic.GetProgramDiagnostics()) != 0 || slices.ContainsFunc(automatic.TsPlusInputs(), func(i TsPlusInput) bool { return i.Path == "/tsplus.config.json" }) {
+	automatic := neoscriptInputProgram(t, fs, &core.CompilerOptions{NoLib: core.TSTrue}, "/src/a.ts")
+	if len(automatic.GetProgramDiagnostics()) != 0 || slices.ContainsFunc(automatic.NeoscriptInputs(), func(i NeoscriptInput) bool { return i.Path == "/neoscript.config.json" }) {
 		t.Fatal("implicitly discovered mappings")
 	}
 }

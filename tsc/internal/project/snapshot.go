@@ -142,7 +142,7 @@ func (s *Snapshot) processFileChanges(
 	if expander, ok := fs.fs.(FileChangeExpander); ok {
 		fileChanges = expander.ExpandFileChanges(fileChanges)
 	}
-	fileChanges = s.expandTsPlusInputAliases(fileChanges)
+	fileChanges = s.expandNeoscriptInputAliases(fileChanges)
 	previousOpenFiles := overlayFileHandles(previousOverlays)
 	openFiles := overlayFileHandles(overlays)
 	if fileChanges.HasExcessiveWatchEvents() {
@@ -183,7 +183,7 @@ func (s *Snapshot) processFileChanges(
 		contentMapperWatchedFiles = contentMapperWatchedFiles.Clone()
 		for _, changes := range []*collections.Set[lsproto.DocumentUri]{&fileChanges.Changed, &fileChanges.Deleted, &fileChanges.Created} {
 			for uri := range changes.Keys() {
-				if path := uri.PathKey(s.CaseSensitivity()); s.tsPlusInputAffectsPath(path) {
+				if path := uri.PathKey(s.CaseSensitivity()); s.neoscriptInputAffectsPath(path) {
 					contentMapperWatchedFiles.Add(path)
 				}
 			}

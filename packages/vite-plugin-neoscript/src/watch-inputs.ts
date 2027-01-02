@@ -1,4 +1,4 @@
-import type { TsPlusWatchInput } from "@typescript/typescript/async";
+import type { NeoscriptWatchInput } from "@typescript/typescript/async";
 import path from "node:path";
 import { normalizePath } from "./filter.js";
 
@@ -8,7 +8,7 @@ export interface WatchInputSetData {
     readonly tsconfigPath: string;
     readonly sourceFileNames?: readonly string[];
     readonly configFileNames?: readonly string[];
-    readonly watchInputs?: readonly TsPlusWatchInput[];
+    readonly watchInputs?: readonly NeoscriptWatchInput[];
     readonly retainedAliases?: ReadonlyArray<{ readonly path: string; readonly target: string; }>;
     readonly caseSensitive?: boolean;
 }
@@ -122,7 +122,7 @@ export class WatchInputSet {
     readonly tsconfigPath: string;
     readonly caseSensitive: boolean;
     readonly files: readonly string[];
-    readonly directories: readonly TsPlusWatchInput[];
+    readonly directories: readonly NeoscriptWatchInput[];
     readonly aliases: ReadonlyArray<{ readonly path: string; readonly target: string; }>;
     readonly memberships: ReadonlyArray<{ readonly path: string; readonly recursive: boolean; }>;
 
@@ -170,7 +170,7 @@ export class WatchInputSet {
             addFile(src, false);
         }
 
-        const dirList: TsPlusWatchInput[] = [];
+        const dirList: NeoscriptWatchInput[] = [];
         const aliasSeen = new Set<string>();
         const memSeen = new Set<string>();
 

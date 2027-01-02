@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"strings"
@@ -13,7 +13,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
-func TestTsPlusDeclarationProjectReference(t *testing.T) {
+func TestNeoscriptDeclarationProjectReference(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]any{

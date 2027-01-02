@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusPipeableMacroGenericPartition(t *testing.T) {
+func TestNeoscriptPipeableMacroGenericPartition(t *testing.T) {
 	t.Parallel()
 
 	source := `
@@ -43,7 +43,7 @@ export const shadowed=shadowP(<X>(x:X)=>x)(1);
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	for name, want := range map[string]string{"inferred": "[number, string]", "constrained": "[{ x: number; }, { x: number; y: string; }]", "defaultResult": "number", "inner": "string", "mapped": "string", "closed": "{ x: number; y: string; z: boolean; }", "innerConstrained": "{ x: number; y: string; }", "shadowed": "1"} {
-		if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, name))); got != want {
+		if got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, file, name))); got != want {
 			t.Errorf("%s=%s, want %s", name, got, want)
 		}
 	}
@@ -61,7 +61,7 @@ export declare function renamed<F extends (self:any,...rest:any)=>any>(f:F):any;
 export const aliasP=renamed(pair);
 `
 
-func TestTsPlusPipeableMacroRoundTrip(t *testing.T) {
+func TestNeoscriptPipeableMacroRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -70,7 +70,7 @@ func TestTsPlusPipeableMacroRoundTrip(t *testing.T) {
 				t.Run(fmt.Sprintf("%v/%s/remove=%v", module, mode, remove), func(t *testing.T) {
 					t.Parallel()
 
-					options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse), ConfigFilePath: "/src/tsconfig.json", TsPlusConfig: "./maps.json"}
+					options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue, RemoveComments: core.IfElse(remove, core.TSTrue, core.TSFalse), ConfigFilePath: "/src/tsconfig.json", NeoscriptConfig: "./maps.json"}
 					if mode == "noCheck" {
 						options.NoCheck = core.TSTrue
 					}
@@ -116,7 +116,7 @@ export const result=[pairP("x")({value:1}),aliasP(true)({value:2}),({value:3} as
 	}
 }
 
-func TestTsPlusPipeableMacroNegatives(t *testing.T) {
+func TestNeoscriptPipeableMacroNegatives(t *testing.T) {
 	t.Parallel()
 
 	wantCodes := map[string]int32{
@@ -162,7 +162,7 @@ func TestTsPlusPipeableMacroNegatives(t *testing.T) {
 	}
 }
 
-func TestTsPlusPipeableMacroRuntimeOrderAndIdentity(t *testing.T) {
+func TestNeoscriptPipeableMacroRuntimeOrderAndIdentity(t *testing.T) {
 	t.Parallel()
 
 	source := `const log:string[]=[];
@@ -184,7 +184,7 @@ export const events=log;
 	}
 }
 
-func TestTsPlusPipeableMacroDeclarationIdentity(t *testing.T) {
+func TestNeoscriptPipeableMacroDeclarationIdentity(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
@@ -209,7 +209,7 @@ export const result=[p("x")(1),Pipeable(2)];`,
 	}
 }
 
-func TestTsPlusPipeableMacroInitializerCaptureAndForwarding(t *testing.T) {
+func TestNeoscriptPipeableMacroInitializerCaptureAndForwarding(t *testing.T) {
 	t.Parallel()
 
 	source := `export const log:string[]=[];
@@ -226,7 +226,7 @@ export const result=[p()({value:1}),p(2)({value:3})];`
 	}
 }
 
-func TestTsPlusPipeableMacroSuperReceiver(t *testing.T) {
+func TestNeoscriptPipeableMacroSuperReceiver(t *testing.T) {
 	t.Parallel()
 
 	for _, access := range []string{"super.combine", `super["combine"]`} {
@@ -266,10 +266,10 @@ func pipeableMacroFiles(main string) map[string]string {
 	}
 }
 
-func TestTsPlusPipeableMacroRepeatedDeclarationEmit(t *testing.T) {
+func TestNeoscriptPipeableMacroRepeatedDeclarationEmit(t *testing.T) {
 	t.Parallel()
 
-	p := newProgram(t, pipeableMacroFiles(""), []string{"/src/lib.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, Target: core.ScriptTargetES2020, OutDir: "/out", Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, RemoveComments: core.TSTrue, ConfigFilePath: "/src/tsconfig.json", TsPlusConfig: "./maps.json"})
+	p := newProgram(t, pipeableMacroFiles(""), []string{"/src/lib.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, Target: core.ScriptTargetES2020, OutDir: "/out", Declaration: core.TSTrue, EmitDeclarationOnly: core.TSTrue, RemoveComments: core.TSTrue, ConfigFilePath: "/src/tsconfig.json", NeoscriptConfig: "./maps.json"})
 	first := emit(t, p)
 	second := emit(t, p)
 	if first["/out/lib.d.ts"] != second["/out/lib.d.ts"] {

@@ -1,6 +1,6 @@
-# ts-plus reference manual
+# neoscript reference manual
 
-This manual covers the ts-plus features in this TypeScript-Go checkout. Write annotations in JSDoc comments. Separate `@@` from the command with whitespace, as in `/** @@ type Box */`. The compiler reads the annotations and writes ordinary JavaScript. It does not add properties to JavaScript objects or change their prototypes.
+This manual covers the neoscript features in this TypeScript-Go checkout. Write annotations in JSDoc comments. Separate `@@` from the command with whitespace, as in `/** @@ type Box */`. The compiler reads the annotations and writes ordinary JavaScript. It does not add properties to JavaScript objects or change their prototypes.
 
 ## Compiler and project options
 
@@ -8,11 +8,11 @@ These options belong in `compilerOptions` in `tsconfig.json`. The standard TypeS
 
 | Option          | Value                              | Default and behavior                                                                               |
 | --------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `tsPlusEnabled` | Boolean                            | On by default. `false` disables ts-plus for the project.                                           |
-| `tsPlusConfig`  | Path to a JSON file                | No mapping file by default. Relative paths start from the directory that contains `tsconfig.json`. |
-| `tsPlusTypes`   | List of JSON paths or module names | No extra annotation files by default. This option does not disable package discovery.              |
+| `neoscriptEnabled` | Boolean                            | On by default. `false` disables neoscript for the project.                                           |
+| `neoscriptConfig`  | Path to a JSON file                | No mapping file by default. Relative paths start from the directory that contains `tsconfig.json`. |
+| `neoscriptTypes`   | List of JSON paths or module names | No extra annotation files by default. This option does not disable package discovery.              |
 
-When ts-plus is on, the compiler includes `lib.tsplus.d.ts`, even with an explicit `lib` list. `noLib` prevents automatic inclusion. The library declares `Do`, `Derive`, and `Pipeable`. The compiler rewrites their calls instead of looking for JavaScript implementations of those names.
+When neoscript is on, the compiler includes `lib.neoscript.d.ts`, even with an explicit `lib` list. `noLib` prevents automatic inclusion. The library declares `Do`, `Derive`, and `Pipeable`. The compiler rewrites their calls instead of looking for JavaScript implementations of those names.
 
 Only declarations in the project can supply extensions or evidence. An import, `files`, or `include` can bring a declaration into the project. Installing a package does not by itself register its extensions.
 
@@ -286,11 +286,11 @@ When the compiler builds an object, it supports `unique symbol` property keys al
 
 If a symbol key is not available at runtime at the call site, derivation fails. This includes out-of-scope or shadowed symbols, symbols used before their declaration or during initialization, same-file `declare` statements, unexported namespace members, and inaccessible or `#private` class members.
 
-For a symbol key from another module, the module must export the symbol as a runtime value (not only through `export type`). An ordinary value import works without extra configuration. If you use `import type` instead, `@@ location` or `importMap` in `tsPlusConfig` works only for a direct `Derive<T>()` call whose type does not come through a type-only re-export. For generic, mapped, inferred, or `@@ auto` cases, add an ordinary runtime import for the key module.
+For a symbol key from another module, the module must export the symbol as a runtime value (not only through `export type`). An ordinary value import works without extra configuration. If you use `import type` instead, `@@ location` or `importMap` in `neoscriptConfig` works only for a direct `Derive<T>()` call whose type does not come through a type-only re-export. For generic, mapped, inferred, or `@@ auto` cases, add an ordinary runtime import for the key module.
 
-A rule receives its evidence in a rest parameter with a tuple type. A rule action specifies what to derive for a type argument. `_` uses the original type and `[]` requires a tuple. `|` uses a tuple of union members and `&` uses a tuple of intersection members. `index` matches a type with one or more index signatures and passes a tuple of `{ key: K; value: V }` entries. It keeps each key type, such as template literal types, and does not match types without index signatures. Rules that use `index` still need evidence for the key and value types. Without a matching provider or rule, object derivation still rejects types with index signatures. A rule can use `no-recursion` to disallow cycles through that rule. The [derivation tests](../../tsc/internal/tsplustest/derivation_rules_test.go) show the rule signatures and recursive cases.
+A rule receives its evidence in a rest parameter with a tuple type. A rule action specifies what to derive for a type argument. `_` uses the original type and `[]` requires a tuple. `|` uses a tuple of union members and `&` uses a tuple of intersection members. `index` matches a type with one or more index signatures and passes a tuple of `{ key: K; value: V }` entries. It keeps each key type, such as template literal types, and does not match types without index signatures. Rules that use `index` still need evidence for the key and value types. Without a matching provider or rule, object derivation still rejects types with index signatures. A rule can use `no-recursion` to disallow cycles through that rule. The [derivation tests](../../tsc/internal/neoscripttest/derivation_rules_test.go) show the rule signatures and recursive cases.
 
-Auto parameters follow ordinary parameters. A final `__tsplusTrace` parameter can follow the auto parameters. The compiler first picks a signature and determines its type arguments. If derivation then fails, it does not retry another overload. The compiler type-checks explicit arguments as usual. It does not replace an explicit `undefined` or fill in fields of an object that the caller supplies.
+Auto parameters follow ordinary parameters. A final `__neoscriptTrace` parameter can follow the auto parameters. The compiler first picks a signature and determines its type arguments. If derivation then fails, it does not retry another overload. The compiler type-checks explicit arguments as usual. It does not replace an explicit `undefined` or fill in fields of an object that the caller supplies.
 
 If you omit `/** @@ auto */ a?: A`, the compiler tries to derive `A`. If evidence or one of its dependencies is missing, the compiler leaves out the argument so that `arguments.length` does not increase. If a later auto argument or trace needs its original position, the compiler passes `void 0` in the gap. The `?` permits omission. An explicit `| undefined` stays part of the requested type and does not make a required parameter optional.
 
@@ -315,10 +315,10 @@ If all required fields succeed and the compiler derives at least one field, it c
 
 Empty object types, types with call, construct, or index signatures, named types, interfaces, and direct `Derive<T>()` calls keep their usual lookup order. Only missing evidence permits omission or fallback. The compiler still reports invalid rules, unsupported cycles, and other errors that it encounters during derivation.
 
-A lazy argument is an argument that the called function can evaluate later. When a parameter uses a generic function type tagged `tsplus/LazyArgument`, the compiler can wrap a matching value expression in an arrow function:
+A lazy argument is an argument that the called function can evaluate later. When a parameter uses a generic function type tagged `neoscript/LazyArgument`, the compiler can wrap a matching value expression in an arrow function:
 
 ```ts
-/** @@ type tsplus/LazyArgument */
+/** @@ type neoscript/LazyArgument */
 export interface Lazy<A> {
   (): A;
 }
@@ -399,7 +399,7 @@ If parsing returns `none`, `flatMapOption` skips `reciprocal`. If `reciprocal` r
 
 To end with an operation that already returns an `Option`, use a final bind such as `return $(reciprocal(value))`. The compiler then uses that last operation directly instead of adding a final `map`.
 
-The callback must be a synchronous block arrow function with at least one bind. Use each bind as a direct call in a top-level single-variable initializer, an expression statement, or the final `return`. The block cannot contain an early or nested return, `await`, or `yield` as part of the sequence. See the [complete `Do` examples](../../tsc/internal/tsplustest/do_test.go) for more library definitions and calls.
+The callback must be a synchronous block arrow function with at least one bind. Use each bind as a direct call in a top-level single-variable initializer, an expression statement, or the final `return`. The block cannot contain an early or nested return, `await`, or `yield` as part of the sequence. See the [complete `Do` examples](../../tsc/internal/neoscripttest/do_test.go) for more library definitions and calls.
 
 ### Built-in rewrites
 
@@ -411,7 +411,7 @@ A macro is a built-in rule that rewrites code at compile time. The annotation se
 | `@@ macro remove`   | Drops the call without evaluating its arguments.                                                                                       |
 | `@@ macro pipe`     | Passes a starting value through functions in order, as in `pipe(value, f, g)`. The call cannot use spread syntax or optional chaining. |
 
-A trace records a source location. A final optional parameter named `__tsplusTrace` receives a `file:line:column` string when the compiler fills it. An enclosing function can pass its own trace down to the call. An explicit argument takes precedence. A rest parameter with that name does not request a trace.
+A trace records a source location. A final optional parameter named `__neoscriptTrace` receives a `file:line:column` string when the compiler fills it. An enclosing function can pass its own trace down to the call. An explicit argument takes precedence. A rest parameter with that name does not request a trace.
 
 A tail call returns the result of another call directly. `@@ tailRec` turns supported calls from a function to itself into a loop. The annotation applies to a synchronous function declaration or a `const` arrow function. `return count(n - 1)` is a direct self-call. `return 1 + count(n - 1)` is not. The compiler also rejects recursive calls inside `try` blocks and calls with spread arguments.
 
@@ -421,7 +421,7 @@ A tail call returns the result of another call directly. `@@ tailRec` turns supp
 
 For an extension in a different file, the compiler needs a path to its JavaScript implementation. `@@ location "module/path"` takes precedence over `importMap`. If neither supplies a required path, the compiler reports an error. A relative location must resolve from every consumer that uses it. A package path must point to a module that the package exports.
 
-A mapping file replaces parts of source paths. This example shows the format of the file selected by `tsPlusConfig`:
+A mapping file replaces parts of source paths. This example shows the format of the file selected by `neoscriptConfig`:
 
 ```json
 {
@@ -443,7 +443,7 @@ import { item as globalItem } from "your-package";
 
 Only named imports from non-relative module paths are registered. Local names take precedence. When two global imports supply the same name, the last registration wins. If the compiler needs to add an import to a script, the consumer must be a module instead. An `export {}` declaration makes a file a module.
 
-An external annotation file adds tags to declarations without editing their source. Relative entries in `compilerOptions.tsPlusTypes` start from the directory that contains `tsconfig.json`. Libraries can also list a path or a list of paths in `package.json` under `tsPlusTypes`. A separate package such as `@tsplus-types/scope__pkg` can supply annotations for `@scope/pkg`.
+An external annotation file adds tags to declarations without editing their source. Relative entries in `compilerOptions.neoscriptTypes` start from the directory that contains `tsconfig.json`. Libraries can also list a path or a list of paths in `package.json` under `neoscriptTypes`. A separate package such as `@neoscript-types/scope__pkg` can supply annotations for `@scope/pkg`.
 
 The JSON object maps module paths to arrays of declaration records. Each record names the declaration, its kind, and its annotations:
 

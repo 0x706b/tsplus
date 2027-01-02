@@ -2,29 +2,29 @@ package checker
 
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-type tsPlusImportLocationProgram interface {
-	TsPlusImportLocation(path string) (string, *ast.Diagnostic)
-	TsPlusResolveEmitModule(file *ast.SourceFile, location string) *ast.SourceFile
+type neoscriptImportLocationProgram interface {
+	NeoscriptImportLocation(path string) (string, *ast.Diagnostic)
+	NeoscriptResolveEmitModule(file *ast.SourceFile, location string) *ast.SourceFile
 }
 
 // A location may name a public barrel rather than the defining module. Prefer
 // the recorded spelling when exported there, otherwise follow export aliases
 // by symbol identity. Unresolved locations retain their declared import ABI.
-func (c *Checker) tsPlusExportReference(op tsplus.Operation, file *ast.SourceFile) tsplus.Operation {
-	return c.tsPlusExportReferenceWithMode(op, file, false)
+func (c *Checker) neoscriptExportReference(op neoscript.Operation, file *ast.SourceFile) neoscript.Operation {
+	return c.neoscriptExportReferenceWithMode(op, file, false)
 }
 
-func (c *Checker) tsPlusExportReferenceWithMode(op tsplus.Operation, file *ast.SourceFile, runtimeOnly bool) tsplus.Operation {
-	if op.Declaration == nil || op.Source == nil || op.Source == file || op.Kind == tsplus.AnnotationGlobalImport {
+func (c *Checker) neoscriptExportReferenceWithMode(op neoscript.Operation, file *ast.SourceFile, runtimeOnly bool) neoscript.Operation {
+	if op.Declaration == nil || op.Source == nil || op.Source == file || op.Kind == neoscript.AnnotationGlobalImport {
 		return op
 	}
 	location := op.Location
 	if location == "" && !runtimeOnly {
-		if host, ok := c.program.(tsPlusImportLocationProgram); ok {
-			location, _ = host.TsPlusImportLocation(op.Source.FileName().AsString())
+		if host, ok := c.program.(neoscriptImportLocationProgram); ok {
+			location, _ = host.NeoscriptImportLocation(op.Source.FileName().AsString())
 		}
 	}
 	if location == "" {
@@ -41,8 +41,8 @@ func (c *Checker) tsPlusExportReferenceWithMode(op tsplus.Operation, file *ast.S
 		module = c.resolveExternalModule(file.AsNode(), location, nil, nil, false, nil)
 	}
 	if module == nil {
-		if host, ok := c.program.(tsPlusImportLocationProgram); ok {
-			if source := host.TsPlusResolveEmitModule(file, location); source != nil {
+		if host, ok := c.program.(neoscriptImportLocationProgram); ok {
+			if source := host.NeoscriptResolveEmitModule(file, location); source != nil {
 				module = c.getSymbolOfDeclaration(source.AsNode())
 			}
 		}
@@ -57,7 +57,7 @@ func (c *Checker) tsPlusExportReferenceWithMode(op tsplus.Operation, file *ast.S
 	exports := c.getExportsOfModule(module)
 	matches := func(name string, exported *ast.Symbol) bool {
 		if runtimeOnly {
-			return c.tsPlusIsRuntimeExport(module, name, exported, symbol)
+			return c.neoscriptIsRuntimeExport(module, name, exported, symbol)
 		}
 		return c.getSymbolIfSameReference(exported, symbol) != nil
 	}
@@ -73,26 +73,26 @@ func (c *Checker) tsPlusExportReferenceWithMode(op tsplus.Operation, file *ast.S
 	return op
 }
 
-func (c *Checker) prepareTsPlusExportReferences(plan *tsplus.NodePlan, file *ast.SourceFile) {
+func (c *Checker) prepareNeoscriptExportReferences(plan *neoscript.NodePlan, file *ast.SourceFile) {
 	for i := range plan.Operations {
-		plan.Operations[i] = c.tsPlusExportReference(plan.Operations[i], file)
+		plan.Operations[i] = c.neoscriptExportReference(plan.Operations[i], file)
 	}
 	if plan.DataFirst != nil {
-		*plan.DataFirst = c.tsPlusExportReference(*plan.DataFirst, file)
+		*plan.DataFirst = c.neoscriptExportReference(*plan.DataFirst, file)
 	}
 	for i := range plan.Do {
-		plan.Do[i].Operation = c.tsPlusExportReference(plan.Do[i].Operation, file)
+		plan.Do[i].Operation = c.neoscriptExportReference(plan.Do[i].Operation, file)
 	}
-	var evidence func(*tsplus.Derivation)
-	evidence = func(d *tsplus.Derivation) {
-		if d.PropertyKey != nil && d.PropertyKey.Kind == tsplus.PropertyKeyExported {
-			d.PropertyKey.Operation = c.tsPlusExportReferenceWithMode(d.PropertyKey.Operation, file, true)
+	var evidence func(*neoscript.Derivation)
+	evidence = func(d *neoscript.Derivation) {
+		if d.PropertyKey != nil && d.PropertyKey.Kind == neoscript.PropertyKeyExported {
+			d.PropertyKey.Operation = c.neoscriptExportReferenceWithMode(d.PropertyKey.Operation, file, true)
 		}
-		if d.Kind == tsplus.DerivationExported || d.Kind == tsplus.DerivationRule {
-			d.Operation = c.tsPlusExportReference(d.Operation, file)
+		if d.Kind == neoscript.DerivationExported || d.Kind == neoscript.DerivationRule {
+			d.Operation = c.neoscriptExportReference(d.Operation, file)
 		}
 		if d.LazyRule != nil {
-			*d.LazyRule = c.tsPlusExportReference(*d.LazyRule, file)
+			*d.LazyRule = c.neoscriptExportReference(*d.LazyRule, file)
 		}
 		for i := range d.Inputs {
 			evidence(&d.Inputs[i])

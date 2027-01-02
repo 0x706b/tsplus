@@ -50,9 +50,9 @@ type ServerOptions struct {
 	DefaultLibraryPath tspath.RootedDirectoryPath
 	TypingsLocation    tspath.RootedDirectoryPath
 	ParseCache         *project.ParseCache
-	// DefaultTsPlusEnabled supplies a fallback for configured projects that do not specify tsPlusEnabled.
-	DefaultTsPlusEnabled core.Tristate
-	NpmInstall           func(ctx context.Context, cwd string, args []string) ([]byte, error)
+	// DefaultNeoscriptEnabled supplies a fallback for configured projects that do not specify neoscriptEnabled.
+	DefaultNeoscriptEnabled core.Tristate
+	NpmInstall              func(ctx context.Context, cwd string, args []string) ([]byte, error)
 	// Spawn launches a child process, returning its stdio as an io.ReadWriteCloser (Read is its stdout,
 	// Write is its stdin). It is nil when the host cannot spawn processes. Currently used for content mappers.
 	Spawn              func(command []string, dir string, stderr io.Writer) (io.ReadWriteCloser, error)
@@ -70,25 +70,25 @@ func NewServer(opts *ServerOptions) *Server {
 	}
 
 	s := &Server{
-		r:                     opts.In,
-		w:                     opts.Out,
-		stderr:                opts.Err,
-		requestQueue:          newDynamicQueue[*lsproto.RequestMessage](),
-		outgoingQueue:         newDynamicQueue[*lsproto.Message](),
-		pendingClientRequests: make(map[jsonrpc.ID]pendingClientRequest),
-		pendingServerRequests: make(map[jsonrpc.ID]chan *lsproto.ResponseMessage),
-		cwd:                   opts.Cwd,
-		fs:                    opts.FS,
-		defaultLibraryPath:    opts.DefaultLibraryPath,
-		defaultTsPlusEnabled:  opts.DefaultTsPlusEnabled,
-		typingsLocation:       opts.TypingsLocation,
-		parseCache:            opts.ParseCache,
-		npmInstall:            opts.NpmInstall,
-		spawn:                 opts.Spawn,
-		startWatchdog:         opts.SetParentProcessID,
-		initComplete:          make(chan struct{}),
-		progressDelay:         opts.ProgressDelay,
-		runExternalCode:       opts.RunExternalCode,
+		r:                       opts.In,
+		w:                       opts.Out,
+		stderr:                  opts.Err,
+		requestQueue:            newDynamicQueue[*lsproto.RequestMessage](),
+		outgoingQueue:           newDynamicQueue[*lsproto.Message](),
+		pendingClientRequests:   make(map[jsonrpc.ID]pendingClientRequest),
+		pendingServerRequests:   make(map[jsonrpc.ID]chan *lsproto.ResponseMessage),
+		cwd:                     opts.Cwd,
+		fs:                      opts.FS,
+		defaultLibraryPath:      opts.DefaultLibraryPath,
+		defaultNeoscriptEnabled: opts.DefaultNeoscriptEnabled,
+		typingsLocation:         opts.TypingsLocation,
+		parseCache:              opts.ParseCache,
+		npmInstall:              opts.NpmInstall,
+		spawn:                   opts.Spawn,
+		startWatchdog:           opts.SetParentProcessID,
+		initComplete:            make(chan struct{}),
+		progressDelay:           opts.ProgressDelay,
+		runExternalCode:         opts.RunExternalCode,
 	}
 	s.logger = newLogger(s)
 
@@ -194,12 +194,12 @@ type Server struct {
 	pendingServerRequests   map[jsonrpc.ID]chan *lsproto.ResponseMessage
 	pendingServerRequestsMu sync.Mutex
 
-	cwd                  tspath.RootedDirectoryPath
-	fs                   vfs.FS
-	defaultLibraryPath   tspath.RootedDirectoryPath
-	defaultTsPlusEnabled core.Tristate
-	typingsLocation      tspath.RootedDirectoryPath
-	runExternalCode      bool
+	cwd                     tspath.RootedDirectoryPath
+	fs                      vfs.FS
+	defaultLibraryPath      tspath.RootedDirectoryPath
+	defaultNeoscriptEnabled core.Tristate
+	typingsLocation         tspath.RootedDirectoryPath
+	runExternalCode         bool
 
 	initializeParams      *lsproto.InitializeParams
 	initializationOptions *lsproto.InitializationOptions
@@ -1833,7 +1833,7 @@ func (s *Server) handleInitialized(ctx context.Context, params *lsproto.Initiali
 		Options: &project.SessionOptions{
 			CurrentDirectory:        cwd,
 			DefaultLibraryPath:      s.defaultLibraryPath,
-			DefaultTsPlusEnabled:    s.defaultTsPlusEnabled,
+			DefaultNeoscriptEnabled: s.defaultNeoscriptEnabled,
 			TypingsLocation:         s.typingsLocation,
 			PositionEncoding:        s.positionEncoding,
 			WatchEnabled:            s.watchEnabled,

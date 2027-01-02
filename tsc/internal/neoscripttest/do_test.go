@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 const doLibrary = `/** @@ type DoBox */
@@ -25,7 +25,7 @@ export function map<A,B>(self:Box<A>,f:(a:A)=>B):Box<B> { return {run:()=>f(self
 export function flatMap<A,B>(self:Box<A>,f:(a:A)=>Box<B>):Box<B> { return {run:()=>f(self.run()).run()} }
 `
 
-func TestTsPlusDoSequencing(t *testing.T) {
+func TestNeoscriptDoSequencing(t *testing.T) {
 	t.Parallel()
 
 	var group strings.Builder
@@ -66,13 +66,13 @@ export const result={before,n,events,bound:bound.run(),terminal:terminal.run()};
 				if mode == "signatureHelp" {
 					file := p.GetSourceFile("/src/main.ts")
 					c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-					for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
+					for _, call := range neoscriptNodes(file, ast.KindCallExpression) {
 						if ast.IsIdentifier(call.Expression()) && call.Expression().Text() == "Do" {
 							checker.GetResolvedSignatureForSignatureHelp(call, 1, c)
 						}
 					}
-					for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
-						if result, ok := c.TsPlusResult(call); ok && len(result.Plan.Do) != 0 {
+					for _, call := range neoscriptNodes(file, ast.KindCallExpression) {
+						if result, ok := c.NeoscriptResult(call); ok && len(result.Plan.Do) != 0 {
 							t.Fatal("signature help published Do lowering")
 						}
 					}
@@ -94,7 +94,7 @@ export const result={before,n,events,bound:bound.run(),terminal:terminal.run()};
 	}
 }
 
-func TestTsPlusDoResourceScopes(t *testing.T) {
+func TestNeoscriptDoResourceScopes(t *testing.T) {
 	t.Parallel()
 
 	const setup = `/// <reference lib="esnext.disposable" />
@@ -138,9 +138,9 @@ export const result = [before, effect.run(), terminal.run(), events];`},
 				file := p.GetSourceFile("/src/main.ts")
 				c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 				defer release()
-				for _, call := range tsPlusNodes(file, ast.KindCallExpression) {
+				for _, call := range neoscriptNodes(file, ast.KindCallExpression) {
 					if ast.IsIdentifier(call.Expression()) && call.Expression().Text() == "Do" {
-						if result, ok := c.TsPlusResult(call); ok && len(result.Plan.Do) != 0 {
+						if result, ok := c.NeoscriptResult(call); ok && len(result.Plan.Do) != 0 {
 							t.Error("published a lowering plan for the rejected Do")
 						}
 						return
@@ -157,14 +157,14 @@ export const result = [before, effect.run(), terminal.run(), events];`},
 	}
 }
 
-func TestTsPlusDoContextualOperatorCallback(t *testing.T) {
+func TestNeoscriptDoContextualOperatorCallback(t *testing.T) {
 	t.Parallel()
 
 	main := `/** @@ type Effect */
 export interface Effect<R,E,A> { readonly r:R; readonly e:E; readonly a:A }
 /** @@ companion EffectOps */
 export interface EffectOps {}
-/** @@ type tsplus/LazyArgument */
+/** @@ type neoscript/LazyArgument */
 export interface Lazy<A> {():A}
 /** @@ fluent Effect map */
 export declare function map<R,E,A,B>(self:Effect<R,E,A>, f:(a:A)=>B):Effect<R,E,B>;
@@ -188,9 +188,9 @@ expect(Do($=>{const x=$(env);const n=$(latch(release=>EffectOps.bracket(unit,()=
 	file := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
-	for _, node := range tsPlusNodes(file, ast.KindBinaryExpression) {
+	for _, node := range neoscriptNodes(file, ast.KindBinaryExpression) {
 		if node.AsBinaryExpression().OperatorToken.Kind == ast.KindGreaterThanToken {
-			if result, ok := c.TsPlusResult(node); !ok || len(result.Plan.Operations) != 1 {
+			if result, ok := c.NeoscriptResult(node); !ok || len(result.Plan.Operations) != 1 {
 				t.Fatalf("missing operator selection: %+v", result)
 			}
 			return
@@ -199,7 +199,7 @@ expect(Do($=>{const x=$(env);const n=$(latch(release=>EffectOps.bracket(unit,()=
 	t.Fatal("operator expression not found")
 }
 
-func TestTsPlusDoDiagnostics(t *testing.T) {
+func TestNeoscriptDoDiagnostics(t *testing.T) {
 	t.Parallel()
 
 	cases := map[string]string{
@@ -269,7 +269,7 @@ bind(box(1))`,
 	}
 }
 
-func TestTsPlusDoAccumulatedInference(t *testing.T) {
+func TestNeoscriptDoAccumulatedInference(t *testing.T) {
 	t.Parallel()
 
 	library := `/** @@ type DoEffect */
@@ -309,7 +309,7 @@ const inferredBound:Equal<typeof bound,Effect<"one"|"two","e1"|"e2",number>>=tru
 	}
 }
 
-func TestTsPlusDoPipeableOperations(t *testing.T) {
+func TestNeoscriptDoPipeableOperations(t *testing.T) {
 	t.Parallel()
 
 	library := `/** @@ type DoBox */
@@ -333,7 +333,7 @@ export const result=Do($=>{const a=$(box(2));const b=$(box(a+3));return b*2}).ru
 	}
 }
 
-func TestTsPlusDoAutoAndLazy(t *testing.T) {
+func TestNeoscriptDoAutoAndLazy(t *testing.T) {
 	t.Parallel()
 
 	library := strings.ReplaceAll(doLibrary, `f:(a:A)=>B):Box<B>`, `f:(a:A)=>B,/** @@ auto */ evidence:{tag:"auto"}):Box<B>`)
@@ -341,7 +341,7 @@ func TestTsPlusDoAutoAndLazy(t *testing.T) {
 	library = strings.ReplaceAll(library, `return {run:()=>f(self.run())}`, `if(evidence.tag!=="auto")throw Error("missing auto"); return {run:()=>f(self.run())}`)
 	library = strings.ReplaceAll(library, `return {run:()=>f(self.run()).run()}`, `if(evidence.tag!=="auto")throw Error("missing auto"); return {run:()=>f(self.run()).run()}`)
 	library += `
-/** @@ type tsplus/LazyArgument */
+/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 export function delay<A>(a:Lazy<A>):Box<A>{return {run:a}}
 `
@@ -357,7 +357,7 @@ export const result=[before,program.run(),n];`}, []string{"/src/main.ts"}, &core
 	}
 }
 
-func TestTsPlusDoDeclarationIdentity(t *testing.T) {
+func TestNeoscriptDoDeclarationIdentity(t *testing.T) {
 	t.Parallel()
 
 	library := doLibrary + `
@@ -380,7 +380,7 @@ export const result=[plain,effect.run()];`
 	}
 }
 
-func TestTsPlusDoOperationDiagnostics(t *testing.T) {
+func TestNeoscriptDoOperationDiagnostics(t *testing.T) {
 	t.Parallel()
 
 	for name, library := range map[string]string{
@@ -417,7 +417,7 @@ export function other<A>(a:A):OtherBox<A>{return {value:a}}`,
 	}
 }
 
-func TestTsPlusDoCheckerIsolation(t *testing.T) {
+func TestNeoscriptDoCheckerIsolation(t *testing.T) {
 	t.Parallel()
 
 	count := 2
@@ -425,8 +425,8 @@ func TestTsPlusDoCheckerIsolation(t *testing.T) {
 	file := p.GetSourceFile("/src/main.ts")
 	var checked atomic.Int32
 	p.ForEachCheckerParallel(func(_ int, c *checker.Checker) {
-		for _, kind := range []tsplus.EmitKind{tsplus.EmitDeclaration, tsplus.EmitJavaScript} {
-			prepared, err := c.PrepareTsPlusEmit(t.Context(), file, kind)
+		for _, kind := range []neoscript.EmitKind{neoscript.EmitDeclaration, neoscript.EmitJavaScript} {
+			prepared, err := c.PrepareNeoscriptEmit(t.Context(), file, kind)
 			if err != nil {
 				t.Error(err)
 				return
@@ -439,7 +439,7 @@ func TestTsPlusDoCheckerIsolation(t *testing.T) {
 						t.Errorf("bad Do plan: %+v", entry.Plan.Do)
 					}
 					entry.Plan.Do[0].Operation.ExportName = "mutated"
-					result, _ := c.TsPlusResult(entry.Node)
+					result, _ := c.NeoscriptResult(entry.Node)
 					if result.Plan.Do[0].Operation.ExportName != "flatMap" {
 						t.Error("detached plan mutated checker")
 					}
@@ -456,7 +456,7 @@ func TestTsPlusDoCheckerIsolation(t *testing.T) {
 	}
 }
 
-func TestTsPlusDoRejectedOverloadReplay(t *testing.T) {
+func TestNeoscriptDoRejectedOverloadReplay(t *testing.T) {
 	t.Parallel()
 
 	main := `import {box,Box} from "./lib.js";
@@ -473,7 +473,7 @@ export const result=accept(cached(Do($=>{const a=$(box(2));const b=$(box(a+1));r
 	}
 }
 
-func TestTsPlusDoDestructuringDefaults(t *testing.T) {
+func TestNeoscriptDoDestructuringDefaults(t *testing.T) {
 	t.Parallel()
 
 	main := `import {box} from "./lib.js";

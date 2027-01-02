@@ -7,14 +7,14 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-// ExtractTsPlusExternalAnnotations validates an external overlay with the same
+// ExtractNeoscriptExternalAnnotations validates an external overlay with the same
 // payload grammar and collection boundaries as source annotations. Parsed nodes
 // and their JSDoc caches are never changed.
-func ExtractTsPlusExternalAnnotations(file, metadata *ast.SourceFile, location string, span core.TextRange, definitions []tsplus.ExternalDefinition) ([]tsplus.Annotation, []*ast.Diagnostic) {
-	e := tsPlusExtractor{file: file, registry: make(map[*ast.Node]bool)}
+func ExtractNeoscriptExternalAnnotations(file, metadata *ast.SourceFile, location string, span core.TextRange, definitions []neoscript.ExternalDefinition) ([]neoscript.Annotation, []*ast.Diagnostic) {
+	e := neoscriptExtractor{file: file, registry: make(map[*ast.Node]bool)}
 	e.collect(file.Statements.Nodes, false)
 	e.diagnostics = nil
 	e.file = metadata
@@ -45,17 +45,17 @@ func ExtractTsPlusExternalAnnotations(file, metadata *ast.SourceFile, location s
 				}
 			}
 			if !blocked {
-				tags := []tsplus.ExternalTag{}
+				tags := []neoscript.ExternalTag{}
 				for _, definition := range definitions {
 					if definition.Kind == kind && definition.Name == declaration.Name().Text() {
 						tags = append(tags, definition.Tags...)
 					}
 				}
-				tags = append(tags, tsplus.ExternalTag{Payload: "location " + strconv.Quote(location), Span: span})
+				tags = append(tags, neoscript.ExternalTag{Payload: "location " + strconv.Quote(location), Span: span})
 				e.external = tags
 				if registered, collected := e.registry[declaration]; collected && !registered {
 					for _, tag := range tags {
-						for _, prefix := range tsPlusExportPrefixes {
+						for _, prefix := range neoscriptExportPrefixes {
 							if strings.HasPrefix(tag.Payload, prefix) {
 								e.diagnostics = append(e.diagnostics, ast.NewDiagnostic(metadata, tag.Span, diagnostics.Declaration_of_an_extension_must_be_exported))
 								break
@@ -77,7 +77,7 @@ func ExtractTsPlusExternalAnnotations(file, metadata *ast.SourceFile, location s
 	file.ForEachChild(visit)
 	for i := range e.records {
 		e.records[i].ExternalFile = metadata.FileName().AsString()
-		if e.records[i].Kind != tsplus.AnnotationLocation {
+		if e.records[i].Kind != neoscript.AnnotationLocation {
 			e.records[i].Location = location
 		}
 	}

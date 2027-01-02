@@ -10,33 +10,33 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/binder"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-type tsPlusRegistryTestProgram struct {
+type neoscriptRegistryTestProgram struct {
 	Program
-	index *tsplus.Index
+	index *neoscript.Index
 }
 
-func (p tsPlusRegistryTestProgram) TsPlusAnnotations() *tsplus.Index { return p.index }
+func (p neoscriptRegistryTestProgram) NeoscriptAnnotations() *neoscript.Index { return p.index }
 
-func tsPlusRegistryTestFile(t *testing.T, path, text string) (*ast.SourceFile, tsplus.FileAnnotations) {
+func neoscriptRegistryTestFile(t *testing.T, path, text string) (*ast.SourceFile, neoscript.FileAnnotations) {
 	t.Helper()
 	file := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: tspath.RootedFilePathFromNormalized(path)}, text, core.ScriptKindTS)
-	annotations, diagnostics := parser.ExtractTsPlusAnnotations(file, true, false)
+	annotations, diagnostics := parser.ExtractNeoscriptAnnotations(file, true, false)
 	if len(diagnostics) != 0 {
 		t.Fatalf("extract annotations from %s: %v", path, diagnostics)
 	}
 	binder.BindSourceFile(file)
-	return file, tsplus.NewFileAnnotations(tsplus.FileKey{Source: file}, annotations, nil)
+	return file, neoscript.NewFileAnnotations(neoscript.FileKey{Source: file}, annotations, nil)
 }
 
-func TestTsPlusQualifiedCompanionFailedProbes(t *testing.T) {
+func TestNeoscriptQualifiedCompanionFailedProbes(t *testing.T) {
 	t.Parallel()
 
-	file, annotations := tsPlusRegistryTestFile(t, "/main.ts", `export namespace P {
+	file, annotations := neoscriptRegistryTestFile(t, "/main.ts", `export namespace P {
 /** @@ companion Ops */ export interface Box {}
 }
 P.Missing.empty;
@@ -44,13 +44,13 @@ P.Box?.empty;
 `)
 	c := &Checker{
 		ctx: t.Context(), compilerOptions: &core.CompilerOptions{}, globals: ast.NewSymbolTable(),
-		program: tsPlusRegistryTestProgram{index: tsplus.NewIndex([]tsplus.FileAnnotations{annotations})},
+		program: neoscriptRegistryTestProgram{index: neoscript.NewIndex([]neoscript.FileAnnotations{annotations})},
 	}
-	c.initializeTsPlus()
+	c.initializeNeoscript()
 	root := c.getSymbolOfDeclaration(file.Statements.Nodes[0])
 	for _, statement := range file.Statements.Nodes[1:] {
 		node := statement.Expression().Expression()
-		if c.checkTsPlusQualifiedCompanion(node) != nil {
+		if c.checkNeoscriptQualifiedCompanion(node) != nil {
 			t.Fatal("failed probe returned a synthetic type")
 		}
 		if c.symbolNodeLinks.Get(node).resolvedSymbol != nil || c.symbolReferenceLinks.Get(root).referenceKinds != 0 {
@@ -59,7 +59,7 @@ P.Box?.empty;
 	}
 }
 
-func TestTsPlusRegistryLookupBucketsIgnoreUnrelatedRegistrations(t *testing.T) {
+func TestNeoscriptRegistryLookupBucketsIgnoreUnrelatedRegistrations(t *testing.T) {
 	t.Parallel()
 
 	const source = `/** @@ pipeable Box first 10
@@ -89,26 +89,26 @@ export namespace Nested {
 		t.Run(strconv.Itoa(unrelated), func(t *testing.T) {
 			t.Parallel()
 
-			file, annotations := tsPlusRegistryTestFile(t, "/main.ts", source)
+			file, annotations := neoscriptRegistryTestFile(t, "/main.ts", source)
 			var noise strings.Builder
 			for i := range unrelated {
 				fmt.Fprintf(&noise, "/** @@ pipeable Box first\n * @@ derive Other%d<_> 0 */\nexport declare function other%d(n: number): (self: number) => number;\n", i, i)
 				fmt.Fprintf(&noise, "/** @@ getter Box value */\nexport declare function getter%d(self: number): number;\n", i)
 			}
-			otherFile, otherAnnotations := tsPlusRegistryTestFile(t, "/other.ts", noise.String())
-			c := &Checker{ctx: t.Context(), program: tsPlusRegistryTestProgram{index: tsplus.NewIndex([]tsplus.FileAnnotations{annotations, otherAnnotations})}}
-			c.initializeTsPlus()
-			r := &c.tsPlus.registry
+			otherFile, otherAnnotations := neoscriptRegistryTestFile(t, "/other.ts", noise.String())
+			c := &Checker{ctx: t.Context(), program: neoscriptRegistryTestProgram{index: neoscript.NewIndex([]neoscript.FileAnnotations{annotations, otherAnnotations})}}
+			c.initializeNeoscript()
+			r := &c.neoscript.registry
 
 			pipeables := r.pipeablesBySymbol[c.getSymbolOfDeclaration(file.Statements.Nodes[0])]
 			if len(pipeables) != 2 || pipeables[0].Annotation.Name != "first" || pipeables[1].Annotation.Name != "second" {
 				t.Fatalf("per-symbol pipeable candidates: %v", pipeables)
 			}
-			var kinds []tsplus.AnnotationKind
+			var kinds []neoscript.AnnotationKind
 			for _, registration := range r.pipeablesBySource[file] {
 				kinds = append(kinds, registration.Annotation.Kind)
 			}
-			if !slices.Equal(kinds, []tsplus.AnnotationKind{tsplus.AnnotationPipeable, tsplus.AnnotationPipeable, tsplus.AnnotationPipeableOperator, tsplus.AnnotationPipeableIndexer}) {
+			if !slices.Equal(kinds, []neoscript.AnnotationKind{neoscript.AnnotationPipeable, neoscript.AnnotationPipeable, neoscript.AnnotationPipeableOperator, neoscript.AnnotationPipeableIndexer}) {
 				t.Fatalf("per-source pipeable candidates: %v", kinds)
 			}
 			getters := r.gettersBySource[file]
@@ -126,7 +126,7 @@ export namespace Nested {
 
 			// An uninspectable stand-in verifies the guard precedes even reading the first constituent.
 			union := &Type{flags: TypeFlagsUnion}
-			if c.unifyTsPlusUnion(union) != union {
+			if c.unifyNeoscriptUnion(union) != union {
 				t.Fatal("changed a union with no registered unifiers")
 			}
 		})

@@ -11,8 +11,8 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 )
 
-func (l *LanguageService) tsPlusReferenceEntries(ctx context.Context, c *checker.Checker, node *ast.Node, files []*ast.SourceFile) []*SymbolAndEntries {
-	search := c.TsPlusReferencesAtLocation(node)
+func (l *LanguageService) neoscriptReferenceEntries(ctx context.Context, c *checker.Checker, node *ast.Node, files []*ast.SourceFile) []*SymbolAndEntries {
+	search := c.NeoscriptReferencesAtLocation(node)
 	if search == nil {
 		return nil
 	}
@@ -29,8 +29,8 @@ func (l *LanguageService) tsPlusReferenceEntries(ctx context.Context, c *checker
 				seen[declaration] = true
 			}
 		}
-		for _, candidate := range tsPlusReferenceCandidates(ctx, file, search) {
-			matches, err := c.TsPlusReferenceMatches(ctx, search, candidate)
+		for _, candidate := range neoscriptReferenceCandidates(ctx, file, search) {
+			matches, err := c.NeoscriptReferenceMatches(ctx, search, candidate)
 			if err != nil {
 				return nil
 			}
@@ -46,7 +46,7 @@ func (l *LanguageService) tsPlusReferenceEntries(ctx context.Context, c *checker
 		return nil
 	}
 	symbol := c.GetSymbolAtLocation(node)
-	if selection, ok := c.TsPlusSelectionAtLocation(node); ok {
+	if selection, ok := c.NeoscriptSelectionAtLocation(node); ok {
 		symbol = selection.Symbol
 	}
 	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
@@ -59,11 +59,11 @@ func (l *LanguageService) tsPlusReferenceEntries(ctx context.Context, c *checker
 	return []*SymbolAndEntries{NewSymbolAndEntries(definitionKindSymbol, nil, symbol, entries)}
 }
 
-// tsPlusReferenceCandidates shares ordinary reference search's name-table and
+// neoscriptReferenceCandidates shares ordinary reference search's name-table and
 // token-position filtering. Punctuation families enumerate only their source
 // tokens, then use AST token ownership to exclude comments, strings, and native
 // syntax before asking the checker about semantics.
-func tsPlusReferenceCandidates(ctx context.Context, file *ast.SourceFile, search *checker.TsPlusReferenceSearch) []*ast.Node {
+func neoscriptReferenceCandidates(ctx context.Context, file *ast.SourceFile, search *checker.NeoscriptReferenceSearch) []*ast.Node {
 	var candidates []*ast.Node
 	seen := make(map[*ast.Node]bool)
 	add := func(node *ast.Node) {
@@ -152,7 +152,7 @@ func tsPlusReferenceCandidates(ctx context.Context, file *ast.SourceFile, search
 	return candidates
 }
 
-func deduplicateTsPlusReferences(groups []*SymbolAndEntries) []*SymbolAndEntries {
+func deduplicateNeoscriptReferences(groups []*SymbolAndEntries) []*SymbolAndEntries {
 	seen := make(map[*ast.Node]bool)
 	for _, group := range groups {
 		entries := group.references[:0]

@@ -62,7 +62,7 @@ function makeOutput(
 
 describe("selected-file JavaScript emit and map normalization", () => {
     test("emits in memory with noEmit/noEmitOnError/outDir and writes nothing to disk", async t => {
-        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-emit-")));
+        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-emit-")));
         t.after(() => rmSync(dir, { recursive: true, force: true }));
         const tsconfig = join(dir, "tsconfig.json");
         const srcDir = join(dir, "src");
@@ -80,7 +80,7 @@ describe("selected-file JavaScript emit and map normalization", () => {
                     noEmitOnError: true,
                     rootDir: "./src",
                     outDir: "./dist",
-                    tsPlusEnabled: true,
+                    neoscriptEnabled: true,
                 },
                 files: ["src/empty.ts", "src/mod.ts"],
             }),

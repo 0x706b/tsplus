@@ -9,22 +9,22 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-// ExtractTsPlusAnnotations performs an explicit pass over a finalized source
+// ExtractNeoscriptAnnotations performs an explicit pass over a finalized source
 // file. It uses the parser's concurrency-safe lazy JSDoc cache and reports
-// ts-plus validation diagnostics itself: lazy JSDoc parsing does not return them.
+// neoscript validation diagnostics itself: lazy JSDoc parsing does not return them.
 // Neither the source's parse diagnostics nor its declarations are modified.
-func ExtractTsPlusAnnotations(file *ast.SourceFile, enabled bool, hkt bool) ([]tsplus.Annotation, []*ast.Diagnostic) {
+func ExtractNeoscriptAnnotations(file *ast.SourceFile, enabled bool, hkt bool) ([]neoscript.Annotation, []*ast.Diagnostic) {
 	if !enabled || file.ScriptKind == core.ScriptKindJSON {
 		return nil, nil
 	}
 	if !strings.Contains(file.Text(), "@@") {
 		return nil, nil
 	}
-	e := tsPlusExtractor{file: file, hkt: hkt, registry: make(map[*ast.Node]bool)}
+	e := neoscriptExtractor{file: file, hkt: hkt, registry: make(map[*ast.Node]bool)}
 	e.collect(file.Statements.Nodes, false)
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
@@ -36,16 +36,16 @@ func ExtractTsPlusAnnotations(file *ast.SourceFile, enabled bool, hkt bool) ([]t
 	return e.records, e.diagnostics
 }
 
-type tsPlusExtractor struct {
+type neoscriptExtractor struct {
 	file        *ast.SourceFile
 	hkt         bool
 	registry    map[*ast.Node]bool
-	records     []tsplus.Annotation
+	records     []neoscript.Annotation
 	diagnostics []*ast.Diagnostic
-	external    []tsplus.ExternalTag
+	external    []neoscript.ExternalTag
 }
 
-func (e *tsPlusExtractor) tags(node *ast.Node, visit func(*ast.Node, string)) {
+func (e *neoscriptExtractor) tags(node *ast.Node, visit func(*ast.Node, string)) {
 	if e.external != nil {
 		for _, tag := range e.external {
 			visit(&ast.Node{Loc: tag.Span}, tag.Payload)
@@ -67,35 +67,35 @@ func (e *tsPlusExtractor) tags(node *ast.Node, visit func(*ast.Node, string)) {
 	}
 }
 
-func (e *tsPlusExtractor) report(node *ast.Node, message *diagnostics.Message) {
+func (e *neoscriptExtractor) report(node *ast.Node, message *diagnostics.Message) {
 	e.diagnostics = append(e.diagnostics, ast.NewDiagnostic(e.file, node.Loc, message))
 }
 
-func (e *tsPlusExtractor) add(declaration, tag *ast.Node, kind tsplus.AnnotationKind, payload, target, name string, priority float64) {
+func (e *neoscriptExtractor) add(declaration, tag *ast.Node, kind neoscript.AnnotationKind, payload, target, name string, priority float64) {
 	registered := e.registry[declaration]
 	switch kind {
-	case tsplus.AnnotationMacro, tsplus.AnnotationLocation, tsplus.AnnotationTailRec, tsplus.AnnotationAuto, tsplus.AnnotationImplicitLocal:
+	case neoscript.AnnotationMacro, neoscript.AnnotationLocation, neoscript.AnnotationTailRec, neoscript.AnnotationAuto, neoscript.AnnotationImplicitLocal:
 		registered = false
-	case tsplus.AnnotationStatic:
+	case neoscript.AnnotationStatic:
 		if declaration.Kind == ast.KindClassDeclaration {
 			registered = registered && declaration.Name() != nil
 		}
-	case tsplus.AnnotationUnifier:
+	case neoscript.AnnotationUnifier:
 		registered = registered && declaration.Kind == ast.KindFunctionDeclaration
-	case tsplus.AnnotationGlobalImport:
+	case neoscript.AnnotationGlobalImport:
 		registered = true
 	}
-	e.records = append(e.records, tsplus.Annotation{
+	e.records = append(e.records, neoscript.Annotation{
 		Kind: kind, Declaration: declaration, Payload: payload, Target: target, Name: name,
 		Priority: priority, Span: tag.Loc, InProgramRegistry: registered,
 	})
 }
 
-var tsPlusExportPrefixes = []string{"fluent", "getter", "static", "operator", "index", "unify", "pipeable", "type", "companion"}
+var neoscriptExportPrefixes = []string{"fluent", "getter", "static", "operator", "index", "unify", "pipeable", "type", "companion"}
 
 // collect mirrors the source parser's statement-only collection. In particular,
 // function bodies and dotted namespace bodies are not export-collection scopes.
-func (e *tsPlusExtractor) collect(statements []*ast.Node, nestedTypes bool) {
+func (e *neoscriptExtractor) collect(statements []*ast.Node, nestedTypes bool) {
 	for _, statement := range statements {
 		exported := ast.HasSyntacticModifier(statement, ast.ModifierFlagsExport)
 		if statement.Kind == ast.KindModuleDeclaration {
@@ -127,7 +127,7 @@ func (e *tsPlusExtractor) collect(statements []*ast.Node, nestedTypes bool) {
 		}
 		needsExport := false
 		e.tags(owner, func(_ *ast.Node, payload string) {
-			for _, prefix := range tsPlusExportPrefixes {
+			for _, prefix := range neoscriptExportPrefixes {
 				needsExport = needsExport || strings.HasPrefix(payload, prefix)
 			}
 		})
@@ -142,7 +142,7 @@ func (e *tsPlusExtractor) collect(statements []*ast.Node, nestedTypes bool) {
 	}
 }
 
-func (e *tsPlusExtractor) extract(node *ast.Node) {
+func (e *neoscriptExtractor) extract(node *ast.Node) {
 	if ast.IsFunctionLike(node) {
 		autoSeen := false
 		parameters := node.Parameters()
@@ -152,13 +152,13 @@ func (e *tsPlusExtractor) extract(node *ast.Node) {
 				e.tags(parameter, func(tag *ast.Node, payload string) {
 					if payload == "auto" {
 						isAuto = true
-						e.add(parameter, tag, tsplus.AnnotationAuto, payload, "", "", 0)
+						e.add(parameter, tag, neoscript.AnnotationAuto, payload, "", "", 0)
 					}
 				})
 			}
 			if autoSeen && !isAuto {
 				isTrace := i == len(parameters)-1 && parameter.AsParameterDeclaration().DotDotDotToken == nil &&
-					parameter.Name() != nil && ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "__tsplusTrace"
+					parameter.Name() != nil && ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == "__neoscriptTrace"
 				if !isTrace {
 					e.report(parameter, diagnostics.A_non_derived_parameter_cannot_follow_a_derived_parameter)
 				}
@@ -184,7 +184,7 @@ func (e *tsPlusExtractor) extract(node *ast.Node) {
 				if len(parts) < 2 || parts[1] == "" {
 					e.report(tag, diagnostics.Annotation_of_a_macro_must_have_the_form_macro_name)
 				} else {
-					e.add(node, tag, tsplus.AnnotationMacro, payload, "", parts[1], 0)
+					e.add(node, tag, neoscript.AnnotationMacro, payload, "", parts[1], 0)
 				}
 			}
 		})
@@ -199,13 +199,13 @@ func (e *tsPlusExtractor) extract(node *ast.Node) {
 		}
 		e.tags(node, func(tag *ast.Node, payload string) {
 			if strings.HasPrefix(payload, "global") {
-				e.add(node, tag, tsplus.AnnotationGlobalImport, payload, importDeclaration.ModuleSpecifier.Text(), "", 0)
+				e.add(node, tag, neoscript.AnnotationGlobalImport, payload, importDeclaration.ModuleSpecifier.Text(), "", 0)
 			}
 		})
 	}
 }
 
-func (e *tsPlusExtractor) valueTags(declaration, owner *ast.Node) {
+func (e *neoscriptExtractor) valueTags(declaration, owner *ast.Node) {
 	first := len(e.records)
 	e.tags(owner, func(tag *ast.Node, payload string) {
 		if strings.HasPrefix(payload, "location") {
@@ -220,53 +220,53 @@ func (e *tsPlusExtractor) valueTags(declaration, owner *ast.Node) {
 			return ""
 		}
 		command, target, name := field(0), field(1), field(2)
-		var kind tsplus.AnnotationKind
+		var kind neoscript.AnnotationKind
 		var message *diagnostics.Message
 		priority := 0.0
 		switch command {
 		case "fluent":
-			kind, message = tsplus.AnnotationFluent, diagnostics.Annotation_of_a_fluent_extension_must_have_the_form_fluent_typename_name_priority
+			kind, message = neoscript.AnnotationFluent, diagnostics.Annotation_of_a_fluent_extension_must_have_the_form_fluent_typename_name_priority
 		case "pipeable":
-			kind, message = tsplus.AnnotationPipeable, diagnostics.Annotation_of_a_pipeable_extension_must_have_the_form_pipeable_typename_name
+			kind, message = neoscript.AnnotationPipeable, diagnostics.Annotation_of_a_pipeable_extension_must_have_the_form_pipeable_typename_name
 		case "operator":
-			kind, message = tsplus.AnnotationOperator, diagnostics.Annotation_of_an_operator_extension_must_have_the_form_operator_typename_symbol_priority
+			kind, message = neoscript.AnnotationOperator, diagnostics.Annotation_of_an_operator_extension_must_have_the_form_operator_typename_symbol_priority
 		case "pipeable-operator":
-			kind, message = tsplus.AnnotationPipeableOperator, diagnostics.Annotation_of_an_operator_extension_must_have_the_form_operator_typename_symbol_priority
+			kind, message = neoscript.AnnotationPipeableOperator, diagnostics.Annotation_of_an_operator_extension_must_have_the_form_operator_typename_symbol_priority
 		case "static":
-			kind, message = tsplus.AnnotationStatic, diagnostics.Annotation_of_a_static_extension_must_have_the_form_static_typename_name
+			kind, message = neoscript.AnnotationStatic, diagnostics.Annotation_of_a_static_extension_must_have_the_form_static_typename_name
 		case "getter":
-			kind, message = tsplus.AnnotationGetter, diagnostics.Annotation_of_a_getter_extension_must_have_the_form_getter_typename_name
+			kind, message = neoscript.AnnotationGetter, diagnostics.Annotation_of_a_getter_extension_must_have_the_form_getter_typename_name
 		case "unify":
-			kind, message = tsplus.AnnotationUnifier, diagnostics.Annotation_of_a_unify_extension_must_have_the_form_unify_typename
+			kind, message = neoscript.AnnotationUnifier, diagnostics.Annotation_of_a_unify_extension_must_have_the_form_unify_typename
 		case "index", "pipeable-index":
-			kind, message = tsplus.AnnotationIndexer, diagnostics.Annotation_of_an_index_extension_must_have_the_form_index_typename
+			kind, message = neoscript.AnnotationIndexer, diagnostics.Annotation_of_an_index_extension_must_have_the_form_index_typename
 			if command == "pipeable-index" {
-				kind = tsplus.AnnotationPipeableIndexer
+				kind = neoscript.AnnotationPipeableIndexer
 			}
 		case "macro":
-			kind, message = tsplus.AnnotationMacro, diagnostics.Annotation_of_a_macro_must_have_the_form_macro_name
+			kind, message = neoscript.AnnotationMacro, diagnostics.Annotation_of_a_macro_must_have_the_form_macro_name
 			name = target
 		case "derive":
-			e.add(declaration, tag, tsplus.AnnotationDerive, payload, target, name, 0)
+			e.add(declaration, tag, neoscript.AnnotationDerive, payload, target, name, 0)
 			return
 		case "implicit":
 			if e.hkt && ast.IsFunctionDeclaration(declaration) && declaration.Parent.Kind == ast.KindSourceFile && len(declaration.TypeParameters()) != 0 && payload == "implicit" {
-				e.add(declaration, tag, tsplus.AnnotationImplicit, payload, "", "", 0)
+				e.add(declaration, tag, neoscript.AnnotationImplicit, payload, "", "", 0)
 			}
 			if declaration.Kind == ast.KindVariableDeclaration {
-				kind = tsplus.AnnotationImplicit
+				kind = neoscript.AnnotationImplicit
 				if strings.Contains(payload, "local") {
 					if payload != "implicit local" {
 						return
 					}
-					kind = tsplus.AnnotationImplicitLocal
+					kind = neoscript.AnnotationImplicitLocal
 				}
 				e.add(declaration, tag, kind, payload, "", "", 0)
 			}
 			return
 		case "tailRec":
 			if payload == "tailRec" {
-				e.add(declaration, tag, tsplus.AnnotationTailRec, payload, "", "", 0)
+				e.add(declaration, tag, neoscript.AnnotationTailRec, payload, "", "", 0)
 			}
 			return
 		default:
@@ -274,11 +274,11 @@ func (e *tsPlusExtractor) valueTags(declaration, owner *ast.Node) {
 		}
 		valid := target != ""
 		switch kind {
-		case tsplus.AnnotationFluent, tsplus.AnnotationPipeable, tsplus.AnnotationOperator, tsplus.AnnotationPipeableOperator:
+		case neoscript.AnnotationFluent, neoscript.AnnotationPipeable, neoscript.AnnotationOperator, neoscript.AnnotationPipeableOperator:
 			var ok bool
-			priority, ok = tsPlusPriority(field(3))
+			priority, ok = neoscriptPriority(field(3))
 			valid = valid && name != "" && ok
-		case tsplus.AnnotationStatic, tsplus.AnnotationGetter:
+		case neoscript.AnnotationStatic, neoscript.AnnotationGetter:
 			valid = valid && name != ""
 		}
 		if !valid {
@@ -294,7 +294,7 @@ func (e *tsPlusExtractor) valueTags(declaration, owner *ast.Node) {
 	}
 }
 
-func (e *tsPlusExtractor) typeTags(node *ast.Node) {
+func (e *neoscriptExtractor) typeTags(node *ast.Node) {
 	e.tags(node, func(tag *ast.Node, payload string) {
 		if strings.HasPrefix(payload, "location") {
 			e.location(node, tag, payload)
@@ -308,24 +308,24 @@ func (e *tsPlusExtractor) typeTags(node *ast.Node) {
 		if len(parts) > 2 {
 			name = parts[2]
 		}
-		var kind tsplus.AnnotationKind
+		var kind neoscript.AnnotationKind
 		var message *diagnostics.Message
 		valid := target != ""
 		switch command {
 		case "type":
-			kind, message = tsplus.AnnotationType, diagnostics.Annotation_of_a_type_extension_must_have_the_form_type_typename
+			kind, message = neoscript.AnnotationType, diagnostics.Annotation_of_a_type_extension_must_have_the_form_type_typename
 		case "companion":
-			kind, message = tsplus.AnnotationCompanion, diagnostics.Annotation_of_a_companion_extension_must_have_the_form_companion_typename
+			kind, message = neoscript.AnnotationCompanion, diagnostics.Annotation_of_a_companion_extension_must_have_the_form_companion_typename
 		case "no-inherit":
-			kind, message = tsplus.AnnotationNoInherit, diagnostics.Annotation_of_a_no_inherit_extension_must_have_the_form_no_inherit_typename
+			kind, message = neoscript.AnnotationNoInherit, diagnostics.Annotation_of_a_no_inherit_extension_must_have_the_form_no_inherit_typename
 		case "static":
 			if node.Kind != ast.KindClassDeclaration {
 				return
 			}
-			kind, message = tsplus.AnnotationStatic, diagnostics.Annotation_of_a_static_extension_must_have_the_form_static_typename_name
+			kind, message = neoscript.AnnotationStatic, diagnostics.Annotation_of_a_static_extension_must_have_the_form_static_typename_name
 			valid = valid && name != ""
 		case "derive":
-			kind, message = tsplus.AnnotationDerive, diagnostics.Annotation_of_a_derive_extension_on_a_type_must_have_the_form_derive_nominal
+			kind, message = neoscript.AnnotationDerive, diagnostics.Annotation_of_a_derive_extension_on_a_type_must_have_the_form_derive_nominal
 			valid = target == "nominal"
 		default:
 			return
@@ -338,25 +338,25 @@ func (e *tsPlusExtractor) typeTags(node *ast.Node) {
 	})
 }
 
-var tsPlusLocation = regexp.MustCompile(`^location "([^\r\n\x{2028}\x{2029}]*)"`)
+var neoscriptLocation = regexp.MustCompile(`^location "([^\r\n\x{2028}\x{2029}]*)"`)
 
-func (e *tsPlusExtractor) location(declaration, tag *ast.Node, payload string) {
+func (e *neoscriptExtractor) location(declaration, tag *ast.Node, payload string) {
 	// Keep malformed/empty first matches too: they mask later location tags.
-	e.add(declaration, tag, tsplus.AnnotationLocation, payload, "", "", 0)
-	if match := tsPlusLocation.FindStringSubmatch(payload); match != nil {
+	e.add(declaration, tag, neoscript.AnnotationLocation, payload, "", "", 0)
+	if match := neoscriptLocation.FindStringSubmatch(payload); match != nil {
 		e.records[len(e.records)-1].Location = match[1]
 	}
 }
 
 // JavaScript parseFloat consumes the longest numeric prefix, unlike ParseFloat.
 // Token separation above deliberately uses literal spaces, not Fields.
-var tsPlusFloatPrefix = regexp.MustCompile(`^[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)`)
+var neoscriptFloatPrefix = regexp.MustCompile(`^[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)`)
 
-func tsPlusPriority(text string) (float64, bool) {
+func neoscriptPriority(text string) (float64, bool) {
 	if text == "" {
 		return 0, true
 	}
-	prefix := tsPlusFloatPrefix.FindString(strings.TrimLeftFunc(text, func(r rune) bool {
+	prefix := neoscriptFloatPrefix.FindString(strings.TrimLeftFunc(text, func(r rune) bool {
 		return strings.ContainsRune("\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff", r)
 	}))
 	if prefix == "" {

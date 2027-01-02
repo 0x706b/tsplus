@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -53,7 +53,7 @@ func requireFluentSourceMap(t *testing.T, javascript, sourceMap string) {
 	}
 }
 
-func TestTsPlusFluentRoundTrip(t *testing.T) {
+func TestNeoscriptFluentRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -121,7 +121,7 @@ const n: number = result.value;
 	}
 }
 
-func TestTsPlusFluentLocalHygiene(t *testing.T) {
+func TestNeoscriptFluentLocalHygiene(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -130,7 +130,7 @@ func TestTsPlusFluentLocalHygiene(t *testing.T) {
 
 			files := map[string]string{"/src/main.ts": fluentLibrary + `
 export const early = ({value:1} as Box<number>).map(n=>n+1);
-function run(transform: number, tsplus_transform_1 = 99) { return ({value:2} as Box<number>).map(n=>n+transform) }
+function run(transform: number, neoscript_transform_1 = 99) { return ({value:2} as Box<number>).map(n=>n+transform) }
 export const result = run(3);
 export const aliased = publicUse();
 function publicUse() { return transform({value:5},n=>n+1) }
@@ -144,7 +144,7 @@ function publicUse() { return transform({value:5},n=>n+1) }
 	}
 }
 
-func TestTsPlusFluentNamespaceReuse(t *testing.T) {
+func TestNeoscriptFluentNamespaceReuse(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -154,7 +154,7 @@ func TestTsPlusFluentNamespaceReuse(t *testing.T) {
 			files := map[string]string{"/src/lib.ts": fluentLibrary, "/src/main.ts": `import * as operations from "./lib.js";
 import { Box } from "./lib.js";
 export const direct = operations.transform({value:1},n=>n+1);
-function use(operations: string, tsplus_module_1 = 99) { return ({value:2} as Box<number>).map(n=>n+operations.length) }
+function use(operations: string, neoscript_module_1 = 99) { return ({value:2} as Box<number>).map(n=>n+operations.length) }
 export const result = use("abc");
 `}
 			p := newProgram(t, files, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
@@ -170,7 +170,7 @@ export const result = use("abc");
 	}
 }
 
-func TestTsPlusFluentMissingImportMapping(t *testing.T) {
+func TestNeoscriptFluentMissingImportMapping(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{"/src/lib.ts": strings.ReplaceAll(fluentLibrary, ` * @@ location "./lib.js"`+"\n", ""), "/src/main.ts": `import {Box} from "./lib.js"; export const result=({value:1} as Box<number>).map(n=>n+1)`}

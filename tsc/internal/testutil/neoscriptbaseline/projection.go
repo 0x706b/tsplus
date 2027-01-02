@@ -1,5 +1,5 @@
-// Package tsplusbaseline keeps host-injected ts-plus defaults out of inherited test presentations.
-package tsplusbaseline
+// Package neoscriptbaseline keeps host-injected neoscript defaults out of inherited test presentations.
+package neoscriptbaseline
 
 import (
 	"strings"
@@ -14,7 +14,7 @@ import (
 )
 
 // Projection records resolved option provenance without changing compiler inputs or emitted files.
-// Explicit ts-plus fixtures are presented verbatim, including explicitly disabled fixtures.
+// Explicit neoscript fixtures are presented verbatim, including explicitly disabled fixtures.
 type Projection struct {
 	mu             sync.Mutex
 	disabled       bool
@@ -42,8 +42,8 @@ func (p *Projection) Observe(config *tsoptions.ParsedCommandLine, injected bool)
 	}
 	p.seen[config] = true
 	options := config.CompilerOptions()
-	syntheticFalse := injected && options.TsPlusEnabled == core.TSFalse
-	if options.TsPlusEnabled != core.TSUnknown && !syntheticFalse || options.TsPlusConfig != "" || len(options.TsPlusTypes) != 0 {
+	syntheticFalse := injected && options.NeoscriptEnabled == core.TSFalse
+	if options.NeoscriptEnabled != core.TSUnknown && !syntheticFalse || options.NeoscriptConfig != "" || len(options.NeoscriptTypes) != 0 {
 		p.disabled = true
 	}
 	if syntheticFalse {
@@ -94,11 +94,11 @@ func removeFalseOption(value *object, key string, omitEmpty bool) bool {
 	if json.Unmarshal(raw, &options) != nil {
 		return false
 	}
-	flag, ok := options.Get("tsPlusEnabled")
+	flag, ok := options.Get("neoscriptEnabled")
 	if !ok || string(flag) != "false" {
 		return false
 	}
-	options.Delete("tsPlusEnabled")
+	options.Delete("neoscriptEnabled")
 	if options.Size() == 0 && omitEmpty {
 		value.Delete(key)
 	} else {
@@ -147,7 +147,7 @@ func projectBuildInfo(text, compact string) string {
 	return text[:start] + string(encoded) + text[start+len(body):]
 }
 
-// Output hides only the inherited suite's public ts-plus additions and synthetic showConfig option.
+// Output hides only the inherited suite's public neoscript additions and synthetic showConfig option.
 // Callers must retain unprojected output for semantic/incremental comparisons.
 func (p *Projection) Output(text string) string {
 	p.mu.Lock()

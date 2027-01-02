@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"os"
@@ -8,7 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusSupertypeImplicits(t *testing.T) {
+func TestNeoscriptSupertypeImplicits(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
 		name         string
@@ -38,7 +38,7 @@ export const result = Derive<Eq<number>>().value;`, "3"},
 			t.Parallel()
 			options := &core.CompilerOptions{
 				Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue,
-				OutDir: "/out", Types: []string{}, TsPlusEnabled: core.TSTrue, ExperimentalHigherKindedTypes: test.hkt,
+				OutDir: "/out", Types: []string{}, NeoscriptEnabled: core.TSTrue, ExperimentalHigherKindedTypes: test.hkt,
 			}
 			p := newProgram(t, map[string]string{"/src/main.ts": test.source}, []string{"/src/main.ts"}, options)
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
@@ -49,11 +49,11 @@ export const result = Derive<Eq<number>>().value;`, "3"},
 	}
 }
 
-func TestTsPlusQuantifiedEvidence(t *testing.T) {
+func TestNeoscriptQuantifiedEvidence(t *testing.T) {
 	t.Parallel()
 	options := &core.CompilerOptions{
 		Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue,
-		OutDir: "/out", Types: []string{}, TsPlusEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue,
+		OutDir: "/out", Types: []string{}, NeoscriptEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue,
 	}
 	const source = `
 interface Either<E, A> { error: E; value: A }
@@ -103,7 +103,7 @@ export const result = [
 	}
 }
 
-func TestTsPlusImplicitFactories(t *testing.T) {
+func TestNeoscriptImplicitFactories(t *testing.T) {
 	t.Parallel()
 	text, err := os.ReadFile("../../testdata/tests/cases/compiler/hktImplicitFactories.ts")
 	if err != nil {
@@ -160,16 +160,16 @@ export const result = Derive<{id:number}>().id;`, "7"},
 			t.Parallel()
 			options := &core.CompilerOptions{
 				Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue,
-				OutDir: "/out", Types: []string{}, TsPlusEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue,
+				OutDir: "/out", Types: []string{}, NeoscriptEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue,
 			}
 			p := newProgram(t, map[string]string{"/src/main.ts": prelude + test.source}, []string{"/src/main.ts"}, options)
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			out := emit(t, p)
 			js := out["/out/main.js"]
-			if strings.HasPrefix(test.want, "[") && strings.Count(js, "tsplus_makeEitherMonad_1()()") != 6 {
+			if strings.HasPrefix(test.want, "[") && strings.Count(js, "neoscript_makeEitherMonad_1()()") != 6 {
 				t.Fatalf("expected six factory calls:\n%s", js)
 			}
-			if strings.Contains(test.source, "export const direct") && (!strings.Contains(js, "tsplus_direct_1().id") || strings.Contains(js, "tsplus_direct_1()()")) {
+			if strings.Contains(test.source, "export const direct") && (!strings.Contains(js, "neoscript_direct_1().id") || strings.Contains(js, "neoscript_direct_1()()")) {
 				t.Fatalf("expected a value reference:\n%s", js)
 			}
 			if got := execute(t, out, options.Module, "m.result"); got != test.want {
@@ -179,14 +179,14 @@ export const result = Derive<{id:number}>().id;`, "7"},
 	}
 }
 
-func TestTsPlusOrdinaryImplicitFactoryDeclaration(t *testing.T) {
+func TestNeoscriptOrdinaryImplicitFactoryDeclaration(t *testing.T) {
 	t.Parallel()
 	const source = `/** @@ implicit */
 export function factory<T>(): T { throw new Error(); }`
 	for _, flag := range []core.Tristate{core.TSFalse, core.TSTrue} {
 		options := &core.CompilerOptions{
 			OutDir: "/out", Types: []string{}, Declaration: core.TSTrue,
-			TsPlusEnabled: core.TSTrue, ExperimentalHigherKindedTypes: flag,
+			NeoscriptEnabled: core.TSTrue, ExperimentalHigherKindedTypes: flag,
 		}
 		p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, options)
 		requireNoDiagnostics(t, diagnostics(t.Context(), p))
@@ -196,7 +196,7 @@ export function factory<T>(): T { throw new Error(); }`
 	}
 }
 
-func TestTsPlusOrdinaryInferenceWithHigherKindedTypes(t *testing.T) {
+func TestNeoscriptOrdinaryInferenceWithHigherKindedTypes(t *testing.T) {
 	t.Parallel()
 	const source = `
 interface Base<T> { value: T }
@@ -215,7 +215,7 @@ export const result = [inferred[0], Derive<Evidence<number>>().read(), read()];`
 	for _, flag := range []core.Tristate{core.TSFalse, core.TSTrue} {
 		options := &core.CompilerOptions{
 			Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue,
-			OutDir: "/out", Types: []string{}, TsPlusEnabled: core.TSTrue, ExperimentalHigherKindedTypes: flag,
+			OutDir: "/out", Types: []string{}, NeoscriptEnabled: core.TSTrue, ExperimentalHigherKindedTypes: flag,
 		}
 		p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, options)
 		requireNoDiagnostics(t, diagnostics(t.Context(), p))
@@ -336,11 +336,11 @@ const inner: typeof input = nested().make<string>();`,
 	requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
 }
 
-func TestTsPlusHigherKindedConstructorArguments(t *testing.T) {
+func TestNeoscriptHigherKindedConstructorArguments(t *testing.T) {
 	t.Parallel()
 	options := &core.CompilerOptions{
 		Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue,
-		OutDir: "/out", Types: []string{}, TsPlusEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue,
+		OutDir: "/out", Types: []string{}, NeoscriptEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue,
 		Declaration: core.TSTrue, SkipLibCheck: core.TSFalse,
 	}
 	producer := newProgram(t, map[string]string{
@@ -425,20 +425,20 @@ const generic: number = deriveEitherTMonad<Option, string>(option).pure(3).value
 	requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
 }
 
-func TestTsPlusHigherKindedTypes(t *testing.T) {
+func TestNeoscriptHigherKindedTypes(t *testing.T) {
 	t.Parallel()
-	text, err := os.ReadFile("../../testdata/tests/cases/compiler/hktTsPlusIntegration.ts")
+	text, err := os.ReadFile("../../testdata/tests/cases/compiler/hktNeoscriptIntegration.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
 	options := &core.CompilerOptions{
 		Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue,
-		OutDir: "/out", Types: []string{}, TsPlusEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue,
+		OutDir: "/out", Types: []string{}, NeoscriptEnabled: core.TSTrue, ExperimentalHigherKindedTypes: core.TSTrue,
 	}
 	p := newProgram(t, map[string]string{"/src/main.ts": string(text)}, []string{"/src/main.ts"}, options)
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 	out := emit(t, p)
-	if !strings.Contains(out["/out/main.js"], "tsplus_deriveEitherMonad_1()().name") {
+	if !strings.Contains(out["/out/main.js"], "neoscript_deriveEitherMonad_1()().name") {
 		t.Fatalf("expected the valid Either rule:\n%s", out["/out/main.js"])
 	}
 	if got := execute(t, out, options.Module, "m.partialResults"); got != `[22,42,42,22]` {

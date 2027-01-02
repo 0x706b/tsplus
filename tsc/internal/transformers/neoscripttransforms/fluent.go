@@ -1,14 +1,14 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/transformers"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 // FluentTransformer lowers checker-selected operations and evidence on original nodes.
@@ -16,9 +16,9 @@ import (
 type FluentTransformer struct {
 	transformers.Transformer
 	resolver      printer.EmitResolver
-	operations    map[*ast.Node]tsplus.Operation
-	traces        map[*ast.Node][]tsplus.Trace
-	plans         map[*ast.Node]tsplus.NodePlan
+	operations    map[*ast.Node]neoscript.Operation
+	traces        map[*ast.Node][]neoscript.Trace
+	plans         map[*ast.Node]neoscript.NodePlan
 	lazy          map[*ast.Node]bool
 	aliases       map[*ast.Node]*ast.Node
 	evidenceNames map[int]*ast.Node
@@ -27,7 +27,7 @@ type FluentTransformer struct {
 	importOrder   []string
 	reused        map[string]*ast.Node
 	locals        map[*ast.Node]*ast.Node
-	localOrder    []tsplus.Operation
+	localOrder    []neoscript.Operation
 	source        *ast.SourceFile
 	importUses    map[*ast.Node]bool
 	erasedImports map[*ast.Node]bool
@@ -48,8 +48,8 @@ func newNodeListWithLoc(f *printer.NodeFactory, nodes []*ast.Node, original *ast
 	return list
 }
 
-func NewFluentTransformer(opts *transformers.TransformOptions, plan *tsplus.PreparedFile, locations map[*ast.SourceFile]string) *transformers.Transformer {
-	tx := &FluentTransformer{plans: map[*ast.Node]tsplus.NodePlan{}, lazy: map[*ast.Node]bool{}, aliases: map[*ast.Node]*ast.Node{}, resolver: opts.EmitResolver, operations: map[*ast.Node]tsplus.Operation{}, traces: map[*ast.Node][]tsplus.Trace{}, locations: locations, imports: map[string]*ast.Node{}, reused: map[string]*ast.Node{}, locals: map[*ast.Node]*ast.Node{}}
+func NewFluentTransformer(opts *transformers.TransformOptions, plan *neoscript.PreparedFile, locations map[*ast.SourceFile]string) *transformers.Transformer {
+	tx := &FluentTransformer{plans: map[*ast.Node]neoscript.NodePlan{}, lazy: map[*ast.Node]bool{}, aliases: map[*ast.Node]*ast.Node{}, resolver: opts.EmitResolver, operations: map[*ast.Node]neoscript.Operation{}, traces: map[*ast.Node][]neoscript.Trace{}, locations: locations, imports: map[string]*ast.Node{}, reused: map[string]*ast.Node{}, locals: map[*ast.Node]*ast.Node{}}
 	tx.importUses = map[*ast.Node]bool{}
 	tx.erasedImports = map[*ast.Node]bool{}
 	tx.verbatim = opts.CompilerOptions.VerbatimModuleSyntax.IsTrue()
@@ -75,7 +75,7 @@ func (tx *FluentTransformer) namespace(path string) *ast.Node {
 	if binding := tx.imports[path]; binding != nil {
 		return tx.namespaceReference(path, binding.Name())
 	}
-	name := tx.Factory().NewUniqueNameEx("tsplus_module", printer.AutoGenerateOptions{Flags: printer.GeneratedIdentifierFlagsAllowNameSubstitution})
+	name := tx.Factory().NewUniqueNameEx("neoscript_module", printer.AutoGenerateOptions{Flags: printer.GeneratedIdentifierFlagsAllowNameSubstitution})
 	binding := tx.Factory().NewNamespaceImport(name)
 	if tx.reused[path] == nil {
 		tx.resolver.SetReferencedImportDeclaration(name, binding)
@@ -120,12 +120,12 @@ func (tx *FluentTransformer) memberAccess(reference *ast.Node, name string) *ast
 	return tx.Factory().NewPropertyAccessExpression(reference, nil, tx.Factory().NewIdentifier(name), ast.NodeFlagsNone)
 }
 
-func (tx *FluentTransformer) implementation(op tsplus.Operation) *ast.Node {
+func (tx *FluentTransformer) implementation(op neoscript.Operation) *ast.Node {
 	if op.Source == tx.source {
 		if name := tx.locals[op.Declaration]; name != nil {
 			return tx.Factory().NewCallExpression(name, nil, nil, tx.Factory().NewNodeList(nil), ast.NodeFlagsNone)
 		}
-		name := tx.Factory().NewUniqueName("tsplus_" + op.Declaration.Name().Text())
+		name := tx.Factory().NewUniqueName("neoscript_" + op.Declaration.Name().Text())
 		tx.locals[op.Declaration] = name
 		tx.localOrder = append(tx.localOrder, op)
 		return tx.Factory().NewCallExpression(name, nil, nil, tx.Factory().NewNodeList(nil), ast.NodeFlagsNone)
@@ -216,8 +216,8 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 	if op, ok := tx.operations[node]; ok {
 		if result := tx.lowerExtension(node, op); result != nil {
 			result.Loc = core.NewTextRange(-1, node.Loc.End())
-			hasLeadingChild := (op.Kind == tsplus.AnnotationStatic && op.Receiver != nil) ||
-				(op.Kind != tsplus.AnnotationStatic && (op.Receiver != nil || !ast.IsCallExpression(node)))
+			hasLeadingChild := (op.Kind == neoscript.AnnotationStatic && op.Receiver != nil) ||
+				(op.Kind != neoscript.AnnotationStatic && (op.Receiver != nil || !ast.IsCallExpression(node)))
 			if hasLeadingChild {
 				tx.EmitContext().AssignSourceMapRange(result, node)
 			} else {
@@ -244,7 +244,7 @@ func (tx *FluentTransformer) visit(node *ast.Node) *ast.Node {
 	return tx.wrapLazy(node, result)
 }
 
-func (tx *FluentTransformer) localImplementation(op tsplus.Operation) *ast.Node {
+func (tx *FluentTransformer) localImplementation(op neoscript.Operation) *ast.Node {
 	names := namespacePath(op.Declaration)
 	root := op.Declaration.Name()
 	if len(names) > 0 {

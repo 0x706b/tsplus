@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusMacroDispatchAndOrder(t *testing.T) {
+func TestNeoscriptMacroDispatchAndOrder(t *testing.T) {
 	t.Parallel()
 
 	library := `/** @@ macro pipe */
@@ -49,7 +49,7 @@ export const result=[piped,kept,identity(2),log];`
 	}
 }
 
-func TestTsPlusMacroExtensionForms(t *testing.T) {
+func TestNeoscriptMacroExtensionForms(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -75,16 +75,16 @@ export const result=[box().pipe(stage()),box() >> stage(),box().identity.value,l
 	}
 }
 
-func TestTsPlusTraceInjectionAndPropagation(t *testing.T) {
+func TestNeoscriptTraceInjectionAndPropagation(t *testing.T) {
 	t.Parallel()
 
-	source := `export function leaf(__tsplusTrace?:string){return __tsplusTrace}
-function outer(__tsplusTrace?:string){
- const shadow=(__tsplusTrace:string)=>leaf();
+	source := `export function leaf(__neoscriptTrace?:string){return __neoscriptTrace}
+function outer(__neoscriptTrace?:string){
+ const shadow=(__neoscriptTrace:string)=>leaf();
  return [leaf(),shadow("shadow"),leaf("explicit")];
 }
-function arrowScope(){const f=(__tsplusTrace?:string)=>leaf();return f("not propagated")}
-export function wrong(___tsplusTrace?:string){return ___tsplusTrace}
+function arrowScope(){const f=(__neoscriptTrace?:string)=>leaf();return f("not propagated")}
+export function wrong(___neoscriptTrace?:string){return ___neoscriptTrace}
 export const result=[leaf(),outer(),outer("provided"),arrowScope(),wrong()];`
 	// Every injected literal uses the original call's one-based end coordinates.
 	leafEnd := strings.Index(source, "export const result=[leaf()") + len("export const result=[leaf()")
@@ -99,7 +99,7 @@ export const result=[leaf(),outer(),outer("provided"),arrowScope(),wrong()];`
 	prefix = source[:arrowEnd]
 	arrowTrace := fmt.Sprintf("mapped/main.ts:%d:%d", strings.Count(prefix, "\n")+1, len(prefix)-strings.LastIndex(prefix, "\n"))
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
-		p := newProgram(t, map[string]string{"/src/main.ts": source, "/src/maps.json": `{"traceMap":{"^/src/":"mapped/"}}`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, TsPlusConfig: "./maps.json", ConfigFilePath: "/src/tsconfig.json"})
+		p := newProgram(t, map[string]string{"/src/main.ts": source, "/src/maps.json": `{"traceMap":{"^/src/":"mapped/"}}`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, NeoscriptConfig: "./maps.json", ConfigFilePath: "/src/tsconfig.json"})
 		requireNoDiagnostics(t, diagnostics(t.Context(), p))
 		out := emit(t, p)
 		want := fmt.Sprintf(`[%q,[%q,%q,"explicit"],["provided","provided","explicit"],%q,null]`, mapped, outerTrace, outerTrace, arrowTrace)
@@ -109,21 +109,21 @@ export const result=[leaf(),outer(),outer("provided"),arrowScope(),wrong()];`
 	}
 }
 
-func TestTsPlusTraceAutoLazyAndExtensions(t *testing.T) {
+func TestNeoscriptTraceAutoLazyAndExtensions(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
 export interface Box {value:number}
-/** @@ type tsplus/LazyArgument */
+/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 /** @@ fluent Box inspect */
-export function inspect(self:Box, f:Lazy<number>, e:{kind:"evidence"},__tsplusTrace?:string){return [self.value,f(),e.kind,__tsplusTrace]}
+export function inspect(self:Box, f:Lazy<number>, e:{kind:"evidence"},__neoscriptTrace?:string){return [self.value,f(),e.kind,__neoscriptTrace]}
 function evidence(/** @@ auto */ e:{kind:"evidence"}){return e}
 /** @@ getter Box trace */
-export function getTrace(self:Box,__tsplusTrace?:string){return __tsplusTrace}
+export function getTrace(self:Box,__neoscriptTrace?:string){return __neoscriptTrace}
 /** @@ operator Box + */
-export function plus(self:Box,n:number,__tsplusTrace?:string){return [self.value+n,__tsplusTrace]}
-function use(__tsplusTrace?:string){const b:Box={value:2};return [b.inspect(3,evidence()),b.trace,b+4]}
+export function plus(self:Box,n:number,__neoscriptTrace?:string){return [self.value+n,__neoscriptTrace]}
+function use(__neoscriptTrace?:string){const b:Box={value:2};return [b.inspect(3,evidence()),b.trace,b+4]}
 export const result=use("trace");`
 	p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
@@ -133,7 +133,7 @@ export const result=use("trace");`
 	}
 }
 
-func TestTsPlusMacroIdentityExtensionReceivers(t *testing.T) {
+func TestNeoscriptMacroIdentityExtensionReceivers(t *testing.T) {
 	t.Parallel()
 
 	lib := `/** @@ type Box
@@ -182,13 +182,13 @@ export const result = [r0, r1, c0, c1, s0, s1, s2, s3, log];
 			t.Parallel()
 
 			options := &core.CompilerOptions{
-				Target:         core.ScriptTargetES2020,
-				Module:         module,
-				Strict:         core.TSTrue,
-				OutDir:         "/out",
-				Types:          []string{},
-				TsPlusConfig:   "./maps.json",
-				ConfigFilePath: "/src/tsconfig.json",
+				Target:          core.ScriptTargetES2020,
+				Module:          module,
+				Strict:          core.TSTrue,
+				OutDir:          "/out",
+				Types:           []string{},
+				NeoscriptConfig: "./maps.json",
+				ConfigFilePath:  "/src/tsconfig.json",
 			}
 			p := newProgram(t, map[string]string{
 				"/src/lib.ts":    lib,
@@ -208,7 +208,7 @@ export const result = [r0, r1, c0, c1, s0, s1, s2, s3, log];
 	}
 }
 
-func TestTsPlusMacroOverloadIsolationAndTypedVariable(t *testing.T) {
+func TestNeoscriptMacroOverloadIsolationAndTypedVariable(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -286,7 +286,7 @@ export const result = [
 	}
 }
 
-func TestTsPlusMacroDiscardsAutoParameters(t *testing.T) {
+func TestNeoscriptMacroDiscardsAutoParameters(t *testing.T) {
 	t.Parallel()
 
 	evidence := `export interface Ev {readonly tag:"ev"}

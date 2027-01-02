@@ -9,9 +9,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/evaluator"
 	"github.com/microsoft/TypeScript/tsc/internal/jsnum"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/nodebuilder"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 var _ printer.EmitResolver = (*EmitResolver)(nil)
@@ -38,7 +38,7 @@ type EmitResolverLinks struct {
 }
 
 type EmitResolver struct {
-	tsPlusPrepared          tsPlusEmitPlans
+	neoscriptPrepared       neoscriptEmitPlans
 	checker                 *Checker
 	checkerMu               *sync.Mutex
 	emitContext             *printer.EmitContext
@@ -507,8 +507,8 @@ func (r *EmitResolver) MarkLinkedReferencesRecursively(file *ast.SourceFile) {
 		var visit ast.Visitor
 		visit = func(n *ast.Node) bool {
 			if parent := n.Parent; parent != nil && (ast.IsCallExpression(parent) || ast.IsPropertyAccessExpression(parent)) && parent.Expression() == n {
-				for _, op := range r.checker.tsPlus.results[parent].Plan.Operations {
-					if op.Kind == tsplus.AnnotationStatic && op.Receiver == nil {
+				for _, op := range r.checker.neoscript.results[parent].Plan.Operations {
+					if op.Kind == neoscript.AnnotationStatic && op.Receiver == nil {
 						// A committed synthetic companion operation never evaluates this receiver.
 						return false
 					}

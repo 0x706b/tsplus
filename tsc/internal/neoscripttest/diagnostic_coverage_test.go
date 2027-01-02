@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"strings"
@@ -25,15 +25,15 @@ func diagnosticHasCode(d *ast.Diagnostic, code int32) bool {
 	return false
 }
 
-func TestTsPlusDiagnosticCoverage(t *testing.T) {
+func TestNeoscriptDiagnosticCoverage(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
 		name, library, source string
 		code                  int32
 	}{
-		{"lazy-any", `/** @@ type tsplus/LazyArgument */ export interface Lazy<A> {():A}
+		{"lazy-any", `/** @@ type neoscript/LazyArgument */ export interface Lazy<A> {():A}
 export declare function defer(a:Lazy<number>):void;`, `declare const a:any; defer(a);`, 50004},
-		{"lazy-never", `/** @@ type tsplus/LazyArgument */ export interface Lazy<A> {():A}
+		{"lazy-never", `/** @@ type neoscript/LazyArgument */ export interface Lazy<A> {():A}
 export declare function defer(a:Lazy<number>):void;`, `declare const a:never; defer(a);`, 50004},
 		{"rest-receiver", `/** @@ type Box */ export interface Box {value:number}
 /** @@ fluent Box read */ export declare function read(...self:Box[]):number;`, `declare const b:Box; b.read();`, 50019},

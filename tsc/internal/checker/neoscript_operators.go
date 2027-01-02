@@ -4,20 +4,20 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 // Indexers and operators use ordinary data-first signatures. Pipeable signatures
 // enter this same lane after the shared pipeable adapter has flattened them.
-func (c *Checker) tsPlusOperationSignatures(registration TsPlusRegistration) []*Signature {
-	if registration.Annotation.Kind == tsplus.AnnotationPipeableOperator || registration.Annotation.Kind == tsplus.AnnotationPipeableIndexer {
-		return c.getTsPlusPipeableSignatures(registration)
+func (c *Checker) neoscriptOperationSignatures(registration NeoscriptRegistration) []*Signature {
+	if registration.Annotation.Kind == neoscript.AnnotationPipeableOperator || registration.Annotation.Kind == neoscript.AnnotationPipeableIndexer {
+		return c.getNeoscriptPipeableSignatures(registration)
 	}
 	return c.getSignaturesOfType(c.getTypeOfSymbol(registration.Symbol), SignatureKindCall)
 }
 
-func (c *Checker) instantiateTsPlusOperation(node *ast.Node, args []*ast.Node, original *Signature, mode CheckMode) *Signature {
+func (c *Checker) instantiateNeoscriptOperation(node *ast.Node, args []*ast.Node, original *Signature, mode CheckMode) *Signature {
 	if len(original.TypeParameters()) == 0 {
 		return original
 	}
@@ -26,30 +26,30 @@ func (c *Checker) instantiateTsPlusOperation(node *ast.Node, args []*ast.Node, o
 	return c.getSignatureInstantiation(original, types, false, context.inferredTypeParameters)
 }
 
-func (c *Checker) tsPlusOperationHasArity(signature *Signature, count int) bool {
+func (c *Checker) neoscriptOperationHasArity(signature *Signature, count int) bool {
 	return c.getMinArgumentCount(signature) <= count && (c.hasEffectiveRestParameter(signature) || c.getParameterCount(signature) >= count)
 }
 
-func (c *Checker) selectTsPlusOperation(node *ast.Node, registration TsPlusRegistration, original, signature *Signature, receiver *ast.Node, mode CheckMode) {
+func (c *Checker) selectNeoscriptOperation(node *ast.Node, registration NeoscriptRegistration, original, signature *Signature, receiver *ast.Node, mode CheckMode) {
 	if c.isInferencePartiallyBlocked {
 		return
 	}
 	operation := registration.Operation
 	operation.Receiver = receiver
-	if curried := c.tsPlus.pipeable.originals[original]; curried != nil {
+	if curried := c.neoscript.pipeable.originals[original]; curried != nil {
 		original = curried
 	}
-	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-	result := c.currentTsPlusResult(node)
-	result.Selections = []TsPlusSelection{{Operation: operation, Original: original, Instantiated: signature, Editor: signature, Symbol: registration.Symbol}}
-	result.Plan.Operations = []tsplus.Operation{operation}
+	candidate := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
+	result := c.currentNeoscriptResult(node)
+	result.Selections = []NeoscriptSelection{{Operation: operation, Original: original, Instantiated: signature, Editor: signature, Symbol: registration.Symbol}}
+	result.Plan.Operations = []neoscript.Operation{operation}
 	candidate.set(node, result)
-	c.selectTsPlusMacro(node, signature, mode)
+	c.selectNeoscriptMacro(node, signature, mode)
 	candidate.finish(true)
 }
 
-func (c *Checker) checkTsPlusIndexer(node *ast.Node, receiverType *Type, mode CheckMode) *Type {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() {
+func (c *Checker) checkNeoscriptIndexer(node *ast.Node, receiverType *Type, mode CheckMode) *Type {
+	if c.neoscript.index == nil || c.neoscript.index.Empty() {
 		return nil
 	}
 	isTarget := getAssignmentTargetKind(node) != AssignmentKindNone || isDeleteTarget(node)
@@ -61,25 +61,25 @@ func (c *Checker) checkTsPlusIndexer(node *ast.Node, receiverType *Type, mode Ch
 			return nil
 		}
 	}
-	for _, tag := range c.TsPlusRelevantTags(receiverType) {
-		entries := c.TsPlusRegistrations(tsplus.AnnotationIndexer, tag, "")
+	for _, tag := range c.NeoscriptRelevantTags(receiverType) {
+		entries := c.NeoscriptRegistrations(neoscript.AnnotationIndexer, tag, "")
 		if len(entries) == 0 {
 			continue
 		}
 		// Only the first selected slot and its first signature are probed. A failed
 		// check resumes native indexing, never another extension slot.
 		registration := entries[0]
-		signatures := c.tsPlusOperationSignatures(registration)
+		signatures := c.neoscriptOperationSignatures(registration)
 		if len(signatures) == 0 {
 			return nil
 		}
 		original := signatures[0]
-		if !c.tsPlusOperationHasArity(original, 2) {
+		if !c.neoscriptOperationHasArity(original, 2) {
 			return nil
 		}
 		args := []*ast.Node{node.Expression(), node.AsElementAccessExpression().ArgumentExpression}
-		candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-		signature := c.instantiateTsPlusOperation(node, args, original, mode|CheckModeSkipContextSensitive)
+		candidate := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
+		signature := c.instantiateNeoscriptOperation(node, args, original, mode|CheckModeSkipContextSensitive)
 		if !c.isSignatureApplicable(node, args, signature, c.assignableRelation, mode|CheckModeSkipContextSensitive, false, nil) {
 			candidate.finish(false)
 			return nil
@@ -94,20 +94,20 @@ func (c *Checker) checkTsPlusIndexer(node *ast.Node, receiverType *Type, mode Ch
 			candidate.finish(false)
 			return c.errorType
 		}
-		signature = c.instantiateTsPlusOperation(node, args, original, mode)
+		signature = c.instantiateNeoscriptOperation(node, args, original, mode)
 		if !c.isSignatureApplicable(node, args, signature, c.assignableRelation, mode, false, nil) {
 			candidate.finish(false)
 			return nil
 		}
-		c.deriveTsPlusAuto(node, args, signature)
-		c.selectTsPlusOperation(node, registration, original, signature, node.Expression(), mode)
+		c.deriveNeoscriptAuto(node, args, signature)
+		c.selectNeoscriptOperation(node, registration, original, signature, node.Expression(), mode)
 		candidate.finish(true)
 		return c.getReturnTypeOfSignature(signature)
 	}
 	return nil
 }
 
-func tsPlusBinaryOperator(kind ast.Kind) bool {
+func neoscriptBinaryOperator(kind ast.Kind) bool {
 	switch kind {
 	case ast.KindPlusToken, ast.KindMinusToken, ast.KindAsteriskToken, ast.KindAsteriskAsteriskToken,
 		ast.KindSlashToken, ast.KindPercentToken, ast.KindLessThanToken, ast.KindLessThanEqualsToken,
@@ -121,22 +121,22 @@ func tsPlusBinaryOperator(kind ast.Kind) bool {
 	return false
 }
 
-func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, leftType, rightType *Type) {
+func (c *Checker) checkNeoscriptBinary(node *ast.Node, mode CheckMode) (result, leftType, rightType *Type) {
 	operator := node.AsBinaryExpression().OperatorToken.Kind
-	if c.tsPlus.index == nil || !tsPlusBinaryOperator(operator) || !c.tsPlus.index.HasOperator(scanner.TokenToString(operator)) {
+	if c.neoscript.index == nil || !neoscriptBinaryOperator(operator) || !c.neoscript.index.HasOperator(scanner.TokenToString(operator)) {
 		return nil, nil, nil
 	}
-	if c.tsPlus.resolvingOperators == nil {
-		c.tsPlus.resolvingOperators = make(map[*ast.Node]bool)
+	if c.neoscript.resolvingOperators == nil {
+		c.neoscript.resolvingOperators = make(map[*ast.Node]bool)
 	}
-	if c.tsPlus.resolvingOperators[node] {
+	if c.neoscript.resolvingOperators[node] {
 		return nil, nil, nil
 	}
-	c.tsPlus.resolvingOperators[node] = true
-	defer delete(c.tsPlus.resolvingOperators, node)
+	c.neoscript.resolvingOperators[node] = true
+	defer delete(c.neoscript.resolvingOperators, node)
 	c.checkNotCanceled()
 	var resolved *Signature
-	cached, finish := c.beginTsPlusOperatorRequest(node, mode)
+	cached, finish := c.beginNeoscriptOperatorRequest(node, mode)
 	if finish != nil {
 		defer func() { finish(resolved) }()
 	}
@@ -152,26 +152,26 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 	// Only context-sensitive operands need a deferred check. Check independent
 	// operands in their final mode so native binary prefixes are traversed once,
 	// while callbacks still wait for the selected signature's contextual type.
-	leftType = c.checkTsPlusOperatorOperand(binary.Left, operandMode)
+	leftType = c.checkNeoscriptOperatorOperand(binary.Left, operandMode)
 	seen := make(map[*Signature]bool)
 	var last *Signature
 	for i := range 2 {
 		operandType := leftType
 		if i == 1 {
-			rightType = c.checkTsPlusOperatorOperand(binary.Right, operandMode)
+			rightType = c.checkNeoscriptOperatorOperand(binary.Right, operandMode)
 			operandType = rightType
 		}
-		for _, tag := range c.TsPlusRelevantTags(operandType) {
-			for _, registration := range c.TsPlusRegistrations(tsplus.AnnotationOperator, tag, scanner.TokenToString(binary.OperatorToken.Kind)) {
-				for _, original := range c.tsPlusOperationSignatures(registration) {
+		for _, tag := range c.NeoscriptRelevantTags(operandType) {
+			for _, registration := range c.NeoscriptRegistrations(neoscript.AnnotationOperator, tag, scanner.TokenToString(binary.OperatorToken.Kind)) {
+				for _, original := range c.neoscriptOperationSignatures(registration) {
 					if seen[original] {
 						continue
 					}
 					seen[original] = true
-					candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-					signature := c.instantiateTsPlusOperation(node, args, original, operandMode|CheckModeSkipContextSensitive)
+					candidate := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
+					signature := c.instantiateNeoscriptOperation(node, args, original, operandMode|CheckModeSkipContextSensitive)
 					last = signature
-					if !c.tsPlusOperationHasArity(signature, 2) || !c.isSignatureApplicable(node, args, signature, c.assignableRelation, operandMode|CheckModeSkipContextSensitive, false, nil) {
+					if !c.neoscriptOperationHasArity(signature, 2) || !c.isSignatureApplicable(node, args, signature, c.assignableRelation, operandMode|CheckModeSkipContextSensitive, false, nil) {
 						candidate.finish(false)
 						continue
 					}
@@ -182,14 +182,14 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 					if complete {
 						argumentMode = CheckModeNormal
 					}
-					signature = c.instantiateTsPlusOperation(node, args, original, argumentMode)
+					signature = c.instantiateNeoscriptOperation(node, args, original, argumentMode)
 					last = signature
 					if !c.isSignatureApplicable(node, args, signature, c.assignableRelation, argumentMode, false, nil) {
 						candidate.finish(false)
 						continue
 					}
-					c.deriveTsPlusAuto(node, args, signature)
-					c.selectTsPlusOperation(node, registration, original, signature, binary.Left, mode)
+					c.deriveNeoscriptAuto(node, args, signature)
+					c.selectNeoscriptOperation(node, registration, original, signature, binary.Left, mode)
 					candidate.finish(true)
 					result = c.getReturnTypeOfSignature(signature)
 					if complete && result != c.errorType && result != c.silentNeverType {
@@ -201,12 +201,12 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 		}
 	}
 	if last != nil {
-		if !c.tsPlusOperationHasArity(last, 2) {
+		if !c.neoscriptOperationHasArity(last, 2) {
 			c.error(node, diagnostics.Operator_extensions_must_accept_both_operands)
 		} else {
 			// Recovery reports diagnostics without publishing conversions from the
 			// failed candidate, including conversions of an earlier valid operand.
-			recovery := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
+			recovery := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
 			defer recovery.finish(false)
 			c.isSignatureApplicable(node, args, last, c.assignableRelation, operandMode, true, nil)
 		}
@@ -215,30 +215,30 @@ func (c *Checker) checkTsPlusBinary(node *ast.Node, mode CheckMode) (result, lef
 	// A nil operand asks native fallback to complete a deferred contextual check.
 	// Inferential checks must also replay their effects (such as marking skipped
 	// generic functions for higher-order inference), not merely reuse their types.
-	if mode&CheckModeInferential != 0 || mode&CheckModeSkipContextSensitive == 0 && c.tsPlusOperatorOperandNeedsContext(binary.Left) {
+	if mode&CheckModeInferential != 0 || mode&CheckModeSkipContextSensitive == 0 && c.neoscriptOperatorOperandNeedsContext(binary.Left) {
 		leftType = nil
 	}
-	if mode&CheckModeInferential != 0 || mode&CheckModeSkipContextSensitive == 0 && c.tsPlusOperatorOperandNeedsContext(binary.Right) {
+	if mode&CheckModeInferential != 0 || mode&CheckModeSkipContextSensitive == 0 && c.neoscriptOperatorOperandNeedsContext(binary.Right) {
 		rightType = nil
 	}
 	return nil, leftType, rightType
 }
 
-func (c *Checker) checkTsPlusOperatorOperand(node *ast.Node, mode CheckMode) *Type {
-	if mode&CheckModeSkipContextSensitive == 0 && c.tsPlusOperatorOperandNeedsContext(node) {
+func (c *Checker) checkNeoscriptOperatorOperand(node *ast.Node, mode CheckMode) *Type {
+	if mode&CheckModeSkipContextSensitive == 0 && c.neoscriptOperatorOperandNeedsContext(node) {
 		mode |= CheckModeSkipContextSensitive
 	}
 	return c.checkExpressionEx(node, mode)
 }
 
-// tsPlusOperatorOperandNeedsContext classifies syntax, not types. Logical
+// neoscriptOperatorOperandNeedsContext classifies syntax, not types. Logical
 // operators can forward an enclosing operand context, including && (which is
 // not context-sensitive for ordinary overload inference). Calls and arithmetic
 // binaries check their arguments under their own contexts; they do not forward
 // an operand context to nested callbacks. Containers must use this same predicate
 // recursively so forwarding expressions nested inside them remain deferred.
-func (c *Checker) tsPlusOperatorOperandNeedsContext(node *ast.Node) bool {
-	if sensitive, ok := c.tsPlus.operatorOperandContext[node]; ok {
+func (c *Checker) neoscriptOperatorOperandNeedsContext(node *ast.Node) bool {
+	if sensitive, ok := c.neoscript.operatorOperandContext[node]; ok {
 		return sensitive
 	}
 	var sensitive bool
@@ -246,32 +246,32 @@ func (c *Checker) tsPlusOperatorOperandNeedsContext(node *ast.Node) bool {
 	case ast.KindBinaryExpression:
 		binary := node.AsBinaryExpression()
 		if ast.IsLogicalOrCoalescingBinaryOperator(binary.OperatorToken.Kind) {
-			sensitive = c.tsPlusOperatorOperandNeedsContext(binary.Left) || c.tsPlusOperatorOperandNeedsContext(binary.Right)
+			sensitive = c.neoscriptOperatorOperandNeedsContext(binary.Left) || c.neoscriptOperatorOperandNeedsContext(binary.Right)
 		} else if binary.OperatorToken.Kind == ast.KindCommaToken {
-			sensitive = c.tsPlusOperatorOperandNeedsContext(binary.Right)
+			sensitive = c.neoscriptOperatorOperandNeedsContext(binary.Right)
 		}
 	case ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration, ast.KindFunctionDeclaration:
 		sensitive = true
 	case ast.KindObjectLiteralExpression, ast.KindJsxAttributes:
-		sensitive = core.Some(node.Properties(), c.tsPlusOperatorOperandNeedsContext)
+		sensitive = core.Some(node.Properties(), c.neoscriptOperatorOperandNeedsContext)
 		if node.Kind == ast.KindJsxAttributes && ast.IsJsxOpeningElement(node.Parent) {
-			sensitive = sensitive || core.Some(node.Parent.Parent.Children().Nodes, c.tsPlusOperatorOperandNeedsContext)
+			sensitive = sensitive || core.Some(node.Parent.Parent.Children().Nodes, c.neoscriptOperatorOperandNeedsContext)
 		}
 	case ast.KindArrayLiteralExpression:
-		sensitive = core.Some(node.Elements(), c.tsPlusOperatorOperandNeedsContext)
+		sensitive = core.Some(node.Elements(), c.neoscriptOperatorOperandNeedsContext)
 	case ast.KindPropertyAssignment, ast.KindJsxAttribute:
-		sensitive = node.Initializer() != nil && c.tsPlusOperatorOperandNeedsContext(node.Initializer())
+		sensitive = node.Initializer() != nil && c.neoscriptOperatorOperandNeedsContext(node.Initializer())
 	case ast.KindYieldExpression, ast.KindJsxExpression, ast.KindSpreadAssignment, ast.KindSpreadElement:
-		sensitive = node.Expression() != nil && c.tsPlusOperatorOperandNeedsContext(node.Expression())
+		sensitive = node.Expression() != nil && c.neoscriptOperatorOperandNeedsContext(node.Expression())
 	case ast.KindAsExpression, ast.KindTypeAssertionExpression:
-		sensitive = ast.IsConstAssertion(node) && c.tsPlusOperatorOperandNeedsContext(node.Expression())
+		sensitive = ast.IsConstAssertion(node) && c.neoscriptOperatorOperandNeedsContext(node.Expression())
 	case ast.KindParenthesizedExpression:
-		sensitive = c.tsPlusOperatorOperandNeedsContext(node.Expression())
+		sensitive = c.neoscriptOperatorOperandNeedsContext(node.Expression())
 	case ast.KindConditionalExpression:
-		sensitive = c.tsPlusOperatorOperandNeedsContext(node.AsConditionalExpression().WhenTrue) || c.tsPlusOperatorOperandNeedsContext(node.AsConditionalExpression().WhenFalse)
+		sensitive = c.neoscriptOperatorOperandNeedsContext(node.AsConditionalExpression().WhenTrue) || c.neoscriptOperatorOperandNeedsContext(node.AsConditionalExpression().WhenFalse)
 	default:
 		sensitive = c.isContextSensitive(node)
 	}
-	c.tsPlus.operatorOperandContext[node] = sensitive
+	c.neoscript.operatorOperandContext[node] = sensitive
 	return sensitive
 }

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -6,14 +6,14 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 const pipeableBox = `/** @@ type Box */
 export interface Box<A> { readonly value: A }
 `
 
-func TestTsPlusPipeableGenericSelection(t *testing.T) {
+func TestNeoscriptPipeableGenericSelection(t *testing.T) {
 	t.Parallel()
 
 	for _, mode := range []string{"checked", "direct", "noCheck", "signatureHelp"} {
@@ -60,22 +60,22 @@ const extra: number = chosen.extra;
 				if probe == nil || len(candidates) != 1 {
 					t.Fatal("missing pipeable signature-help candidate")
 				}
-				if _, ok := c.TsPlusResult(calls[0]); ok {
+				if _, ok := c.NeoscriptResult(calls[0]); ok {
 					t.Fatal("signature help published a pipeable operation")
 				}
 			}
-			if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitDeclaration); err != nil {
+			if _, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitDeclaration); err != nil {
 				t.Fatal(err)
 			}
 			selected := 0
 			for _, call := range calls {
-				result, ok := c.TsPlusResult(call)
+				result, ok := c.NeoscriptResult(call)
 				if !ok {
 					continue
 				}
 				selected++
 				op, selection := result.Plan.Operations[0], result.Selections[0]
-				if op.Kind != tsplus.AnnotationPipeable || op.Pipeable != tsplus.PipeableCurried || op.Receiver != call.Expression().Expression() || op.Source != p.GetSourceFile("/src/lib.ts") || op.Declaration != selection.Symbol.ValueDeclaration() || selection.Editor.ThisParameter() == nil || selection.Original.ThisParameter() != nil {
+				if op.Kind != neoscript.AnnotationPipeable || op.Pipeable != neoscript.PipeableCurried || op.Receiver != call.Expression().Expression() || op.Source != p.GetSourceFile("/src/lib.ts") || op.Declaration != selection.Symbol.ValueDeclaration() || selection.Editor.ThisParameter() == nil || selection.Original.ThisParameter() != nil {
 					t.Fatalf("lost pipeable selection provenance: %+v", result)
 				}
 			}
@@ -83,7 +83,7 @@ const extra: number = chosen.extra;
 				t.Fatalf("got %d pipeable selections, want 6", selected)
 			}
 			for name, want := range map[string]string{"mapped": "Box<string>", "chosen": "{ label: string; extra: number; }", "inferred": "{ label: string; extra: number; }", "defaulted": "string", "explicit": "boolean", "rested": "number"} {
-				if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, name))); got != want {
+				if got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, file, name))); got != want {
 					t.Errorf("%s type = %s, want %s", name, got, want)
 				}
 			}
@@ -91,7 +91,7 @@ const extra: number = chosen.extra;
 	}
 }
 
-func TestTsPlusPipeableBackingThroughImportAlias(t *testing.T) {
+func TestNeoscriptPipeableBackingThroughImportAlias(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
@@ -116,7 +116,7 @@ export const result = alias(2)(1);`,
 	}
 }
 
-func TestTsPlusPipeableDeclarationForms(t *testing.T) {
+func TestNeoscriptPipeableDeclarationForms(t *testing.T) {
 	t.Parallel()
 
 	source := pipeableBox + `
@@ -158,7 +158,7 @@ export function narrow(box: Box<unknown>) {
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusPipeableConstraintsAndRejectedCalls(t *testing.T) {
+func TestNeoscriptPipeableConstraintsAndRejectedCalls(t *testing.T) {
 	t.Parallel()
 
 	source := pipeableBox + `
@@ -185,13 +185,13 @@ export const extracted = rich.choose;
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	for _, call := range fluentCalls(file) {
-		if result, ok := c.TsPlusResult(call); ok {
+		if result, ok := c.NeoscriptResult(call); ok {
 			t.Fatalf("rejected pipeable call has a plan: %+v", result)
 		}
 	}
 }
 
-func TestTsPlusPipeableCheckerIsolation(t *testing.T) {
+func TestNeoscriptPipeableCheckerIsolation(t *testing.T) {
 	t.Parallel()
 
 	count := 2
@@ -209,11 +209,11 @@ export const result = box.unwrap();`,
 	}
 	originals := make(chan *checker.Signature, count)
 	p.ForEachCheckerParallel(func(_ int, c *checker.Checker) {
-		if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript); err != nil {
+		if _, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript); err != nil {
 			t.Error(err)
 			return
 		}
-		result, ok := c.TsPlusResult(call)
+		result, ok := c.NeoscriptResult(call)
 		if !ok {
 			t.Error("missing checker-local pipeable selection")
 			return

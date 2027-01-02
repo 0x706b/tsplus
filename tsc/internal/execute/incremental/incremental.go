@@ -43,7 +43,7 @@ func NewBuildInfoReader(
 }
 
 func ReadBuildInfoProgram(config *tsoptions.ParsedCommandLine, reader BuildInfoReader, host compiler.CompilerHost) *Program {
-	if config.CompilerOptions().TsPlusEnabled != core.TSFalse {
+	if config.CompilerOptions().NeoscriptEnabled != core.TSFalse {
 		return nil
 	}
 	// Read buildInfo file

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -234,7 +234,7 @@ export function third(n: number): number { if (n) return third(n - 1); return n;
 		requireNoDiagnostics(t, c.GetDiagnostics(t.Context(), file))
 		for _, declaration := range file.Statements.Nodes {
 			if ast.IsFunctionDeclaration(declaration) && ast.HasSyntacticModifier(declaration, ast.ModifierFlagsExport) {
-				if result, ok := c.TsPlusResult(declaration); !ok || result.Plan.TailRecursion == nil {
+				if result, ok := c.NeoscriptResult(declaration); !ok || result.Plan.TailRecursion == nil {
 					t.Errorf("missing tail recursion plan for %s", declaration.Name().Text())
 				}
 			}
@@ -347,7 +347,7 @@ func TestTailRecGateAndExactAnnotation(t *testing.T) {
 			}
 			p := newProgram(t, map[string]string{"/src/main.ts": `/** @@ ` + annotation + ` */
 export function f(n: number): number { const g = () => n; if (n === 0) return g(); return f(n - 1); }
-export const result = f(3);`}, []string{"/src/main.ts"}, &core.CompilerOptions{Module: core.ModuleKindCommonJS, Target: core.ScriptTargetES2020, Strict: core.TSTrue, TsPlusEnabled: enabled, OutDir: "/out", Types: []string{}})
+export const result = f(3);`}, []string{"/src/main.ts"}, &core.CompilerOptions{Module: core.ModuleKindCommonJS, Target: core.ScriptTargetES2020, Strict: core.TSTrue, NeoscriptEnabled: enabled, OutDir: "/out", Types: []string{}})
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			out := emit(t, p)
 			if strings.Contains(out["/out/main.js"], "continue tailRec") {

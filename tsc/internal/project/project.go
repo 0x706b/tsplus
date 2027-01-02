@@ -185,11 +185,11 @@ type Project struct {
 	contentMapperWatch        *WatchedFiles[[]tspath.RootedFilePath]
 	contentMapperWatchedFiles *collections.Set[tspath.PathKey]
 
-	tsPlusWatch            *WatchedFiles[[]compiler.TsPlusInput]
-	tsPlusInputs           []compiler.TsPlusInput
-	resolutionInputs       []compiler.TsPlusInput
-	configResolutionInputs []compiler.TsPlusInput
-	tsPlusWatchInputs      []TsPlusWatchInput
+	neoscriptWatch         *WatchedFiles[[]compiler.NeoscriptInput]
+	neoscriptInputs        []compiler.NeoscriptInput
+	resolutionInputs       []compiler.NeoscriptInput
+	configResolutionInputs []compiler.NeoscriptInput
+	neoscriptWatchInputs   []NeoscriptWatchInput
 
 	checkerPool *checkerPool
 
@@ -329,7 +329,7 @@ func NewProject(
 			core.Identity,
 		)
 	}
-	project.tsPlusWatch = newTsPlusWatch(builder, id)
+	project.neoscriptWatch = newNeoscriptWatch(builder, id)
 	project.contentMapperWatch = NewWatchedFilesForPaths(
 		"content mapper configuration files for "+string(id),
 		lsproto.WatchKindCreate|lsproto.WatchKindChange|lsproto.WatchKindDelete,
@@ -450,11 +450,11 @@ func (p *Project) Clone() *Project {
 		contentMapperWatch:        p.contentMapperWatch,
 		contentMapperWatchedFiles: p.contentMapperWatchedFiles,
 
-		tsPlusWatch:            p.tsPlusWatch,
-		tsPlusInputs:           p.tsPlusInputs,
+		neoscriptWatch:         p.neoscriptWatch,
+		neoscriptInputs:        p.neoscriptInputs,
 		resolutionInputs:       p.resolutionInputs,
 		configResolutionInputs: p.configResolutionInputs,
-		tsPlusWatchInputs:      p.tsPlusWatchInputs,
+		neoscriptWatchInputs:   p.neoscriptWatchInputs,
 
 		checkerPool: p.checkerPool,
 
@@ -537,7 +537,7 @@ func (p *Project) hasPotentialProjectReference(projectTreeRequest *ProjectTreeRe
 type CreateProgramResult struct {
 	Program          *compiler.Program
 	UpdateKind       ProgramUpdateKind
-	ResolutionInputs []compiler.TsPlusInput
+	ResolutionInputs []compiler.NeoscriptInput
 }
 
 func (p *Project) CreateProgram(ctx context.Context) CreateProgramResult {
@@ -636,7 +636,7 @@ func (p *Project) CreateProgram(ctx context.Context) CreateProgramResult {
 
 	newProgram.BindSourceFiles()
 
-	var resolutionInputs []compiler.TsPlusInput
+	var resolutionInputs []compiler.NeoscriptInput
 	if resolutionProbeFS != nil {
 		if commandLine != nil && commandLine.CompilerOptions().UsesWildcardTypes() {
 			module.GetAutomaticTypeDirectiveNames(commandLine.CompilerOptions(), commandLine.BaseDirectory(), resolutionProbeFS)

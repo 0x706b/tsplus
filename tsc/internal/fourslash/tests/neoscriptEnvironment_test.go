@@ -7,7 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/testutil"
 )
 
-func verifyTsPlusEnvironment(t *testing.T, f *fourslash.FourslashTest, enabled bool) {
+func verifyNeoscriptEnvironment(t *testing.T, f *fourslash.FourslashTest, enabled bool) {
 	t.Helper()
 	for _, test := range []struct {
 		marker string
@@ -35,22 +35,22 @@ func verifyTsPlusEnvironment(t *testing.T, f *fourslash.FourslashTest, enabled b
 	f.VerifyNoErrors(t)
 }
 
-func TestTsPlusFourslashEnvironment(t *testing.T) {
+func TestNeoscriptFourslashEnvironment(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
 		name, directive, config, base string
 		enabled                       bool
 	}{
 		{name: "inferred default"},
-		{name: "inferred enabled", directive: "// @tsPlusEnabled: true\n", enabled: true},
-		{name: "inferred disabled", directive: "// @tsPlusEnabled: false\n"},
+		{name: "inferred enabled", directive: "// @neoscriptEnabled: true\n", enabled: true},
+		{name: "inferred disabled", directive: "// @neoscriptEnabled: false\n"},
 		{name: "configured default", config: `{}`},
-		{name: "configured directive", directive: "// @tsPlusEnabled: true\n", config: `{}`, enabled: true},
-		{name: "configured enabled", config: `{"compilerOptions":{"tsPlusEnabled":true}}`, enabled: true},
-		{name: "configured disabled", directive: "// @tsPlusEnabled: true\n", config: `{"compilerOptions":{"tsPlusEnabled":false}}`},
-		{name: "inherited enabled", config: `{"extends":"./base.json"}`, base: `{"compilerOptions":{"tsPlusEnabled":true}}`, enabled: true},
-		{name: "inherited disabled", directive: "// @tsPlusEnabled: true\n", config: `{"extends":"./base.json"}`, base: `{"compilerOptions":{"tsPlusEnabled":false}}`},
-		{name: "inherited overridden", config: `{"extends":"./base.json","compilerOptions":{"tsPlusEnabled":false}}`, base: `{"compilerOptions":{"tsPlusEnabled":true}}`},
+		{name: "configured directive", directive: "// @neoscriptEnabled: true\n", config: `{}`, enabled: true},
+		{name: "configured enabled", config: `{"compilerOptions":{"neoscriptEnabled":true}}`, enabled: true},
+		{name: "configured disabled", directive: "// @neoscriptEnabled: true\n", config: `{"compilerOptions":{"neoscriptEnabled":false}}`},
+		{name: "inherited enabled", config: `{"extends":"./base.json"}`, base: `{"compilerOptions":{"neoscriptEnabled":true}}`, enabled: true},
+		{name: "inherited disabled", directive: "// @neoscriptEnabled: true\n", config: `{"extends":"./base.json"}`, base: `{"compilerOptions":{"neoscriptEnabled":false}}`},
+		{name: "inherited overridden", config: `{"extends":"./base.json","compilerOptions":{"neoscriptEnabled":false}}`, base: `{"compilerOptions":{"neoscriptEnabled":true}}`},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
@@ -68,12 +68,12 @@ type T = /*types*/unknown;
 `
 			f, done := fourslash.NewFourslash(t, nil, content)
 			defer done()
-			verifyTsPlusEnvironment(t, f, test.enabled)
+			verifyNeoscriptEnvironment(t, f, test.enabled)
 		})
 	}
 }
 
-func TestTsPlusFourslashConfigurationEdits(t *testing.T) {
+func TestNeoscriptFourslashConfigurationEdits(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @Filename: tsconfig.json
@@ -83,18 +83,18 @@ func TestTsPlusFourslashConfigurationEdits(t *testing.T) {
 type T = /*types*/unknown;
 `)
 	defer done()
-	verifyTsPlusEnvironment(t, f, false)
+	verifyNeoscriptEnvironment(t, f, false)
 	for _, test := range []struct {
 		config  string
 		enabled bool
 	}{
-		{`{"compilerOptions":{"tsPlusEnabled":true}}`, true},
+		{`{"compilerOptions":{"neoscriptEnabled":true}}`, true},
 		{`{}`, false},
-		{`{"compilerOptions":{"tsPlusEnabled":false}}`, false},
+		{`{"compilerOptions":{"neoscriptEnabled":false}}`, false},
 	} {
 		f.GoToFile(t, "tsconfig.json")
 		f.ReplaceLine(t, 0, test.config)
 		f.GoToFile(t, "main.ts")
-		verifyTsPlusEnvironment(t, f, test.enabled)
+		verifyNeoscriptEnvironment(t, f, test.enabled)
 	}
 }

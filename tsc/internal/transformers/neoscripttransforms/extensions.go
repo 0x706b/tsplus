@@ -1,13 +1,13 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func isRuntimeExtension(kind tsplus.AnnotationKind) bool {
+func isRuntimeExtension(kind neoscript.AnnotationKind) bool {
 	switch kind {
-	case tsplus.AnnotationFluent, tsplus.AnnotationPipeable, tsplus.AnnotationGetter, tsplus.AnnotationStatic, tsplus.AnnotationIndexer, tsplus.AnnotationPipeableIndexer, tsplus.AnnotationOperator, tsplus.AnnotationPipeableOperator:
+	case neoscript.AnnotationFluent, neoscript.AnnotationPipeable, neoscript.AnnotationGetter, neoscript.AnnotationStatic, neoscript.AnnotationIndexer, neoscript.AnnotationPipeableIndexer, neoscript.AnnotationOperator, neoscript.AnnotationPipeableOperator:
 		return true
 	}
 	return false
@@ -116,7 +116,7 @@ func (tx *FluentTransformer) sequence(first, second *ast.Node) *ast.Node {
 	return tx.Factory().NewParenthesizedExpression(tx.Factory().NewBinaryExpression(nil, first, nil, tx.Factory().NewToken(ast.KindCommaToken), second))
 }
 
-func (tx *FluentTransformer) extensionCall(node *ast.Node, op tsplus.Operation, self *ast.Node, args []*ast.Node) *ast.Node {
+func (tx *FluentTransformer) extensionCall(node *ast.Node, op neoscript.Operation, self *ast.Node, args []*ast.Node) *ast.Node {
 	offset := 0
 	if !ast.IsCallExpression(node) {
 		offset = 1
@@ -124,13 +124,13 @@ func (tx *FluentTransformer) extensionCall(node *ast.Node, op tsplus.Operation, 
 	return tx.extensionCallOffset(node, op, self, args, offset)
 }
 
-func (tx *FluentTransformer) extensionCallOffset(node *ast.Node, op tsplus.Operation, self *ast.Node, args []*ast.Node, offset int) *ast.Node {
+func (tx *FluentTransformer) extensionCallOffset(node *ast.Node, op neoscript.Operation, self *ast.Node, args []*ast.Node, offset int) *ast.Node {
 	args = tx.autoArguments(node, args, offset)
 	args = tx.traceArguments(node, args, offset)
 	calleeLoc := calleeSourceMapTarget(node)
 	impl := tx.implementation(op)
 	tx.markCalleeSourceMap(impl, calleeLoc)
-	if op.Pipeable == tsplus.PipeableCurried {
+	if op.Pipeable == neoscript.PipeableCurried {
 		return tx.curriedCall(impl, self, args, calleeLoc)
 	}
 	if self != nil {
@@ -139,7 +139,7 @@ func (tx *FluentTransformer) extensionCallOffset(node *ast.Node, op tsplus.Opera
 	return tx.call(impl, args)
 }
 
-func (tx *FluentTransformer) lowerExtension(node *ast.Node, op tsplus.Operation) *ast.Node {
+func (tx *FluentTransformer) lowerExtension(node *ast.Node, op neoscript.Operation) *ast.Node {
 	switch node.Kind {
 	case ast.KindCallExpression:
 		var args []*ast.Node
@@ -150,7 +150,7 @@ func (tx *FluentTransformer) lowerExtension(node *ast.Node, op tsplus.Operation)
 		if op.Receiver != nil {
 			receiver = tx.Visitor().VisitNode(op.Receiver)
 		}
-		if op.Kind == tsplus.AnnotationStatic {
+		if op.Kind == neoscript.AnnotationStatic {
 			result := tx.extensionCall(node, op, nil, args)
 			if receiver != nil {
 				result = tx.sequence(receiver, result)
@@ -159,10 +159,10 @@ func (tx *FluentTransformer) lowerExtension(node *ast.Node, op tsplus.Operation)
 		}
 		return tx.extensionCall(node, op, receiver, args)
 	case ast.KindPropertyAccessExpression:
-		if op.Kind == tsplus.AnnotationGetter {
+		if op.Kind == neoscript.AnnotationGetter {
 			return tx.extensionCall(node, op, tx.Visitor().VisitNode(node.Expression()), nil)
 		}
-		if op.Kind == tsplus.AnnotationStatic {
+		if op.Kind == neoscript.AnnotationStatic {
 			implementation := tx.implementation(op)
 			tx.markCalleeSourceMap(implementation, node.Name())
 			if op.Receiver != nil {

@@ -1,26 +1,26 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/transformers"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-// TailRecTransformer consumes complete validated function plans after ts-plus
+// TailRecTransformer consumes complete validated function plans after neoscript
 // expression lowering. Original-node links preserve identity across that pass.
 type TailRecTransformer struct {
 	transformers.Transformer
-	plans map[*ast.Node]tsplus.NodePlan
+	plans map[*ast.Node]neoscript.NodePlan
 }
 
-func NewTailRecTransformer(opts *transformers.TransformOptions, prepared *tsplus.PreparedFile) *transformers.Transformer {
-	tx := &TailRecTransformer{plans: map[*ast.Node]tsplus.NodePlan{}}
-	if !opts.CompilerOptions.TsPlusEnabled.IsFalse() && prepared != nil {
+func NewTailRecTransformer(opts *transformers.TransformOptions, prepared *neoscript.PreparedFile) *transformers.Transformer {
+	tx := &TailRecTransformer{plans: map[*ast.Node]neoscript.NodePlan{}}
+	if !opts.CompilerOptions.NeoscriptEnabled.IsFalse() && prepared != nil {
 		for entry := range prepared.Nodes() {
-			if entry.Plan.TailRecursion != nil && tsplus.TailRecFunction(entry.Plan.TailRecursion.Declaration) == entry.Node {
+			if entry.Plan.TailRecursion != nil && neoscript.TailRecFunction(entry.Plan.TailRecursion.Declaration) == entry.Node {
 				tx.plans[entry.Node] = entry.Plan
 			}
 		}

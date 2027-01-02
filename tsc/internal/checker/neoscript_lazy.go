@@ -3,17 +3,17 @@ package checker
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 // Lazy adaptation is a call-site protocol, not an assignability relation.
-func (c *Checker) tsPlusLazyValue(t *Type) *Type {
+func (c *Checker) neoscriptLazyValue(t *Type) *Type {
 	if t == nil || t.ObjectFlags()&ObjectFlagsReference == 0 || t.symbol == nil || len(t.symbol.Declarations()) == 0 {
 		return nil
 	}
-	for _, annotation := range c.tsPlus.annotations[t.symbol.Declarations()[0]] {
-		if annotation.Kind == tsplus.AnnotationType {
-			if annotation.Target != "tsplus/LazyArgument" {
+	for _, annotation := range c.neoscript.annotations[t.symbol.Declarations()[0]] {
+		if annotation.Kind == neoscript.AnnotationType {
+			if annotation.Target != "neoscript/LazyArgument" {
 				return nil
 			}
 			args := c.getTypeArguments(t)
@@ -26,29 +26,29 @@ func (c *Checker) tsPlusLazyValue(t *Type) *Type {
 	return nil
 }
 
-func (c *Checker) tsPlusLazyReceiverContext(signature *Signature, t *Type) *Type {
-	if info, ok := c.tsPlusFluentSignature(signature); ok && (info.registration.Annotation.Kind == tsplus.AnnotationFluent || info.registration.Annotation.Kind == tsplus.AnnotationPipeable) {
-		return c.tsPlusLazyContext(t)
+func (c *Checker) neoscriptLazyReceiverContext(signature *Signature, t *Type) *Type {
+	if info, ok := c.neoscriptFluentSignature(signature); ok && (info.registration.Annotation.Kind == neoscript.AnnotationFluent || info.registration.Annotation.Kind == neoscript.AnnotationPipeable) {
+		return c.neoscriptLazyContext(t)
 	}
 	return t
 }
 
-func (c *Checker) tsPlusLazyReceiverTarget(signature *Signature, expression *ast.Node, argument, parameter *Type, mode CheckMode, report bool, output *[]*ast.Diagnostic, lazy *[]tsplus.LazyConversion) (*Type, bool) {
-	if info, ok := c.tsPlusFluentSignature(signature); ok && (info.registration.Annotation.Kind == tsplus.AnnotationFluent || info.registration.Annotation.Kind == tsplus.AnnotationPipeable) {
-		return c.tsPlusLazyTarget(expression, argument, parameter, mode, report, output, lazy)
+func (c *Checker) neoscriptLazyReceiverTarget(signature *Signature, expression *ast.Node, argument, parameter *Type, mode CheckMode, report bool, output *[]*ast.Diagnostic, lazy *[]neoscript.LazyConversion) (*Type, bool) {
+	if info, ok := c.neoscriptFluentSignature(signature); ok && (info.registration.Annotation.Kind == neoscript.AnnotationFluent || info.registration.Annotation.Kind == neoscript.AnnotationPipeable) {
+		return c.neoscriptLazyTarget(expression, argument, parameter, mode, report, output, lazy)
 	}
 	return parameter, true
 }
 
-func (c *Checker) tsPlusLazyContext(t *Type) *Type {
-	if value := c.tsPlusLazyValue(t); value != nil {
+func (c *Checker) neoscriptLazyContext(t *Type) *Type {
+	if value := c.neoscriptLazyValue(t); value != nil {
 		return c.getUnionTypeEx([]*Type{t, value}, UnionReductionNone, nil, nil)
 	}
 	return t
 }
 
-func (c *Checker) tsPlusLazyTarget(expression *ast.Node, argument, parameter *Type, mode CheckMode, report bool, output *[]*ast.Diagnostic, lazy *[]tsplus.LazyConversion) (*Type, bool) {
-	value := c.tsPlusLazyValue(parameter)
+func (c *Checker) neoscriptLazyTarget(expression *ast.Node, argument, parameter *Type, mode CheckMode, report bool, output *[]*ast.Diagnostic, lazy *[]neoscript.LazyConversion) (*Type, bool) {
+	value := c.neoscriptLazyValue(parameter)
 	if value == nil {
 		return parameter, true
 	}
@@ -104,18 +104,18 @@ func (c *Checker) tsPlusLazyTarget(expression *ast.Node, argument, parameter *Ty
 				return value, true
 			}
 		}
-		*lazy = append(*lazy, tsplus.LazyConversion{Expression: expression})
+		*lazy = append(*lazy, neoscript.LazyConversion{Expression: expression})
 	}
 	return value, true
 }
 
 // Each successful applicability pass replaces the consumer's entire list.
-func (c *Checker) stageTsPlusLazy(node *ast.Node, lazy []tsplus.LazyConversion) {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || c.isInferencePartiallyBlocked {
+func (c *Checker) stageNeoscriptLazy(node *ast.Node, lazy []neoscript.LazyConversion) {
+	if c.neoscript.index == nil || c.neoscript.index.Empty() || c.isInferencePartiallyBlocked {
 		return
 	}
-	if len(lazy) == 0 && len(c.currentTsPlusResult(node).Plan.Lazy) == 0 {
+	if len(lazy) == 0 && len(c.currentNeoscriptResult(node).Plan.Lazy) == 0 {
 		return
 	}
-	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Lazy = lazy })
+	c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) { plan.Lazy = lazy })
 }

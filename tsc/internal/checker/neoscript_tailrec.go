@@ -3,30 +3,30 @@ package checker
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func (c *Checker) checkTsPlusTailRecursions(file *ast.SourceFile) {
-	if file.IsDeclarationFile || c.compilerOptions.TsPlusEnabled.IsFalse() {
+func (c *Checker) checkNeoscriptTailRecursions(file *ast.SourceFile) {
+	if file.IsDeclarationFile || c.compilerOptions.NeoscriptEnabled.IsFalse() {
 		return
 	}
-	for a := range c.tsPlus.index.SourceAnnotations(file) {
-		if a.Kind == tsplus.AnnotationTailRec {
-			c.checkTsPlusTailRecursion(a.Declaration)
+	for a := range c.neoscript.index.SourceAnnotations(file) {
+		if a.Kind == neoscript.AnnotationTailRec {
+			c.checkNeoscriptTailRecursion(a.Declaration)
 		}
 	}
 }
 
-func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
+func (c *Checker) checkNeoscriptTailRecursion(declaration *ast.Node) {
 	valid := true
 	reject := func(node *ast.Node, message *diagnostics.Message, args ...any) {
 		valid = false
-		c.stageTsPlusDiagnostic(declaration, NewDiagnosticForNode(node, message, args...))
+		c.stageNeoscriptDiagnostic(declaration, NewDiagnosticForNode(node, message, args...))
 	}
 	unsupported := func(node *ast.Node, message *diagnostics.Message) {
 		reject(node, message)
 	}
-	function := tsplus.TailRecFunction(declaration)
+	function := neoscript.TailRecFunction(declaration)
 	if function == nil {
 		reject(declaration, diagnostics.Invalid_declaration_annotated_as_tailRec)
 		return
@@ -43,7 +43,7 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 			continue
 		}
 		p := parameter.AsParameterDeclaration()
-		if p.DotDotDotToken != nil || parameter.Name().Text() == "this" || p.Initializer != nil && !tsPlusTailRecLiteralDefault(p.Initializer) {
+		if p.DotDotDotToken != nil || parameter.Name().Text() == "this" || p.Initializer != nil && !neoscriptTailRecLiteralDefault(p.Initializer) {
 			unsupported(parameter, diagnostics.TailRec_Colon_parameters_must_be_identifiers_without_rest_or_nonliteral_defaults)
 		}
 		parameterSymbols[c.getSymbolOfDeclaration(parameter)] = i
@@ -58,12 +58,12 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 		unsupported(declaration, diagnostics.TailRec_Colon_script_global_function_bindings_can_be_replaced_through_the_global_object_use_a_module_or_a_const_arrow)
 		return
 	}
-	plan := &tsplus.TailRecursion{Declaration: declaration, Parameters: parameters}
+	plan := &neoscript.TailRecursion{Declaration: declaration, Parameters: parameters}
 	for i, parameter := range parameters {
 		// Trace propagation can synthesize a reference to the declaration name.
-		plan.References = append(plan.References, tsplus.TailReference{Node: parameter.Name(), Parameter: i})
+		plan.References = append(plan.References, neoscript.TailReference{Node: parameter.Name(), Parameter: i})
 	}
-	var calls []tsplus.TailCall
+	var calls []neoscript.TailCall
 	var visit func(*ast.Node, int)
 	visit = func(node *ast.Node, nested int) {
 		c.checkNotCanceled()
@@ -76,7 +76,7 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 		if ast.IsFunctionLike(node) || ast.IsClassLike(node) {
 			nested++
 		}
-		if tsPlusTailRecOwnsFrame(node, function) {
+		if neoscriptTailRecOwnsFrame(node, function) {
 			if node.Kind == ast.KindThisKeyword && !ast.IsArrowFunction(function) {
 				unsupported(node, diagnostics.TailRec_Colon_dynamic_this_is_not_supported)
 			}
@@ -96,10 +96,10 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 				}
 			}
 		}
-		if tsPlusIsDirectEval(node) {
+		if neoscriptIsDirectEval(node) {
 			unsupported(node, diagnostics.TailRec_Colon_direct_eval_is_not_supported)
 		}
-		result := c.currentTsPlusResult(node).Plan
+		result := c.currentNeoscriptResult(node).Plan
 		if len(result.Evidence) != 0 || len(result.Auto) != 0 || len(result.Do) != 0 || result.Pipeable != nil {
 			unsupported(node, diagnostics.TailRec_Colon_evidence_Do_and_generated_pipeables_require_per_call_capture_validation)
 		}
@@ -111,7 +111,7 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 				reject(node, diagnostics.A_recursive_call_must_be_in_a_tail_position_of_a_tailRec_annotated_function)
 			}
 			if i, ok := parameterSymbols[c.GetShorthandAssignmentValueSymbol(node)]; ok {
-				plan.References = append(plan.References, tsplus.TailReference{Node: node, Parameter: i})
+				plan.References = append(plan.References, neoscript.TailReference{Node: node, Parameter: i})
 			}
 		}
 		if ast.IsIdentifier(node) && !ast.IsDeclarationName(node) && !(node.Parent != nil && ast.IsShorthandPropertyAssignment(node.Parent)) {
@@ -120,7 +120,7 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 			}
 			symbol := c.getSymbolAtLocation(node, true)
 			if i, ok := parameterSymbols[symbol]; ok {
-				plan.References = append(plan.References, tsplus.TailReference{Node: node, Parameter: i})
+				plan.References = append(plan.References, neoscript.TailReference{Node: node, Parameter: i})
 			}
 			if symbol == self {
 				call := node.Parent
@@ -142,24 +142,24 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 							unsupported(arg, diagnostics.TailRec_Colon_spread_recursive_arguments_are_not_supported)
 						}
 					}
-					if p := c.currentTsPlusResult(call).Plan; p.Macro != "" || len(p.Operations) != 0 {
+					if p := c.currentNeoscriptResult(call).Plan; p.Macro != "" || len(p.Operations) != 0 {
 						unsupported(call, diagnostics.TailRec_Colon_recursive_calls_cannot_also_be_macros_or_extensions)
 					}
-					calls = append(calls, tsplus.TailCall{Call: call, Function: function, Arguments: call.Arguments()})
+					calls = append(calls, neoscript.TailCall{Call: call, Function: function, Arguments: call.Arguments()})
 				}
 			}
 		}
 		node.ForEachChild(func(child *ast.Node) bool { visit(child, nested); return false })
 	}
 	visit(function.Body(), 0)
-	if !c.tsPlusTailRecTerminates(function.Body()) {
+	if !c.neoscriptTailRecTerminates(function.Body()) {
 		unsupported(function.Body(), diagnostics.TailRec_Colon_the_function_must_end_with_an_unconditional_return_or_throw)
 	}
 	if !valid || len(calls) == 0 {
 		return
 	}
 
-	safety := c.getTsPlusTailRecSafety()
+	safety := c.getNeoscriptTailRecSafety()
 	if safety == nil {
 		return
 	}
@@ -170,23 +170,23 @@ func (c *Checker) checkTsPlusTailRecursion(declaration *ast.Node) {
 		unsupported(node, diagnostics.TailRec_Colon_direct_eval_in_the_containing_file_can_mutate_the_recursive_binding)
 	}
 	if valid {
-		c.stageTsPlusPlan(function, func(p *tsplus.NodePlan) {
+		c.stageNeoscriptPlan(function, func(p *neoscript.NodePlan) {
 			p.TailRecursion = plan
 			p.TailCalls = calls
 		})
 	}
 }
 
-type tsPlusTailRecSafety struct {
+type neoscriptTailRecSafety struct {
 	writes      map[*ast.Symbol][]*ast.Node
 	directEvals map[*ast.SourceFile][]*ast.Node
 }
 
-func (c *Checker) getTsPlusTailRecSafety() *tsPlusTailRecSafety {
-	if c.tsPlus.tailRecSafety != nil {
-		return c.tsPlus.tailRecSafety
+func (c *Checker) getNeoscriptTailRecSafety() *neoscriptTailRecSafety {
+	if c.neoscript.tailRecSafety != nil {
+		return c.neoscript.tailRecSafety
 	}
-	safety := &tsPlusTailRecSafety{
+	safety := &neoscriptTailRecSafety{
 		writes:      make(map[*ast.Symbol][]*ast.Node),
 		directEvals: make(map[*ast.SourceFile][]*ast.Node),
 	}
@@ -212,7 +212,7 @@ func (c *Checker) getTsPlusTailRecSafety() *tsPlusTailRecSafety {
 					safety.writes[symbol] = append(safety.writes[symbol], node)
 				}
 			}
-			if tsPlusIsDirectEval(node) {
+			if neoscriptIsDirectEval(node) {
 				safety.directEvals[source] = append(safety.directEvals[source], node)
 			}
 			return node.ForEachChild(visit)
@@ -224,12 +224,12 @@ func (c *Checker) getTsPlusTailRecSafety() *tsPlusTailRecSafety {
 	if c.isCanceled() {
 		return nil
 	}
-	c.tsPlus.tailRecSafety = safety
+	c.neoscript.tailRecSafety = safety
 	return safety
 }
 
 // Arrows retain their enclosing call frame; ordinary nested functions do not.
-func tsPlusTailRecOwnsFrame(node, function *ast.Node) bool {
+func neoscriptTailRecOwnsFrame(node, function *ast.Node) bool {
 	for scope := node.Parent; scope != nil; scope = scope.Parent {
 		if scope == function {
 			return true
@@ -243,7 +243,7 @@ func tsPlusTailRecOwnsFrame(node, function *ast.Node) bool {
 
 // Literal defaults can be reapplied on each logical call without evaluating
 // expressions that depend on the original function's parameter environment.
-func tsPlusTailRecLiteralDefault(node *ast.Node) bool {
+func neoscriptTailRecLiteralDefault(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindNumericLiteral, ast.KindStringLiteral, ast.KindBigIntLiteral, ast.KindNoSubstitutionTemplateLiteral:
 		return true
@@ -254,16 +254,16 @@ func tsPlusTailRecLiteralDefault(node *ast.Node) bool {
 
 // Check that the function has no fallthrough path within its declared types.
 // Switches require complete coverage and cannot contain escaping breaks.
-func (c *Checker) tsPlusTailRecTerminates(node *ast.Node) bool {
+func (c *Checker) neoscriptTailRecTerminates(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindReturnStatement, ast.KindThrowStatement:
 		return true
 	case ast.KindBlock:
 		statements := node.AsBlock().Statements.Nodes
-		return len(statements) != 0 && c.tsPlusTailRecTerminates(statements[len(statements)-1])
+		return len(statements) != 0 && c.neoscriptTailRecTerminates(statements[len(statements)-1])
 	case ast.KindIfStatement:
 		n := node.AsIfStatement()
-		return n.ElseStatement != nil && c.tsPlusTailRecTerminates(n.ThenStatement) && c.tsPlusTailRecTerminates(n.ElseStatement)
+		return n.ElseStatement != nil && c.neoscriptTailRecTerminates(n.ThenStatement) && c.neoscriptTailRecTerminates(n.ElseStatement)
 	case ast.KindSwitchStatement:
 		clauses := node.AsSwitchStatement().CaseBlock.AsCaseBlock().Clauses.Nodes
 		if len(clauses) == 0 {
@@ -289,7 +289,7 @@ func (c *Checker) tsPlusTailRecTerminates(node *ast.Node) bool {
 		// Earlier clauses may return or fall through, but every fallthrough path
 		// must eventually reach the terminal final clause.
 		last := clauses[len(clauses)-1].Statements()
-		return len(last) != 0 && c.tsPlusTailRecTerminates(last[len(last)-1])
+		return len(last) != 0 && c.neoscriptTailRecTerminates(last[len(last)-1])
 	default:
 		return !ast.IsBlock(node) && ast.IsExpression(node)
 	}

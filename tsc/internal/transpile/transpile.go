@@ -15,7 +15,7 @@ import (
 // Options configures single-file transpilation.
 type Options struct {
 	// CompilerOptions are the base compiler options to use for the transpilation.
-	// TsPlusEnabled must explicitly be false. Other omitted fields use defaults.
+	// NeoscriptEnabled must explicitly be false. Other omitted fields use defaults.
 	// A number of options are unconditionally overridden; see
 	// [TranspileModule] and [TranspileDeclaration].
 	CompilerOptions *core.CompilerOptions
@@ -78,7 +78,7 @@ interface Symbol {
 // TranspileModule transpiles a single file of source text to JavaScript
 // using the specified options. Omitted fields use defaults. It returns nil if the context is
 // canceled before emission completes. CompilerOptions must explicitly set
-// TsPlusEnabled to false; ts-plus semantics require full-program emit.
+// NeoscriptEnabled to false; neoscript semantics require full-program emit.
 //
 // Extra compiler options that are unconditionally used by this function are:
 //   - IsolatedModules = true (unless VerbatimModuleSyntax is set, which makes
@@ -98,8 +98,8 @@ func TranspileModule(ctx context.Context, input string, options Options) *Output
 //
 // Note that, because only the single input file is available, the resulting
 // declaration file may differ from the one a full program type-check and
-// emit would produce. CompilerOptions must explicitly set TsPlusEnabled to
-// false; ts-plus semantics require full-program emit.
+// emit would produce. CompilerOptions must explicitly set NeoscriptEnabled to
+// false; neoscript semantics require full-program emit.
 //
 // Extra compiler options that are unconditionally used by this function are:
 //   - IsolatedModules = true (unless VerbatimModuleSyntax is set, which makes
@@ -118,7 +118,7 @@ func transpileWorker(ctx context.Context, input string, options Options, declara
 	if ctx.Err() != nil {
 		return nil
 	}
-	if diagnostic := validateTsPlusTranspileOptions(options.CompilerOptions); diagnostic != nil {
+	if diagnostic := validateNeoscriptTranspileOptions(options.CompilerOptions); diagnostic != nil {
 		return &Output{Diagnostics: []*ast.Diagnostic{diagnostic}}
 	}
 	opts := options.CompilerOptions.Clone()

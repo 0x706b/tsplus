@@ -74,7 +74,7 @@ const (
 )
 
 type EmitResolver interface {
-	TsPlusEmitResolver
+	NeoscriptEmitResolver
 	binder.ReferenceResolver
 	EmitContext() *EmitContext
 	IsReferencedAliasDeclaration(node *ast.Node) bool

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusPipeableCapturedReceiver(t *testing.T) {
+func TestNeoscriptPipeableCapturedReceiver(t *testing.T) {
 	t.Parallel()
 
 	source := `export const events:string[]=[];

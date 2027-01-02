@@ -8,7 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/collections"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 // Stores side-table information used during transformation that can be read by the printer to customize emit
@@ -27,7 +27,7 @@ type EmitContext struct {
 	letScopeStack core.Stack[*varScope]
 	emitHelpers   collections.OrderedSet[*EmitHelper]
 
-	tsPlusDeclarationGlobals map[*ast.Node]tsplus.Operation
+	neoscriptDeclarationGlobals map[*ast.Node]neoscript.Operation
 }
 
 type environmentFlags int
@@ -446,8 +446,8 @@ func (c *EmitContext) SetOriginalEx(node *ast.Node, original *ast.Node, allowOve
 	existing, ok := c.original[node]
 	if !ok {
 		c.original[node] = original
-		if op, ok := c.tsPlusDeclarationGlobals[original]; ok {
-			c.tsPlusDeclarationGlobals[node] = op
+		if op, ok := c.neoscriptDeclarationGlobals[original]; ok {
+			c.neoscriptDeclarationGlobals[node] = op
 		}
 		if emitNode := c.emitNodes.TryGet(original); emitNode != nil {
 			c.emitNodes.Get(node).copyFrom(emitNode)

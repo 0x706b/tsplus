@@ -5,20 +5,22 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 // Generated signatures retain their data-first origin without replacing bound
 // symbols or mutating parsed declarations (which may be shared by checkers).
-func (c *Checker) generateTsPlusPipeable(node *ast.Node, signature *Signature, mode CheckMode) *Type {
-	if !ast.IsCallExpression(node) || !c.tsPlusCallMacro(node, signature, "pipeable") || signature.flags&SignatureFlagsIsSignatureCandidateForOverloadFailure != 0 {
+func (c *Checker) generateNeoscriptPipeable(node *ast.Node, signature *Signature, mode CheckMode) *Type {
+	if !ast.IsCallExpression(node) || !c.neoscriptCallMacro(node, signature, "pipeable") || signature.flags&SignatureFlagsIsSignatureCandidateForOverloadFailure != 0 {
 		return nil
 	}
-	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
+	candidate := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
 	defer candidate.finish(true)
 	invalid := func(message *diagnostics.Message) *Type {
-		c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, message))
-		c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Evidence = []tsplus.Derivation{{Kind: tsplus.DerivationInvalid}} })
+		c.stageNeoscriptDiagnostic(node, NewDiagnosticForNode(node, message))
+		c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) {
+			plan.Evidence = []neoscript.Derivation{{Kind: neoscript.DerivationInvalid}}
+		})
 		return c.errorType
 	}
 	if ast.IsOptionalChain(node) {
@@ -26,8 +28,10 @@ func (c *Checker) generateTsPlusPipeable(node *ast.Node, signature *Signature, m
 	}
 	declaration := node.Parent
 	if !ast.IsVariableDeclaration(declaration) || declaration.Initializer() != node {
-		c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Pipeable_macro_is_only_allowed_in_variable_declarations))
-		c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Evidence = []tsplus.Derivation{{Kind: tsplus.DerivationInvalid}} })
+		c.stageNeoscriptDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Pipeable_macro_is_only_allowed_in_variable_declarations))
+		c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) {
+			plan.Evidence = []neoscript.Derivation{{Kind: neoscript.DerivationInvalid}}
+		})
 		return c.errorType
 	}
 	if !ast.IsIdentifier(declaration.Name()) {
@@ -110,7 +114,7 @@ func (c *Checker) generateTsPlusPipeable(node *ast.Node, signature *Signature, m
 	c.typeNodeLinks.Get(innerDeclaration).setOuterTypeParameters(c, outerParameters)
 	innerType := c.newAnonymousType(innerSymbol, nil, []*Signature{inner}, nil, nil)
 	outer := c.newSignature(original.flags&SignatureFlagsHasLiteralTypes, nil, outerParameters, nil, original.parameters[1:], innerType, c.noTypePredicate, max(0, int(original.minArgumentCount)-1))
-	generation := tsplus.PipeableGeneration{DataFirst: argument}
+	generation := neoscript.PipeableGeneration{DataFirst: argument}
 	for _, parameter := range original.parameters {
 		generation.Parameters = append(generation.Parameters, parameter.ValueDeclaration())
 	}
@@ -127,61 +131,61 @@ func (c *Checker) generateTsPlusPipeable(node *ast.Node, signature *Signature, m
 			backingSymbol = c.resolveAlias(backingSymbol)
 		}
 	}
-	for _, a := range c.tsPlus.annotations[backingDeclaration] {
-		if a.Kind != tsplus.AnnotationFluent || backingSymbol == nil || backingSymbol.ValueDeclaration() != backingDeclaration {
+	for _, a := range c.neoscript.annotations[backingDeclaration] {
+		if a.Kind != neoscript.AnnotationFluent || backingSymbol == nil || backingSymbol.ValueDeclaration() != backingDeclaration {
 			continue
 		}
-		a.Kind = tsplus.AnnotationPipeable
+		a.Kind = neoscript.AnnotationPipeable
 		a.Declaration = declaration
 		a.VariableStatement = nil
 		a.Payload = "pipeable" + strings.TrimPrefix(a.Payload, "fluent")
-		a.ID.Origin = tsplus.OriginExternal // generated semantic metadata must be printed
+		a.ID.Origin = neoscript.OriginExternal // generated semantic metadata must be printed
 		a.ID.File.Source = ast.GetSourceFileOfNode(declaration)
 		a.Location = ""
 		generation.Annotations = append(generation.Annotations, a)
 	}
-	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Pipeable = &generation })
+	c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) { plan.Pipeable = &generation })
 	if len(generation.Annotations) != 0 && ast.IsIdentifier(argument) {
-		if operation, ok := c.tsPlusPipeableBacking(backingDeclaration, original); ok {
-			if c.tsPlus.pipeable.generated == nil {
-				c.tsPlus.pipeable.generated = map[*Signature]tsplus.Operation{}
+		if operation, ok := c.neoscriptPipeableBacking(backingDeclaration, original); ok {
+			if c.neoscript.pipeable.generated == nil {
+				c.neoscript.pipeable.generated = map[*Signature]neoscript.Operation{}
 			}
-			c.tsPlus.pipeable.generated[outer] = operation
+			c.neoscript.pipeable.generated[outer] = operation
 		}
 	}
 	return c.newAnonymousType(nil, nil, []*Signature{outer}, nil, nil)
 }
 
-func (c *Checker) tsPlusPipeableBacking(declaration *ast.Node, dataFirst *Signature) (tsplus.Operation, bool) {
-	for _, registration := range c.tsPlus.registry.defining {
-		if registration.Annotation.Kind != tsplus.AnnotationFluent || registration.Operation.Declaration != declaration {
+func (c *Checker) neoscriptPipeableBacking(declaration *ast.Node, dataFirst *Signature) (neoscript.Operation, bool) {
+	for _, registration := range c.neoscript.registry.defining {
+		if registration.Annotation.Kind != neoscript.AnnotationFluent || registration.Operation.Declaration != declaration {
 			continue
 		}
 		// Eligibility excludes pipeable-derived families and requires assignability
 		// to the entire selected data-first surface, not only a matching tag spelling.
-		family := c.TsPlusRegistrations(tsplus.AnnotationFluent, registration.Annotation.Target, registration.Annotation.Name)
+		family := c.NeoscriptRegistrations(neoscript.AnnotationFluent, registration.Annotation.Target, registration.Annotation.Name)
 		for _, entry := range family {
-			if entry.Annotation.Kind != tsplus.AnnotationFluent {
-				return tsplus.Operation{}, false
+			if entry.Annotation.Kind != neoscript.AnnotationFluent {
+				return neoscript.Operation{}, false
 			}
 		}
 		if c.isTypeAssignableTo(c.getTypeOfSymbol(registration.Symbol), c.newAnonymousType(nil, nil, []*Signature{dataFirst}, nil, nil)) {
 			return registration.Operation, true
 		}
 	}
-	return tsplus.Operation{}, false
+	return neoscript.Operation{}, false
 }
 
-// selectTsPlusPipeableBacking publishes stage provenance; both f(args)(self)
+// selectNeoscriptPipeableBacking publishes stage provenance; both f(args)(self)
 // and the pipe macro consume this same detached operation.
-func (c *Checker) selectTsPlusPipeableBacking(node *ast.Node, signature *Signature, mode CheckMode) {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || !ast.IsCallExpression(node) || signature.flags&SignatureFlagsIsSignatureCandidateForOverloadFailure != 0 {
+func (c *Checker) selectNeoscriptPipeableBacking(node *ast.Node, signature *Signature, mode CheckMode) {
+	if c.neoscript.index == nil || c.neoscript.index.Empty() || !ast.IsCallExpression(node) || signature.flags&SignatureFlagsIsSignatureCandidateForOverloadFailure != 0 {
 		return
 	}
-	var operation tsplus.Operation
+	var operation neoscript.Operation
 	found := false
 	for s := signature; s != nil; s = s.target {
-		if operation, found = c.tsPlus.pipeable.generated[s]; found {
+		if operation, found = c.neoscript.pipeable.generated[s]; found {
 			break
 		}
 	}
@@ -193,13 +197,13 @@ func (c *Checker) selectTsPlusPipeableBacking(node *ast.Node, signature *Signatu
 		if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = c.resolveAlias(symbol)
 		}
-		for _, registration := range c.tsPlus.registry.pipeablesBySymbol[symbol] {
-			flattened := c.getTsPlusPipeableSignatures(registration)
+		for _, registration := range c.neoscript.registry.pipeablesBySymbol[symbol] {
+			flattened := c.getNeoscriptPipeableSignatures(registration)
 			if len(flattened) == 0 {
 				return
 			}
-			c.checkTsPlusPipeableAgreement(registration, flattened)
-			backing := c.tsPlus.pipeable.backing[registration]
+			c.checkNeoscriptPipeableAgreement(registration, flattened)
+			backing := c.neoscript.pipeable.backing[registration]
 			if backing != nil {
 				operation, found = backing.Operation, true
 				break
@@ -207,8 +211,8 @@ func (c *Checker) selectTsPlusPipeableBacking(node *ast.Node, signature *Signatu
 		}
 	}
 	if found {
-		candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-		c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.DataFirst = &operation })
+		candidate := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
+		c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) { plan.DataFirst = &operation })
 		candidate.finish(true)
 	}
 }

@@ -7,72 +7,72 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/outputpaths"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
-type tsPlusRecordingEmitHost struct {
+type neoscriptRecordingEmitHost struct {
 	EmitHost
 	t        *testing.T
 	ctx      context.Context
-	kinds    []tsplus.EmitKind
+	kinds    []neoscript.EmitKind
 	printing bool
 }
 
-func (h *tsPlusRecordingEmitHost) NewEmitResolver(emitContext *printer.EmitContext) printer.EmitResolver {
-	return &tsPlusRecordingResolver{EmitResolver: h.EmitHost.NewEmitResolver(emitContext), host: h}
+func (h *neoscriptRecordingEmitHost) NewEmitResolver(emitContext *printer.EmitContext) printer.EmitResolver {
+	return &neoscriptRecordingResolver{EmitResolver: h.EmitHost.NewEmitResolver(emitContext), host: h}
 }
 
-type tsPlusRecordingResolver struct {
+type neoscriptRecordingResolver struct {
 	printer.EmitResolver
-	host *tsPlusRecordingEmitHost
+	host *neoscriptRecordingEmitHost
 }
 
-func (r *tsPlusRecordingResolver) PrepareTsPlusEmit(ctx context.Context, file *ast.SourceFile, kind tsplus.EmitKind) error {
+func (r *neoscriptRecordingResolver) PrepareNeoscriptEmit(ctx context.Context, file *ast.SourceFile, kind neoscript.EmitKind) error {
 	if r.host.printing || ctx != r.host.ctx {
 		r.host.t.Fatal("preparation escaped transform/request context")
 	}
 	r.host.kinds = append(r.host.kinds, kind)
-	return r.EmitResolver.PrepareTsPlusEmit(ctx, file, kind)
+	return r.EmitResolver.PrepareNeoscriptEmit(ctx, file, kind)
 }
 
-func (r *tsPlusRecordingResolver) TsPlusEmitPlan(file *ast.SourceFile, kind tsplus.EmitKind) *tsplus.PreparedFile {
+func (r *neoscriptRecordingResolver) NeoscriptEmitPlan(file *ast.SourceFile, kind neoscript.EmitKind) *neoscript.PreparedFile {
 	if r.host.printing {
 		r.host.t.Fatal("deferred print queried checker plans")
 	}
-	return r.EmitResolver.TsPlusEmitPlan(file, kind)
+	return r.EmitResolver.NeoscriptEmitPlan(file, kind)
 }
 
-func TestTsPlusEmitPreparationBoundaries(t *testing.T) {
+func TestNeoscriptEmitPreparationBoundaries(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
 		name string
 		only EmitOnly
-		want []tsplus.EmitKind
+		want []neoscript.EmitKind
 	}{
-		{"both", EmitAll, []tsplus.EmitKind{tsplus.EmitJavaScript, tsplus.EmitDeclaration}},
-		{"javascript", EmitOnlyJs, []tsplus.EmitKind{tsplus.EmitJavaScript}},
-		{"declaration", EmitOnlyDts, []tsplus.EmitKind{tsplus.EmitDeclaration}},
-		{"builder-signature", EmitOnlyBuilderSignature, []tsplus.EmitKind{tsplus.EmitDeclaration}},
+		{"both", EmitAll, []neoscript.EmitKind{neoscript.EmitJavaScript, neoscript.EmitDeclaration}},
+		{"javascript", EmitOnlyJs, []neoscript.EmitKind{neoscript.EmitJavaScript}},
+		{"declaration", EmitOnlyDts, []neoscript.EmitKind{neoscript.EmitDeclaration}},
+		{"builder-signature", EmitOnlyBuilderSignature, []neoscript.EmitKind{neoscript.EmitDeclaration}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			fs := vfstest.FromMap(map[string]string{"/src/index.ts": `export const value = 1;`}, tspath.CaseSensitive)
 			options := &core.CompilerOptions{NoLib: core.TSTrue, NoCheck: core.TSTrue, Declaration: core.TSTrue}
-			p := newTsPlusTestProgram(t, ProgramOptions{
+			p := newNeoscriptTestProgram(t, ProgramOptions{
 				Config: tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{"/src/index.ts"}, nil, "/src", tspath.CaseSensitive),
 				Host:   NewCompilerHost(fs, "/", nil, nil, nil),
 			})
 			file := p.GetSourceFile("/src/index.ts")
 			host, release := newEmitHost(t.Context(), p, file)
 			defer release()
-			recording := &tsPlusRecordingEmitHost{EmitHost: host, t: t, ctx: t.Context()}
+			recording := &neoscriptRecordingEmitHost{EmitHost: host, t: t, ctx: t.Context()}
 			e := emitter{
 				ctx: t.Context(), host: recording, sourceFile: file, emitOnly: tc.only,
 				writer:    printer.NewTextWriter("\n", 0),

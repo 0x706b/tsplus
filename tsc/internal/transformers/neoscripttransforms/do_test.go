@@ -1,4 +1,4 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"strconv"
@@ -7,8 +7,8 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 func BenchmarkLowerDoStatementGroup(b *testing.B) {
@@ -17,7 +17,7 @@ func BenchmarkLowerDoStatementGroup(b *testing.B) {
 			file := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: "/do.ts"}, "Do($ => {"+strings.Repeat("0;", size)+"return $(0);});", core.ScriptKindTS)
 			call := file.Statements.Nodes[0].Expression()
 			terminal := call.Arguments()[0].Body().Statements()[size]
-			steps := []tsplus.DoStep{{Statement: terminal, Effect: terminal.Expression().Arguments()[0], ReturnBound: true}}
+			steps := []neoscript.DoStep{{Statement: terminal, Effect: terminal.Expression().Arguments()[0], ReturnBound: true}}
 			// Isolate list assembly from the costs of visiting expressions and checking types.
 			visit := func(node *ast.Node) *ast.Node { return node }
 			b.ReportAllocs()

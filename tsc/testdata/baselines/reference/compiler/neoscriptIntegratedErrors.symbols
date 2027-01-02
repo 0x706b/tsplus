@@ -1,0 +1,65 @@
+//// [tests/cases/compiler/neoscriptIntegratedErrors.ts] ////
+
+=== neoscriptIntegratedErrors.ts ===
+/** @@ type integration/Box */
+export interface Box { readonly value: number }
+>Box : Symbol(Box, Decl(neoscriptIntegratedErrors.ts, 0, 0))
+>value : Symbol(Box.value, Decl(neoscriptIntegratedErrors.ts, 1, 22))
+
+/** @@ getter integration/Box item */
+export function item(self: Box): number { return self.value; }
+>item : Symbol(item, Decl(neoscriptIntegratedErrors.ts, 1, 47))
+>self : Symbol(self, Decl(neoscriptIntegratedErrors.ts, 3, 21))
+>Box : Symbol(Box, Decl(neoscriptIntegratedErrors.ts, 0, 0))
+>self.value : Symbol(Box.value, Decl(neoscriptIntegratedErrors.ts, 1, 22))
+>self : Symbol(self, Decl(neoscriptIntegratedErrors.ts, 3, 21))
+>value : Symbol(Box.value, Decl(neoscriptIntegratedErrors.ts, 1, 22))
+
+/** @@ pipeable integration/Box invalid */
+export const invalid: { (n: number): (self: Box, extra: number) => number } =
+>invalid : Symbol(invalid, Decl(neoscriptIntegratedErrors.ts, 5, 12))
+>n : Symbol(n, Decl(neoscriptIntegratedErrors.ts, 5, 25))
+>self : Symbol(self, Decl(neoscriptIntegratedErrors.ts, 5, 38))
+>Box : Symbol(Box, Decl(neoscriptIntegratedErrors.ts, 0, 0))
+>extra : Symbol(extra, Decl(neoscriptIntegratedErrors.ts, 5, 48))
+
+    n => (self, extra) => self.value + n + extra;
+>n : Symbol(n, Decl(neoscriptIntegratedErrors.ts, 5, 77))
+>self : Symbol(self, Decl(neoscriptIntegratedErrors.ts, 6, 10))
+>extra : Symbol(extra, Decl(neoscriptIntegratedErrors.ts, 6, 15))
+>self.value : Symbol(Box.value, Decl(neoscriptIntegratedErrors.ts, 1, 22))
+>self : Symbol(self, Decl(neoscriptIntegratedErrors.ts, 6, 10))
+>value : Symbol(Box.value, Decl(neoscriptIntegratedErrors.ts, 1, 22))
+>n : Symbol(n, Decl(neoscriptIntegratedErrors.ts, 5, 77))
+>extra : Symbol(extra, Decl(neoscriptIntegratedErrors.ts, 6, 15))
+
+const box: Box = { value: 1 };
+>box : Symbol(box, Decl(neoscriptIntegratedErrors.ts, 7, 5))
+>Box : Symbol(Box, Decl(neoscriptIntegratedErrors.ts, 0, 0))
+>value : Symbol(value, Decl(neoscriptIntegratedErrors.ts, 7, 18))
+
+box.item = 2;
+>box : Symbol(box, Decl(neoscriptIntegratedErrors.ts, 7, 5))
+
+export const bad = box.invalid(2, 3);
+>bad : Symbol(bad, Decl(neoscriptIntegratedErrors.ts, 9, 12))
+>box : Symbol(box, Decl(neoscriptIntegratedErrors.ts, 7, 5))
+
+export const missing = Derive<number>();
+>missing : Symbol(missing, Decl(neoscriptIntegratedErrors.ts, 10, 12))
+>Derive : Symbol(Derive, Decl(lib.neoscript.d.ts, --, --))
+
+/** @@ tailRec */
+export function nonTail(n: number): number {
+>nonTail : Symbol(nonTail, Decl(neoscriptIntegratedErrors.ts, 10, 40))
+>n : Symbol(n, Decl(neoscriptIntegratedErrors.ts, 12, 24))
+
+    if (n === 0) return n;
+>n : Symbol(n, Decl(neoscriptIntegratedErrors.ts, 12, 24))
+>n : Symbol(n, Decl(neoscriptIntegratedErrors.ts, 12, 24))
+
+    return 1 + nonTail(n - 1);
+>nonTail : Symbol(nonTail, Decl(neoscriptIntegratedErrors.ts, 10, 40))
+>n : Symbol(n, Decl(neoscriptIntegratedErrors.ts, 12, 24))
+}
+

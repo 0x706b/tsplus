@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"strings"
@@ -6,10 +6,10 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func tsPlusNodes(file *ast.SourceFile, kind ast.Kind) []*ast.Node {
+func neoscriptNodes(file *ast.SourceFile, kind ast.Kind) []*ast.Node {
 	var nodes []*ast.Node
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
@@ -23,7 +23,7 @@ func tsPlusNodes(file *ast.SourceFile, kind ast.Kind) []*ast.Node {
 	return nodes
 }
 
-func TestTsPlusOperatorsGenericContextAndPlans(t *testing.T) {
+func TestNeoscriptOperatorsGenericContextAndPlans(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
@@ -43,26 +43,26 @@ const rightCheck: number = fromRight;
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	operations := 0
-	for _, node := range tsPlusNodes(file, ast.KindBinaryExpression) {
-		result, ok := c.TsPlusResult(node)
+	for _, node := range neoscriptNodes(file, ast.KindBinaryExpression) {
+		result, ok := c.NeoscriptResult(node)
 		if !ok {
 			continue
 		}
 		operations++
 		op := result.Plan.Operations[0]
-		if op.Kind != tsplus.AnnotationOperator || op.Receiver != node.AsBinaryExpression().Left || op.Declaration == nil || op.Annotation == (tsplus.AnnotationID{}) || len(result.Selections) != 1 {
+		if op.Kind != neoscript.AnnotationOperator || op.Receiver != node.AsBinaryExpression().Left || op.Declaration == nil || op.Annotation == (neoscript.AnnotationID{}) || len(result.Selections) != 1 {
 			t.Fatalf("incomplete operation: %+v", result)
 		}
 	}
 	if operations != 2 {
 		t.Fatalf("got %d operations, want 2", operations)
 	}
-	if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, "mapped"))); got != "Box<string>" {
+	if got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, file, "mapped"))); got != "Box<string>" {
 		t.Fatalf("mapped = %s", got)
 	}
 }
 
-func TestTsPlusOperatorContextualGenericCall(t *testing.T) {
+func TestNeoscriptOperatorContextualGenericCall(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -78,7 +78,7 @@ export const result: Box<never> = left >>> empty();
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusOperatorsLocalPrioritiesAndNoSwap(t *testing.T) {
+func TestNeoscriptOperatorsLocalPrioritiesAndNoSwap(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Left */
@@ -112,7 +112,7 @@ l - 1;
 	}
 }
 
-func TestTsPlusOperatorsAttemptSuppressesNativeFallback(t *testing.T) {
+func TestNeoscriptOperatorsAttemptSuppressesNativeFallback(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -134,8 +134,8 @@ const native = 1 + 2;
 	file := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
-	for _, node := range tsPlusNodes(file, ast.KindBinaryExpression) {
-		if result, ok := c.TsPlusResult(node); ok {
+	for _, node := range neoscriptNodes(file, ast.KindBinaryExpression) {
+		if result, ok := c.NeoscriptResult(node); ok {
 			t.Fatalf("failed/native operator has plan: %+v", result)
 		}
 	}

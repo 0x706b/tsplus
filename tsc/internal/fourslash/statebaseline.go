@@ -17,7 +17,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/lsp/lsproto"
 	"github.com/microsoft/TypeScript/tsc/internal/project"
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/fsbaselineutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/tsplusbaseline"
+	"github.com/microsoft/TypeScript/tsc/internal/testutil/neoscriptbaseline"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/iovfs"
 	"gotest.tools/v3/assert"
@@ -33,7 +33,7 @@ type stateBaseline struct {
 	serializedConfigFileRegistry *project.ConfigFileRegistry
 }
 
-func newStateBaseline(fsFromMap iovfs.FsWithSys, projection *tsplusbaseline.Projection) *stateBaseline {
+func newStateBaseline(fsFromMap iovfs.FsWithSys, projection *neoscriptbaseline.Projection) *stateBaseline {
 	stateBaseline := &stateBaseline{
 		fsDiffer: &fsbaselineutil.FSDiffer{
 			FS:           fsFromMap,

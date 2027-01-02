@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -133,13 +133,13 @@ export const result = [
 
 func TestTailRecFnctsLazyAndTraceRuntime(t *testing.T) {
 	t.Parallel()
-	source := `/** @@ type tsplus/LazyArgument */
+	source := `/** @@ type neoscript/LazyArgument */
 export interface LazyArgument<A> { (): A; }
 export const saved: LazyArgument<number>[] = [];
 export const traces: (string | undefined)[] = [];
-function save(value: LazyArgument<number>, __tsplusTrace?: string): void {
+function save(value: LazyArgument<number>, __neoscriptTrace?: string): void {
     saved.push(value);
-    traces.push(__tsplusTrace);
+    traces.push(__neoscriptTrace);
 }
 /** @@ tailRec */
 export function countdown(n: number): number {
@@ -218,11 +218,11 @@ export function resetOptional(n: number, value?: number): number | undefined {
     return resetOptional(n - 1);
 }
 export const traces: (string | undefined)[] = [];
-function record(__tsplusTrace?: string): void { traces.push(__tsplusTrace); }
+function record(__neoscriptTrace?: string): void { traces.push(__neoscriptTrace); }
 /** @@ tailRec */
-export function traced(n: number, __tsplusTrace?: string): string | undefined {
+export function traced(n: number, __neoscriptTrace?: string): string | undefined {
     record();
-    if (n === 0) return __tsplusTrace;
+    if (n === 0) return __neoscriptTrace;
     if (n === 2) return traced(n - 1, "changed");
     return traced(n - 1);
 }

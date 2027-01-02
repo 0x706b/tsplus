@@ -3,23 +3,23 @@ package checker
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 // The callback's Bind calls are checked during inference, before the enclosing
 // Do has a resolved signature. Only an unambiguous tagged candidate opens it.
-func (c *Checker) prepareTsPlusDo(node *ast.Node, signatures []*Signature) {
-	if ast.IsCallExpression(node) && len(signatures) == 1 && c.tsPlusCallMacro(node, signatures[0], "Do") {
-		if c.tsPlus.doCalls == nil {
-			c.tsPlus.doCalls = map[*ast.Node]bool{}
+func (c *Checker) prepareNeoscriptDo(node *ast.Node, signatures []*Signature) {
+	if ast.IsCallExpression(node) && len(signatures) == 1 && c.neoscriptCallMacro(node, signatures[0], "Do") {
+		if c.neoscript.doCalls == nil {
+			c.neoscript.doCalls = map[*ast.Node]bool{}
 		}
-		c.tsPlus.doCalls[node] = true
-	} else if c.tsPlus.doCalls != nil {
-		delete(c.tsPlus.doCalls, node)
+		c.neoscript.doCalls[node] = true
+	} else if c.neoscript.doCalls != nil {
+		delete(c.neoscript.doCalls, node)
 	}
 }
 
-func tsPlusDoStatement(call *ast.Node) (statement, binding *ast.Node) {
+func neoscriptDoStatement(call *ast.Node) (statement, binding *ast.Node) {
 	parent := call.Parent
 	if parent == nil {
 		return nil, nil
@@ -35,8 +35,8 @@ func tsPlusDoStatement(call *ast.Node) (statement, binding *ast.Node) {
 	return nil, nil
 }
 
-func (c *Checker) tsPlusDoOwner(call *ast.Node) *ast.Node {
-	statement, _ := tsPlusDoStatement(call)
+func (c *Checker) neoscriptDoOwner(call *ast.Node) *ast.Node {
+	statement, _ := neoscriptDoStatement(call)
 	if statement == nil || statement.Parent == nil || !ast.IsBlock(statement.Parent) {
 		return nil
 	}
@@ -45,44 +45,44 @@ func (c *Checker) tsPlusDoOwner(call *ast.Node) *ast.Node {
 		return nil
 	}
 	owner := arrow.Parent
-	if owner != nil && ast.IsCallExpression(owner) && len(owner.Arguments()) == 1 && owner.Arguments()[0] == arrow && c.tsPlus.doCalls[owner] {
+	if owner != nil && ast.IsCallExpression(owner) && len(owner.Arguments()) == 1 && owner.Arguments()[0] == arrow && c.neoscript.doCalls[owner] {
 		return owner
 	}
 	return nil
 }
 
-type tsPlusDoOperation struct {
-	registration TsPlusRegistration
+type neoscriptDoOperation struct {
+	registration NeoscriptRegistration
 	signature    *Signature
 }
 
 // Reuse the ordered fluent registry, including the flattened pipeable lane.
-func (c *Checker) tsPlusDoOperations(effect *Type, name string) []tsPlusDoOperation {
-	var result []tsPlusDoOperation
+func (c *Checker) neoscriptDoOperations(effect *Type, name string) []neoscriptDoOperation {
+	var result []neoscriptDoOperation
 	seen := map[*Signature]bool{}
-	for _, tag := range append(c.TsPlusRelevantTags(effect), "global") {
-		for _, registration := range c.TsPlusRegistrations(tsplus.AnnotationFluent, tag, name) {
+	for _, tag := range append(c.NeoscriptRelevantTags(effect), "global") {
+		for _, registration := range c.NeoscriptRegistrations(neoscript.AnnotationFluent, tag, name) {
 			signatures := c.getSignaturesOfType(c.getTypeOfSymbol(registration.Symbol), SignatureKindCall)
-			if registration.Annotation.Kind == tsplus.AnnotationPipeable {
-				signatures = c.getTsPlusPipeableSignatures(registration)
+			if registration.Annotation.Kind == neoscript.AnnotationPipeable {
+				signatures = c.getNeoscriptPipeableSignatures(registration)
 			}
 			for _, signature := range signatures {
 				if seen[signature] {
 					continue
 				}
 				seen[signature] = true
-				if len(signature.TypeParameters()) == 0 || len(signature.parameters) < 2 || !c.tsPlusOperationHasArity(signature, 2) {
+				if len(signature.TypeParameters()) == 0 || len(signature.parameters) < 2 || !c.neoscriptOperationHasArity(signature, 2) {
 					continue
 				}
-				result = append(result, tsPlusDoOperation{registration, signature})
+				result = append(result, neoscriptDoOperation{registration, signature})
 			}
 		}
 	}
 	return result
 }
 
-func (c *Checker) tsPlusDoBound(effect *Type) *Type {
-	for _, operation := range c.tsPlusDoOperations(effect, "map") {
+func (c *Checker) neoscriptDoBound(effect *Type) *Type {
+	for _, operation := range c.neoscriptDoOperations(effect, "map") {
 		original := operation.signature
 		context := c.newInferenceContext(original.TypeParameters(), original, InferenceFlagsNone, nil)
 		c.inferTypes(context.inferences, effect, c.getTypeOfSymbol(original.parameters[0]), InferencePriorityNone, false)
@@ -98,33 +98,35 @@ func (c *Checker) tsPlusDoBound(effect *Type) *Type {
 	return nil
 }
 
-func (c *Checker) checkTsPlusDoCall(node *ast.Node, signature *Signature, checked *Type, mode CheckMode) (resultType *Type) {
+func (c *Checker) checkNeoscriptDoCall(node *ast.Node, signature *Signature, checked *Type, mode CheckMode) (resultType *Type) {
 	if !ast.IsCallExpression(node) || signature.flags&SignatureFlagsIsSignatureCandidateForOverloadFailure != 0 {
 		return nil
 	}
 	defer func() {
 		if resultType == c.errorType {
-			candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-			c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Evidence = []tsplus.Derivation{{Kind: tsplus.DerivationInvalid}} })
+			candidate := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
+			c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) {
+				plan.Evidence = []neoscript.Derivation{{Kind: neoscript.DerivationInvalid}}
+			})
 			candidate.finish(true)
 		}
 	}()
-	if (c.tsPlusCallMacro(node, signature, "Bind") || c.tsPlusCallMacro(node, signature, "Do")) && ast.IsOptionalChain(node) {
+	if (c.neoscriptCallMacro(node, signature, "Bind") || c.neoscriptCallMacro(node, signature, "Do")) && ast.IsOptionalChain(node) {
 		c.error(node, diagnostics.Optional_chain_Do_and_Bind_macros_are_not_supported)
 		return c.errorType
 	}
-	if c.tsPlusCallMacro(node, signature, "Bind") {
-		if c.tsPlusDoOwner(node) == nil || len(node.Arguments()) != 1 || ast.IsSpreadElement(node.Arguments()[0]) {
+	if c.neoscriptCallMacro(node, signature, "Bind") {
+		if c.neoscriptDoOwner(node) == nil || len(node.Arguments()) != 1 || ast.IsSpreadElement(node.Arguments()[0]) {
 			c.error(node, diagnostics.A_call_to_bind_is_only_allowed_in_the_context_of_a_Do)
 			return c.errorType
 		}
-		if bound := c.tsPlusDoBound(checked); bound != nil {
+		if bound := c.neoscriptDoBound(checked); bound != nil {
 			return bound
 		}
 		c.error(node, diagnostics.Cannot_find_a_valid_map_extension_for_type_0, c.TypeToString(checked))
 		return c.errorType
 	}
-	if !c.tsPlusCallMacro(node, signature, "Do") {
+	if !c.neoscriptCallMacro(node, signature, "Do") {
 		return nil
 	}
 	if len(node.Arguments()) != 1 || !ast.IsArrowFunction(node.Arguments()[0]) || !ast.IsBlock(node.Arguments()[0].Body()) {
@@ -138,9 +140,9 @@ func (c *Checker) checkTsPlusDoCall(node *ast.Node, signature *Signature, checke
 		c.error(node, diagnostics.Do_requires_a_synchronous_arrow_with_one_Bind_parameter)
 		return c.errorType
 	}
-	var steps []tsplus.DoStep
+	var steps []neoscript.DoStep
 	var effects []*Type
-	valid := c.validateTsPlusDoBody(node, arrow)
+	valid := c.validateNeoscriptDoBody(node, arrow)
 	statements := arrow.Body().Statements()
 	for i, statement := range statements {
 		c.checkSourceElement(statement)
@@ -153,13 +155,13 @@ func (c *Checker) checkTsPlusDoCall(node *ast.Node, signature *Signature, checke
 		} else if ast.IsExpressionStatement(statement) || ast.IsReturnStatement(statement) {
 			call = statement.Expression()
 		}
-		if call != nil && ast.IsCallExpression(call) && c.tsPlusCallMacro(call, c.getResolvedSignature(call, nil, mode), "Bind") && c.tsPlusDoOwner(call) == node && len(call.Arguments()) == 1 && !ast.IsSpreadElement(call.Arguments()[0]) {
+		if call != nil && ast.IsCallExpression(call) && c.neoscriptCallMacro(call, c.getResolvedSignature(call, nil, mode), "Bind") && c.neoscriptDoOwner(call) == node && len(call.Arguments()) == 1 && !ast.IsSpreadElement(call.Arguments()[0]) {
 			if ast.IsOptionalChain(call) {
 				valid = false
 			}
-			_, binding := tsPlusDoStatement(call)
+			_, binding := neoscriptDoStatement(call)
 			effect := c.checkExpressionEx(call.Arguments()[0], mode)
-			steps = append(steps, tsplus.DoStep{Statement: statement, Binding: binding, Call: call, Effect: call.Arguments()[0], ReturnBound: ast.IsReturnStatement(statement)})
+			steps = append(steps, neoscript.DoStep{Statement: statement, Binding: binding, Call: call, Effect: call.Arguments()[0], ReturnBound: ast.IsReturnStatement(statement)})
 			effects = append(effects, effect)
 		}
 		// A return before later statements cannot be moved past their effects. Nested
@@ -186,14 +188,14 @@ func (c *Checker) checkTsPlusDoCall(node *ast.Node, signature *Signature, checke
 		c.error(node, diagnostics.A_Do_block_must_contain_at_least_1_bound_value)
 		return c.errorType
 	}
-	if !c.validateTsPlusDoScopes(arrow, steps) {
+	if !c.validateNeoscriptDoScopes(arrow, steps) {
 		valid = false
 	}
 	if !valid {
 		return c.errorType
 	}
-	mapOperation := c.chooseTsPlusDoOperation(effects, "map")
-	flatMapOperation := c.chooseTsPlusDoOperation(effects, "flatMap")
+	mapOperation := c.chooseNeoscriptDoOperation(effects, "map")
+	flatMapOperation := c.chooseNeoscriptDoOperation(effects, "flatMap")
 	if mapOperation == nil || flatMapOperation == nil {
 		name := "map"
 		if mapOperation != nil {
@@ -202,10 +204,10 @@ func (c *Checker) checkTsPlusDoCall(node *ast.Node, signature *Signature, checke
 		c.error(node, diagnostics.Cannot_find_a_valid_0_that_can_handle_all_the_types_of_1, name, c.TypeToString(c.getUnionType(effects)))
 		return c.errorType
 	}
-	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
+	candidate := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
 	defer func() { candidate.finish(valid) }()
 	current := checked
-	selections := make([]TsPlusSelection, len(steps))
+	selections := make([]NeoscriptSelection, len(steps))
 	for i := len(steps) - 1; i >= 0; i-- {
 		step := &steps[i]
 		if step.ReturnBound {
@@ -218,27 +220,27 @@ func (c *Checker) checkTsPlusDoCall(node *ast.Node, signature *Signature, checke
 		}
 		callback := c.newAnonymousType(nil, nil, []*Signature{c.newSignature(SignatureFlagsNone, nil, nil, nil, nil, current, nil, 0)}, nil, nil)
 		args := []*ast.Node{c.createSyntheticExpression(step.Call, effects[i], false, nil), c.createSyntheticExpression(step.Call, callback, false, nil)}
-		instantiated := c.instantiateTsPlusOperation(step.Call, args, operation.signature, mode)
+		instantiated := c.instantiateNeoscriptOperation(step.Call, args, operation.signature, mode)
 		if !c.isSignatureApplicable(step.Call, args, instantiated, c.assignableRelation, mode, true, nil) {
 			valid = false
 			return c.errorType
 		}
-		c.deriveTsPlusAuto(step.Call, args, instantiated)
-		step.Traces = c.currentTsPlusResult(step.Call).Plan.Traces
+		c.deriveNeoscriptAuto(step.Call, args, instantiated)
+		step.Traces = c.currentNeoscriptResult(step.Call).Plan.Traces
 		step.Operation = operation.registration.Operation
-		selections[i] = TsPlusSelection{Operation: step.Operation, Original: operation.signature, Instantiated: instantiated, Editor: instantiated, Symbol: operation.registration.Symbol}
+		selections[i] = NeoscriptSelection{Operation: step.Operation, Original: operation.signature, Instantiated: instantiated, Editor: instantiated, Symbol: operation.registration.Symbol}
 		current = c.getReturnTypeOfSignature(instantiated)
 	}
-	result := c.currentTsPlusResult(node)
+	result := c.currentNeoscriptResult(node)
 	result.Selections = selections
 	result.Plan.Do = steps
 	candidate.set(node, result)
 	return current
 }
 
-func (c *Checker) chooseTsPlusDoOperation(effects []*Type, name string) *tsPlusDoOperation {
+func (c *Checker) chooseNeoscriptDoOperation(effects []*Type, name string) *neoscriptDoOperation {
 	for _, effect := range effects {
-		for _, operation := range c.tsPlusDoOperations(effect, name) {
+		for _, operation := range c.neoscriptDoOperations(effect, name) {
 			parameters := operation.signature.TypeParameters()
 			types := make([]*Type, len(parameters))
 			for i := range types {
@@ -263,14 +265,14 @@ func (c *Checker) chooseTsPlusDoOperation(effects []*Type, name string) *tsPlusD
 
 // Splitting a block into closures cannot preserve function/var hoisting or a
 // first-class Bind value. Reject these rather than change their runtime scope.
-func (c *Checker) validateTsPlusDoBody(owner, arrow *ast.Node) bool {
+func (c *Checker) validateNeoscriptDoBody(owner, arrow *ast.Node) bool {
 	valid := true
 	parameter := arrow.Parameters()[0]
 	if !ast.IsIdentifier(parameter.Name()) || parameter.Initializer() != nil || parameter.AsParameterDeclaration().DotDotDotToken != nil {
 		c.error(parameter, diagnostics.Do_requires_a_simple_Bind_parameter)
 		return false
 	}
-	if tsPlusScopeHasDirectEval(arrow.Body()) {
+	if neoscriptScopeHasDirectEval(arrow.Body()) {
 		c.error(arrow, diagnostics.Do_continuations_do_not_support_direct_eval)
 		valid = false
 	}
@@ -280,9 +282,9 @@ func (c *Checker) validateTsPlusDoBody(owner, arrow *ast.Node) bool {
 		// Resolving unrelated identifiers can force contextual checks while the
 		// surrounding Do is still being inferred. Compare symbols only for names
 		// that could refer to the Bind parameter.
-		if ast.IsIdentifier(node) && node.Text() == parameter.Name().Text() && c.tsPlusDoReferenceSymbol(node) == bindSymbol {
+		if ast.IsIdentifier(node) && node.Text() == parameter.Name().Text() && c.neoscriptDoReferenceSymbol(node) == bindSymbol {
 			parent := node.Parent
-			if parent == nil || !ast.IsCallExpression(parent) || parent.Expression() != node || c.tsPlusDoOwner(parent) != owner {
+			if parent == nil || !ast.IsCallExpression(parent) || parent.Expression() != node || c.neoscriptDoOwner(parent) != owner {
 				c.error(node, diagnostics.Bind_cannot_escape_its_direct_Do_statement)
 				valid = false
 			}
@@ -312,14 +314,14 @@ func (c *Checker) validateTsPlusDoBody(owner, arrow *ast.Node) bool {
 	return valid
 }
 
-func (c *Checker) tsPlusDoReferenceSymbol(node *ast.Node) *ast.Symbol {
+func (c *Checker) neoscriptDoReferenceSymbol(node *ast.Node) *ast.Symbol {
 	if node.Parent != nil && ast.IsShorthandPropertyAssignment(node.Parent) {
 		return c.GetShorthandAssignmentValueSymbol(node.Parent)
 	}
 	return c.getSymbolAtLocation(node, true)
 }
 
-func (c *Checker) validateTsPlusDoScopes(arrow *ast.Node, steps []tsplus.DoStep) bool {
+func (c *Checker) validateNeoscriptDoScopes(arrow *ast.Node, steps []neoscript.DoStep) bool {
 	boundaries := map[*ast.Node]bool{}
 	bindings := map[*ast.Node]*ast.Node{}
 	var lastSplit *ast.Node
@@ -378,7 +380,7 @@ func (c *Checker) validateTsPlusDoScopes(arrow *ast.Node, steps []tsplus.DoStep)
 				defer func() { segment-- }()
 			}
 			if ast.IsIdentifier(node) && !ast.IsDeclarationName(node) {
-				if declared, ok := declarations[c.tsPlusDoReferenceSymbol(node)]; ok && declared > segment {
+				if declared, ok := declarations[c.neoscriptDoReferenceSymbol(node)]; ok && declared > segment {
 					c.error(node, diagnostics.Do_cannot_capture_a_later_declaration_across_a_Bind_continuation)
 					valid = false
 				}

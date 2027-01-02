@@ -12,15 +12,15 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/json"
 	"github.com/microsoft/TypeScript/tsc/internal/module"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs"
 )
 
-// TsPlusInput describes reads and discovery probes for the project invalidator.
+// NeoscriptInput describes reads and discovery probes for the project invalidator.
 // A false Exists records a failed lookup that must be watched for creation.
-type TsPlusInput struct {
+type NeoscriptInput struct {
 	Kind    string
 	Path    tspath.RootedPath
 	Exists  bool
@@ -28,52 +28,52 @@ type TsPlusInput struct {
 	Context string
 }
 
-type tsPlusInputData struct {
-	inputs          []TsPlusInput
+type neoscriptInputData struct {
+	inputs          []NeoscriptInput
 	diagnostics     []*ast.Diagnostic
-	imports, traces []tsplus.Mapping
+	imports, traces []neoscript.Mapping
 }
 
-type tsPlusInputs struct {
+type neoscriptInputs struct {
 	vfs.FS
-	tsPlusInputData
+	neoscriptInputData
 	program         *Program
 	seen            map[string]bool
 	json            map[tspath.PathKey]*ast.SourceFile
-	externalModules map[tspath.PathKey][]tsPlusExternalModule
+	externalModules map[tspath.PathKey][]neoscriptExternalModule
 	resolver        *module.DefaultResolver
 	jsonResolver    *module.DefaultResolver
 	optionsVersion  string
 	context         string
 	packagePaths    map[tspath.PathKey]tspath.RootedFilePath
-	packageRoots    []tsPlusPackageRoot
+	packageRoots    []neoscriptPackageRoot
 }
 
-type tsPlusPackageRoot struct {
+type neoscriptPackageRoot struct {
 	physical, logical tspath.RootedDirectoryPath
 }
 
-type tsPlusExternalModule struct {
+type neoscriptExternalModule struct {
 	name              string
 	nameSpan          core.TextRange
 	unreadDefinitions *ast.Node
-	definitions       []tsplus.ExternalDefinition
+	definitions       []neoscript.ExternalDefinition
 }
 
-func newTsPlusInputs(p *Program) *tsPlusInputs {
+func newNeoscriptInputs(p *Program) *neoscriptInputs {
 	options, err := json.Marshal(p.Options(), json.Deterministic(true))
 	if err != nil {
 		panic(err)
 	}
-	l := &tsPlusInputs{
+	l := &neoscriptInputs{
 		FS:              p.Host().FS(),
 		program:         p,
 		seen:            make(map[string]bool),
 		json:            make(map[tspath.PathKey]*ast.SourceFile),
-		externalModules: make(map[tspath.PathKey][]tsPlusExternalModule),
+		externalModules: make(map[tspath.PathKey][]neoscriptExternalModule),
 		optionsVersion:  fmt.Sprintf("%x", sha256.Sum256(options)),
 	}
-	l.inputs = append(l.inputs, TsPlusInput{Kind: "options", Version: l.optionsVersion, Exists: true})
+	l.inputs = append(l.inputs, NeoscriptInput{Kind: "options", Version: l.optionsVersion, Exists: true})
 	if p.Options().ConfigFilePath != "" {
 		if config := p.CommandLine().ConfigFile; config != nil {
 			version := fmt.Sprintf("%x", sha256.Sum256([]byte(config.SourceFile.Text())))
@@ -82,10 +82,10 @@ func newTsPlusInputs(p *Program) *tsPlusInputs {
 			l.ReadFile(p.Options().ConfigFilePath)
 		}
 	}
-	l.resolver = module.NewResolver(module.ResolverOptions{Host: tsPlusResolutionHost{l}, CompilerOptions: p.Options()})
+	l.resolver = module.NewResolver(module.ResolverOptions{Host: neoscriptResolutionHost{l}, CompilerOptions: p.Options()})
 	opts := *p.Options()
 	opts.ResolveJsonModule = core.TSTrue
-	l.jsonResolver = module.NewResolver(module.ResolverOptions{Host: tsPlusResolutionHost{l}, CompilerOptions: &opts})
+	l.jsonResolver = module.NewResolver(module.ResolverOptions{Host: neoscriptResolutionHost{l}, CompilerOptions: &opts})
 	l.packagePaths = make(map[tspath.PathKey]tspath.RootedFilePath)
 	for _, containing := range p.GetSourceFiles() {
 		for _, specifier := range containing.Imports() {
@@ -94,9 +94,9 @@ func newTsPlusInputs(p *Program) *tsPlusInputs {
 				key := l.CaseSensitivity().PathKey(resolved.ResolvedFileName.AsPath())
 				if _, exists := l.packagePaths[key]; !exists {
 					l.packagePaths[key] = resolved.OriginalPath
-					logical, _ := tsPlusPackageDirectory(resolved.OriginalPath)
+					logical, _ := neoscriptPackageDirectory(resolved.OriginalPath)
 					physical := tspath.RootedDirectoryPathFromNormalized(l.Realpath(logical.AsPath()).AsString())
-					alias := tsPlusPackageRoot{physical: physical, logical: logical}
+					alias := neoscriptPackageRoot{physical: physical, logical: logical}
 					if !slices.Contains(l.packageRoots, alias) {
 						l.packageRoots = append(l.packageRoots, alias)
 					}
@@ -108,14 +108,14 @@ func newTsPlusInputs(p *Program) *tsPlusInputs {
 }
 
 // A separate adapter avoids colliding with the embedded filesystem field.
-type tsPlusResolutionHost struct{ loader *tsPlusInputs }
+type neoscriptResolutionHost struct{ loader *neoscriptInputs }
 
-func (h tsPlusResolutionHost) FS() vfs.FS { return h.loader }
-func (h tsPlusResolutionHost) GetCurrentDirectory() tspath.RootedDirectoryPath {
+func (h neoscriptResolutionHost) FS() vfs.FS { return h.loader }
+func (h neoscriptResolutionHost) GetCurrentDirectory() tspath.RootedDirectoryPath {
 	return h.loader.program.GetCurrentDirectory()
 }
 
-func (l *tsPlusInputs) version() string {
+func (l *neoscriptInputs) version() string {
 	encoded, err := json.Marshal(l.inputs, json.Deterministic(true))
 	if err != nil {
 		panic(err)
@@ -123,13 +123,13 @@ func (l *tsPlusInputs) version() string {
 	return fmt.Sprintf("%x", sha256.Sum256(encoded))
 }
 
-func (l *tsPlusInputs) record(kind string, path tspath.RootedPath, exists bool, version string) {
+func (l *neoscriptInputs) record(kind string, path tspath.RootedPath, exists bool, version string) {
 	key := kind + "\x00" + string(l.CaseSensitivity().PathKey(path)) + "\x00" + l.context
 	if l.seen[key] {
 		return
 	}
 	l.seen[key] = true
-	l.inputs = append(l.inputs, TsPlusInput{kind, path, exists, version, l.context})
+	l.inputs = append(l.inputs, NeoscriptInput{kind, path, exists, version, l.context})
 	if kind != "realpath" {
 		if resolved := l.inputRealpath(path, exists); resolved != path {
 			l.record("realpath", path, true, resolved.AsString())
@@ -141,7 +141,7 @@ func (l *tsPlusInputs) record(kind string, path tspath.RootedPath, exists bool, 
 // Missing leaves cannot always be realpathed. Resolve their nearest existing
 // parent instead, preserving the unresolved suffix as an exact dependency.
 // Probe through the underlying FS so positive parents do not become dependencies.
-func (l *tsPlusInputs) inputRealpath(path tspath.RootedPath, exists bool) tspath.RootedPath {
+func (l *neoscriptInputs) inputRealpath(path tspath.RootedPath, exists bool) tspath.RootedPath {
 	resolved := l.FS.Realpath(path)
 	if exists || resolved != path {
 		return resolved
@@ -163,7 +163,7 @@ func (l *tsPlusInputs) inputRealpath(path tspath.RootedPath, exists bool) tspath
 	}
 }
 
-func (l *tsPlusInputs) ReadFile(path tspath.RootedFilePath) (string, bool) {
+func (l *neoscriptInputs) ReadFile(path tspath.RootedFilePath) (string, bool) {
 	text, ok := l.FS.ReadFile(path)
 	version := ""
 	if ok {
@@ -173,29 +173,29 @@ func (l *tsPlusInputs) ReadFile(path tspath.RootedFilePath) (string, bool) {
 	return text, ok
 }
 
-func (l *tsPlusInputs) FileExists(path tspath.RootedFilePath) bool {
+func (l *neoscriptInputs) FileExists(path tspath.RootedFilePath) bool {
 	ok := l.FS.FileExists(path)
 	l.record("file", path.AsPath(), ok, "")
 	return ok
 }
 
-func (l *tsPlusInputs) DirectoryExists(path tspath.RootedDirectoryPath) bool {
+func (l *neoscriptInputs) DirectoryExists(path tspath.RootedDirectoryPath) bool {
 	ok := l.FS.DirectoryExists(path)
 	l.record("directory", path.AsPath(), ok, "")
 	return ok
 }
 
-func (l *tsPlusInputs) Realpath(path tspath.RootedPath) tspath.RootedPath {
+func (l *neoscriptInputs) Realpath(path tspath.RootedPath) tspath.RootedPath {
 	resolved := l.FS.Realpath(path)
 	l.record("realpath", path, true, resolved.AsString())
 	return resolved
 }
 
-func (l *tsPlusInputs) report(file *ast.SourceFile, span core.TextRange, message string) {
-	l.diagnostics = append(l.diagnostics, ast.NewDiagnostic(file, span, diagnostics.Invalid_ts_plus_input_Colon_0, message))
+func (l *neoscriptInputs) report(file *ast.SourceFile, span core.TextRange, message string) {
+	l.diagnostics = append(l.diagnostics, ast.NewDiagnostic(file, span, diagnostics.Invalid_neoscript_input_Colon_0, message))
 }
 
-func (l *tsPlusInputs) readJSON(path tspath.RootedFilePath, required bool) *ast.SourceFile {
+func (l *neoscriptInputs) readJSON(path tspath.RootedFilePath, required bool) *ast.SourceFile {
 	key := l.CaseSensitivity().PathKey(path.AsPath())
 	if file, ok := l.json[key]; ok {
 		return file
@@ -218,7 +218,7 @@ func (l *tsPlusInputs) readJSON(path tspath.RootedFilePath, required bool) *ast.
 	return file
 }
 
-func tsPlusJSONRoot(file *ast.SourceFile) *ast.Node {
+func neoscriptJSONRoot(file *ast.SourceFile) *ast.Node {
 	if file == nil || len(file.Statements.Nodes) == 0 {
 		return nil
 	}
@@ -227,7 +227,7 @@ func tsPlusJSONRoot(file *ast.SourceFile) *ast.Node {
 
 // JSON.parse keeps the last value of duplicate properties but the original
 // insertion position, then Object.keys enumerates array-index keys numerically.
-func tsPlusJSONProperties(node *ast.Node) []*ast.Node {
+func neoscriptJSONProperties(node *ast.Node) []*ast.Node {
 	if node == nil || node.Kind != ast.KindObjectLiteralExpression {
 		return nil
 	}
@@ -269,8 +269,8 @@ func tsPlusJSONProperties(node *ast.Node) []*ast.Node {
 	return properties
 }
 
-func tsPlusJSONProperty(node *ast.Node, name string) *ast.Node {
-	for _, p := range tsPlusJSONProperties(node) {
+func neoscriptJSONProperty(node *ast.Node, name string) *ast.Node {
+	for _, p := range neoscriptJSONProperties(node) {
 		if p.Name().Text() == name {
 			return p.AsPropertyAssignment().Initializer
 		}
@@ -278,14 +278,14 @@ func tsPlusJSONProperty(node *ast.Node, name string) *ast.Node {
 	return nil
 }
 
-func tsPlusJSONString(node *ast.Node) (string, bool) {
+func neoscriptJSONString(node *ast.Node) (string, bool) {
 	if node != nil && node.Kind == ast.KindStringLiteral {
 		return node.Text(), true
 	}
 	return "", false
 }
 
-func (l *tsPlusInputs) resolve(name string, containing tspath.RootedFilePath, source *ast.SourceFile, jsonModule bool) *module.ResolvedModule {
+func (l *neoscriptInputs) resolve(name string, containing tspath.RootedFilePath, source *ast.SourceFile, jsonModule bool) *module.ResolvedModule {
 	resolver := l.resolver
 	if jsonModule {
 		resolver = l.jsonResolver
@@ -302,11 +302,11 @@ func (l *tsPlusInputs) resolve(name string, containing tspath.RootedFilePath, so
 	return result
 }
 
-func (l *tsPlusInputs) sameFile(a, b tspath.RootedFilePath) bool {
+func (l *neoscriptInputs) sameFile(a, b tspath.RootedFilePath) bool {
 	return l.CaseSensitivity().PathKey(l.Realpath(a.AsPath())) == l.CaseSensitivity().PathKey(l.Realpath(b.AsPath()))
 }
 
-func (l *tsPlusInputs) externalPaths(file *ast.SourceFile) []tspath.RootedFilePath {
+func (l *neoscriptInputs) externalPaths(file *ast.SourceFile) []tspath.RootedFilePath {
 	var paths []tspath.RootedFilePath
 	options := l.program.Options()
 	base := l.program.GetCurrentDirectory()
@@ -316,7 +316,7 @@ func (l *tsPlusInputs) externalPaths(file *ast.SourceFile) []tspath.RootedFilePa
 	} else {
 		config = base.ResolveFile("tsconfig.json")
 	}
-	for _, entry := range options.TsPlusTypes {
+	for _, entry := range options.NeoscriptTypes {
 		if tspath.IsExternalModuleNameRelative(entry) {
 			paths = append(paths, base.ResolveFile(entry))
 			continue
@@ -334,27 +334,27 @@ func (l *tsPlusInputs) externalPaths(file *ast.SourceFile) []tspath.RootedFilePa
 	packagePath := l.packagePath(file)
 	if packagePath.ContainsLowercaseDirectorySequence("/node_modules/") {
 		l.context = packagePath.AsString()
-		packageDirectory, name := tsPlusPackageDirectory(packagePath)
+		packageDirectory, name := neoscriptPackageDirectory(packagePath)
 		scope := l.resolver.GetPackageScopeForPath(packageDirectory)
 		if scope != nil && scope.Exists() && scope.PackageDirectory.PathKey() == l.CaseSensitivity().PathKey(packageDirectory.AsPath()) {
 			pkg := l.readJSON(scope.PackageDirectory.ResolveFile("package.json"), true)
-			field := tsPlusJSONProperty(tsPlusJSONRoot(pkg), "tsPlusTypes")
+			field := neoscriptJSONProperty(neoscriptJSONRoot(pkg), "neoscriptTypes")
 			if field != nil {
 				entries := []*ast.Node{field}
 				if field.Kind == ast.KindArrayLiteralExpression {
 					entries = field.AsArrayLiteralExpression().Elements.Nodes
 				}
 				for _, entry := range entries {
-					if path, ok := tsPlusJSONString(entry); ok {
+					if path, ok := neoscriptJSONString(entry); ok {
 						paths = append(paths, scope.PackageDirectory.ResolveFile(path))
 					} else {
-						l.report(pkg, entry.Loc, "package tsPlusTypes must be a string or array of strings")
+						l.report(pkg, entry.Loc, "package neoscriptTypes must be a string or array of strings")
 					}
 				}
 			}
 		}
 		name = strings.ReplaceAll(strings.TrimPrefix(name, "@"), "/", "__")
-		resolved := l.resolve("@tsplus-types/"+name, packagePath, file, true)
+		resolved := l.resolve("@neoscript-types/"+name, packagePath, file, true)
 		if resolved.IsResolved() {
 			paths = append(paths, resolved.ResolvedFileName)
 		}
@@ -362,7 +362,7 @@ func (l *tsPlusInputs) externalPaths(file *ast.SourceFile) []tspath.RootedFilePa
 	return paths
 }
 
-func tsPlusPackageDirectory(path tspath.RootedFilePath) (tspath.RootedDirectoryPath, string) {
+func neoscriptPackageDirectory(path tspath.RootedFilePath) (tspath.RootedDirectoryPath, string) {
 	const marker = "/node_modules/"
 	text := path.AsString()
 	start := strings.LastIndex(text, marker) + len(marker)
@@ -374,7 +374,7 @@ func tsPlusPackageDirectory(path tspath.RootedFilePath) (tspath.RootedDirectoryP
 	return tspath.RootedDirectoryPathFromNormalized(text[:start] + name), name
 }
 
-func (l *tsPlusInputs) packagePath(file *ast.SourceFile) tspath.RootedFilePath {
+func (l *neoscriptInputs) packagePath(file *ast.SourceFile) tspath.RootedFilePath {
 	if file.FileName().ContainsLowercaseDirectorySequence("/node_modules/") {
 		return file.FileName()
 	}
@@ -391,7 +391,7 @@ func (l *tsPlusInputs) packagePath(file *ast.SourceFile) tspath.RootedFilePath {
 	return file.FileName()
 }
 
-func (l *tsPlusInputs) external(file *ast.SourceFile) ([]tsplus.Annotation, string) {
+func (l *neoscriptInputs) external(file *ast.SourceFile) ([]neoscript.Annotation, string) {
 	if file.ScriptKind == core.ScriptKindJSON {
 		return nil, ""
 	}
@@ -402,15 +402,15 @@ func (l *tsPlusInputs) external(file *ast.SourceFile) ([]tsplus.Annotation, stri
 		}
 		modules, ok := l.externalModules[metadata.PathKey()]
 		if !ok {
-			root := tsPlusJSONRoot(metadata)
+			root := neoscriptJSONRoot(metadata)
 			if root == nil || root.Kind != ast.KindObjectLiteralExpression {
 				l.report(metadata, core.NewTextRange(0, len(metadata.Text())), "annotations must be an object")
 				return nil, ""
 			}
-			properties := tsPlusJSONProperties(root)
-			modules = make([]tsPlusExternalModule, len(properties))
+			properties := neoscriptJSONProperties(root)
+			modules = make([]neoscriptExternalModule, len(properties))
 			for i, property := range properties {
-				modules[i] = tsPlusExternalModule{
+				modules[i] = neoscriptExternalModule{
 					name:              property.Name().Text(),
 					nameSpan:          property.Name().Loc,
 					unreadDefinitions: property.AsPropertyAssignment().Initializer,
@@ -429,7 +429,7 @@ func (l *tsPlusInputs) external(file *ast.SourceFile) ([]tsplus.Annotation, stri
 				resolved = l.resolve(entry.name, file.FileName(), file, false)
 			}
 			if resolved.IsResolved() && l.sameFile(resolved.ResolvedFileName, file.FileName()) {
-				records, ds := parser.ExtractTsPlusExternalAnnotations(file, metadata, entry.name, entry.nameSpan, entry.definitions)
+				records, ds := parser.ExtractNeoscriptExternalAnnotations(file, metadata, entry.name, entry.nameSpan, entry.definitions)
 				l.diagnostics = append(l.diagnostics, ds...)
 				return records, fmt.Sprintf("%s:%x", path, sha256.Sum256([]byte(metadata.Text())))
 			}
@@ -438,24 +438,24 @@ func (l *tsPlusInputs) external(file *ast.SourceFile) ([]tsplus.Annotation, stri
 	return nil, ""
 }
 
-func (l *tsPlusInputs) definitions(file *ast.SourceFile, node *ast.Node) []tsplus.ExternalDefinition {
+func (l *neoscriptInputs) definitions(file *ast.SourceFile, node *ast.Node) []neoscript.ExternalDefinition {
 	if node.Kind != ast.KindArrayLiteralExpression {
 		l.report(file, node.Loc, "module annotations must be an array")
 		return nil
 	}
-	var result []tsplus.ExternalDefinition
+	var result []neoscript.ExternalDefinition
 	for _, definition := range node.AsArrayLiteralExpression().Elements.Nodes {
-		name, nok := tsPlusJSONString(tsPlusJSONProperty(definition, "definitionName"))
-		kind, kok := tsPlusJSONString(tsPlusJSONProperty(definition, "definitionKind"))
-		extensions := tsPlusJSONProperty(definition, "extensions")
+		name, nok := neoscriptJSONString(neoscriptJSONProperty(definition, "definitionName"))
+		kind, kok := neoscriptJSONString(neoscriptJSONProperty(definition, "definitionKind"))
+		extensions := neoscriptJSONProperty(definition, "extensions")
 		if !nok || !kok || !slices.Contains([]string{"const", "function", "interface", "class", "type"}, kind) || extensions == nil || extensions.Kind != ast.KindArrayLiteralExpression {
 			l.report(file, definition.Loc, "invalid declaration definition")
 			continue
 		}
-		record := tsplus.ExternalDefinition{Name: name, Kind: kind}
+		record := neoscript.ExternalDefinition{Name: name, Kind: kind}
 		for _, extension := range extensions.AsArrayLiteralExpression().Elements.Nodes {
-			command, cok := tsPlusJSONString(tsPlusJSONProperty(extension, "kind"))
-			target, tok := tsPlusJSONString(tsPlusJSONProperty(extension, "typeName"))
+			command, cok := neoscriptJSONString(neoscriptJSONProperty(extension, "kind"))
+			target, tok := neoscriptJSONString(neoscriptJSONProperty(extension, "typeName"))
 			if !cok || !tok {
 				l.report(file, extension.Loc, "extension kind and typeName must be strings")
 				continue
@@ -466,8 +466,8 @@ func (l *tsPlusInputs) definitions(file *ast.SourceFile, node *ast.Node) []tsplu
 			payload.WriteString(target)
 			valid := true
 			for _, key := range []string{"name", "priority"} {
-				if value := tsPlusJSONProperty(extension, key); value != nil {
-					if text, ok := tsPlusJSONString(value); ok {
+				if value := neoscriptJSONProperty(extension, key); value != nil {
+					if text, ok := neoscriptJSONString(value); ok {
 						payload.WriteByte(' ')
 						payload.WriteString(text)
 					} else {
@@ -477,7 +477,7 @@ func (l *tsPlusInputs) definitions(file *ast.SourceFile, node *ast.Node) []tsplu
 				}
 			}
 			if valid {
-				record.Tags = append(record.Tags, tsplus.ExternalTag{Payload: payload.String(), Span: extension.Loc})
+				record.Tags = append(record.Tags, neoscript.ExternalTag{Payload: payload.String(), Span: extension.Loc})
 			}
 		}
 		result = append(result, record)
@@ -485,26 +485,26 @@ func (l *tsPlusInputs) definitions(file *ast.SourceFile, node *ast.Node) []tsplu
 	return result
 }
 
-func (l *tsPlusInputs) loadMaps() {
+func (l *neoscriptInputs) loadMaps() {
 	options := l.program.Options()
-	if options.TsPlusConfig == "" {
+	if options.NeoscriptConfig == "" {
 		return
 	}
 	base := l.program.GetCurrentDirectory()
 	if options.ConfigFilePath != "" {
 		base = options.ConfigFilePath.Directory()
 	}
-	file := l.readJSON(base.ResolveFile(options.TsPlusConfig), true)
+	file := l.readJSON(base.ResolveFile(options.NeoscriptConfig), true)
 	if file == nil {
 		return
 	}
-	root := tsPlusJSONRoot(file)
+	root := neoscriptJSONRoot(file)
 	if root == nil || root.Kind != ast.KindObjectLiteralExpression {
 		l.report(file, core.NewTextRange(0, len(file.Text())), "mapping configuration must be an object")
 		return
 	}
 	for _, kind := range []string{"importMap", "traceMap"} {
-		object := tsPlusJSONProperty(root, kind)
+		object := neoscriptJSONProperty(root, kind)
 		if object == nil {
 			continue
 		}
@@ -512,14 +512,14 @@ func (l *tsPlusInputs) loadMaps() {
 			l.report(file, object.Loc, kind+" must be an object")
 			continue
 		}
-		var mappings []tsplus.Mapping
-		for _, property := range tsPlusJSONProperties(object) {
-			replacement, ok := tsPlusJSONString(property.AsPropertyAssignment().Initializer)
+		var mappings []neoscript.Mapping
+		for _, property := range neoscriptJSONProperties(object) {
+			replacement, ok := neoscriptJSONString(property.AsPropertyAssignment().Initializer)
 			if !ok {
 				l.report(file, property.Loc, "mapping replacements must be strings")
 				continue
 			}
-			mapping, err := tsplus.CompileMapping(property.Name().Text(), replacement)
+			mapping, err := neoscript.CompileMapping(property.Name().Text(), replacement)
 			if err != nil {
 				l.report(file, property.Name().Loc, err.Error())
 				continue
@@ -534,30 +534,30 @@ func (l *tsPlusInputs) loadMaps() {
 	}
 }
 
-func (p *Program) TsPlusInputs() []TsPlusInput {
-	p.TsPlusAnnotations()
-	if p.tsPlusInputs == nil {
+func (p *Program) NeoscriptInputs() []NeoscriptInput {
+	p.NeoscriptAnnotations()
+	if p.neoscriptInputs == nil {
 		return nil
 	}
-	return slices.Clone(p.tsPlusInputs.inputs)
+	return slices.Clone(p.neoscriptInputs.inputs)
 }
 
-func (p *Program) TsPlusImportLocation(path string) (string, *ast.Diagnostic) {
-	p.TsPlusAnnotations()
-	if p.tsPlusInputs == nil {
+func (p *Program) NeoscriptImportLocation(path string) (string, *ast.Diagnostic) {
+	p.NeoscriptAnnotations()
+	if p.neoscriptInputs == nil {
 		return path, nil
 	}
-	if result, ok := tsplus.ApplyMappings(p.tsPlusInputs.imports, path); ok {
+	if result, ok := neoscript.ApplyMappings(p.neoscriptInputs.imports, path); ok {
 		return result, nil
 	}
-	return "", ast.NewCompilerDiagnostic(diagnostics.Invalid_ts_plus_input_Colon_0, "cannot get import path for file: "+path+" (add an importMap entry to tsPlusConfig)")
+	return "", ast.NewCompilerDiagnostic(diagnostics.Invalid_neoscript_input_Colon_0, "cannot get import path for file: "+path+" (add an importMap entry to neoscriptConfig)")
 }
 
-func (p *Program) TsPlusTraceLocation(path string) string {
-	p.TsPlusAnnotations()
-	if p.tsPlusInputs == nil {
+func (p *Program) NeoscriptTraceLocation(path string) string {
+	p.NeoscriptAnnotations()
+	if p.neoscriptInputs == nil {
 		return path
 	}
-	result, _ := tsplus.ApplyMappings(p.tsPlusInputs.traces, path)
+	result, _ := neoscript.ApplyMappings(p.neoscriptInputs.traces, path)
 	return result
 }

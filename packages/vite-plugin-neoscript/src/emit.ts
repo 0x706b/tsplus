@@ -156,7 +156,7 @@ function normalizeSourceMap(
     catch (err) {
         const msg = `Malformed source map "${mapKey}" for "${filePath}": ${(err as Error).message}`;
         if (host) {
-            host.error({ message: msg, id: filePath, pluginCode: "TSPLUS_BAD_MAP" });
+            host.error({ message: msg, id: filePath, pluginCode: "NEOSCRIPT_BAD_MAP" });
         }
         throw new Error(msg);
     }
@@ -164,7 +164,7 @@ function normalizeSourceMap(
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
         const msg = `Malformed source map "${mapKey}" for "${filePath}": expected a JSON object.`;
         if (host) {
-            host.error({ message: msg, id: filePath, pluginCode: "TSPLUS_BAD_MAP" });
+            host.error({ message: msg, id: filePath, pluginCode: "NEOSCRIPT_BAD_MAP" });
         }
         throw new Error(msg);
     }
@@ -178,7 +178,7 @@ function normalizeSourceMap(
     ) {
         const msg = `Malformed source map "${mapKey}" for "${filePath}": expected version 3 map with string sources and mappings.`;
         if (host) {
-            host.error({ message: msg, id: filePath, pluginCode: "TSPLUS_BAD_MAP" });
+            host.error({ message: msg, id: filePath, pluginCode: "NEOSCRIPT_BAD_MAP" });
         }
         throw new Error(msg);
     }
@@ -266,7 +266,7 @@ export async function emitModule(options: EmitModuleOptions): Promise<EmittedMod
         options.host.error({
             message: `TypeScript compiler skipped JavaScript emit for "${options.filePath}".`,
             id: options.filePath,
-            pluginCode: "TSPLUS_EMIT_SKIPPED",
+            pluginCode: "NEOSCRIPT_EMIT_SKIPPED",
         });
     }
 
@@ -309,7 +309,7 @@ export async function emitModule(options: EmitModuleOptions): Promise<EmittedMod
         options.host.error({
             message: `Ambiguous JavaScript emit outputs for "${options.filePath}": ${matchedBySource.map(([k]) => k).join(", ")}.`,
             id: options.filePath,
-            pluginCode: "TSPLUS_AMBIGUOUS_OUTPUT",
+            pluginCode: "NEOSCRIPT_AMBIGUOUS_OUTPUT",
         });
     }
     else if (jsEntries.length === 1 && !jsEntries[0][1].sourceFileName) {
@@ -319,14 +319,14 @@ export async function emitModule(options: EmitModuleOptions): Promise<EmittedMod
         options.host.error({
             message: `TypeScript compiler produced no JavaScript output for "${options.filePath}".`,
             id: options.filePath,
-            pluginCode: "TSPLUS_MISSING_OUTPUT",
+            pluginCode: "NEOSCRIPT_MISSING_OUTPUT",
         });
     }
     else {
         options.host.error({
             message: `Could not match a unique JavaScript output for "${options.filePath}" among: ${jsEntries.map(([k]) => k).join(", ")}.`,
             id: options.filePath,
-            pluginCode: "TSPLUS_AMBIGUOUS_OUTPUT",
+            pluginCode: "NEOSCRIPT_AMBIGUOUS_OUTPUT",
         });
     }
 
@@ -337,7 +337,7 @@ export async function emitModule(options: EmitModuleOptions): Promise<EmittedMod
         options.host.error({
             message: `TypeScript compiler produced no source map "${jsKey}.map" for "${options.filePath}". Ensure "sourceMap": true and "inlineSourceMap": false.`,
             id: options.filePath,
-            pluginCode: "TSPLUS_MISSING_MAP",
+            pluginCode: "NEOSCRIPT_MISSING_MAP",
         });
     }
 
@@ -347,7 +347,7 @@ export async function emitModule(options: EmitModuleOptions): Promise<EmittedMod
         options.host.error({
             message: `TypeScript compiler emitted CommonJS instead of ESM for "${options.filePath}". Configure "compilerOptions.module" for ESM output.`,
             id: options.filePath,
-            pluginCode: "TSPLUS_NON_ESM",
+            pluginCode: "NEOSCRIPT_NON_ESM",
         });
     }
 

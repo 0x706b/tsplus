@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusCachedInitializerPlansAfterRejectedOverload(t *testing.T) {
+func TestNeoscriptCachedInitializerPlansAfterRejectedOverload(t *testing.T) {
 	t.Parallel()
 	const library = `/** @@ type SortedMap
  * @@ companion SortedMapOps */
@@ -28,7 +28,7 @@ export function find<K>(key:K, direction:0|1=0) {
 				t.Run(fmt.Sprintf("%v/%s/%s", module, mode, initializer), func(t *testing.T) {
 					t.Parallel()
 					main := `import { SortedMap } from "./lib.js";
-/** @@ type tsplus/LazyArgument */
+/** @@ type neoscript/LazyArgument */
 export type Lazy<A>=()=>A;
 function test<A>(body:Lazy<A>) { return body(); }
 function accept(value: string): ReadonlyArray<readonly [number,string]>;

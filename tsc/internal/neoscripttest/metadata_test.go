@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"context"
@@ -13,10 +13,10 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
@@ -45,19 +45,19 @@ type annotationHost struct {
 	external string
 }
 
-func (h *annotationHost) LoadTsPlusAnnotations(program *compiler.Program) *tsplus.Index {
+func (h *annotationHost) LoadNeoscriptAnnotations(program *compiler.Program) *neoscript.Index {
 	h.loads.Add(1)
-	var records []tsplus.FileAnnotations
+	var records []neoscript.FileAnnotations
 	for _, file := range program.SourceFiles() {
 		if file.FileName() != "/src/a.ts" && file.FileName() != "/src/b.ts" {
 			continue
 		}
-		key := tsplus.FileKey{Source: file, Options: h.options, External: h.external}
-		source := []tsplus.Annotation{{Kind: tsplus.AnnotationType, Declaration: file.Statements.Nodes[0], Target: "Box"}}
-		overlay := []tsplus.Annotation{{Kind: tsplus.AnnotationLocation, Location: h.external}}
-		records = append(records, tsplus.NewFileAnnotations(key, source, overlay))
+		key := neoscript.FileKey{Source: file, Options: h.options, External: h.external}
+		source := []neoscript.Annotation{{Kind: neoscript.AnnotationType, Declaration: file.Statements.Nodes[0], Target: "Box"}}
+		overlay := []neoscript.Annotation{{Kind: neoscript.AnnotationLocation, Location: h.external}}
+		records = append(records, neoscript.NewFileAnnotations(key, source, overlay))
 	}
-	return tsplus.NewIndex(records)
+	return neoscript.NewIndex(records)
 }
 
 func newCachedParseHost() *cachedParseHost {
@@ -81,7 +81,7 @@ func newIndexedProgram(t *testing.T, host *annotationHost, options *core.Compile
 	return program
 }
 
-func TestTsPlusProgramAndCheckerOwnership(t *testing.T) {
+func TestNeoscriptProgramAndCheckerOwnership(t *testing.T) {
 	t.Parallel()
 
 	count := 2
@@ -107,7 +107,7 @@ func TestTsPlusProgramAndCheckerOwnership(t *testing.T) {
 			checkers[i] = c
 			ready <- struct{}{}
 			<-release
-			if _, found, err := c.GetTsPlusResultAtLocation(t.Context(), a.AsNode()); err != nil || found {
+			if _, found, err := c.GetNeoscriptResultAtLocation(t.Context(), a.AsNode()); err != nil || found {
 				t.Errorf("service preparation: found=%v, err=%v", found, err)
 			}
 			types[i] = c.GetTypeAtLocation(a.AsNode())
@@ -128,9 +128,9 @@ func TestTsPlusProgramAndCheckerOwnership(t *testing.T) {
 	if firstHost.loads.Load() != 1 {
 		t.Fatalf("index built %d times", firstHost.loads.Load())
 	}
-	one := slices.Collect(first.TsPlusAnnotations().Declarations())
-	two := slices.Collect(second.TsPlusAnnotations().Declarations())
-	if first.TsPlusAnnotations() == second.TsPlusAnnotations() || one[0].ID == two[0].ID || one[1].Location != "one" || two[1].Location != "two" || secondHost.loads.Load() != 1 {
+	one := slices.Collect(first.NeoscriptAnnotations().Declarations())
+	two := slices.Collect(second.NeoscriptAnnotations().Declarations())
+	if first.NeoscriptAnnotations() == second.NeoscriptAnnotations() || one[0].ID == two[0].ID || one[1].Location != "one" || two[1].Location != "two" || secondHost.loads.Load() != 1 {
 		t.Fatal("programs shared project-dependent annotation state")
 	}
 	if one[0].Declaration != two[0].Declaration {
@@ -138,26 +138,26 @@ func TestTsPlusProgramAndCheckerOwnership(t *testing.T) {
 	}
 }
 
-func TestTsPlusIndexProgramUpdate(t *testing.T) {
+func TestNeoscriptIndexProgramUpdate(t *testing.T) {
 	t.Parallel()
 
 	cache := newCachedParseHost()
 	oldHost := &annotationHost{CompilerHost: cache, options: "same", external: "old"}
 	oldProgram := newIndexedProgram(t, oldHost, &core.CompilerOptions{})
-	oldIndex := oldProgram.TsPlusAnnotations()
+	oldIndex := oldProgram.NeoscriptAnnotations()
 	file := oldProgram.GetSourceFile("/src/a.ts")
 	newHost := &annotationHost{CompilerHost: cache, options: "same", external: "new"}
 	updated, newFile, reused := oldProgram.ReuseProgram(file.PathKey(), newHost, nil, nil)
 	if !reused || newFile != file {
 		t.Fatal("test must reuse an identical parsed source with a changed metadata host")
 	}
-	newIndex := updated.TsPlusAnnotations()
+	newIndex := updated.NeoscriptAnnotations()
 	if newIndex == oldIndex || slices.Collect(newIndex.Declarations())[1].Location != "new" || slices.Collect(oldIndex.Declarations())[1].Location != "old" || newHost.loads.Load() != 1 {
 		t.Fatal("program update reused or mutated the previous annotation overlay")
 	}
 }
 
-func TestTsPlusCanceledEmitPreparation(t *testing.T) {
+func TestNeoscriptCanceledEmitPreparation(t *testing.T) {
 	t.Parallel()
 
 	host := &annotationHost{CompilerHost: newCachedParseHost(), options: "same", external: "v1"}
@@ -169,17 +169,17 @@ func TestTsPlusCanceledEmitPreparation(t *testing.T) {
 	release()
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	for _, kind := range []tsplus.EmitKind{tsplus.EmitJavaScript, tsplus.EmitDeclaration} {
-		if err := resolver.PrepareTsPlusEmit(ctx, a, kind); !errors.Is(err, context.Canceled) || resolver.TsPlusEmitPlan(a, kind) != nil {
+	for _, kind := range []neoscript.EmitKind{neoscript.EmitJavaScript, neoscript.EmitDeclaration} {
+		if err := resolver.PrepareNeoscriptEmit(ctx, a, kind); !errors.Is(err, context.Canceled) || resolver.NeoscriptEmitPlan(a, kind) != nil {
 			t.Fatalf("canceled preparation published a plan: %v", err)
 		}
-		if err := resolver.PrepareTsPlusEmit(t.Context(), a, kind); err != nil {
+		if err := resolver.PrepareNeoscriptEmit(t.Context(), a, kind); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
 
-func TestTsPlusEmitPreparation(t *testing.T) {
+func TestNeoscriptEmitPreparation(t *testing.T) {
 	t.Parallel()
 
 	for _, declarationOnly := range []bool{false, true} {
@@ -204,11 +204,11 @@ func TestTsPlusEmitPreparation(t *testing.T) {
 			}
 			resolver := c.NewEmitResolver(printer.NewEmitContext())
 			release()
-			for _, kind := range []tsplus.EmitKind{tsplus.EmitDeclaration, tsplus.EmitJavaScript} {
-				if err := resolver.PrepareTsPlusEmit(t.Context(), a, kind); err != nil {
+			for _, kind := range []neoscript.EmitKind{neoscript.EmitDeclaration, neoscript.EmitJavaScript} {
+				if err := resolver.PrepareNeoscriptEmit(t.Context(), a, kind); err != nil {
 					t.Fatal(err)
 				}
-				plan := resolver.TsPlusEmitPlan(a, kind)
+				plan := resolver.NeoscriptEmitPlan(a, kind)
 				if plan == nil || plan.Source() != a || plan.Kind() != kind {
 					t.Fatal("resolver lost independent preparation kind")
 				}

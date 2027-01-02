@@ -1,4 +1,4 @@
-package tsplustransforms
+package neoscripttransforms
 
 import "github.com/microsoft/TypeScript/tsc/internal/ast"
 

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusVariableMacroDeclarations(t *testing.T) {
+func TestNeoscriptVariableMacroDeclarations(t *testing.T) {
 	t.Parallel()
 
 	library := `/** @@ macro identity */

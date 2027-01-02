@@ -7,6 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/binder"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/outputpaths"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/sourcemap"
@@ -21,7 +22,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/transformers/tstransforms"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 type EmitOnly byte
@@ -221,11 +221,11 @@ func (e *emitter) emitJSFile(emitResolver printer.EmitResolver, sourceFile *ast.
 		defer e.tr.Push(tracing.PhaseEmit, "emitJsFileOrBundle", map[string]any{"jsFilePath": jsFilePath}, true)()
 	}
 
-	if err := emitResolver.PrepareTsPlusEmit(e.ctx, sourceFile, tsplus.EmitJavaScript); err != nil {
+	if err := emitResolver.PrepareNeoscriptEmit(e.ctx, sourceFile, neoscript.EmitJavaScript); err != nil {
 		e.emitResult.EmitSkipped = true
 		return
 	}
-	sourceFile = e.lowerTsPlus(emitResolver, sourceFile)
+	sourceFile = e.lowerNeoscript(emitResolver, sourceFile)
 	if sourceFile == nil {
 		return
 	}
@@ -266,12 +266,12 @@ func (e *emitter) emitDeclarationFile(emitResolver printer.EmitResolver, sourceF
 		defer e.tr.Push(tracing.PhaseEmit, "emitDeclarationFileOrBundle", map[string]any{"declarationFilePath": declarationFilePath}, true)()
 	}
 
-	if err := emitResolver.PrepareTsPlusEmit(e.ctx, sourceFile, tsplus.EmitDeclaration); err != nil {
+	if err := emitResolver.PrepareNeoscriptEmit(e.ctx, sourceFile, neoscript.EmitDeclaration); err != nil {
 		e.emitResult.EmitSkipped = true
 		return
 	}
 	sourceFile, diags := e.runDeclarationTransformers(emitResolver, sourceFile, declarationFilePath, declarationMapPath)
-	metadata, prepared := e.prepareTsPlusDeclarations(emitResolver, contentMappedSource)
+	metadata, prepared := e.prepareNeoscriptDeclarations(emitResolver, contentMappedSource)
 	if !prepared {
 		return
 	}

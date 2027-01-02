@@ -24,13 +24,13 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/jsnum"
 	"github.com/microsoft/TypeScript/tsc/internal/module"
 	"github.com/microsoft/TypeScript/tsc/internal/modulespecifiers"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
 	"github.com/microsoft/TypeScript/tsc/internal/tracing"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 	"github.com/zeebo/xxh3"
 )
 
@@ -598,7 +598,7 @@ type Host interface {
 var nextCheckerID atomic.Uint32
 
 type Checker struct {
-	tsPlus                                      tsPlusState
+	neoscript                                   neoscriptState
 	id                                          uint32
 	program                                     Program
 	compilerOptions                             *core.CompilerOptions
@@ -1161,7 +1161,7 @@ func NewChecker(program Program, tracer *Tracer) (*Checker, *sync.Mutex) {
 	c.initializeClosures()
 	c.initializeIterationResolvers()
 	c.initializeChecker()
-	c.initializeTsPlus()
+	c.initializeNeoscript()
 	return c, &c.mu
 }
 
@@ -1554,12 +1554,12 @@ func (c *Checker) createNameResolver() *binder.NameResolver {
 		ArgumentsSymbol:                  c.argumentsSymbol,
 		RequireSymbol:                    c.requireSymbol,
 		Lookup:                           c.getSymbol,
-		LookupFallback:                   c.lookupTsPlusCompanion,
+		LookupFallback:                   c.lookupNeoscriptCompanion,
 		SymbolReferenced:                 c.symbolReferenced,
 		SetRequiresScopeChangeCache:      c.setRequiresScopeChangeCache,
 		GetRequiresScopeChangeCache:      c.getRequiresScopeChangeCache,
 		OnPropertyWithInvalidInitializer: c.checkAndReportErrorForInvalidInitializer,
-		ResolveFallback:                  c.resolveTsPlusName,
+		ResolveFallback:                  c.resolveNeoscriptName,
 		OnFailedToResolveSymbol:          c.onFailedToResolveSymbol,
 		OnSuccessfullyResolvedSymbol:     c.onSuccessfullyResolvedSymbol,
 	}
@@ -2278,8 +2278,8 @@ func (c *Checker) getSymbol(symbols ast.SymbolTable, name string, meaning ast.Sy
 }
 
 func (c *Checker) checkSourceFile(ctx context.Context, sourceFile *ast.SourceFile, checkUnused bool) {
-	finishTsPlus := c.beginTsPlusRequest(ctx, CheckModeNormal)
-	defer finishTsPlus()
+	finishNeoscript := c.beginNeoscriptRequest(ctx, CheckModeNormal)
+	defer finishNeoscript()
 	c.ctx = ctx
 	links := c.sourceFileLinks.Get(sourceFile)
 	if !links.typeChecked {
@@ -2288,13 +2288,13 @@ func (c *Checker) checkSourceFile(ctx context.Context, sourceFile *ast.SourceFil
 		}
 		// Grammar checking
 		c.checkGrammarSourceFile(sourceFile)
-		c.checkTsPlusGlobalImports(sourceFile)
-		c.checkTsPlusGetterDeclarations(sourceFile)
+		c.checkNeoscriptGlobalImports(sourceFile)
+		c.checkNeoscriptGetterDeclarations(sourceFile)
 		c.renamedBindingElementsInTypes = nil
 		c.checkSourceElements(sourceFile.Statements.Nodes)
 		c.checkDeferredNodes(sourceFile)
-		c.checkTsPlusPipeables(sourceFile)
-		c.checkTsPlusTailRecursions(sourceFile)
+		c.checkNeoscriptPipeables(sourceFile)
+		c.checkNeoscriptTailRecursions(sourceFile)
 		if ast.IsExternalOrCommonJSModule(sourceFile) {
 			c.checkExternalModuleExports(sourceFile.AsNode())
 			c.registerForUnusedIdentifiersCheck(sourceFile.AsNode())
@@ -2307,7 +2307,7 @@ func (c *Checker) checkSourceFile(ctx context.Context, sourceFile *ast.SourceFil
 		links.typeChecked = true
 	}
 	if checkUnused && !links.unusedChecked {
-		c.markTsPlusEvidenceReferences()
+		c.markNeoscriptEvidenceReferences()
 		// The unused identifiers check relies on a full type check having first been performed
 		if !sourceFile.IsDeclarationFile && !c.isCanceled() {
 			c.checkUnusedIdentifiers(links.identifierCheckNodes)
@@ -7782,8 +7782,8 @@ func (c *Checker) checkExpressionCached(node *ast.Node) *Type {
 }
 
 func (c *Checker) checkExpressionCachedEx(node *ast.Node, checkMode CheckMode) *Type {
-	finishTsPlus := c.beginTsPlusExpressionRequest(node, checkMode)
-	defer finishTsPlus()
+	finishNeoscript := c.beginNeoscriptExpressionRequest(node, checkMode)
+	defer finishNeoscript()
 	if checkMode != CheckModeNormal {
 		return c.checkExpressionEx(node, checkMode)
 	}
@@ -8413,7 +8413,7 @@ func (c *Checker) checkElementAccessChain(node *ast.Node, checkMode CheckMode) *
 }
 
 func (c *Checker) checkElementAccessExpression(node *ast.Node, exprType *Type, checkMode CheckMode) *Type {
-	if extensionType := c.checkTsPlusIndexer(node, exprType, checkMode); extensionType != nil {
+	if extensionType := c.checkNeoscriptIndexer(node, exprType, checkMode); extensionType != nil {
 		return extensionType
 	}
 	objectType := exprType
@@ -8643,15 +8643,15 @@ func (c *Checker) checkCallExpression(node *ast.Node, checkMode CheckMode) *Type
 		return c.resolveExternalModuleTypeByLiteral(node.Arguments()[0])
 	}
 	returnType := c.getReturnTypeOfSignature(signature)
-	c.selectTsPlusMacro(node, signature, checkMode)
-	if derived := c.deriveTsPlusCall(node, signature, returnType, checkMode); derived != nil {
+	c.selectNeoscriptMacro(node, signature, checkMode)
+	if derived := c.deriveNeoscriptCall(node, signature, returnType, checkMode); derived != nil {
 		return derived
 	}
-	if pipeable := c.generateTsPlusPipeable(node, signature, checkMode); pipeable != nil {
+	if pipeable := c.generateNeoscriptPipeable(node, signature, checkMode); pipeable != nil {
 		return pipeable
 	}
-	c.selectTsPlusPipeableBacking(node, signature, checkMode)
-	if doType := c.checkTsPlusDoCall(node, signature, returnType, checkMode); doType != nil {
+	c.selectNeoscriptPipeableBacking(node, signature, checkMode)
+	if doType := c.checkNeoscriptDoCall(node, signature, returnType, checkMode); doType != nil {
 		return doType
 	}
 	// Treat any call to the global 'Symbol' function that is part of a const variable or readonly property
@@ -8718,8 +8718,8 @@ func (c *Checker) getResolvedSignature(node *ast.Node, candidatesOutArray *[]*Si
 	if candidatesOutArray != nil {
 		requestMode |= CheckModeIsForSignatureHelp
 	}
-	finishTsPlus := c.beginTsPlusSignatureRequest(node, c.tsPlusResolutionMode(requestMode))
-	defer finishTsPlus()
+	finishNeoscript := c.beginNeoscriptSignatureRequest(node, c.neoscriptResolutionMode(requestMode))
+	defer finishNeoscript()
 	links := c.signatureLinks.Get(node)
 	// If getResolvedSignature has already been called, we will have cached the resolvedSignature.
 	// However, it is possible that either candidatesOutArray was not passed in the first time,
@@ -8727,9 +8727,9 @@ func (c *Checker) getResolvedSignature(node *ast.Node, candidatesOutArray *[]*Si
 	// to correctly fill the candidatesOutArray.
 	cached := links.resolvedSignature
 	if cached != nil && cached != c.resolvingSignature && candidatesOutArray == nil {
-		c.replayTsPlusSignature(node, cached)
-		if _, successful := c.tsPlus.fluentWinners[node][cached]; successful {
-			c.selectTsPlusFluent(node, cached, checkMode)
+		c.replayNeoscriptSignature(node, cached)
+		if _, successful := c.neoscript.fluentWinners[node][cached]; successful {
+			c.selectNeoscriptFluent(node, cached, checkMode)
 		}
 		return cached
 	}
@@ -8842,7 +8842,7 @@ func (c *Checker) resolveCallExpression(node *ast.Node, candidatesOutArray *[]*S
 	// that the user will not add any.
 	callSignatures := c.getSignaturesOfType(apparentType, SignatureKindCall)
 	if len(callSignatures) == 0 {
-		callSignatures = c.getTsPlusCallSignatures(node, apparentType)
+		callSignatures = c.getNeoscriptCallSignatures(node, apparentType)
 	}
 	numConstructSignatures := len(c.getSignaturesOfType(apparentType, SignatureKindConstruct))
 	// TS 1.0 Spec: 4.12
@@ -9176,7 +9176,7 @@ type CallState struct {
 }
 
 func (c *Checker) resolveCall(node *ast.Node, signatures []*Signature, candidatesOutArray *[]*Signature, checkMode CheckMode, callChainFlags SignatureFlags, headMessage *diagnostics.Message) *Signature {
-	c.prepareTsPlusDo(node, signatures)
+	c.prepareNeoscriptDo(node, signatures)
 	isTaggedTemplate := node.Kind == ast.KindTaggedTemplateExpression
 	isDecorator := node.Kind == ast.KindDecorator
 	isJsxOpeningOrSelfClosingElement := ast.IsJsxOpeningLikeElement(node)
@@ -9280,12 +9280,12 @@ func (c *Checker) resolveCall(node *ast.Node, signatures []*Signature, candidate
 			}
 		}
 		if candidatesOutArray == nil {
-			c.selectTsPlusFluent(node, result, checkMode)
+			c.selectNeoscriptFluent(node, result, checkMode)
 		}
 		return result
 	}
-	finishTsPlusRecovery := c.beginTsPlusOverload()
-	defer finishTsPlusRecovery(false)
+	finishNeoscriptRecovery := c.beginNeoscriptOverload()
+	defer finishNeoscriptRecovery(false)
 	result = c.getCandidateForOverloadFailure(s.node, s.candidates, s.args, candidatesOutArray != nil, checkMode)
 	// Preemptively cache the result; getResolvedSignature will do this after we return, but
 	// we need to ensure that the result is present for the error checks below so that if
@@ -9387,8 +9387,8 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 	s.candidateForArgumentArityError = nil
 	s.candidateForTypeArgumentError = nil
 	s.reportConstructorError = nil
-	finishTsPlusAttempt := c.beginTsPlusOverload()
-	defer func() { finishTsPlusAttempt(false) }()
+	finishNeoscriptAttempt := c.beginNeoscriptOverload()
+	defer func() { finishNeoscriptAttempt(false) }()
 	if s.isSingleNonGenericCandidate {
 		candidate := s.candidates[0]
 		if len(s.typeArguments) != 0 || !c.hasCorrectArity(s.node, s.args, candidate, s.signatureHelpTrailingComma) {
@@ -9398,13 +9398,13 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 			s.candidatesForArgumentError = []*Signature{candidate}
 			return nil
 		}
-		c.deriveTsPlusAuto(s.node, s.args, candidate)
-		finishTsPlusAttempt(true)
+		c.deriveNeoscriptAuto(s.node, s.args, candidate)
+		finishNeoscriptAttempt(true)
 		return candidate
 	}
 	for candidateIndex, candidate := range s.candidates {
-		finishTsPlusAttempt(false)
-		finishTsPlusAttempt = c.beginTsPlusOverload()
+		finishNeoscriptAttempt(false)
+		finishNeoscriptAttempt = c.beginNeoscriptOverload()
 		if !c.hasCorrectTypeArgumentArity(candidate, s.typeArguments) || !c.hasCorrectArity(s.node, s.args, candidate, s.signatureHelpTrailingComma) {
 			continue
 		}
@@ -9477,8 +9477,8 @@ func (c *Checker) chooseOverload(s *CallState, relation *Relation) *Signature {
 		}
 		s.selectedCandidate = candidate
 		s.candidates[candidateIndex] = checkCandidate
-		c.deriveTsPlusAuto(s.node, s.args, checkCandidate)
-		finishTsPlusAttempt(true)
+		c.deriveNeoscriptAuto(s.node, s.args, checkCandidate)
+		finishNeoscriptAttempt(true)
 		return checkCandidate
 	}
 	return nil
@@ -9647,7 +9647,7 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 	if ast.IsJsxCallLike(node) {
 		return c.checkApplicableSignatureForJsxCallLikeElement(node, signature, relation, checkMode, reportErrors, diagnosticOutput)
 	}
-	var lazy []tsplus.LazyConversion
+	var lazy []neoscript.LazyConversion
 	thisType := c.getThisTypeOfSignature(signature)
 	if thisType != nil && thisType != c.voidType && !(ast.IsNewExpression(node) || ast.IsCallExpression(node) && ast.IsSuperProperty(node.Expression())) {
 		// If the called expression is not of the form `x.f` or `x["f"]`, then sourceType = voidType
@@ -9656,7 +9656,7 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 		thisArgumentNode := c.getThisArgumentOfCall(node)
 		thisArgumentType := c.getThisArgumentType(thisArgumentNode)
 		var lazyOK bool
-		thisType, lazyOK = c.tsPlusLazyReceiverTarget(signature, thisArgumentNode, thisArgumentType, thisType, checkMode, reportErrors, diagnosticOutput, &lazy)
+		thisType, lazyOK = c.neoscriptLazyReceiverTarget(signature, thisArgumentNode, thisArgumentType, thisType, checkMode, reportErrors, diagnosticOutput, &lazy)
 		if !lazyOK {
 			return false
 		}
@@ -9684,9 +9684,9 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 		arg := args[i]
 		if !ast.IsOmittedExpression(arg) {
 			paramType := c.getTypeAtPosition(signature, i)
-			argType := c.checkExpressionWithContextualType(arg, c.tsPlusLazyContext(paramType), nil /*inferenceContext*/, checkMode)
+			argType := c.checkExpressionWithContextualType(arg, c.neoscriptLazyContext(paramType), nil /*inferenceContext*/, checkMode)
 			var lazyOK bool
-			paramType, lazyOK = c.tsPlusLazyTarget(arg, argType, paramType, checkMode, reportErrors, diagnosticOutput, &lazy)
+			paramType, lazyOK = c.neoscriptLazyTarget(arg, argType, paramType, checkMode, reportErrors, diagnosticOutput, &lazy)
 			if !lazyOK {
 				return false
 			}
@@ -9726,7 +9726,7 @@ func (c *Checker) isSignatureApplicable(node *ast.Node, args []*ast.Node, signat
 			return false
 		}
 	}
-	c.stageTsPlusLazy(node, lazy)
+	c.stageNeoscriptLazy(node, lazy)
 	return true
 }
 
@@ -9745,7 +9745,7 @@ func (c *Checker) maybeAddMissingAwaitInfo(errorNode *ast.Node, source *Type, ta
 
 // Returns the `this` argument node in calls like `x.f(...)` and `x[f](...)`. `nil` otherwise.
 func (c *Checker) getThisArgumentOfCall(node *ast.Node) *ast.Node {
-	if receiver := c.tsPlusCallableReceiver(node); receiver != nil {
+	if receiver := c.neoscriptCallableReceiver(node); receiver != nil {
 		return receiver
 	}
 	if ast.IsBinaryExpression(node) {
@@ -9880,12 +9880,12 @@ func (c *Checker) inferTypeArguments(node *ast.Node, signature *Signature, args 
 	thisType := c.getThisTypeOfSignature(signature)
 	if thisType != nil && c.couldContainTypeVariables(thisType) {
 		thisArgumentNode := c.getThisArgumentOfCall(node)
-		c.inferTypes(context.inferences, c.getThisArgumentType(thisArgumentNode), c.tsPlusLazyReceiverContext(signature, thisType), InferencePriorityNone, false)
+		c.inferTypes(context.inferences, c.getThisArgumentType(thisArgumentNode), c.neoscriptLazyReceiverContext(signature, thisType), InferencePriorityNone, false)
 	}
 	for i := range argCount {
 		arg := args[i]
 		if arg.Kind != ast.KindOmittedExpression {
-			paramType := c.tsPlusLazyContext(c.getTypeAtPosition(signature, i))
+			paramType := c.neoscriptLazyContext(c.getTypeAtPosition(signature, i))
 			if c.couldContainTypeVariables(paramType) {
 				argType := c.checkExpressionWithContextualType(arg, paramType, context, checkMode)
 				c.inferTypes(context.inferences, argType, paramType, InferencePriorityNone, false)
@@ -11687,7 +11687,7 @@ func (c *Checker) checkPropertyAccessExpression(node *ast.Node, checkMode CheckM
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return c.checkPropertyAccessChain(node, checkMode)
 	}
-	if t := c.checkTsPlusQualifiedCompanion(node); t != nil {
+	if t := c.checkNeoscriptQualifiedCompanion(node); t != nil {
 		return t
 	}
 	expr := node.Expression()
@@ -11765,12 +11765,12 @@ func (c *Checker) checkPropertyAccessExpressionOrQualifiedName(node *ast.Node, l
 			}
 			return apparentType
 		}
-		if !c.isTsPlusSyntheticCompanion(left, leftType) {
+		if !c.isNeoscriptSyntheticCompanion(left, leftType) {
 			prop = c.getPropertyOfTypeEx(apparentType, right.Text(), isConstEnumObjectType(apparentType) /*skipObjectFunctionPropertyAugment*/, node.Kind == ast.KindQualifiedName /*includeTypeOnlyMembers*/)
 		}
 	}
 	if prop == nil && !isAnyLike && !ast.IsPrivateIdentifier(right) {
-		if fluentType := c.getTsPlusMemberType(node, leftType, right.Text(), checkMode); fluentType != nil {
+		if fluentType := c.getNeoscriptMemberType(node, leftType, right.Text(), checkMode); fluentType != nil {
 			return fluentType
 		}
 	}
@@ -12792,12 +12792,12 @@ func (c *Checker) checkAssertionDeferred(node *ast.Node) {
 }
 
 func (c *Checker) checkBinaryExpression(node *ast.Node, checkMode CheckMode) *Type {
-	if c.tsPlus.operatorOperandContext == nil && c.tsPlus.index != nil && c.tsPlus.index.HasOperator(scanner.TokenToString(node.AsBinaryExpression().OperatorToken.Kind)) {
+	if c.neoscript.operatorOperandContext == nil && c.neoscript.index != nil && c.neoscript.index.HasOperator(scanner.TokenToString(node.AsBinaryExpression().OperatorToken.Kind)) {
 		// Share syntax classification through discovery and native fallback only.
-		c.tsPlus.operatorOperandContext = make(map[*ast.Node]bool)
-		defer func() { c.tsPlus.operatorOperandContext = nil }()
+		c.neoscript.operatorOperandContext = make(map[*ast.Node]bool)
+		defer func() { c.neoscript.operatorOperandContext = nil }()
 	}
-	extensionType, leftType, rightType := c.checkTsPlusBinary(node, checkMode)
+	extensionType, leftType, rightType := c.checkNeoscriptBinary(node, checkMode)
 	if extensionType != nil {
 		return extensionType //nolint:customlint // Operator resolution checks both operands or reuses a completed resolution.
 	}
@@ -14422,7 +14422,7 @@ func (c *Checker) getResolvedSymbol(node *ast.Node) *ast.Symbol {
 		}
 		links.resolvedSymbol = core.OrElse(symbol, c.unknownSymbol)
 	}
-	c.stageTsPlusGlobal(node)
+	c.stageNeoscriptGlobal(node)
 	return links.resolvedSymbol
 }
 
@@ -17247,7 +17247,7 @@ func (c *Checker) getTypeOfSymbol(symbol *ast.Symbol) *Type {
 	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 		return c.getTypeOfAlias(symbol)
 	}
-	if t := c.getTsPlusCompanionType(symbol); t != nil {
+	if t := c.getNeoscriptCompanionType(symbol); t != nil {
 		return t
 	}
 	return c.errorType
@@ -19374,7 +19374,7 @@ func (c *Checker) getTypeOfAlias(symbol *ast.Symbol) *Type {
 		if links.resolvedType == nil {
 			if c.getSymbolFlags(targetSymbol)&ast.SymbolFlagsValue != 0 {
 				links.resolvedType = c.getTypeOfSymbol(targetSymbol)
-			} else if companion := c.getTsPlusCompanionType(targetSymbol); companion != nil {
+			} else if companion := c.getNeoscriptCompanionType(targetSymbol); companion != nil {
 				links.resolvedType = companion
 			} else {
 				links.resolvedType = c.errorType
@@ -20286,8 +20286,8 @@ func (c *Checker) cloneSignature(sig *Signature) *Signature {
 	result.target = sig.target
 	result.mapper = sig.mapper
 	result.setComposite(c, sig.getComposite())
-	if info, ok := c.tsPlus.fluentSignatures[sig]; ok {
-		c.tsPlus.fluentSignatures[result] = info
+	if info, ok := c.neoscript.fluentSignatures[sig]; ok {
+		c.neoscript.fluentSignatures[result] = info
 		result.setResolvedTypePredicate(c, sig.getResolvedTypePredicate(c))
 	}
 	return result
@@ -20836,7 +20836,7 @@ func (c *Checker) getSignatureFromDeclaration(declaration *ast.Node) *Signature 
 			flags |= SignatureFlagsHasLiteralTypes
 		}
 		// Record a new minimum argument count if this is not an optional parameter
-		isOptionalParameter := c.isTsPlusAutoParameter(param) || isOptionalDeclaration(param) ||
+		isOptionalParameter := c.isNeoscriptAutoParameter(param) || isOptionalDeclaration(param) ||
 			param.Initializer() != nil ||
 			isRestParameter(param) ||
 			iife != nil && len(parameters) > len(iife.Arguments()) && typeNode == nil
@@ -27055,7 +27055,7 @@ func (c *Checker) getUnionTypeFromSortedListEx(types []*Type, precomputedObjectF
 		// construction from an inferred unifier return type.
 		c.unionTypes[key] = t
 		if alias == nil && unionReduction != UnionReductionNone {
-			t = c.unifyTsPlusUnion(t)
+			t = c.unifyNeoscriptUnion(t)
 			c.unionTypes[key] = t
 		}
 	}
@@ -27064,7 +27064,7 @@ func (c *Checker) getUnionTypeFromSortedListEx(types []*Type, precomputedObjectF
 
 func (c *Checker) UnionTypes() iter.Seq[*Type] {
 	return func(yield func(*Type) bool) {
-		// A tsplus unifier can replace a cached union with a non-union type.
+		// A neoscript unifier can replace a cached union with a non-union type.
 		for _, t := range c.unionTypes {
 			if t.flags&TypeFlagsUnion != 0 && !yield(t) {
 				return
@@ -28162,8 +28162,8 @@ func isInvalidComputedPropertyName(node *ast.Node) bool {
 }
 
 func (c *Checker) checkComputedPropertyName(node *ast.Node) *Type {
-	finishTsPlus := c.beginTsPlusExpressionRequest(node, CheckModeNormal)
-	defer finishTsPlus()
+	finishNeoscript := c.beginNeoscriptExpressionRequest(node, CheckModeNormal)
+	defer finishNeoscript()
 	links := c.typeNodeLinks.Get(node)
 	if links.resolvedType == nil {
 		links.resolvedType = c.circularConstraintType
@@ -30214,7 +30214,7 @@ func (c *Checker) getEntityNameForDecoratorMetadataFromTypeList(typeNodes []*ast
 }
 
 func (c *Checker) markAliasReferenced(symbol *ast.Symbol, location *ast.Node) {
-	if !c.canCollectSymbolAliasAccessibilityData || c.isTsPlusGlobalAliasUse(symbol, location) {
+	if !c.canCollectSymbolAliasAccessibilityData || c.isNeoscriptGlobalAliasUse(symbol, location) {
 		return
 	}
 	if ast.IsNonLocalAlias(symbol, ast.SymbolFlagsValue /*excludes*/) && !IsInTypeQuery(location) {

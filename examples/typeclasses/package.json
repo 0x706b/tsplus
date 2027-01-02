@@ -1,5 +1,5 @@
 {
-    "name": "@tsplus-examples/typeclasses",
+    "name": "@neoscript-examples/typeclasses",
     "private": true,
     "type": "module",
     "exports": {

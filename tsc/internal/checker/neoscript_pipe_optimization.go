@@ -4,12 +4,12 @@ import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 // Backing provenance alone does not request a runtime import. Only the forms
 // actually consumed by the optimizer need an implementation reference at emit.
-func (c *Checker) tsPlusOptimizedPipeStage(node *ast.Node, plan tsplus.NodePlan) bool {
+func (c *Checker) neoscriptOptimizedPipeStage(node *ast.Node, plan neoscript.NodePlan) bool {
 	if !ast.IsCallExpression(node) || ast.IsOptionalChain(node) || plan.Macro != "" || len(plan.Evidence) != 0 {
 		return false
 	}
@@ -20,7 +20,7 @@ func (c *Checker) tsPlusOptimizedPipeStage(node *ast.Node, plan tsplus.NodePlan)
 	if parent == nil || !ast.IsBinaryExpression(parent) && (!ast.IsCallExpression(parent) || ast.IsOptionalChain(parent)) {
 		return false
 	}
-	parentPlan := c.currentTsPlusResult(parent).Plan
+	parentPlan := c.currentNeoscriptResult(parent).Plan
 	for _, conversion := range parentPlan.Lazy {
 		if conversion.Expression == node {
 			return false
@@ -41,7 +41,7 @@ func (c *Checker) tsPlusOptimizedPipeStage(node *ast.Node, plan tsplus.NodePlan)
 				return true
 			}
 			for _, op := range parentPlan.Operations {
-				if op.Receiver != nil && op.Kind != tsplus.AnnotationStatic {
+				if op.Receiver != nil && op.Kind != neoscript.AnnotationStatic {
 					return true
 				}
 			}

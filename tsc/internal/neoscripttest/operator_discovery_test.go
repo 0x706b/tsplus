@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusOperatorDiscoveryForwardedContext(t *testing.T) {
+func TestNeoscriptOperatorDiscoveryForwardedContext(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct{ operand, parameter string }{
 		{`flag && (n => n.toFixed())`, `false | ((n:number)=>string)`},
@@ -40,7 +40,7 @@ export const result: string = (` + test.operand + `) + box;`
 	}
 }
 
-func TestTsPlusOperatorDiscoveryHigherOrderInference(t *testing.T) {
+func TestNeoscriptOperatorDiscoveryHigherOrderInference(t *testing.T) {
 	t.Parallel()
 	source := `/** @@ type Box */
 export interface Box {value:number}
@@ -52,11 +52,11 @@ export const result: <A>(value:A)=>A = wrap(id || id);
 export const inferred = wrap(id || id);`
 	var want string
 	for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
-		p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: enabled})
+		p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, NeoscriptEnabled: enabled})
 		requireNoDiagnostics(t, diagnostics(t.Context(), p))
 		file := p.GetSourceFile("/src/main.ts")
 		c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-		got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, "inferred")))
+		got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, file, "inferred")))
 		release()
 		if enabled == core.TSFalse {
 			want = got
@@ -66,7 +66,7 @@ export const inferred = wrap(id || id);`
 	}
 }
 
-func TestTsPlusOperatorDiscoveryMixedReplay(t *testing.T) {
+func TestNeoscriptOperatorDiscoveryMixedReplay(t *testing.T) {
 	t.Parallel()
 	for _, mode := range []string{"checked", "direct", "signatureHelp"} {
 		t.Run(mode, func(t *testing.T) {
@@ -86,7 +86,7 @@ export const result = pick(1 + (box + (n => n * (2 + 3))) + 4, "b");`
 			} else if mode == "signatureHelp" {
 				file := p.GetSourceFile("/src/main.ts")
 				c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-				for _, node := range tsPlusNodes(file, ast.KindCallExpression) {
+				for _, node := range neoscriptNodes(file, ast.KindCallExpression) {
 					if ast.IsIdentifier(node.Expression()) && node.Expression().Text() == "pick" {
 						checker.GetResolvedSignatureForSignatureHelp(node, 2, c)
 					}
@@ -105,7 +105,7 @@ export const result = pick(1 + (box + (n => n * (2 + 3))) + 4, "b");`
 
 // Keep the logical-prefix workload separate from arithmetic: its syntax
 // classification must not repeatedly scan every preceding logical operand.
-func BenchmarkTsPlusNativeOperatorDiscovery(b *testing.B) {
+func BenchmarkNeoscriptNativeOperatorDiscovery(b *testing.B) {
 	for _, operator := range []string{"+", "||", "&&", "??"} {
 		for _, size := range []int{100, 1000, 4000} {
 			for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
@@ -124,7 +124,7 @@ declare function consume(n: number): number;
 						}
 						source += "export const result = " + expression + ";"
 						files := map[string]string{"/src/main.ts": source}
-						options := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, NoLib: core.TSTrue, TsPlusEnabled: enabled}
+						options := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, NoLib: core.TSTrue, NeoscriptEnabled: enabled}
 						b.ReportAllocs()
 						b.ResetTimer()
 						for range b.N {

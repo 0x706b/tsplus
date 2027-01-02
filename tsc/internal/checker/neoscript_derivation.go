@@ -13,11 +13,11 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 	"github.com/microsoft/TypeScript/tsc/internal/jsnum"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func (c *Checker) hasTsPlusAnnotation(node *ast.Node, kind tsplus.AnnotationKind, payload string) bool {
-	for _, a := range c.tsPlus.annotations[node] {
+func (c *Checker) hasNeoscriptAnnotation(node *ast.Node, kind neoscript.AnnotationKind, payload string) bool {
+	for _, a := range c.neoscript.annotations[node] {
 		if a.Kind == kind && (payload == "" || a.Payload == payload) {
 			return true
 		}
@@ -25,40 +25,40 @@ func (c *Checker) hasTsPlusAnnotation(node *ast.Node, kind tsplus.AnnotationKind
 	return false
 }
 
-func (c *Checker) currentTsPlusResult(node *ast.Node) TsPlusResult {
-	for candidate := c.tsPlus.candidate; candidate != nil; candidate = candidate.parent {
+func (c *Checker) currentNeoscriptResult(node *ast.Node) NeoscriptResult {
+	for candidate := c.neoscript.candidate; candidate != nil; candidate = candidate.parent {
 		if result, ok := candidate.get(node); ok {
 			return result.clone()
 		}
 	}
-	return c.tsPlus.results[node].clone()
+	return c.neoscript.results[node].clone()
 }
 
-func (c *Checker) stageTsPlusPlan(node *ast.Node, update func(*tsplus.NodePlan)) {
+func (c *Checker) stageNeoscriptPlan(node *ast.Node, update func(*neoscript.NodePlan)) {
 	if c.isInferencePartiallyBlocked {
 		return
 	}
-	result := c.currentTsPlusResult(node)
+	result := c.currentNeoscriptResult(node)
 	update(&result.Plan)
-	candidate := c.beginTsPlusCandidate(c.ctx, CheckModeNormal)
+	candidate := c.beginNeoscriptCandidate(c.ctx, CheckModeNormal)
 	candidate.set(node, result)
 	candidate.finish(true)
 }
 
-func (c *Checker) stageTsPlusDiagnostic(node *ast.Node, diagnostic *ast.Diagnostic) {
+func (c *Checker) stageNeoscriptDiagnostic(node *ast.Node, diagnostic *ast.Diagnostic) {
 	if c.isInferencePartiallyBlocked {
 		return
 	}
-	result := c.currentTsPlusResult(node)
+	result := c.currentNeoscriptResult(node)
 	result.Diagnostics = append(result.Diagnostics, diagnostic)
-	candidate := c.beginTsPlusCandidate(c.ctx, CheckModeNormal)
+	candidate := c.beginNeoscriptCandidate(c.ctx, CheckModeNormal)
 	candidate.set(node, result)
 	candidate.finish(true)
 }
 
-func (c *Checker) tsPlusMacroAnnotationOwner(declaration *ast.Node, payload string) *ast.Node {
+func (c *Checker) neoscriptMacroAnnotationOwner(declaration *ast.Node, payload string) *ast.Node {
 	for declaration != nil {
-		if c.hasTsPlusAnnotation(declaration, tsplus.AnnotationMacro, payload) {
+		if c.hasNeoscriptAnnotation(declaration, neoscript.AnnotationMacro, payload) {
 			return declaration
 		}
 		if ast.IsArrowFunction(declaration) || ast.IsFunctionExpression(declaration) {
@@ -76,63 +76,65 @@ func (c *Checker) tsPlusMacroAnnotationOwner(declaration *ast.Node, payload stri
 	return nil
 }
 
-func (c *Checker) tsPlusMacro(signature *Signature, name string) bool {
+func (c *Checker) neoscriptMacro(signature *Signature, name string) bool {
 	if signature == nil {
 		return false
 	}
 	for s := signature; s != nil; s = s.target {
-		if c.tsPlusMacroAnnotationOwner(s.declaration, "macro "+name) != nil {
+		if c.neoscriptMacroAnnotationOwner(s.declaration, "macro "+name) != nil {
 			return true
 		}
-		if info, ok := c.tsPlus.fluentSignatures[s]; ok && info.registration.Operation.Declaration != nil && ast.IsVariableDeclaration(info.registration.Operation.Declaration) && c.hasTsPlusAnnotation(info.registration.Operation.Declaration, tsplus.AnnotationMacro, "macro "+name) {
+		if info, ok := c.neoscript.fluentSignatures[s]; ok && info.registration.Operation.Declaration != nil && ast.IsVariableDeclaration(info.registration.Operation.Declaration) && c.hasNeoscriptAnnotation(info.registration.Operation.Declaration, neoscript.AnnotationMacro, "macro "+name) {
 			return true
 		}
 	}
 	return false
 }
 
-func (c *Checker) deriveTsPlusCall(node *ast.Node, signature *Signature, target *Type, mode CheckMode) *Type {
-	if !ast.IsCallExpression(node) || !c.tsPlusCallMacro(node, signature, "Derive") || signature.flags&SignatureFlagsIsSignatureCandidateForOverloadFailure != 0 {
+func (c *Checker) deriveNeoscriptCall(node *ast.Node, signature *Signature, target *Type, mode CheckMode) *Type {
+	if !ast.IsCallExpression(node) || !c.neoscriptCallMacro(node, signature, "Derive") || signature.flags&SignatureFlagsIsSignatureCandidateForOverloadFailure != 0 {
 		return nil
 	}
-	candidate := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
+	candidate := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
 	defer candidate.finish(true)
-	search := tsPlusDeriver{c: c, location: node, root: target, isDeriveCall: true}
+	search := neoscriptDeriver{c: c, location: node, root: target, isDeriveCall: true}
 	evidence := search.derive(target, nil, nil, nil)
-	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Evidence = []tsplus.Derivation{evidence} })
+	c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) { plan.Evidence = []neoscript.Derivation{evidence} })
 	if search.failure != nil {
-		c.stageTsPlusDiagnostic(node, search.failure)
+		c.stageNeoscriptDiagnostic(node, search.failure)
 		return c.errorType
 	}
 	if len(node.Arguments()) != 0 {
-		c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Deriving_type_0_1, c.TypeToString(target), describeTsPlusDerivation(evidence)))
+		c.stageNeoscriptDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Deriving_type_0_1, c.TypeToString(target), describeNeoscriptDerivation(evidence)))
 		return c.errorType
 	}
 	return target
 }
 
-func (c *Checker) isTsPlusAutoParameter(node *ast.Node) bool {
-	return c.hasTsPlusAnnotation(node, tsplus.AnnotationAuto, "")
+func (c *Checker) isNeoscriptAutoParameter(node *ast.Node) bool {
+	return c.hasNeoscriptAnnotation(node, neoscript.AnnotationAuto, "")
 }
 
-func (c *Checker) deriveTsPlusAuto(node *ast.Node, args []*ast.Node, signature *Signature) {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || c.isInferencePartiallyBlocked {
+func (c *Checker) deriveNeoscriptAuto(node *ast.Node, args []*ast.Node, signature *Signature) {
+	if c.neoscript.index == nil || c.neoscript.index.Empty() || c.isInferencePartiallyBlocked {
 		return
 	}
-	if active := c.tsPlus.candidate; active != nil && active.mode != CheckModeNormal {
+	if active := c.neoscript.candidate; active != nil && active.mode != CheckModeNormal {
 		return
 	}
-	defer c.traceTsPlusCall(node, args, signature)
+	defer c.traceNeoscriptCall(node, args, signature)
 	for position := len(args); position < len(signature.parameters); position++ {
 		parameter := signature.parameters[position]
 		decl := parameter.ValueDeclaration()
-		if !c.isTsPlusAutoParameter(decl) {
+		if !c.isNeoscriptAutoParameter(decl) {
 			continue
 		}
-		if message := c.tsPlusUnsupportedAutoInvocation(node); message != nil {
-			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, message))
+		if message := c.neoscriptUnsupportedAutoInvocation(node); message != nil {
+			c.stageNeoscriptDiagnostic(node, NewDiagnosticForNode(node, message))
 			if ast.IsCallExpression(node) || ast.IsNewExpression(node) || ast.IsTaggedTemplateExpression(node) {
-				c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) { plan.Evidence = []tsplus.Derivation{{Kind: tsplus.DerivationInvalid}} })
+				c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) {
+					plan.Evidence = []neoscript.Derivation{{Kind: neoscript.DerivationInvalid}}
+				})
 			}
 			return
 		}
@@ -144,15 +146,15 @@ func (c *Checker) deriveTsPlusAuto(node *ast.Node, args []*ast.Node, signature *
 		} else {
 			target = c.getTypeAtPosition(signature, position)
 		}
-		search := tsPlusDeriver{c: c, location: node, root: target}
+		search := neoscriptDeriver{c: c, location: node, root: target}
 		evidence := search.deriveAuto(decl.Type(), optional)
-		if optional && !search.fatal && evidence.Kind == tsplus.DerivationInvalid {
+		if optional && !search.fatal && evidence.Kind == neoscript.DerivationInvalid {
 			continue
 		}
 		if search.failure != nil {
-			c.stageTsPlusDiagnostic(node, search.failure)
+			c.stageNeoscriptDiagnostic(node, search.failure)
 		}
-		c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) {
+		c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) {
 			plan.SuppliedArguments = len(args)
 			for i := range plan.Auto {
 				if plan.Auto[i].Position == position {
@@ -160,27 +162,27 @@ func (c *Checker) deriveTsPlusAuto(node *ast.Node, args []*ast.Node, signature *
 					return
 				}
 			}
-			plan.Auto = append(plan.Auto, tsplus.AutoArgument{Position: position, Evidence: evidence})
+			plan.Auto = append(plan.Auto, neoscript.AutoArgument{Position: position, Evidence: evidence})
 		})
 	}
 }
 
-func (c *Checker) tsPlusStructuralObject(t *Type) bool {
+func (c *Checker) neoscriptStructuralObject(t *Type) bool {
 	return t.flags&TypeFlagsObject != 0 && !c.isArrayOrTupleType(t) &&
 		len(c.getSignaturesOfType(t, SignatureKindCall)) == 0 &&
 		len(c.getSignaturesOfType(t, SignatureKindConstruct)) == 0 && len(c.getIndexInfosOfType(t)) == 0
 }
 
-func (d *tsPlusDeriver) deriveAuto(annotation *ast.Node, optional bool) tsplus.Derivation {
+func (d *neoscriptDeriver) deriveAuto(annotation *ast.Node, optional bool) neoscript.Derivation {
 	c, target := d.c, d.root
 	for annotation != nil && ast.IsParenthesizedTypeNode(annotation) {
 		annotation = annotation.Type()
 	}
-	if annotation == nil || !ast.IsTypeLiteralNode(annotation) || !c.tsPlusStructuralObject(target) || len(c.getPropertiesOfType(target)) == 0 {
+	if annotation == nil || !ast.IsTypeLiteralNode(annotation) || !c.neoscriptStructuralObject(target) || len(c.getPropertiesOfType(target)) == 0 {
 		return d.derive(target, nil, nil, nil)
 	}
 
-	result := tsplus.Derivation{Kind: tsplus.DerivationObject}
+	result := neoscript.Derivation{Kind: neoscript.DerivationObject}
 	chain := []*Type{target}
 	var missing *ast.Diagnostic
 	for _, property := range c.getPropertiesOfType(target) {
@@ -197,7 +199,7 @@ func (d *tsPlusDeriver) deriveAuto(annotation *ast.Node, optional bool) tsplus.D
 		d.nextID = field.nextID
 		if field.fatal {
 			d.fatal, d.failure = true, field.failure
-			return tsplus.Derivation{Kind: tsplus.DerivationInvalid}
+			return neoscript.Derivation{Kind: neoscript.DerivationInvalid}
 		}
 		if field.failure == nil {
 			result.Inputs = append(result.Inputs, child)
@@ -212,13 +214,13 @@ func (d *tsPlusDeriver) deriveAuto(annotation *ast.Node, optional bool) tsplus.D
 		return *whole
 	}
 	if missing == nil && !optional {
-		return tsplus.Derivation{Kind: tsplus.DerivationEmptyObject}
+		return neoscript.Derivation{Kind: neoscript.DerivationEmptyObject}
 	}
 	d.failure = missing
-	return tsplus.Derivation{Kind: tsplus.DerivationInvalid}
+	return neoscript.Derivation{Kind: neoscript.DerivationInvalid}
 }
 
-func (c *Checker) tsPlusUnsupportedAutoInvocation(node *ast.Node) *diagnostics.Message {
+func (c *Checker) neoscriptUnsupportedAutoInvocation(node *ast.Node) *diagnostics.Message {
 	switch node.Kind {
 	case ast.KindCallExpression, ast.KindNewExpression:
 		for _, arg := range node.Arguments() {
@@ -238,12 +240,12 @@ func (c *Checker) tsPlusUnsupportedAutoInvocation(node *ast.Node) *diagnostics.M
 	return nil
 }
 
-type tsPlusActiveDerivation struct {
+type neoscriptActiveDerivation struct {
 	typ  *Type
 	id   int
 	used *bool
 }
-type tsPlusDeriver struct {
+type neoscriptDeriver struct {
 	c            *Checker
 	location     *ast.Node
 	root         *Type
@@ -253,12 +255,12 @@ type tsPlusDeriver struct {
 	nextID       int
 }
 
-func (d *tsPlusDeriver) report(node *ast.Node, message *diagnostics.Message) {
+func (d *neoscriptDeriver) report(node *ast.Node, message *diagnostics.Message) {
 	d.fatal = true
-	d.c.stageTsPlusDiagnostic(d.location, NewDiagnosticForNode(node, message))
+	d.c.stageNeoscriptDiagnostic(d.location, NewDiagnosticForNode(node, message))
 }
 
-func (d *tsPlusDeriver) fail(t *Type, chain []*Type, cyclic bool) tsplus.Derivation {
+func (d *neoscriptDeriver) fail(t *Type, chain []*Type, cyclic bool) neoscript.Derivation {
 	// A missing dependency must not mask a cycle in a later dependency.
 	if d.failure == nil || cyclic && !d.fatal {
 		d.fatal = d.fatal || cyclic
@@ -273,14 +275,14 @@ func (d *tsPlusDeriver) fail(t *Type, chain []*Type, cyclic bool) tsplus.Derivat
 			d.failure.AddRelatedInfo(NewDiagnosticForNode(d.location, diagnostics.Failed_derivation_of_type_0, d.c.TypeToString(step)))
 		}
 	}
-	return tsplus.Derivation{Kind: tsplus.DerivationInvalid}
+	return neoscript.Derivation{Kind: neoscript.DerivationInvalid}
 }
 
-func (c *Checker) tsPlusImplicitTags(t *Type, requiredOnly bool) []string {
+func (c *Checker) neoscriptImplicitTags(t *Type, requiredOnly bool) []string {
 	var tags []string
 	isNominal := func(symbol *ast.Symbol) bool {
 		return symbol != nil && slices.ContainsFunc(symbol.Declarations(), func(decl *ast.Node) bool {
-			return c.hasTsPlusAnnotation(decl, tsplus.AnnotationDerive, "derive nominal")
+			return c.hasNeoscriptAnnotation(decl, neoscript.AnnotationDerive, "derive nominal")
 		})
 	}
 	var visit func(*Type, string, int)
@@ -292,7 +294,7 @@ func (c *Checker) tsPlusImplicitTags(t *Type, requiredOnly bool) []string {
 			if prefix != "" {
 				tag = prefix + "." + tag
 			}
-			tags = appendTsPlusUnique(tags, tag)
+			tags = appendNeoscriptUnique(tags, tag)
 		}
 		visitArguments := func(name string, args []*Type) {
 			if prefix != "" {
@@ -302,7 +304,7 @@ func (c *Checker) tsPlusImplicitTags(t *Type, requiredOnly bool) []string {
 				visit(arg, name, depth+1)
 			}
 		}
-		if alias := tsPlusAliasSymbol(t); isNominal(alias) {
+		if alias := neoscriptAliasSymbol(t); isNominal(alias) {
 			if len(t.alias.typeArguments) > 0 {
 				visitArguments(alias.Name(), t.alias.typeArguments)
 			} else {
@@ -318,7 +320,7 @@ func (c *Checker) tsPlusImplicitTags(t *Type, requiredOnly bool) []string {
 		}
 		symbol := t.symbol
 		if t.flags&TypeFlagsHigherKinded != 0 {
-			symbol, _ = c.tsPlusConstructorTarget(t)
+			symbol, _ = c.neoscriptConstructorTarget(t)
 		}
 		if isNominal(symbol) {
 			if t.ObjectFlags()&ObjectFlagsReference != 0 {
@@ -345,7 +347,7 @@ func (c *Checker) tsPlusImplicitTags(t *Type, requiredOnly bool) []string {
 	return tags
 }
 
-func tsPlusInitializing(declaration, location *ast.Node) bool {
+func neoscriptInitializing(declaration, location *ast.Node) bool {
 	owner := declaration
 	if ast.IsVariableDeclaration(owner) {
 		owner = owner.Parent.Parent
@@ -358,19 +360,19 @@ func tsPlusInitializing(declaration, location *ast.Node) bool {
 	return false
 }
 
-func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation {
+func (d *neoscriptDeriver) evidence(t *Type, requiredOnly bool) *neoscript.Derivation {
 	c := d.c
-	tags := c.tsPlusImplicitTags(t, requiredOnly)
+	tags := c.neoscriptImplicitTags(t, requiredOnly)
 	matchesTags := func(typ *Type) bool {
 		if requiredOnly && len(tags) == 0 {
 			return typ.flags&(TypeFlagsAny|TypeFlagsNever) == 0
 		}
-		implicitTags := c.tsPlusImplicitTags(typ, false)
+		implicitTags := c.neoscriptImplicitTags(typ, false)
 		return core.Every(tags, func(tag string) bool { return slices.Contains(implicitTags, tag) })
 	}
 	eligible := func(symbol *ast.Symbol) bool {
 		decl := symbol.ValueDeclaration()
-		if decl == nil || decl.Name() == nil || !ast.IsIdentifier(decl.Name()) || tsPlusInitializing(decl, d.location) || !c.isBlockScopedNameDeclaredBeforeUse(decl, d.location) {
+		if decl == nil || decl.Name() == nil || !ast.IsIdentifier(decl.Name()) || neoscriptInitializing(decl, d.location) || !c.isBlockScopedNameDeclaredBeforeUse(decl, d.location) {
 			return false
 		}
 		typ := c.getTypeOfSymbol(symbol)
@@ -379,8 +381,8 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 		}
 		return matchesTags(typ) && c.isTypeAssignableTo(typ, t)
 	}
-	local := func(decl, scope *ast.Node) *tsplus.Derivation {
-		if !tsplus.PreserveEvidenceBinding(decl) && tsPlusScopeHasDirectEval(scope) {
+	local := func(decl, scope *ast.Node) *neoscript.Derivation {
+		if !neoscript.PreserveEvidenceBinding(decl) && neoscriptScopeHasDirectEval(scope) {
 			d.report(d.location, diagnostics.Local_evidence_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval)
 			failed := d.fail(t, nil, false)
 			return &failed
@@ -399,7 +401,7 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 				return &failed
 			}
 		}
-		return &tsplus.Derivation{Kind: tsplus.DerivationLocal, Expression: decl.Name()}
+		return &neoscript.Derivation{Kind: neoscript.DerivationLocal, Expression: decl.Name()}
 	}
 	for scope := ast.GetEnclosingBlockScopeContainer(d.location); scope != nil; scope = ast.GetEnclosingBlockScopeContainer(scope) {
 		var symbols []*ast.Symbol
@@ -416,14 +418,14 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 		})
 		for _, symbol := range symbols {
 			decl := symbol.ValueDeclaration()
-			if decl == nil || !(ast.IsParameterDeclaration(decl) || c.hasTsPlusAnnotation(decl, tsplus.AnnotationImplicitLocal, "implicit local")) || !eligible(symbol) {
+			if decl == nil || !(ast.IsParameterDeclaration(decl) || c.hasNeoscriptAnnotation(decl, neoscript.AnnotationImplicitLocal, "implicit local")) || !eligible(symbol) {
 				continue
 			}
 			return local(decl, scope)
 		}
 		for _, symbol := range symbols {
 			decl := symbol.ValueDeclaration()
-			if !ast.IsParameterDeclaration(decl) || decl.Name() == nil || !ast.IsIdentifier(decl.Name()) || !c.isTsPlusAutoParameter(decl) || tsPlusInitializing(decl, d.location) || !c.isBlockScopedNameDeclaredBeforeUse(decl, d.location) || ast.HasQuestionToken(decl) && decl.Initializer() == nil {
+			if !ast.IsParameterDeclaration(decl) || decl.Name() == nil || !ast.IsIdentifier(decl.Name()) || !c.isNeoscriptAutoParameter(decl) || neoscriptInitializing(decl, d.location) || !c.isBlockScopedNameDeclaredBeforeUse(decl, d.location) || ast.HasQuestionToken(decl) && decl.Initializer() == nil {
 				continue
 			}
 			annotation := decl.Type()
@@ -431,7 +433,7 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 				annotation = annotation.Type()
 			}
 			paramType := c.getTypeOfSymbol(symbol)
-			if annotation == nil || !ast.IsTypeLiteralNode(annotation) || !c.tsPlusStructuralObject(paramType) {
+			if annotation == nil || !ast.IsTypeLiteralNode(annotation) || !c.neoscriptStructuralObject(paramType) {
 				continue
 			}
 			for _, property := range c.getPropertiesOfType(paramType) {
@@ -446,7 +448,7 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 					continue
 				}
 				result := local(decl, scope)
-				if result.Kind == tsplus.DerivationLocal {
+				if result.Kind == neoscript.DerivationLocal {
 					result.HasMember = true
 					result.Member = property.Name()
 				}
@@ -455,8 +457,8 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 		}
 	}
 	allowFactory := c.hktEnabled() && c.hasConstructorArgument(t)
-	for _, registration := range c.tsPlus.registry.defining {
-		if registration.Annotation.Kind != tsplus.AnnotationImplicit {
+	for _, registration := range c.neoscript.registry.defining {
+		if registration.Annotation.Kind != neoscript.AnnotationImplicit {
 			continue
 		}
 		decl := registration.Operation.Declaration
@@ -465,17 +467,17 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 				continue
 			}
 			if eligible(registration.Symbol) {
-				return &tsplus.Derivation{Kind: tsplus.DerivationExported, Operation: registration.Operation}
+				return &neoscript.Derivation{Kind: neoscript.DerivationExported, Operation: registration.Operation}
 			}
 		} else if !ast.IsFunctionDeclaration(decl) || decl.Parent.Kind != ast.KindSourceFile {
 			continue
 		}
-		if !allowFactory || tsPlusInitializing(decl, d.location) {
+		if !allowFactory || neoscriptInitializing(decl, d.location) {
 			continue
 		}
 		for _, signature := range c.getSignaturesOfType(c.getTypeOfSymbol(registration.Symbol), SignatureKindCall) {
 			if len(signature.TypeParameters()) == 0 || c.getMinArgumentCount(signature) != 0 || slices.ContainsFunc(signature.parameters, func(p *ast.Symbol) bool {
-				return c.isTsPlusAutoParameter(p.ValueDeclaration())
+				return c.isNeoscriptAutoParameter(p.ValueDeclaration())
 			}) {
 				continue
 			}
@@ -494,7 +496,7 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 				result = base
 			}
 			if matchesTags(result) {
-				return &tsplus.Derivation{Kind: tsplus.DerivationRule, Operation: registration.Operation}
+				return &neoscript.Derivation{Kind: neoscript.DerivationRule, Operation: registration.Operation}
 			}
 		}
 	}
@@ -502,7 +504,7 @@ func (d *tsPlusDeriver) evidence(t *Type, requiredOnly bool) *tsplus.Derivation 
 }
 
 // Parentheses and runtime-erased wrappers preserve direct-eval semantics.
-func tsPlusIsDirectEval(node *ast.Node) bool {
+func neoscriptIsDirectEval(node *ast.Node) bool {
 	if !ast.IsCallExpression(node) || ast.IsOptionalChain(node) {
 		return false
 	}
@@ -512,22 +514,22 @@ func tsPlusIsDirectEval(node *ast.Node) bool {
 
 // Direct eval may refer to a binding by text, including from nested functions.
 // Such references cannot be redirected by the symbol-based emit renamer.
-func tsPlusScopeHasDirectEval(scope *ast.Node) bool {
+func neoscriptScopeHasDirectEval(scope *ast.Node) bool {
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
-		return tsPlusIsDirectEval(node) || node.ForEachChild(visit)
+		return neoscriptIsDirectEval(node) || node.ForEachChild(visit)
 	}
 	return visit(scope)
 }
 
 var (
-	tsPlusRulePattern         = regexp.MustCompile(`^derive ([^<]*)<([^>]*)> (.*)$`)
-	tsPlusLazyRulePattern     = regexp.MustCompile(`^derive ([^<]*) lazy$`)
-	tsPlusRulePriorityPattern = regexp.MustCompile(`^[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)`)
+	neoscriptRulePattern         = regexp.MustCompile(`^derive ([^<]*)<([^>]*)> (.*)$`)
+	neoscriptLazyRulePattern     = regexp.MustCompile(`^derive ([^<]*) lazy$`)
+	neoscriptRulePriorityPattern = regexp.MustCompile(`^[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)`)
 )
 
-func tsPlusRulePriority(text string) float64 {
-	prefix := tsPlusRulePriorityPattern.FindString(strings.TrimSpace(text))
+func neoscriptRulePriority(text string) float64 {
+	prefix := neoscriptRulePriorityPattern.FindString(strings.TrimSpace(text))
 	value, err := strconv.ParseFloat(prefix, 64)
 	if err != nil {
 		return math.NaN()
@@ -535,30 +537,30 @@ func tsPlusRulePriority(text string) float64 {
 	return value
 }
 
-type tsPlusRule struct {
-	registration TsPlusRegistration
+type neoscriptRule struct {
+	registration NeoscriptRegistration
 	actions      []string
 	priority     float64
 	noRecursion  bool
 	lazy         bool
 }
 
-func (c *Checker) registerTsPlusDeriveRule(registration TsPlusRegistration) {
+func (c *Checker) registerNeoscriptDeriveRule(registration NeoscriptRegistration) {
 	decl := registration.Operation.Declaration
 	owner := decl.Parent
 	if ast.IsVariableDeclaration(decl) {
 		owner = decl.Parent.Parent.Parent
 	}
-	if owner == nil || owner.Kind != ast.KindSourceFile || c.hasTsPlusAnnotation(decl, tsplus.AnnotationImplicit, "") {
+	if owner == nil || owner.Kind != ast.KindSourceFile || c.hasNeoscriptAnnotation(decl, neoscript.AnnotationImplicit, "") {
 		return
 	}
-	rules := c.tsPlus.registry.deriveRulesByTarget
+	rules := c.neoscript.registry.deriveRulesByTarget
 	text := registration.Annotation.Payload
-	if match := tsPlusLazyRulePattern.FindStringSubmatch(text); match != nil {
-		rules[match[1]] = append(rules[match[1]], tsPlusRule{registration: registration, lazy: true})
+	if match := neoscriptLazyRulePattern.FindStringSubmatch(text); match != nil {
+		rules[match[1]] = append(rules[match[1]], neoscriptRule{registration: registration, lazy: true})
 		return
 	}
-	match := tsPlusRulePattern.FindStringSubmatch(text)
+	match := neoscriptRulePattern.FindStringSubmatch(text)
 	if match == nil {
 		return
 	}
@@ -567,25 +569,25 @@ func (c *Checker) registerTsPlusDeriveRule(registration TsPlusRegistration) {
 	for i := range actions {
 		actions[i] = strings.TrimSpace(actions[i])
 	}
-	rules[match[1]] = append(rules[match[1]], tsPlusRule{
+	rules[match[1]] = append(rules[match[1]], neoscriptRule{
 		registration: registration,
 		actions:      actions,
-		priority:     tsPlusRulePriority(options[0]),
+		priority:     neoscriptRulePriority(options[0]),
 		noRecursion:  slices.Contains(options[1:], "no-recursion"),
 	})
 }
 
-func (d *tsPlusDeriver) rules(targetSymbol *ast.Symbol, args []*Type) ([]tsPlusRule, *tsplus.Operation) {
+func (d *neoscriptDeriver) rules(targetSymbol *ast.Symbol, args []*Type) ([]neoscriptRule, *neoscript.Operation) {
 	c := d.c
 	var keys []string
-	tags := c.tsPlus.registry.tags[targetSymbol]
+	tags := c.neoscript.registry.tags[targetSymbol]
 	for _, tag := range tags {
-		keys = appendTsPlusUnique(keys, tag)
+		keys = appendNeoscriptUnique(keys, tag)
 		products := []string{""}
 		for _, arg := range args {
 			var next []string
 			for _, prefix := range products {
-				for _, choice := range append([]string{"_"}, c.TsPlusRelevantTags(arg)...) {
+				for _, choice := range append([]string{"_"}, c.NeoscriptRelevantTags(arg)...) {
 					if prefix != "" {
 						next = append(next, prefix+","+choice)
 					} else {
@@ -596,14 +598,14 @@ func (d *tsPlusDeriver) rules(targetSymbol *ast.Symbol, args []*Type) ([]tsPlusR
 			products = next
 		}
 		for _, product := range products {
-			keys = appendTsPlusUnique(keys, tag+"["+product+"]")
+			keys = appendNeoscriptUnique(keys, tag+"["+product+"]")
 		}
 	}
-	var rules []tsPlusRule
-	var lazy *tsplus.Operation
+	var rules []neoscriptRule
+	var lazy *neoscript.Operation
 	seen := map[*ast.Node]bool{}
 	for _, key := range keys {
-		for _, rule := range c.tsPlus.registry.deriveRulesByTarget[key] {
+		for _, rule := range c.neoscript.registry.deriveRulesByTarget[key] {
 			if rule.lazy {
 				op := rule.registration.Operation
 				lazy = &op
@@ -616,7 +618,7 @@ func (d *tsPlusDeriver) rules(targetSymbol *ast.Symbol, args []*Type) ([]tsPlusR
 			}
 		}
 	}
-	slices.SortStableFunc(rules, func(a, b tsPlusRule) int {
+	slices.SortStableFunc(rules, func(a, b neoscriptRule) int {
 		if math.IsNaN(a.priority - b.priority) {
 			return 0
 		}
@@ -625,8 +627,8 @@ func (d *tsPlusDeriver) rules(targetSymbol *ast.Symbol, args []*Type) ([]tsPlusR
 	return rules, lazy
 }
 
-func (d *tsPlusDeriver) deriveProperty(property *ast.Symbol, typ *Type, active []tsPlusActiveDerivation, prohibited, chain []*Type) tsplus.Derivation {
-	var key *tsplus.DerivationPropertyKey
+func (d *neoscriptDeriver) deriveProperty(property *ast.Symbol, typ *Type, active []neoscriptActiveDerivation, prohibited, chain []*Type) neoscript.Derivation {
+	var key *neoscript.DerivationPropertyKey
 	if isLateBoundName(property.Name()) {
 		key = d.resolveSymbolPropertyKey(property, len(chain) == 1)
 		if key == nil {
@@ -642,16 +644,16 @@ func (d *tsPlusDeriver) deriveProperty(property *ast.Symbol, typ *Type, active [
 	return child
 }
 
-func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibited, chain []*Type) tsplus.Derivation {
+func (d *neoscriptDeriver) derive(t *Type, active []neoscriptActiveDerivation, prohibited, chain []*Type) neoscript.Derivation {
 	c := d.c
 	c.checkNotCanceled()
 	if c.isTypeIdenticalTo(t, c.emptyObjectType) {
-		return tsplus.Derivation{Kind: tsplus.DerivationEmptyObject}
+		return neoscript.Derivation{Kind: neoscript.DerivationEmptyObject}
 	}
 	for _, prior := range active {
 		if c.isTypeAssignableTo(prior.typ, t) {
 			*prior.used = true
-			return tsplus.Derivation{Kind: tsplus.DerivationReference, Reference: prior.id}
+			return neoscript.Derivation{Kind: neoscript.DerivationReference, Reference: prior.id}
 		}
 	}
 	if evidence := d.evidence(t, false); evidence != nil {
@@ -669,7 +671,7 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 	var args []*Type
 	if t.flags&TypeFlagsObject != 0 && t.ObjectFlags()&ObjectFlagsReference != 0 && !isTupleType(t) && t.symbol != nil {
 		targetSymbol, args = t.symbol, c.getTypeArguments(t)
-	} else if alias := tsPlusAliasSymbol(t); alias != nil {
+	} else if alias := neoscriptAliasSymbol(t); alias != nil {
 		targetSymbol, args = alias, t.alias.typeArguments
 	}
 	if targetSymbol != nil {
@@ -738,12 +740,12 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 				} else {
 					instantiated = d.inferProvider(t, signature)
 				}
-				dependencies := c.tsPlusRuleDependencies(instantiated)
+				dependencies := c.neoscriptRuleDependencies(instantiated)
 				if dependencies == nil {
 					continue
 				}
 				if !c.isTypeAssignableTo(c.getReturnTypeOfSignature(instantiated), t) {
-					dependencies = c.tsPlusRuleDependencies(d.inferProvider(t, signature))
+					dependencies = c.neoscriptRuleDependencies(d.inferProvider(t, signature))
 					if dependencies == nil {
 						d.report(rule.registration.Operation.Declaration, diagnostics.The_instantiated_derivation_rule_result_is_not_assignable_to_the_requested_type)
 						return d.fail(t, chain, false)
@@ -755,11 +757,11 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 				nextActive := slices.Clone(active)
 				nextProhibited := slices.Clone(prohibited)
 				if lazy != nil && !rule.noRecursion {
-					nextActive = append(nextActive, tsPlusActiveDerivation{typ: t, id: id, used: &used})
+					nextActive = append(nextActive, neoscriptActiveDerivation{typ: t, id: id, used: &used})
 				} else {
 					nextProhibited = append(nextProhibited, t)
 				}
-				result := tsplus.Derivation{Kind: tsplus.DerivationRule, Operation: rule.registration.Operation, Reference: id, LazyRule: lazy}
+				result := neoscript.Derivation{Kind: neoscript.DerivationRule, Operation: rule.registration.Operation, Reference: id, LazyRule: lazy}
 				for _, dependency := range c.getTypeArguments(dependencies) {
 					result.Inputs = append(result.Inputs, d.derive(dependency, nextActive, nextProhibited, append(slices.Clone(chain), t)))
 				}
@@ -767,7 +769,7 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 					return d.fail(t, chain, false)
 				}
 				if d.failure != nil {
-					return tsplus.Derivation{Kind: tsplus.DerivationInvalid}
+					return neoscript.Derivation{Kind: neoscript.DerivationInvalid}
 				}
 				result.Lazy = used
 				return result
@@ -776,13 +778,13 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 	}
 	nextChain := append(slices.Clone(chain), t)
 	nextProhibited := append(slices.Clone(prohibited), t)
-	result := tsplus.Derivation{}
+	result := neoscript.Derivation{}
 	switch {
 	case isTupleType(t):
 		if t.Target().AsTupleType().combinedFlags&ElementFlagsVariable != 0 {
 			return d.fail(t, chain, false)
 		}
-		result.Kind = tsplus.DerivationTuple
+		result.Kind = neoscript.DerivationTuple
 		for _, part := range c.getTypeArguments(t) {
 			result.Inputs = append(result.Inputs, d.derive(part, active, nextProhibited, nextChain))
 		}
@@ -792,12 +794,12 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 				return d.fail(t, chain, false)
 			}
 		}
-		result.Kind = tsplus.DerivationIntersection
+		result.Kind = neoscript.DerivationIntersection
 		for _, part := range t.Types() {
 			result.Inputs = append(result.Inputs, d.derive(part, active, nextProhibited, nextChain))
 		}
-	case c.tsPlusStructuralObject(t):
-		result.Kind = tsplus.DerivationObject
+	case c.neoscriptStructuralObject(t):
+		result.Kind = neoscript.DerivationObject
 		for _, property := range c.getPropertiesOfType(t) {
 			child := d.deriveProperty(property, c.getTypeOfSymbol(property), active, nextProhibited, nextChain)
 			if isLateBoundName(property.Name()) && child.PropertyKey == nil {
@@ -806,30 +808,30 @@ func (d *tsPlusDeriver) derive(t *Type, active []tsPlusActiveDerivation, prohibi
 			result.Inputs = append(result.Inputs, child)
 		}
 	case t.flags&TypeFlagsStringLiteral != 0:
-		result.Kind = tsplus.DerivationLiteral
-		result.LiteralKind = tsplus.DerivationLiteralString
+		result.Kind = neoscript.DerivationLiteral
+		result.LiteralKind = neoscript.DerivationLiteralString
 		result.Name = t.AsLiteralType().Value().(string)
 	case t.flags&TypeFlagsNumberLiteral != 0:
-		result.Kind = tsplus.DerivationLiteral
-		result.LiteralKind = tsplus.DerivationLiteralNumber
+		result.Kind = neoscript.DerivationLiteral
+		result.LiteralKind = neoscript.DerivationLiteralNumber
 		result.Name = t.AsLiteralType().Value().(jsnum.Number).String()
 	case t.flags&TypeFlagsBigIntLiteral != 0:
-		result.Kind = tsplus.DerivationLiteral
-		result.LiteralKind = tsplus.DerivationLiteralBigInt
+		result.Kind = neoscript.DerivationLiteral
+		result.LiteralKind = neoscript.DerivationLiteralBigInt
 		result.Name = pseudoBigIntToString(t.AsLiteralType().Value().(jsnum.PseudoBigInt)) + "n"
 	case t.flags&TypeFlagsBooleanLiteral != 0:
-		result.Kind = tsplus.DerivationLiteral
-		result.LiteralKind = tsplus.DerivationLiteralBoolean
+		result.Kind = neoscript.DerivationLiteral
+		result.LiteralKind = neoscript.DerivationLiteralBoolean
 		result.Name = core.IfElse(t.AsLiteralType().Value().(bool), "true", "false")
 	case t.flags&TypeFlagsNull != 0:
-		result.Kind = tsplus.DerivationLiteral
-		result.LiteralKind = tsplus.DerivationLiteralNull
+		result.Kind = neoscript.DerivationLiteral
+		result.LiteralKind = neoscript.DerivationLiteralNull
 		result.Name = "null"
 	default:
 		return d.fail(t, chain, false)
 	}
 	if d.failure != nil {
-		return tsplus.Derivation{Kind: tsplus.DerivationInvalid}
+		return neoscript.Derivation{Kind: neoscript.DerivationInvalid}
 	}
 	return result
 }
@@ -843,7 +845,7 @@ func (c *Checker) inferFromRequestedTypeToReturnType(context *InferenceContext, 
 	c.inferTypes(context.inferences, request, result, InferencePriorityNone, false)
 }
 
-func (c *Checker) tsPlusRuleDependencies(signature *Signature) *Type {
+func (c *Checker) neoscriptRuleDependencies(signature *Signature) *Type {
 	if signature == nil || len(signature.parameters) != 1 {
 		return nil
 	}
@@ -858,7 +860,7 @@ func (c *Checker) tsPlusRuleDependencies(signature *Signature) *Type {
 	return dependencies
 }
 
-func (d *tsPlusDeriver) inferProvider(request *Type, signature *Signature) *Signature {
+func (d *neoscriptDeriver) inferProvider(request *Type, signature *Signature) *Signature {
 	c := d.c
 	parameters := signature.TypeParameters()
 	context := c.newInferenceContext(parameters, signature, InferenceFlagsNoConstraintChecks, nil)
@@ -874,7 +876,7 @@ func (d *tsPlusDeriver) inferProvider(request *Type, signature *Signature) *Sign
 	return instantiated
 }
 
-func (d *tsPlusDeriver) validRuleArguments(parameters, arguments []*Type) bool {
+func (d *neoscriptDeriver) validRuleArguments(parameters, arguments []*Type) bool {
 	c := d.c
 	mapper := newTypeMapper(parameters, arguments)
 	for i, parameter := range parameters {
@@ -895,7 +897,7 @@ func (d *tsPlusDeriver) validRuleArguments(parameters, arguments []*Type) bool {
 	return true
 }
 
-func (d *tsPlusDeriver) validLazyRule(operation *tsplus.Operation, arguments []*Type, target *Type) bool {
+func (d *neoscriptDeriver) validLazyRule(operation *neoscript.Operation, arguments []*Type, target *Type) bool {
 	if operation == nil {
 		return false
 	}
@@ -925,22 +927,22 @@ func (d *tsPlusDeriver) validLazyRule(operation *tsplus.Operation, arguments []*
 
 // Unused checks run inside the source-file transaction. Inspect only the final
 // pending/committed plans, never speculative evidence from rejected overloads.
-func (c *Checker) markTsPlusEvidenceReferences() {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() {
+func (c *Checker) markNeoscriptEvidenceReferences() {
+	if c.neoscript.index == nil || c.neoscript.index.Empty() {
 		return
 	}
-	results := make(map[*ast.Node]TsPlusResult, len(c.tsPlus.results))
-	maps.Copy(results, c.tsPlus.results)
-	var pending []*tsPlusCandidate
-	for candidate := c.tsPlus.candidate; candidate != nil; candidate = candidate.parent {
+	results := make(map[*ast.Node]NeoscriptResult, len(c.neoscript.results))
+	maps.Copy(results, c.neoscript.results)
+	var pending []*neoscriptCandidate
+	for candidate := c.neoscript.candidate; candidate != nil; candidate = candidate.parent {
 		pending = append(pending, candidate)
 	}
 	for _, candidate := range slices.Backward(pending) {
-		collectTsPlusProvenance(candidate.pending, results)
+		collectNeoscriptProvenance(candidate.pending, results)
 	}
-	var mark func(tsplus.Derivation)
-	mark = func(d tsplus.Derivation) {
-		if d.Kind == tsplus.DerivationLocal && d.Expression != nil {
+	var mark func(neoscript.Derivation)
+	mark = func(d neoscript.Derivation) {
+		if d.Kind == neoscript.DerivationLocal && d.Expression != nil {
 			declaration := d.Expression.Parent
 			symbol := c.getSymbolOfDeclaration(declaration)
 			if ast.IsParameterPropertyDeclaration(declaration, declaration.Parent) {
@@ -950,7 +952,7 @@ func (c *Checker) markTsPlusEvidenceReferences() {
 				c.symbolReferenceLinks.Get(symbol).referenceKinds |= ast.SymbolFlagsValue
 			}
 		}
-		if d.PropertyKey != nil && d.PropertyKey.Kind == tsplus.PropertyKeyLocal && d.PropertyKey.Expression != nil {
+		if d.PropertyKey != nil && d.PropertyKey.Kind == neoscript.PropertyKeyLocal && d.PropertyKey.Expression != nil {
 			declaration := d.PropertyKey.Expression.Parent
 			if symbol := c.getSymbolOfDeclaration(declaration); symbol != nil {
 				c.symbolReferenceLinks.Get(symbol).referenceKinds |= ast.SymbolFlagsValue
@@ -963,7 +965,7 @@ func (c *Checker) markTsPlusEvidenceReferences() {
 	for _, result := range results {
 		for _, trace := range result.Plan.Traces {
 			if trace.Expression != nil {
-				mark(tsplus.Derivation{Kind: tsplus.DerivationLocal, Expression: trace.Expression})
+				mark(neoscript.Derivation{Kind: neoscript.DerivationLocal, Expression: trace.Expression})
 			}
 		}
 		for _, d := range result.Plan.Evidence {
@@ -975,28 +977,28 @@ func (c *Checker) markTsPlusEvidenceReferences() {
 	}
 }
 
-func describeTsPlusDerivation(d tsplus.Derivation) string {
+func describeNeoscriptDerivation(d neoscript.Derivation) string {
 	name := "structure"
 	switch d.Kind {
-	case tsplus.DerivationInvalid:
+	case neoscript.DerivationInvalid:
 		name = "invalid"
-	case tsplus.DerivationLocal:
+	case neoscript.DerivationLocal:
 		name = "using local " + d.Expression.Text()
 		if d.HasMember {
 			name += "." + d.Member
 		}
-	case tsplus.DerivationExported:
+	case neoscript.DerivationExported:
 		name = "using implicit " + d.Operation.ExportName
-	case tsplus.DerivationRule:
+	case neoscript.DerivationRule:
 		name = "using rule " + d.Operation.ExportName
-	case tsplus.DerivationReference:
+	case neoscript.DerivationReference:
 		name = "using recursive reference"
-	case tsplus.DerivationLiteral:
+	case neoscript.DerivationLiteral:
 		name = "using literal " + d.Name
 	}
 	var inputs []string
 	for _, input := range d.Inputs {
-		inputs = append(inputs, describeTsPlusDerivation(input))
+		inputs = append(inputs, describeNeoscriptDerivation(input))
 	}
 	if len(inputs) != 0 {
 		name += " (" + strings.Join(inputs, ", ") + ")"

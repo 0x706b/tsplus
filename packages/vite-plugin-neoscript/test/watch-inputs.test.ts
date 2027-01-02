@@ -16,7 +16,7 @@ describe("WatchInputSet event matching", () => {
             configFileNames: ["/base.json"],
             watchInputs: [
                 { kind: "file", path: "/shared/meta.data" as any, exists: true },
-                { kind: "directory", path: "/app/node_modules/@tsplus-types/pkg" as any, exists: false },
+                { kind: "directory", path: "/app/node_modules/@neoscript-types/pkg" as any, exists: false },
                 { kind: "directory", path: "/app" as any, exists: true },
             ],
             caseSensitive: true,
@@ -27,7 +27,7 @@ describe("WatchInputSet event matching", () => {
         assert.equal(set.matches("/shared/meta.data"), true);
         assert.equal(set.matches("/shared"), true, "ancestor event must match");
         assert.equal(set.matches("/shared/unrelated.data"), false);
-        assert.equal(set.matches("/app/node_modules/@tsplus-types/pkg/index.json"), true, "descendant of failed dir probe must match");
+        assert.equal(set.matches("/app/node_modules/@neoscript-types/pkg/index.json"), true, "descendant of failed dir probe must match");
         assert.equal(set.matches("/app/unrelated.data"), false, "descendant of positive dir probe must NOT match");
         assert.equal(set.matches("/app/dist/assets/index.js"), false, "dist output must NOT match");
         assert.equal(set.matches("/app/node_modules/.vite/deps/foo.js"), false, "vite cache must NOT match");

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusNominalAliasDeclarations(t *testing.T) {
+func TestNeoscriptNominalAliasDeclarations(t *testing.T) {
 	t.Parallel()
 	const library = `
 /** @@ derive nominal */
@@ -22,7 +22,7 @@ export type Box<A> = { value: A };
 export type User = { value: number };
 /** @@ derive nominal */
 export type UserId = string;`
-	options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue, RemoveComments: core.TSTrue, ConfigFilePath: "/src/tsconfig.json", TsPlusConfig: "./maps.json"}
+	options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, Declaration: core.TSTrue, RemoveComments: core.TSTrue, ConfigFilePath: "/src/tsconfig.json", NeoscriptConfig: "./maps.json"}
 	p := newProgram(t, map[string]string{"/src/lib.ts": library, "/src/maps.json": `{"importMap":{"^/src/lib\\.ts$":"./lib.js"}}`}, []string{"/src/lib.ts"}, options)
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 	declarations := emit(t, p)["/out/lib.d.ts"]
@@ -48,7 +48,7 @@ export const result = select({value:{some:1},name:"o"}, {value:{some:2},name:"m"
 	}
 }
 
-func TestTsPlusAliasRules(t *testing.T) {
+func TestNeoscriptAliasRules(t *testing.T) {
 	t.Parallel()
 	const prelude = `/** @@ type Option */
 export type Option<A> = {some:A} | {none:true};
@@ -96,7 +96,7 @@ export const result=Derive<Eq<Either<string,number>>>().value;`, `{"left":"err",
 	}
 }
 
-func TestTsPlusRecursiveDerivation(t *testing.T) {
+func TestNeoscriptRecursiveDerivation(t *testing.T) {
 	t.Parallel()
 
 	source := evidenceLibrary + `
@@ -123,7 +123,7 @@ export const result=recursive.show({value:1,children:[{value:2,children:[]}]});`
 	}
 }
 
-func TestTsPlusDerivationActionsAndPriority(t *testing.T) {
+func TestNeoscriptDerivationActionsAndPriority(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Evidence
@@ -152,7 +152,7 @@ export const result=[Derive<Evidence<["a",2]>>(),Derive<Evidence<"a"|"b">>(),Der
 	}
 }
 
-func TestTsPlusDerivationFailures(t *testing.T) {
+func TestNeoscriptDerivationFailures(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -222,7 +222,7 @@ export const x=Derive<Show<{a:number}>>();`, 50222},
 					}
 				} else {
 					out := emit(t, p)
-					if test.name != "explain" && !strings.Contains(out["/out/main.js"], "Cannot derive ts-plus evidence") {
+					if test.name != "explain" && !strings.Contains(out["/out/main.js"], "Cannot derive neoscript evidence") {
 						t.Fatalf("unsafe failed derivation: %s", out["/out/main.js"])
 					}
 				}
@@ -231,7 +231,7 @@ export const x=Derive<Show<{a:number}>>();`, 50222},
 	}
 }
 
-func TestTsPlusDerivationRuleSpecialization(t *testing.T) {
+func TestNeoscriptDerivationRuleSpecialization(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Evidence */
@@ -251,7 +251,7 @@ export const result=[Derive<Evidence<Tagged>>(),Derive<Evidence<"text">>()];`
 	}
 }
 
-func TestTsPlusDeriveUsesDeclarationIdentity(t *testing.T) {
+func TestNeoscriptDeriveUsesDeclarationIdentity(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ macro Derive */
@@ -268,7 +268,7 @@ export const result=[construct<{a:"tagged"}>(),Derive(),context];`
 }
 
 // Ensure diagnosis is stable when the same checker prepares either emit path.
-func TestTsPlusDerivationRepeatedResolution(t *testing.T) {
+func TestNeoscriptDerivationRepeatedResolution(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{"/src/main.ts": `export const x=Derive<{x:123}>();`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})

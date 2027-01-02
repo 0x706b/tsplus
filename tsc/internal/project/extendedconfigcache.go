@@ -23,7 +23,7 @@ type ExtendedConfigParseArgs struct {
 type ExtendedConfigCacheEntry struct {
 	*tsoptions.ExtendedConfigCacheEntry
 	Hash             xxh3.Uint128
-	ResolutionInputs []compiler.TsPlusInput
+	ResolutionInputs []compiler.NeoscriptInput
 }
 
 type ExtendedConfigCache = OwnerCache[tspath.PathKey, *ExtendedConfigCacheEntry, ExtendedConfigParseArgs]

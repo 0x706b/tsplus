@@ -7,14 +7,14 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/trackingvfs"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
-func newTsPlusTestProgram(t *testing.T, options ProgramOptions) *Program {
+func newNeoscriptTestProgram(t *testing.T, options ProgramOptions) *Program {
 	t.Helper()
 	program, err := NewProgram(t.Context(), options)
 	if err != nil {
@@ -23,16 +23,16 @@ func newTsPlusTestProgram(t *testing.T, options ProgramOptions) *Program {
 	return program
 }
 
-func tsPlusAnnotationProgram(t *testing.T, host CompilerHost, enabled core.Tristate) *Program {
+func neoscriptAnnotationProgram(t *testing.T, host CompilerHost, enabled core.Tristate) *Program {
 	t.Helper()
-	return newTsPlusTestProgram(t, ProgramOptions{
-		Config:         tsoptions.NewParsedCommandLine(&core.CompilerOptions{TsPlusEnabled: enabled, NoLib: core.TSTrue}, []tspath.RootedFilePath{"/a.ts", "/b.ts"}, nil, "/", tspath.CaseSensitive),
+	return newNeoscriptTestProgram(t, ProgramOptions{
+		Config:         tsoptions.NewParsedCommandLine(&core.CompilerOptions{NeoscriptEnabled: enabled, NoLib: core.TSTrue}, []tspath.RootedFilePath{"/a.ts", "/b.ts"}, nil, "/", tspath.CaseSensitive),
 		SingleThreaded: core.TSFalse,
 		Host:           host,
 	})
 }
 
-func TestTsPlusSourceAnnotationIndexAndDiagnostics(t *testing.T) {
+func TestNeoscriptSourceAnnotationIndexAndDiagnostics(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
@@ -41,18 +41,18 @@ func TestTsPlusSourceAnnotationIndexAndDiagnostics(t *testing.T) {
 /** @@ getter */ export const bad = 1;`,
 		"/b.ts": `/** @@ fluent Box hidden */ function hidden() {}`,
 	}, tspath.CaseSensitive)
-	p := tsPlusAnnotationProgram(t, NewCompilerHost(fs, "/", nil, nil, nil), core.TSUnknown)
+	p := neoscriptAnnotationProgram(t, NewCompilerHost(fs, "/", nil, nil, nil), core.TSUnknown)
 	a, b := p.GetSourceFile("/a.ts"), p.GetSourceFile("/b.ts")
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			index := p.TsPlusAnnotations()
+			index := p.NeoscriptAnnotations()
 			records := slices.Collect(index.Declarations())
-			if len(records) != 3 || records[0].Kind != tsplus.AnnotationType || records[1].Name != "map" || records[2].InProgramRegistry {
+			if len(records) != 3 || records[0].Kind != neoscript.AnnotationType || records[1].Name != "map" || records[2].InProgramRegistry {
 				t.Errorf("records=%+v", records)
 			}
 			for i, r := range records {
-				if r.Order != i || r.ID.Origin != tsplus.OriginSource || r.ID.File.Source != ast.GetSourceFileOfNode(r.Declaration) {
+				if r.Order != i || r.ID.Origin != neoscript.OriginSource || r.ID.File.Source != ast.GetSourceFileOfNode(r.Declaration) {
 					t.Errorf("identity/order=%+v", r)
 				}
 			}
@@ -73,7 +73,7 @@ func TestTsPlusSourceAnnotationIndexAndDiagnostics(t *testing.T) {
 	}
 }
 
-func TestTsPlusSingleFileSyntaxIsDemandDriven(t *testing.T) {
+func TestNeoscriptSingleFileSyntaxIsDemandDriven(t *testing.T) {
 	t.Parallel()
 
 	fs := &trackingvfs.FS{Inner: vfstest.FromMap(map[string]string{
@@ -84,9 +84,9 @@ export interface External {}`,
 		"/maps.json":        `{"importMap":{"box":"./a"}}`,
 		"/annotations.json": `{"./a":[{"definitionName":"External","definitionKind":"interface","extensions":[{"kind":"type","typeName":"ExternalBox"}]}]}`,
 	}, tspath.CaseSensitive)}
-	p := newTsPlusTestProgram(t, ProgramOptions{
+	p := newNeoscriptTestProgram(t, ProgramOptions{
 		Config: tsoptions.NewParsedCommandLine(&core.CompilerOptions{
-			NoLib: core.TSTrue, TsPlusConfig: "./maps.json", TsPlusTypes: []string{"./annotations.json"},
+			NoLib: core.TSTrue, NeoscriptConfig: "./maps.json", NeoscriptTypes: []string{"./annotations.json"},
 		}, []tspath.RootedFilePath{"/a.ts", "/b.ts"}, nil, "/", tspath.CaseSensitive),
 		SingleThreaded: core.TSFalse,
 		Host:           NewCompilerHost(fs, "/", nil, nil, nil),
@@ -108,17 +108,17 @@ export interface External {}`,
 	if paths := slices.Collect(fs.SeenFiles.Keys()); len(paths) != 0 {
 		t.Fatalf("single-file syntax accessed filesystem: %v", paths)
 	}
-	if p.tsPlusAnnotations != nil || p.tsPlusInputs != nil {
+	if p.neoscriptAnnotations != nil || p.neoscriptInputs != nil {
 		t.Fatal("single-file syntax initialized the program annotation world")
 	}
-	entry, ok := p.tsPlusSourceAnnotations.Load(a)
-	if !ok || !entry.initialized.Load() || p.tsPlusSourceAnnotations.Size() != 1 {
+	entry, ok := p.neoscriptSourceAnnotations.Load(a)
+	if !ok || !entry.initialized.Load() || p.neoscriptSourceAnnotations.Size() != 1 {
 		t.Fatal("single-file syntax must extract only the requested file")
 	}
-	if _, ok := p.tsPlusSourceAnnotations.Load(b); ok {
+	if _, ok := p.neoscriptSourceAnnotations.Load(b); ok {
 		t.Fatal("single-file syntax extracted an unrelated file")
 	}
-	source := p.getTsPlusSourceAnnotations(a)
+	source := p.getNeoscriptSourceAnnotations(a)
 	if len(source.records) != 1 || source.records[0].Target != "Box" {
 		t.Fatalf("source records=%+v", source.records)
 	}
@@ -127,11 +127,11 @@ export interface External {}`,
 	if ds := p.GetSyntacticDiagnostics(t.Context(), nil); len(ds) != 2 {
 		t.Fatalf("all-file diagnostics=%v", ds)
 	}
-	if paths := slices.Collect(fs.SeenFiles.Keys()); len(paths) != 0 || p.tsPlusAnnotations != nil || p.tsPlusInputs != nil {
+	if paths := slices.Collect(fs.SeenFiles.Keys()); len(paths) != 0 || p.neoscriptAnnotations != nil || p.neoscriptInputs != nil {
 		t.Fatalf("all-file syntax initialized external inputs: %v", paths)
 	}
-	index := p.TsPlusAnnotations()
-	if p.getTsPlusSourceAnnotations(a) != source {
+	index := p.NeoscriptAnnotations()
+	if p.getNeoscriptSourceAnnotations(a) != source {
 		t.Fatal("program index replaced the cached source extraction")
 	}
 	if !fs.SeenFiles.Has("/maps.json") || !fs.SeenFiles.Has("/annotations.json") {
@@ -140,7 +140,7 @@ export interface External {}`,
 	if ds := p.GetProgramDiagnostics(); len(ds) != 0 {
 		t.Fatalf("external-input diagnostics=%v", ds)
 	}
-	if records := slices.Collect(index.Declarations()); len(records) != 4 || records[1].Target != "ExternalBox" || records[1].ID.Origin != tsplus.OriginExternal {
+	if records := slices.Collect(index.Declarations()); len(records) != 4 || records[1].Target != "ExternalBox" || records[1].ID.Origin != neoscript.OriginExternal {
 		t.Fatalf("combined source and external records=%+v", records)
 	}
 	if ds := p.GetSyntacticDiagnostics(t.Context(), a); len(ds) != 1 || ds[0] != source.diagnostics[0] {
@@ -148,20 +148,20 @@ export interface External {}`,
 	}
 }
 
-func TestTsPlusSyntaxDefersInputDiagnostics(t *testing.T) {
+func TestNeoscriptSyntaxDefersInputDiagnostics(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
 		"/a.ts": `/** @@ getter */ export const bad = 1;`,
 	}, tspath.CaseSensitive)
-	p := tsPlusInputProgram(t, fs, &core.CompilerOptions{
-		NoLib: core.TSTrue, TsPlusConfig: "./missing-maps.json", TsPlusTypes: []string{"./missing-types.json"},
+	p := neoscriptInputProgram(t, fs, &core.CompilerOptions{
+		NoLib: core.TSTrue, NeoscriptConfig: "./missing-maps.json", NeoscriptTypes: []string{"./missing-types.json"},
 	}, "/a.ts")
 	a := p.GetSourceFile("/a.ts")
 	if ds := p.GetSyntacticDiagnostics(t.Context(), a); len(ds) != 1 || ds[0].Code() != 50008 {
 		t.Fatalf("source syntax diagnostics=%v", ds)
 	}
-	if p.tsPlusInputs != nil {
+	if p.neoscriptInputs != nil {
 		t.Fatal("syntax request loaded invalid external inputs")
 	}
 	if ds := p.GetProgramDiagnostics(); len(ds) != 2 || ds[0].Code() != 50100 || ds[1].Code() != 50100 {
@@ -172,13 +172,13 @@ func TestTsPlusSyntaxDefersInputDiagnostics(t *testing.T) {
 	}
 }
 
-type tsPlusSharedSourceHost struct {
+type neoscriptSharedSourceHost struct {
 	CompilerHost
 	mu    sync.Mutex
 	files map[ast.SourceFileParseOptions]*ast.SourceFile
 }
 
-func (h *tsPlusSharedSourceHost) GetSourceFile(options ast.SourceFileParseOptions) *ast.SourceFile {
+func (h *neoscriptSharedSourceHost) GetSourceFile(options ast.SourceFileParseOptions) *ast.SourceFile {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if file := h.files[options]; file != nil {
@@ -189,35 +189,35 @@ func (h *tsPlusSharedSourceHost) GetSourceFile(options ast.SourceFileParseOption
 	return file
 }
 
-func TestTsPlusDisabledSourceReuse(t *testing.T) {
+func TestNeoscriptDisabledSourceReuse(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{
 		"/a.ts": `/** @@ fluent */ function bad() {}`,
 		"/b.ts": `/** @@ type Box */ export interface Box {}`,
 	}, tspath.CaseSensitive)
-	host := &tsPlusSharedSourceHost{CompilerHost: NewCompilerHost(fs, "/", nil, nil, nil), files: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
-	enabled := tsPlusAnnotationProgram(t, host, core.TSUnknown)
-	disabled := tsPlusAnnotationProgram(t, host, core.TSFalse)
-	explicit := tsPlusAnnotationProgram(t, host, core.TSTrue)
+	host := &neoscriptSharedSourceHost{CompilerHost: NewCompilerHost(fs, "/", nil, nil, nil), files: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
+	enabled := neoscriptAnnotationProgram(t, host, core.TSUnknown)
+	disabled := neoscriptAnnotationProgram(t, host, core.TSFalse)
+	explicit := neoscriptAnnotationProgram(t, host, core.TSTrue)
 	if enabled.GetSourceFile("/a.ts") != disabled.GetSourceFile("/a.ts") || enabled.GetSourceFile("/a.ts") != explicit.GetSourceFile("/a.ts") {
 		t.Fatal("test must reuse parsed sources across options")
 	}
 	if len(enabled.GetSyntacticDiagnostics(t.Context(), nil)) != 2 || len(explicit.GetSyntacticDiagnostics(t.Context(), nil)) != 2 {
 		t.Fatal("omitted and true must enable validation")
 	}
-	if len(disabled.GetSyntacticDiagnostics(t.Context(), nil)) != 0 || disabled.tsPlusSourceAnnotations.Size() != 0 || disabled.tsPlusAnnotations != nil {
+	if len(disabled.GetSyntacticDiagnostics(t.Context(), nil)) != 0 || disabled.neoscriptSourceAnnotations.Size() != 0 || disabled.neoscriptAnnotations != nil {
 		t.Fatal("disabled syntax request extracted source annotations or initialized the index")
 	}
-	if !disabled.TsPlusAnnotations().Empty() {
-		t.Fatal("disabled ts-plus retained metadata")
+	if !disabled.NeoscriptAnnotations().Empty() {
+		t.Fatal("disabled neoscript retained metadata")
 	}
 	if len(enabled.GetSyntacticDiagnostics(t.Context(), nil)) != 2 {
 		t.Fatal("disabled program mutated enabled diagnostics")
 	}
 }
 
-func TestTsPlusEnabledCommandLine(t *testing.T) {
+func TestNeoscriptEnabledCommandLine(t *testing.T) {
 	t.Parallel()
 
 	fs := vfstest.FromMap(map[string]string{}, tspath.CaseSensitive)
@@ -226,11 +226,11 @@ func TestTsPlusEnabledCommandLine(t *testing.T) {
 		want core.Tristate
 	}{
 		{nil, core.TSUnknown},
-		{[]string{"--tsPlusEnabled"}, core.TSTrue},
-		{[]string{"--tsPlusEnabled", "false"}, core.TSFalse},
+		{[]string{"--neoscriptEnabled"}, core.TSTrue},
+		{[]string{"--neoscriptEnabled", "false"}, core.TSFalse},
 	} {
 		parsed := tsoptions.ParseCommandLine(tc.args, fs, "/")
-		if len(parsed.Errors) != 0 || parsed.CompilerOptions().TsPlusEnabled != tc.want {
+		if len(parsed.Errors) != 0 || parsed.CompilerOptions().NeoscriptEnabled != tc.want {
 			t.Fatalf("args=%v options=%+v errors=%v", tc.args, parsed.CompilerOptions(), parsed.Errors)
 		}
 	}

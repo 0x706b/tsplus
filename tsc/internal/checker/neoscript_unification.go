@@ -1,17 +1,17 @@
 package checker
 
-import "github.com/microsoft/TypeScript/tsc/internal/tsplus"
+import "github.com/microsoft/TypeScript/tsc/internal/neoscript"
 
 // Union unification is deliberately limited to newly constructed, reduced,
 // unaliased unions. It is not a general normalization pass over all types.
-func (c *Checker) unifyTsPlusUnion(union *Type) *Type {
+func (c *Checker) unifyNeoscriptUnion(union *Type) *Type {
 	if c.hktEnabled() {
 		union = c.unifyHigherKindedUnion(union)
 		if union.flags&TypeFlagsUnion == 0 {
 			return union
 		}
 	}
-	if !c.tsPlus.registryReady || c.tsPlus.unifying || !c.tsPlus.registry.hasUnifier {
+	if !c.neoscript.registryReady || c.neoscript.unifying || !c.neoscript.registry.hasUnifier {
 		return union
 	}
 	first := union.Types()[0]
@@ -20,23 +20,23 @@ func (c *Checker) unifyTsPlusUnion(union *Type) *Type {
 	}
 	symbol := first.symbol
 	if symbol == nil {
-		symbol = tsPlusAliasSymbol(first)
+		symbol = neoscriptAliasSymbol(first)
 	}
 	if symbol == nil {
 		return union
 	}
 	// Use declaration tags, not inherited/relevant tags or tags attached to a
 	// constituent by a composite alias. Only the first registered unifier wins.
-	for _, entry := range c.tsPlus.declarations {
-		if entry.annotation.Kind != tsplus.AnnotationType || entry.symbol != symbol {
+	for _, entry := range c.neoscript.declarations {
+		if entry.annotation.Kind != neoscript.AnnotationType || entry.symbol != symbol {
 			continue
 		}
-		registrations := c.TsPlusRegistrations(tsplus.AnnotationUnifier, entry.annotation.Target, "")
+		registrations := c.NeoscriptRegistrations(neoscript.AnnotationUnifier, entry.annotation.Target, "")
 		if len(registrations) == 0 {
 			continue
 		}
-		c.tsPlus.unifying = true
-		defer func() { c.tsPlus.unifying = false }()
+		c.neoscript.unifying = true
+		defer func() { c.neoscript.unifying = false }()
 		for _, signature := range c.getSignaturesOfType(c.getTypeOfSymbol(registrations[0].Symbol), SignatureKindCall) {
 			if len(signature.TypeParameters()) == 0 || signature.minArgumentCount != 1 || len(signature.parameters) == 0 {
 				continue

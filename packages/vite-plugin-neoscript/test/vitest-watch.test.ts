@@ -15,7 +15,7 @@ import {
     test,
 } from "node:test";
 import { startVitest } from "vitest/node";
-import tsplus, { VitestWatchCoordinator } from "../dist/index.js";
+import neoscript, { VitestWatchCoordinator } from "../dist/index.js";
 import {
     BASIC_FIXTURE_DIR,
     REPO_ROOT,
@@ -122,11 +122,11 @@ describe("Vitest 4 watch mode selection, invalidation, and rerun coordination", 
     });
 
     test("watch mode reruns only selected filtered tests on unimported provider edit, metadata change, and error recovery", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-vitest-watch-");
+        const dir = copyFixture("vite-plugin-neoscript-vitest-watch-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         const providersPath = join(dir, "src", "providers.ts");
-        const configMetaPath = join(dir, "tsplus.config.json");
+        const configMetaPath = join(dir, "neoscript.config.json");
         const markerPath = join(dir, "observed.json");
 
         writeFileSync(
@@ -178,7 +178,7 @@ test("selected-case", () => {
             },
             {
                 configFile: false,
-                plugins: [tsplus()],
+                plugins: [neoscript()],
             },
         );
         assert.ok(vitest);
@@ -220,7 +220,7 @@ export const defaultEvidence: Evidence<string> = { label: "watch-recovered" };
             );
             await waitForCondition(() => readObserved()?.fluent === 55 && readObserved()?.evidence === "watch-recovered", 10000, "recovery rerun");
 
-            // 3. Touch external tsplus metadata (tsplus.config.json) with valid updated mapping.
+            // 3. Touch external neoscript metadata (neoscript.config.json) with valid updated mapping.
             // Remove marker first so waitForCondition only succeeds after Vitest actually reruns.
             rmSync(markerPath, { force: true });
             writeFileSync(
@@ -245,7 +245,7 @@ export const defaultEvidence: Evidence<string> = { label: "watch-recovered" };
     });
 
     test("rejects Vitest experimental.fsModuleCache during startup", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-vitest-cache-");
+        const dir = copyFixture("vite-plugin-neoscript-vitest-cache-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         await assert.rejects(
@@ -262,7 +262,7 @@ export const defaultEvidence: Evidence<string> = { label: "watch-recovered" };
                     },
                     {
                         configFile: false,
-                        plugins: [tsplus()],
+                        plugins: [neoscript()],
                     },
                 ),
             /fsModuleCache/i,
@@ -271,7 +271,7 @@ export const defaultEvidence: Evidence<string> = { label: "watch-recovered" };
 
     test("configureServer before configureVitest does not start browser-dev watchers or send full-reload", async () => {
         for (const watch of [false, true]) {
-            const plugin = tsplus();
+            const plugin = neoscript();
             const wsMessages: unknown[] = [];
             const watcher = Object.assign(new EventEmitter(), { add() {}, unwatch() {} });
             const server = {
@@ -305,7 +305,7 @@ export const defaultEvidence: Evidence<string> = { label: "watch-recovered" };
     });
 
     test("Vitest watch coverage error invalidates recorded files and logs failure", async () => {
-        const plugin = tsplus();
+        const plugin = neoscript();
         const invalidated: string[] = [];
         const errors: string[] = [];
         const origConsoleError = console.error;
@@ -344,7 +344,7 @@ export const defaultEvidence: Evidence<string> = { label: "watch-recovered" };
             };
             await assert.rejects(
                 () => (plugin as any).transform.call(ctx, "export const x = 1;", "/app/src/a.ts"),
-                (err: any) => err.pluginCode === "TSPLUS_WATCH_COVERAGE",
+                (err: any) => err.pluginCode === "NEOSCRIPT_WATCH_COVERAGE",
             );
             onCoverageError({ path: "/app/src", reason: "ENOSPC" });
             assert.ok(invalidated.includes("/app/src/a.ts"), `expected /app/src/a.ts to be invalidated, got: ${JSON.stringify(invalidated)}`);

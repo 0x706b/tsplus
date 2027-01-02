@@ -1,12 +1,12 @@
 # Typeclasses Standard Library Example
 
-A self-contained standard library demonstrating native Higher-Kinded Types (`experimentalHigherKindedTypes`) integrated with `tsplus` features in this TypeScript-Go checkout.
+A self-contained standard library demonstrating native Higher-Kinded Types (`experimentalHigherKindedTypes`) integrated with `neoscript` features in this TypeScript-Go checkout.
 
 ## Layout
 
 | File | Contents |
 | --- | --- |
-| `src/core.ts` | `Ordering`, `Lazy<A>` (`tsplus/LazyArgument`), `identity` and `pipe` macros |
+| `src/core.ts` | `Ordering`, `Lazy<A>` (`neoscript/LazyArgument`), `identity` and `pipe` macros |
 | `src/typeclasses.ts` | Value-level (`Eq`, `Ord`, `Show`, `Semigroup`, `Monoid`) and HKT (`Functor`, `Applicative`, `Monad`, `Foldable`, `Traversable`, `Alternative`, `Bifunctor`, `NumericFunctor`) typeclasses |
 | `src/data.ts` | `Option`, `Either`, `Validation`, `Identity`, `NumericBox`, `EitherT<F extends Kind<_>, E, A>`, global `Array` tag, companions, getters, and `@@ unify` |
 | `src/instances.ts` | `@@ implicit` values, generic `@@ implicit` HKT factories (`eitherMonad`, `eitherTraversable`), explicit non-trailing `eitherLeftFunctor`, and `@@ derive` rules |
@@ -17,7 +17,7 @@ A self-contained standard library demonstrating native Higher-Kinded Types (`exp
 
 ## Feature Integration Matrix
 
-| HKT / tsplus Feature | Where Demonstrated |
+| HKT / neoscript Feature | Where Demonstrated |
 | --- | --- |
 | Unary kind parameters `F extends Kind<_>` | `Functor`, `Applicative`, `Monad`, `Foldable`, `Traversable`, `Alternative` |
 | Binary kind parameters `F extends Kind<_, _>` | `Bifunctor` (`Either`, `Validation`) |
@@ -32,7 +32,7 @@ A self-contained standard library demonstrating native Higher-Kinded Types (`exp
 | `@@ unify` | `Option.some`/`Option.none`, `Either.left`/`Either.right`, `Validation.failure`/`Validation.success` |
 | Scoped `@@ operator` | `==`, `+`, `|` on `Option`, `Either`, `Validation`, `Identity` |
 | Polymorphic `Do` notation | `addInContext` running over `Option`, `Either`, `Identity`, `Array` |
-| `tsplus/LazyArgument` | `Alternative.alt` / `orElse`, `getOrElse` |
+| `neoscript/LazyArgument` | `Alternative.alt` / `orElse`, `getOrElse` |
 | `@@ macro pipe` & `identity` | `pipe(...)` pipelines in `src/demo.ts` |
 | `@@ tailRec` | `replicateMLoop` inside `replicateM` |
 | Native `.d.ts` emit | `dist/typeclasses.d.ts`, `dist/instances.d.ts`, `dist/combinators.d.ts` |

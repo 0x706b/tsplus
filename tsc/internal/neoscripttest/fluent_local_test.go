@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusFluentPredicateRuntime(t *testing.T) {
+func TestNeoscriptFluentPredicateRuntime(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */ export interface Box<A>{readonly value:A}
@@ -31,7 +31,7 @@ export const result=[check({value:"ok"}),check({value:1}),assert({value:"yes"})]
 	}
 }
 
-func TestTsPlusFluentDownlevel(t *testing.T) {
+func TestNeoscriptFluentDownlevel(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{"/src/main.ts": fluentLibrary + `export const result=({value:1} as Box<number>).map(n=>({n})?.n+1);`}
@@ -42,7 +42,7 @@ func TestTsPlusFluentDownlevel(t *testing.T) {
 	}
 }
 
-func TestTsPlusFluentLocalVariable(t *testing.T) {
+func TestNeoscriptFluentLocalVariable(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {

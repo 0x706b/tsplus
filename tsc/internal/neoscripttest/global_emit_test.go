@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusGlobalValueScriptSafety(t *testing.T) {
+func TestNeoscriptGlobalValueScriptSafety(t *testing.T) {
 	t.Parallel()
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck"} {
@@ -44,7 +44,7 @@ import { value as Magic } from "pkg";`,
 	}
 }
 
-func TestTsPlusGlobalTypeOnlyScriptEmit(t *testing.T) {
+func TestNeoscriptGlobalTypeOnlyScriptEmit(t *testing.T) {
 	t.Parallel()
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck"} {
@@ -78,7 +78,7 @@ const qualified: GlobalNS.Model = {value:2};`,
 	}
 }
 
-func TestTsPlusGlobalValueEmitIsCheckerIndependent(t *testing.T) {
+func TestNeoscriptGlobalValueEmitIsCheckerIndependent(t *testing.T) {
 	t.Parallel()
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck"} {

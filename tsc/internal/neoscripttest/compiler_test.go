@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"context"
@@ -24,7 +24,7 @@ import (
 func newProgram(t testing.TB, files map[string]string, roots []string, options *core.CompilerOptions) *compiler.Program {
 	t.Helper()
 	if !bundled.Embedded {
-		t.Fatal("ts-plus tests require embedded libraries; omit the noembed build tag")
+		t.Fatal("neoscript tests require embedded libraries; omit the noembed build tag")
 	}
 	fs := bundled.WrapFS(vfstest.FromMap(files, tspath.CaseSensitive))
 	p, err := compiler.NewProgram(t.Context(), compiler.ProgramOptions{
@@ -148,7 +148,7 @@ export const count = calls;
 				}
 				opts := &core.CompilerOptions{
 					Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue,
-					Declaration: core.TSTrue, OutDir: "/out", Types: []string{}, TsPlusEnabled: enabled,
+					Declaration: core.TSTrue, OutDir: "/out", Types: []string{}, NeoscriptEnabled: enabled,
 				}
 				if mode == "noCheck" {
 					opts.NoCheck = core.TSTrue
@@ -184,7 +184,7 @@ const s: string = result.value;
 				}
 				cp := newProgram(t, consumer, []string{"/src/consumer.ts"}, &core.CompilerOptions{
 					Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue,
-					NoEmit: core.TSTrue, Types: []string{}, TsPlusEnabled: enabled,
+					NoEmit: core.TSTrue, Types: []string{}, NeoscriptEnabled: enabled,
 				})
 				requireNoDiagnostics(t, diagnostics(t.Context(), cp))
 			})

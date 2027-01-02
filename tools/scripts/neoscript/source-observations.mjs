@@ -16,21 +16,21 @@ import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 if (args.length !== 2 || args[0] !== "--compiler") {
-    console.error("Usage: node tools/scripts/tsplus/source-observations.mjs --compiler /absolute/path/to/typescript.js");
+    console.error("Usage: node tools/scripts/neoscript/source-observations.mjs --compiler /absolute/path/to/typescript.js");
     process.exit(1);
 }
 const compilerPath = resolve(args[1]);
 const require = createRequire(import.meta.url);
 const ts = require(compilerPath);
-const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), "../../../tsc/internal/tsplustest/testdata");
+const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), "../../../tsc/internal/neoscripttest/testdata");
 const cases = ["ordinary", "pipeable-multiple-self", "lazy-rejected-overload", "lazy-selected-overload", "tailrec-bare-reference", "tailrec-deep"];
-const temp = mkdtempSync(join(tmpdir(), "tsplus-source-"));
+const temp = mkdtempSync(join(tmpdir(), "neoscript-source-"));
 console.log(JSON.stringify({ compiler: compilerPath, version: ts.version }));
 writeFileSync(join(temp, "tsplus.config.json"), JSON.stringify({ importMap: { "^(.*)\\.ts$": "$1" } }));
 try {
     for (const name of cases) {
         const root = join(temp, name + ".ts");
-        writeFileSync(root, readFileSync(join(fixtures, name + ".ts"), "utf8"));
+        writeFileSync(root, readFileSync(join(fixtures, name + ".ts"), "utf8").replaceAll("neoscript/LazyArgument", "tsplus/LazyArgument"));
         const options = {
             target: ts.ScriptTarget.ES2020,
             module: ts.ModuleKind.CommonJS,

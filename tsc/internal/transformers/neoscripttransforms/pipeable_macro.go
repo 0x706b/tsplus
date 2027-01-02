@@ -1,13 +1,13 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func (tx *FluentTransformer) generatePipeable(generation *tsplus.PipeableGeneration) *ast.Node {
+func (tx *FluentTransformer) generatePipeable(generation *neoscript.PipeableGeneration) *ast.Node {
 	implementation := tx.Factory().NewUniqueName("dataFirst")
 	parameter := func(name *ast.Node) *ast.Node {
 		return tx.Factory().NewParameterDeclaration(nil, nil, name, nil, nil, nil)
@@ -58,7 +58,7 @@ func (tx *FluentTransformer) generatePipeable(generation *tsplus.PipeableGenerat
 
 // pipeableImplementation captures a cross-file implementation's namespace call
 // receiver along with the function, as ordinary extension lowering does.
-func (tx *FluentTransformer) pipeableImplementation(op tsplus.Operation, arity int) *ast.Node {
+func (tx *FluentTransformer) pipeableImplementation(op neoscript.Operation, arity int) *ast.Node {
 	implementation := tx.implementation(op)
 	if !ast.IsPropertyAccessExpression(implementation) {
 		return implementation

@@ -14,7 +14,7 @@ import {
     test,
 } from "node:test";
 import { startVitest } from "vitest/node";
-import tsplus, { validateVitestConfig } from "../dist/index.js";
+import neoscript, { validateVitestConfig } from "../dist/index.js";
 import {
     BASIC_FIXTURE_DIR,
     REPO_ROOT,
@@ -28,11 +28,11 @@ function copyFixture(prefix: string): string {
 }
 
 describe("Vitest 4 Node mode integration", () => {
-    test("runs one-shot Node tests transforming both source and test files with tsplus syntax", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-vitest-");
+    test("runs one-shot Node tests transforming both source and test files with neoscript syntax", async t => {
+        const dir = copyFixture("vite-plugin-neoscript-vitest-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
-        // Also use tsplus fluent/operator syntax directly inside the test file.
+        // Also use neoscript fluent/operator syntax directly inside the test file.
         writeFileSync(
             join(dir, "test", "consumer.test.ts"),
             `import { expect, test } from "vitest";
@@ -65,7 +65,7 @@ test("transforms application and test modules with generated imports", () => {
             },
             {
                 configFile: false,
-                plugins: [tsplus()],
+                plugins: [neoscript()],
             },
         );
         assert.ok(vitest, "expected Vitest instance");
@@ -80,7 +80,7 @@ test("transforms application and test modules with generated imports", () => {
     });
 
     test("fails Vitest test module with TS diagnostic code and mapped location on type error", async t => {
-        const dir = copyFixture("vite-plugin-tsplus-vitest-err-");
+        const dir = copyFixture("vite-plugin-neoscript-vitest-err-");
         t.after(() => rmSync(dir, { recursive: true, force: true }));
 
         writeFileSync(
@@ -103,7 +103,7 @@ test("unreachable", () => {});
             },
             {
                 configFile: false,
-                plugins: [tsplus()],
+                plugins: [neoscript()],
             },
         );
         assert.ok(vitest);
@@ -133,7 +133,7 @@ test("unreachable", () => {});
         );
 
         // Outside Vitest, transform() skips application SSR requests without starting a compiler.
-        const plugin = tsplus();
+        const plugin = neoscript();
         plugin.configResolved?.({ root: "/app", command: "serve", build: { watch: null } } as any);
         const result = await (plugin.transform as any).call(
             {

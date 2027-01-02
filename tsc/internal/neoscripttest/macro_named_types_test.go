@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusMacroNamedCallableTypes(t *testing.T) {
+func TestNeoscriptMacroNamedCallableTypes(t *testing.T) {
 	t.Parallel()
 
 	library := `type Identity=<A>(a:A)=>A;

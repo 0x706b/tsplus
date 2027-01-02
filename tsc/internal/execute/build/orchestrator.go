@@ -646,7 +646,7 @@ func (o *Orchestrator) checkTasksForEventChanges(changedPaths map[tspath.RootedP
 			continue
 		}
 
-		rootChanged := o.tsPlusInputsChanged(task, normalizedPaths)
+		rootChanged := o.neoscriptInputsChanged(task, normalizedPaths)
 		if rootChanged {
 			task.resetStatus()
 			needsUpdate.Store(true)
@@ -820,7 +820,7 @@ func (o *Orchestrator) computeDesiredWatches() map[tspath.RootedDirectoryPath]bo
 			}
 		}
 
-		o.addTsPlusWatches(task, desiredDirs)
+		o.addNeoscriptWatches(task, desiredDirs)
 
 		// Non-root dependency directories from buildinfo (e.g. node_modules .d.ts files).
 		task.buildInfoEntryMu.Lock()

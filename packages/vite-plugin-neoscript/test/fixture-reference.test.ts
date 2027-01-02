@@ -20,8 +20,8 @@ import {
 } from "./helpers.ts";
 
 describe("basic integration fixture reference emit", () => {
-    test("normal tsplus program emit generates provider imports and matches expected runtime values", async t => {
-        const outDir = mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-ref-"));
+    test("normal neoscript program emit generates provider imports and matches expected runtime values", async t => {
+        const outDir = mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-ref-"));
         t.after(() => rmSync(outDir, { recursive: true, force: true }));
 
         execFileSync(

@@ -7,17 +7,17 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
-func (o *Orchestrator) tsPlusInputsChanged(task *BuildTask, paths map[tspath.PathKey]fswatch.EventKind) bool {
+func (o *Orchestrator) neoscriptInputsChanged(task *BuildTask, paths map[tspath.PathKey]fswatch.EventKind) bool {
 	for path := range paths {
-		if compiler.TsPlusInputAffectsPath(task.tsPlusInputs, path, o.caseSensitivity) {
+		if compiler.NeoscriptInputAffectsPath(task.neoscriptInputs, path, o.caseSensitivity) {
 			return true
 		}
 	}
 	return false
 }
 
-func (o *Orchestrator) addTsPlusWatches(task *BuildTask, dirs *watchmanager.DirWatchSet) {
-	for _, input := range task.tsPlusInputs {
+func (o *Orchestrator) addNeoscriptWatches(task *BuildTask, dirs *watchmanager.DirWatchSet) {
+	for _, input := range task.neoscriptInputs {
 		if input.Path == "" {
 			continue
 		}

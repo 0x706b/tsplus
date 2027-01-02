@@ -1,20 +1,20 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 // Lower from the end so each continuation owns exactly the statements that
 // follow its Bind. Visiting ordinary statements only at their original position
 // retains their ordering and lets nested Do plans lower independently.
-func (tx *FluentTransformer) lowerDo(node *ast.Node, steps []tsplus.DoStep) *ast.Node {
+func (tx *FluentTransformer) lowerDo(node *ast.Node, steps []neoscript.DoStep) *ast.Node {
 	if len(steps) == 0 {
 		return nil
 	}
-	byStatement := map[*ast.Node]tsplus.DoStep{}
+	byStatement := map[*ast.Node]neoscript.DoStep{}
 	for _, step := range steps {
 		byStatement[step.Statement] = step
 	}

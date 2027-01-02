@@ -11,7 +11,7 @@ import (
 	"gotest.tools/v3/assert"
 )
 
-func TestTsPlusWatcherInvalidatesUnimportedRegistrationsAndMaps(t *testing.T) {
+func TestNeoscriptWatcherInvalidatesUnimportedRegistrationsAndMaps(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
 		name       string
@@ -22,19 +22,19 @@ func TestTsPlusWatcherInvalidatesUnimportedRegistrationsAndMaps(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			testTsPlusWatcherInvalidation(t, test.ignoreCase)
+			testNeoscriptWatcherInvalidation(t, test.ignoreCase)
 		})
 	}
 }
 
-func testTsPlusWatcherInvalidation(t *testing.T, ignoreCase bool) {
+func testNeoscriptWatcherInvalidation(t *testing.T, ignoreCase bool) {
 	t.Helper()
 	const root = "/home/src/workspaces/project/"
 	input := &tscInput{files: FileMap{
-		root + "tsconfig.json": `{"compilerOptions":{"tsPlusEnabled":true,"singleThreaded":false,"incremental":true,"declaration":true,"module":"esnext","moduleResolution":"bundler","tsPlusConfig":"../Shared/maps.data","outDir":"out"},"files":["main.ts","model.ts","extensions.ts"]}`,
+		root + "tsconfig.json": `{"compilerOptions":{"neoscriptEnabled":true,"singleThreaded":false,"incremental":true,"declaration":true,"module":"esnext","moduleResolution":"bundler","neoscriptConfig":"../Shared/maps.data","outDir":"out"},"files":["main.ts","model.ts","extensions.ts"]}`,
 		root + "model.ts": `/** @@ type Box */
 export interface Box { value: number }`,
-		tsPlusDefaultLibPath:                    `declare const tsPlusInvalidationMarker: unique symbol;`,
+		neoscriptDefaultLibPath:                 `declare const neoscriptInvalidationMarker: unique symbol;`,
 		root + "extensions.ts":                  "export {};",
 		root + "main.ts":                        `import { Box } from "./model"; export const result = ({value:1} as Box).read();`,
 		"/home/src/workspaces/Shared/maps.data": `{"importMap":{".*extensions.ts$":"./extensions"},"traceMap":{".*main.ts$":"before"}}`,
@@ -42,7 +42,7 @@ export interface Box { value: number }`,
 	sys := newTestSys(input, false)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	defer closeTsPlusWatchBackend(sys)
+	defer closeNeoscriptWatchBackend(sys)
 	result := execute.CommandLine(ctx, sys, []string{"--watch", "--pretty", "false"}, sys)
 	assert.Assert(t, result.Watcher != nil)
 	w := result.Watcher.(*execute.Watcher)
@@ -58,7 +58,7 @@ export interface Box { value: number }`,
 		return out
 	}
 	js := edit(root+"extensions.ts", `/** @@ fluent Box read 2 */
-export function read(self: import("./model").Box, __tsplusTrace?: string): "first" { return "first"; }`)
+export function read(self: import("./model").Box, __neoscriptTrace?: string): "first" { return "first"; }`)
 	assert.Assert(t, strings.Contains(js, ".read(") && strings.Contains(js, "before"), js)
 	assert.Assert(t, !strings.Contains(sys.currentWrite.String(), "Property 'read' does not exist"))
 	dts, _ := sys.fsFromFileMap().ReadFile(root + "out/main.d.ts")
@@ -67,7 +67,7 @@ export function read(self: import("./model").Box, __tsplusTrace?: string): "firs
 	js = edit(root+"extensions.ts", `/** @@ fluent Box read 2 */
 export function read(self: import("./model").Box): "first" { return "first"; }
 /** @@ fluent Box read 0 */
-export function preferred(self: import("./model").Box, __tsplusTrace?: string): "second" { return "second"; }`)
+export function preferred(self: import("./model").Box, __neoscriptTrace?: string): "second" { return "second"; }`)
 	assert.Assert(t, strings.Contains(js, ".preferred("), js)
 	dts, _ = sys.fsFromFileMap().ReadFile(root + "out/main.d.ts")
 	assert.Assert(t, strings.Contains(dts, `"second"`), dts)
@@ -83,19 +83,19 @@ export function preferred(self: import("./model").Box, __tsplusTrace?: string): 
 	assert.Assert(t, strings.Contains(sys.currentWrite.String(), "Property 'read' does not exist"), sys.currentWrite.String())
 }
 
-func TestTsPlusBuildDoesNotTrustUnversionedExternalInputs(t *testing.T) {
+func TestNeoscriptBuildDoesNotTrustUnversionedExternalInputs(t *testing.T) {
 	t.Parallel()
 	for _, mode := range []string{"build", "build-watch"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Parallel()
 			const root = "/home/src/workspaces/project/"
 			input := &tscInput{files: FileMap{
-				tsPlusDefaultLibPath:   `declare const tsPlusInvalidationMarker: unique symbol;`,
-				root + "tsconfig.json": `{"compilerOptions":{"tsPlusEnabled":true,"composite":true,"module":"esnext","moduleResolution":"bundler","tsPlusConfig":"../shared/maps.data","outDir":"out"},"files":["main.ts","model.ts"]}`,
+				neoscriptDefaultLibPath: `declare const neoscriptInvalidationMarker: unique symbol;`,
+				root + "tsconfig.json":  `{"compilerOptions":{"neoscriptEnabled":true,"composite":true,"module":"esnext","moduleResolution":"bundler","neoscriptConfig":"../shared/maps.data","outDir":"out"},"files":["main.ts","model.ts"]}`,
 				root + "model.ts": `/** @@ type Box */
 export interface Box { value: number }
 /** @@ fluent Box read */
-export function read(self: Box, __tsplusTrace?: string): string { return __tsplusTrace!; }`,
+export function read(self: Box, __neoscriptTrace?: string): string { return __neoscriptTrace!; }`,
 				root + "main.ts":                        `import { Box } from "./model"; export const result = ({value:1} as Box).read();`,
 				"/home/src/workspaces/shared/maps.data": `{"importMap":{".*model.ts$":"./model"},"traceMap":{".*main.ts$":"before"}}`,
 			}}

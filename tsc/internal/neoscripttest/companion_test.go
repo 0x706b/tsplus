@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -25,7 +25,7 @@ export function make<A>(value: { initial: A; combine: (left: A, right: A) => A }
 export const empty: Box<number> = { value: 0 };
 `
 
-func TestTsPlusCompanionQualifiedLookup(t *testing.T) {
+func TestNeoscriptCompanionQualifiedLookup(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -74,7 +74,7 @@ export { make, empty } from "./lib.js";`,
 	}
 }
 
-func TestTsPlusQualifiedCompanionRuntimePrecedence(t *testing.T) {
+func TestNeoscriptQualifiedCompanionRuntimePrecedence(t *testing.T) {
 	t.Parallel()
 
 	// Concrete container declarations cannot name the transient internal silentNeverType sentinel.
@@ -157,17 +157,17 @@ export const marker = 1;
 					var taggedContainer bool
 					for _, node := range memberNodes(p.GetSourceFile("/src/lib.ts"), ast.KindInterfaceDeclaration) {
 						if node.Name().Text() == test.member && ast.IsModuleBlock(node.Parent) {
-							taggedContainer = len(c.TsPlusCompanionTags(c.GetSymbolAtLocation(node.Name()))) != 0
+							taggedContainer = len(c.NeoscriptCompanionTags(c.GetSymbolAtLocation(node.Name()))) != 0
 						}
 					}
 					if !taggedContainer {
 						t.Fatal("runtime fixture did not register its colliding companion")
 					}
-					if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, "result"))); got != test.wantType {
+					if got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, file, "result"))); got != test.wantType {
 						t.Errorf("type=%s, want %s", got, test.wantType)
 					}
 					for _, node := range memberNodes(file, ast.KindPropertyAccessExpression) {
-						if result, ok := c.TsPlusResult(node); ok && len(result.Plan.Operations) != 0 {
+						if result, ok := c.NeoscriptResult(node); ok && len(result.Plan.Operations) != 0 {
 							t.Errorf("runtime member lost to companion: %+v", result)
 						}
 					}
@@ -177,7 +177,7 @@ export const marker = 1;
 	}
 }
 
-func TestTsPlusQualifiedCompanionExportEquals(t *testing.T) {
+func TestNeoscriptQualifiedCompanionExportEquals(t *testing.T) {
 	t.Parallel()
 
 	for _, originalTypes := range []bool{false, true} {
@@ -235,15 +235,15 @@ export const free = ` + receiver + `.Free.empty;
 					file := p.GetSourceFile("/src/main.ts")
 					c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 					defer release()
-					clash := tsPlusNamedNode(t, file, "clash")
+					clash := neoscriptNamedNode(t, file, "clash")
 					if got := c.TypeToString(c.GetTypeAtLocation(clash)); got != `"runtime"` {
 						t.Errorf("collision type=%s, want runtime literal", got)
 					}
-					if result, ok := c.TsPlusResult(clash.Initializer()); ok && len(result.Plan.Operations) != 0 {
+					if result, ok := c.NeoscriptResult(clash.Initializer()); ok && len(result.Plan.Operations) != 0 {
 						t.Error("export-equals runtime member lost to companion")
 					}
-					free := tsPlusNamedNode(t, file, "free").Initializer()
-					result, ok := c.TsPlusResult(free)
+					free := neoscriptNamedNode(t, file, "free").Initializer()
+					result, ok := c.NeoscriptResult(free)
 					if !ok || len(result.Plan.Operations) != 1 || result.Plan.Operations[0].ExportName != "empty" || result.Plan.Operations[0].Receiver != nil {
 						t.Errorf("export-equals lost its pure type export: %+v", result)
 					}
@@ -253,7 +253,7 @@ export const free = ` + receiver + `.Free.empty;
 	}
 }
 
-func TestTsPlusQualifiedCompanionMergedAliases(t *testing.T) {
+func TestNeoscriptQualifiedCompanionMergedAliases(t *testing.T) {
 	t.Parallel()
 
 	t.Run("localValue", func(t *testing.T) {
@@ -292,11 +292,11 @@ export const fallback = P.N.Fallback.empty;
 		c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 		defer release()
 		for name, want := range map[string]string{"own": `"runtimeOwn"`, "fallback": `"runtimeFallback"`} {
-			node := tsPlusNamedNode(t, file, name)
+			node := neoscriptNamedNode(t, file, name)
 			if got := c.TypeToString(c.GetTypeAtLocation(node)); got != want {
 				t.Errorf("%s has type %s, want %s", name, got, want)
 			}
-			if result, ok := c.TsPlusResult(node.Initializer()); ok && len(result.Plan.Operations) != 0 {
+			if result, ok := c.NeoscriptResult(node.Initializer()); ok && len(result.Plan.Operations) != 0 {
 				t.Errorf("%s selected a companion instead of its local runtime value: %+v", name, result)
 			}
 		}
@@ -339,24 +339,24 @@ export const missing = P.Unknown.Absent.empty;
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	t.Cleanup(release)
 	for name, want := range map[string]string{"own": "localEmpty", "fallback": "remoteEmpty", "unknownOwn": "localEmpty"} {
-		node := tsPlusNamedNode(t, file, name).Initializer()
-		result, ok := c.TsPlusResult(node)
+		node := neoscriptNamedNode(t, file, name).Initializer()
+		result, ok := c.NeoscriptResult(node)
 		if !ok || len(result.Plan.Operations) != 1 || result.Plan.Operations[0].ExportName != want || result.Plan.Operations[0].Receiver != nil {
 			t.Errorf("%s did not select %s: %+v", name, want, result)
 		}
 	}
 	for _, name := range []string{"blocked", "missing"} {
-		node := tsPlusNamedNode(t, file, name).Initializer()
-		if result, ok := c.TsPlusResult(node); ok && len(result.Plan.Operations) != 0 {
+		node := neoscriptNamedNode(t, file, name).Initializer()
+		if result, ok := c.NeoscriptResult(node); ok && len(result.Plan.Operations) != 0 {
 			t.Errorf("%s committed a rejected operation: %+v", name, result)
 		}
-		if symbol := c.GetSymbolAtLocation(node.Expression()); symbol != nil && len(c.TsPlusCompanionTags(symbol)) != 0 {
+		if symbol := c.GetSymbolAtLocation(node.Expression()); symbol != nil && len(c.NeoscriptCompanionTags(symbol)) != 0 {
 			t.Errorf("%s cached a rejected companion", name)
 		}
 	}
 }
 
-func TestTsPlusQualifiedCompanionTerminalAliasValue(t *testing.T) {
+func TestNeoscriptQualifiedCompanionTerminalAliasValue(t *testing.T) {
 	t.Parallel()
 
 	for _, exportKind := range []string{"export", "export type"} {
@@ -383,21 +383,21 @@ export const Box = { empty: "runtime" as const };
 			file := p.GetSourceFile("/src/main.ts")
 			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 			defer release()
-			node := tsPlusNamedNode(t, file, "result")
+			node := neoscriptNamedNode(t, file, "result")
 			if got := c.TypeToString(c.GetTypeAtLocation(node)); got != `"runtime"` {
 				t.Errorf("terminal alias/value has type %s, want runtime literal", got)
 			}
-			if result, ok := c.TsPlusResult(node.Initializer()); ok && len(result.Plan.Operations) != 0 {
+			if result, ok := c.NeoscriptResult(node.Initializer()); ok && len(result.Plan.Operations) != 0 {
 				t.Errorf("terminal alias/value selected a companion: %+v", result)
 			}
-			if symbol := c.GetSymbolAtLocation(node.Initializer().Expression()); symbol != nil && symbol.Flags()&ast.SymbolFlagsValue == 0 && len(c.TsPlusCompanionTags(symbol)) != 0 {
+			if symbol := c.GetSymbolAtLocation(node.Initializer().Expression()); symbol != nil && symbol.Flags()&ast.SymbolFlagsValue == 0 && len(c.NeoscriptCompanionTags(symbol)) != 0 {
 				t.Error("terminal alias/value cached a synthetic companion")
 			}
 		})
 	}
 }
 
-func TestTsPlusQualifiedCompanionOrdinaryFallback(t *testing.T) {
+func TestNeoscriptQualifiedCompanionOrdinaryFallback(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -447,7 +447,7 @@ export declare function make(value: string): Box;`, `import * as P from "./lib.j
 			defer release()
 			for _, kind := range []ast.Kind{ast.KindPropertyAccessExpression, ast.KindCallExpression} {
 				for _, node := range memberNodes(file, kind) {
-					if result, ok := c.TsPlusResult(node); ok && len(result.Plan.Operations) != 0 {
+					if result, ok := c.NeoscriptResult(node); ok && len(result.Plan.Operations) != 0 {
 						t.Fatalf("ordinary or rejected use selected an operation: %+v", result)
 					}
 				}
@@ -456,7 +456,7 @@ export declare function make(value: string): Box;`, `import * as P from "./lib.j
 	}
 }
 
-func TestTsPlusQualifiedCompanionUnsupportedUses(t *testing.T) {
+func TestNeoscriptQualifiedCompanionUnsupportedUses(t *testing.T) {
 	t.Parallel()
 
 	for _, expression := range []string{
@@ -480,11 +480,11 @@ function consume(value: unknown) {}
 			defer release()
 			for _, kind := range []ast.Kind{ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindCallExpression} {
 				for _, node := range memberNodes(file, kind) {
-					if result, ok := c.TsPlusResult(node); ok && len(result.Plan.Operations) != 0 {
+					if result, ok := c.NeoscriptResult(node); ok && len(result.Plan.Operations) != 0 {
 						t.Errorf("unsupported use selected an operation: %+v", result)
 					}
 					if ast.IsPropertyAccessExpression(node) && node.Name().Text() == "Box" {
-						if symbol := c.GetSymbolAtLocation(node); symbol != nil && len(c.TsPlusCompanionTags(symbol)) != 0 {
+						if symbol := c.GetSymbolAtLocation(node); symbol != nil && len(c.NeoscriptCompanionTags(symbol)) != 0 {
 							t.Error("unsupported use cached a synthetic companion")
 						}
 					}
@@ -496,15 +496,15 @@ function consume(value: unknown) {}
 		p := newProgram(t, map[string]string{
 			"/src/lib.ts":  qualifiedCompanionLibrary,
 			"/src/main.ts": `import * as P from "./lib.js"; export const result = P.Box.empty;`,
-		}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, TsPlusEnabled: core.TSFalse, Types: []string{}})
+		}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, NeoscriptEnabled: core.TSFalse, Types: []string{}})
 		ds := diagnostics(t.Context(), p)
 		if len(ds) != 1 || ds[0].Code() != 2339 {
-			t.Fatalf("disabled tsplus changed ordinary diagnostics: %v", ds)
+			t.Fatalf("disabled neoscript changed ordinary diagnostics: %v", ds)
 		}
 	})
 }
 
-func TestTsPlusCompanionOptionalParents(t *testing.T) {
+func TestNeoscriptCompanionOptionalParents(t *testing.T) {
 	t.Parallel()
 
 	for _, importText := range []string{
@@ -530,7 +530,7 @@ func TestTsPlusCompanionOptionalParents(t *testing.T) {
 				for _, kind := range []ast.Kind{ast.KindPropertyAccessExpression, ast.KindCallExpression} {
 					for _, node := range memberNodes(file, kind) {
 						if ast.IsOptionalChain(node) {
-							if symbol := c.GetSymbolAtLocation(node.Expression()); symbol != nil && len(c.TsPlusCompanionTags(symbol)) != 0 {
+							if symbol := c.GetSymbolAtLocation(node.Expression()); symbol != nil && len(c.NeoscriptCompanionTags(symbol)) != 0 {
 								t.Error("optional parent cached a synthetic companion")
 							}
 						}
@@ -545,7 +545,7 @@ func TestTsPlusCompanionOptionalParents(t *testing.T) {
 	}
 }
 
-func TestTsPlusCompanionScopeAndRuntimePrecedence(t *testing.T) {
+func TestNeoscriptCompanionScopeAndRuntimePrecedence(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{
@@ -584,7 +584,7 @@ declare global { const Global: { global: number } }
 		source := p.GetSourceFile(tspath.RootedFilePathFromNormalized(file))
 		c, release := p.GetTypeCheckerForFileExclusive(t.Context(), source)
 		for _, name := range names {
-			if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, source, name))); got != "number" {
+			if got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, source, name))); got != "number" {
 				t.Errorf("%s has type %s, want number", name, got)
 			}
 		}

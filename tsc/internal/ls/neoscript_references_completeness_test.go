@@ -2,13 +2,13 @@ package ls
 
 import "testing"
 
-func TestTsPlusNavigationEscapedReferences(t *testing.T) {
+func TestNeoscriptNavigationEscapedReferences(t *testing.T) {
 	t.Parallel()
 	for _, query := range []string{"mapDecl", "plain", "escaped", "escapedStart"} {
 		t.Run(query, func(t *testing.T) {
 			t.Parallel()
-			f := newTsPlusNavigationFixture(t, map[string]string{
-				"/model.ts": tsPlusNavigationModel,
+			f := newNeoscriptNavigationFixture(t, map[string]string{
+				"/model.ts": neoscriptNavigationModel,
 				"/use.ts": `import { Box } from "./model";
 					declare const box: Box<number>;
 					box./*plain*/map(n => n);
@@ -24,7 +24,7 @@ func TestTsPlusNavigationEscapedReferences(t *testing.T) {
 	for _, query := range []string{"alias", "plain", "escaped"} {
 		t.Run("global/"+query, func(t *testing.T) {
 			t.Parallel()
-			f := newTsPlusNavigationFixture(t, map[string]string{
+			f := newNeoscriptNavigationFixture(t, map[string]string{
 				"/world.ts": `declare module "world" { export const first: number; }`,
 				"/registration.ts": `/** @@ global */
 					import { first as /*alias*/WorldFirst } from "world"; export {};`,
@@ -38,7 +38,7 @@ func TestTsPlusNavigationEscapedReferences(t *testing.T) {
 	}
 }
 
-func TestTsPlusNavigationCallNamedMembers(t *testing.T) {
+func TestNeoscriptNavigationCallNamedMembers(t *testing.T) {
 	t.Parallel()
 	for _, kind := range []string{"getter NavBox", "static NavBoxOps"} {
 		for _, query := range []string{"decl", "use"} {
@@ -48,7 +48,7 @@ func TestTsPlusNavigationCallNamedMembers(t *testing.T) {
 				if kind == "static NavBoxOps" {
 					receiver = "Box"
 				}
-				f := newTsPlusNavigationFixture(t, map[string]string{
+				f := newNeoscriptNavigationFixture(t, map[string]string{
 					"/model.ts": `/** @@ type NavBox
 						* @@ companion NavBoxOps */
 						export interface Box { value: number }

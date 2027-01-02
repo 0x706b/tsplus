@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -6,9 +6,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusLazyContextualInference(t *testing.T) {
+func TestNeoscriptLazyContextualInference(t *testing.T) {
 	t.Parallel()
-	source := `/** @@ type tsplus/LazyArgument */
+	source := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A> { (): A }
 /** @@ type Eval */
 export interface Eval<A> { readonly variance: { readonly value: (_: never) => A } }
@@ -45,9 +45,9 @@ Eval.whileLoop(true, numberEval, (n: string) => {});
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusLazyIOContextualInference(t *testing.T) {
+func TestNeoscriptLazyIOContextualInference(t *testing.T) {
 	t.Parallel()
-	source := `/** @@ type tsplus/LazyArgument */
+	source := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A> { (): A }
 /** @@ type IO
  * @@ companion IOOps */

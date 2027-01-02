@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 const membersBox = `/** @@ type Box
@@ -42,7 +42,7 @@ func memberNodes(file *ast.SourceFile, kind ast.Kind) []*ast.Node {
 	return nodes
 }
 
-func TestTsPlusMembersQualifiedCompanionSelection(t *testing.T) {
+func TestNeoscriptMembersQualifiedCompanionSelection(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{
@@ -57,18 +57,18 @@ export const empty = P.Box.empty;
 	file := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
-	companion := c.GetSymbolAtLocation(tsPlusNamedNode(t, p.GetSourceFile("/src/lib.ts"), "Box").Name())
+	companion := c.GetSymbolAtLocation(neoscriptNamedNode(t, p.GetSourceFile("/src/lib.ts"), "Box").Name())
 	for _, node := range memberNodes(file, ast.KindPropertyAccessExpression) {
 		if node.Name().Text() == "Box" && c.GetSymbolAtLocation(node) != companion {
 			t.Fatal("qualified lookup lost terminal companion identity")
 		}
 	}
 	for name, want := range map[string]string{"explicit": "Box<number>", "inferred": "Box<string>", "empty": "Box<number>"} {
-		if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, name))); got != want {
+		if got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, file, name))); got != want {
 			t.Errorf("%s has type %s, want %s", name, got, want)
 		}
 	}
-	prepared, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript)
+	prepared, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ export const empty = P.Box.empty;
 	for item := range prepared.Nodes() {
 		for _, op := range item.Plan.Operations {
 			counts[op.ExportName]++
-			if op.Receiver != nil || op.Kind != tsplus.AnnotationStatic {
+			if op.Receiver != nil || op.Kind != neoscript.AnnotationStatic {
 				t.Fatalf("qualified companion has a runtime receiver: %+v", op)
 			}
 		}
@@ -86,7 +86,7 @@ export const empty = P.Box.empty;
 	}
 }
 
-func TestTsPlusQualifiedCompanionQueryOrder(t *testing.T) {
+func TestNeoscriptQualifiedCompanionQueryOrder(t *testing.T) {
 	t.Parallel()
 
 	for _, typeOnly := range []bool{false, true} {
@@ -116,15 +116,15 @@ export const result = P.Box<number>({ initial: 1, combine: (left, right) => left
 					requireNoDiagnostics(t, diagnostics(t.Context(), p))
 					c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 					symbol := c.GetSymbolAtLocation(companionNode)
-					if symbol == nil || len(c.TsPlusCompanionTags(symbol)) == 0 || (first != nil && first != symbol) {
+					if symbol == nil || len(c.NeoscriptCompanionTags(symbol)) == 0 || (first != nil && first != symbol) {
 						t.Error("query order changed companion identity")
 					}
 					first = symbol
-					resultNode := tsPlusNamedNode(t, file, "result")
+					resultNode := neoscriptNamedNode(t, file, "result")
 					if got := c.TypeToString(c.GetTypeAtLocation(resultNode)); got != "Box<number>" {
 						t.Errorf("repeated check has type %s", got)
 					}
-					result, ok := c.TsPlusResult(resultNode.Initializer())
+					result, ok := c.NeoscriptResult(resultNode.Initializer())
 					if !ok || len(result.Plan.Operations) != 1 || result.Plan.Operations[0].ExportName != "make" || result.Plan.Operations[0].Receiver != nil {
 						t.Errorf("query order changed committed operation: %+v", result)
 					}
@@ -135,7 +135,7 @@ export const result = P.Box<number>({ initial: 1, combine: (left, right) => left
 	}
 }
 
-func TestTsPlusMembersSelectionAndPreparation(t *testing.T) {
+func TestNeoscriptMembersSelectionAndPreparation(t *testing.T) {
 	t.Parallel()
 
 	for _, mode := range []string{"checked", "direct", "noCheck", "declaration"} {
@@ -166,11 +166,11 @@ export const g: boolean = extracted(true);
 			file := p.GetSourceFile("/src/main.ts")
 			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 			defer release()
-			kind := tsplus.EmitJavaScript
+			kind := neoscript.EmitJavaScript
 			if mode == "declaration" {
-				kind = tsplus.EmitDeclaration
+				kind = neoscript.EmitDeclaration
 			}
-			prepared, err := c.PrepareTsPlusEmit(t.Context(), file, kind)
+			prepared, err := c.PrepareNeoscriptEmit(t.Context(), file, kind)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -178,23 +178,23 @@ export const g: boolean = extracted(true);
 			for item := range prepared.Nodes() {
 				for _, op := range item.Plan.Operations {
 					counts[op.ExportName]++
-					if op.Source != p.GetSourceFile("/src/lib.ts") || op.Annotation == (tsplus.AnnotationID{}) {
+					if op.Source != p.GetSourceFile("/src/lib.ts") || op.Annotation == (neoscript.AnnotationID{}) {
 						t.Fatalf("lost provenance: %+v", op)
 					}
-					if op.Kind == tsplus.AnnotationGetter {
+					if op.Kind == neoscript.AnnotationGetter {
 						if !ast.IsPropertyAccessExpression(item.Node) || op.Receiver != item.Node.Expression() {
 							t.Fatalf("getter shape: %+v", item)
 						}
-						result, _ := c.TsPlusResult(item.Node)
+						result, _ := c.NeoscriptResult(item.Node)
 						if result.Selections[0].Original == nil || result.Selections[0].Instantiated == nil {
 							t.Fatal("getter lost inference signatures")
 						}
 					} else if op.Name == "__call" {
-						if !ast.IsCallExpression(item.Node) || op.Kind != tsplus.AnnotationStatic || op.Receiver != nil {
+						if !ast.IsCallExpression(item.Node) || op.Kind != neoscript.AnnotationStatic || op.Receiver != nil {
 							t.Fatalf("companion call shape: %+v", item)
 						}
 					} else {
-						if !ast.IsPropertyAccessExpression(item.Node) || op.Kind != tsplus.AnnotationStatic {
+						if !ast.IsPropertyAccessExpression(item.Node) || op.Kind != neoscript.AnnotationStatic {
 							t.Fatalf("static shape: %+v", item)
 						}
 						synthetic := item.Node.Expression().Text() == "B"
@@ -211,7 +211,7 @@ export const g: boolean = extracted(true);
 	}
 }
 
-func TestTsPlusMembersCallableInferenceAndPrecedence(t *testing.T) {
+func TestNeoscriptMembersCallableInferenceAndPrecedence(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
@@ -240,7 +240,7 @@ export const staticResult: number = callable("hello");
 	defer release()
 	counts := map[string]int{}
 	for _, node := range memberNodes(file, ast.KindCallExpression) {
-		if result, ok := c.TsPlusResult(node); ok {
+		if result, ok := c.NeoscriptResult(node); ok {
 			op := result.Plan.Operations[0]
 			counts[op.ExportName]++
 			if op.Receiver != node.Expression() {
@@ -253,7 +253,7 @@ export const staticResult: number = callable("hello");
 	}
 }
 
-func TestTsPlusMembersPrecedence(t *testing.T) {
+func TestNeoscriptMembersPrecedence(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
@@ -274,7 +274,7 @@ export const c: () => "getter" = box.collide;
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusMembersRejectedFluentStopsLookup(t *testing.T) {
+func TestNeoscriptMembersRejectedFluentStopsLookup(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
@@ -299,13 +299,13 @@ box.collide();
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	for _, node := range memberNodes(file, ast.KindPropertyAccessExpression) {
-		if result, ok := c.TsPlusResult(node); ok {
+		if result, ok := c.NeoscriptResult(node); ok {
 			t.Fatalf("invalid fluent fell through: %+v", result)
 		}
 	}
 }
 
-func TestTsPlusMembersCallablePredicates(t *testing.T) {
+func TestNeoscriptMembersCallablePredicates(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Check */
@@ -334,7 +334,7 @@ export function assertion(assert: Assert) {
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusMembersSignatureHelpDoesNotSelect(t *testing.T) {
+func TestNeoscriptMembersSignatureHelpDoesNotSelect(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{"/src/main.ts": membersBox + `declare const box: Box<number>; export const x = Box(1); export const y = box.identity(1);`}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}})
@@ -346,18 +346,18 @@ func TestTsPlusMembersSignatureHelpDoesNotSelect(t *testing.T) {
 	}
 	for _, kind := range []ast.Kind{ast.KindCallExpression, ast.KindPropertyAccessExpression} {
 		for _, node := range memberNodes(file, kind) {
-			if _, ok := c.TsPlusResult(node); ok {
+			if _, ok := c.NeoscriptResult(node); ok {
 				t.Fatal("signature help published selection")
 			}
 		}
 	}
-	if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript); err != nil {
+	if _, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript); err != nil {
 		t.Fatal(err)
 	}
 	count := 0
 	for _, kind := range []ast.Kind{ast.KindCallExpression, ast.KindPropertyAccessExpression} {
 		for _, node := range memberNodes(file, kind) {
-			if _, ok := c.TsPlusResult(node); ok {
+			if _, ok := c.NeoscriptResult(node); ok {
 				count++
 			}
 		}

@@ -155,8 +155,8 @@ func (c *configFileRegistryBuilder) reloadIfNeeded(entry *configFileEntry, fileN
 		logger.Log("Loading config file: " + fileName.AsString())
 		probeHost := &configProbeHost{registry: c, fs: newProbeRecordingFS(c.fs, true)}
 		entry.commandLine, _ = tsoptions.GetParsedCommandLineOfConfigFilePath(fileName, path, nil /*existingOptions*/, nil /*optionsRaw*/, probeHost, probeHost)
-		entry.resolutionInputs = compiler.RetainTsPlusInputAliases(probeHost.fs.Inputs(), entry.resolutionInputs)
-		entry.commandLine.ApplyTsPlusDefault(c.sessionOptions.DefaultTsPlusEnabled)
+		entry.resolutionInputs = compiler.RetainNeoscriptInputAliases(probeHost.fs.Inputs(), entry.resolutionInputs)
+		entry.commandLine.ApplyNeoscriptDefault(c.sessionOptions.DefaultNeoscriptEnabled)
 		c.updateExtendingConfigs(path, entry.commandLine, oldCommandLine)
 		c.updateRootFilesWatch(fileName, entry)
 		logger.Log("Finished loading config file")
@@ -565,7 +565,7 @@ func (c *configFileRegistryBuilder) DidChangeFiles(summary FileChangeSummary, lo
 			if _, ok := handledConfigs[entry.Key()]; ok {
 				return true
 			}
-			if compiler.TsPlusInputAffectsPath(entry.Value().resolutionInputs, path, c.fs.caseSensitivity) {
+			if compiler.NeoscriptInputAffectsPath(entry.Value().resolutionInputs, path, c.fs.caseSensitivity) {
 				affectedProjects = core.CopyMapInto(affectedProjects, c.handleConfigChange(entry, logger))
 				markHandled(entry.Key())
 				for extendingConfigPath := range entry.Value().retainingConfigs {

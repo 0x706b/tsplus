@@ -3,13 +3,13 @@ package checker
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 // Only function declarations establish trace propagation scope. Nested arrows
 // and function expressions retain their containing declaration's trace.
-func (c *Checker) tsPlusTrace(node *ast.Node, position int) tsplus.Trace {
+func (c *Checker) neoscriptTrace(node *ast.Node, position int) neoscript.Trace {
 	for scope := node.Parent; scope != nil; scope = scope.Parent {
 		if !ast.IsFunctionDeclaration(scope) {
 			continue
@@ -19,21 +19,21 @@ func (c *Checker) tsPlusTrace(node *ast.Node, position int) tsplus.Trace {
 			continue
 		}
 		parameter := parameters[len(parameters)-1]
-		if !ast.IsIdentifier(parameter.Name()) || parameter.Name().Text() != "__tsplusTrace" {
+		if !ast.IsIdentifier(parameter.Name()) || parameter.Name().Text() != "__neoscriptTrace" {
 			continue
 		}
-		if tsPlusScopeHasDirectEval(scope) {
-			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Trace_propagation_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval))
+		if neoscriptScopeHasDirectEval(scope) {
+			c.stageNeoscriptDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Trace_propagation_cannot_be_hygienically_renamed_in_a_scope_containing_direct_eval))
 			break
 		}
-		return tsplus.Trace{Position: position, Expression: parameter.Name()}
+		return neoscript.Trace{Position: position, Expression: parameter.Name()}
 	}
 	file := ast.GetSourceFileOfNode(node)
 	line, column := scanner.GetECMALineAndUTF16CharacterOfPosition(file, node.End())
-	return tsplus.Trace{Position: position, File: file.FileName().AsString(), Line: line + 1, Column: int(column) + 1}
+	return neoscript.Trace{Position: position, File: file.FileName().AsString(), Line: line + 1, Column: int(column) + 1}
 }
 
-func (c *Checker) traceTsPlusCall(node *ast.Node, args []*ast.Node, signature *Signature) {
+func (c *Checker) traceNeoscriptCall(node *ast.Node, args []*ast.Node, signature *Signature) {
 	if signature == nil || len(signature.parameters) == 0 {
 		return
 	}
@@ -44,11 +44,11 @@ func (c *Checker) traceTsPlusCall(node *ast.Node, args []*ast.Node, signature *S
 		return
 	}
 	position := len(signature.parameters) - 1
-	if signature.parameters[position].Name() != "__tsplusTrace" || signatureHasRestParameter(signature) {
+	if signature.parameters[position].Name() != "__neoscriptTrace" || signatureHasRestParameter(signature) {
 		return
 	}
 	supplied := len(args)
-	for _, argument := range c.currentTsPlusResult(node).Plan.Auto {
+	for _, argument := range c.currentNeoscriptResult(node).Plan.Auto {
 		supplied = max(supplied, argument.Position+1)
 	}
 	if supplied > position {
@@ -56,7 +56,7 @@ func (c *Checker) traceTsPlusCall(node *ast.Node, args []*ast.Node, signature *S
 	}
 	for _, parameter := range signature.parameters[supplied:position] {
 		decl := parameter.ValueDeclaration()
-		if !c.isTsPlusAutoParameter(decl) || !ast.HasQuestionToken(decl) {
+		if !c.isNeoscriptAutoParameter(decl) || !ast.HasQuestionToken(decl) {
 			return
 		}
 	}
@@ -71,13 +71,13 @@ func (c *Checker) traceTsPlusCall(node *ast.Node, args []*ast.Node, signature *S
 		}
 		typ := c.checkExpressionCached(arg.Expression())
 		if !isTupleType(typ) || typ.TargetTupleType().combinedFlags&ElementFlagsNonRequired != 0 {
-			c.stageTsPlusDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Trace_insertion_after_a_spread_requires_a_fixed_length_tuple))
+			c.stageNeoscriptDiagnostic(node, NewDiagnosticForNode(node, diagnostics.Trace_insertion_after_a_spread_requires_a_fixed_length_tuple))
 			return
 		}
 	}
-	trace := c.tsPlusTrace(node, position)
-	c.stageTsPlusPlan(node, func(plan *tsplus.NodePlan) {
+	trace := c.neoscriptTrace(node, position)
+	c.stageNeoscriptPlan(node, func(plan *neoscript.NodePlan) {
 		plan.SuppliedArguments = len(args)
-		plan.Traces = []tsplus.Trace{trace}
+		plan.Traces = []neoscript.Trace{trace}
 	})
 }

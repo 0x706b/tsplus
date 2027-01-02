@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusOptionalAndIndirectEval(t *testing.T) {
+func TestNeoscriptOptionalAndIndirectEval(t *testing.T) {
 	t.Parallel()
 
 	for name, call := range map[string]string{"optional": `eval?.("0")`, "indirect": `(0, eval)("0")`} {
@@ -16,8 +16,8 @@ func TestTsPlusOptionalAndIndirectEval(t *testing.T) {
 			source := strings.ReplaceAll(`import {box} from "./lib.js";
 function derive(e: { n: number }) { CALL; return Derive<{n:number}>().n; }
 const effect = Do($ => { const n = $(box(2)); CALL; return n; });
-declare function traced(n: number, __tsplusTrace?: string): number;
-export function trace(__tsplusTrace?: string) { CALL; return traced(1); }
+declare function traced(n: number, __neoscriptTrace?: string): number;
+export function trace(__neoscriptTrace?: string) { CALL; return traced(1); }
 /** @@ tailRec */
 function recurse(n: number): number { CALL; if (!n) return 3; return recurse(n - 1); }
 export const result = [derive({n:1}), effect.run(), recurse(2)];`, "CALL", call)
@@ -36,7 +36,7 @@ export const result = [derive({n:1}), effect.run(), recurse(2)];`, "CALL", call)
 	}
 }
 
-func TestTsPlusDedicatedSemanticDiagnostics(t *testing.T) {
+func TestNeoscriptDedicatedSemanticDiagnostics(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -69,25 +69,25 @@ export const result=pipe(...[1]);`,
 		},
 		{
 			"trace-eval",
-			`declare function traced(n:number,__tsplusTrace?:string):number;
-export function f(__tsplusTrace?:string){eval("__tsplusTrace");return traced(1)}`,
+			`declare function traced(n:number,__neoscriptTrace?:string):number;
+export function f(__neoscriptTrace?:string){eval("__neoscriptTrace");return traced(1)}`,
 			"Trace propagation cannot be hygienically renamed in a scope containing direct eval.", 50215,
 		},
 		{
 			"trace-parenthesized-eval",
-			`declare function traced(n:number,__tsplusTrace?:string):number;
-export function f(__tsplusTrace?:string){(eval)("__tsplusTrace");return traced(1)}`,
+			`declare function traced(n:number,__neoscriptTrace?:string):number;
+export function f(__neoscriptTrace?:string){(eval)("__neoscriptTrace");return traced(1)}`,
 			"Trace propagation cannot be hygienically renamed in a scope containing direct eval.", 50215,
 		},
 		{
 			"trace-asserted-eval",
-			`declare function traced(n:number,__tsplusTrace?:string):number;
-export function f(__tsplusTrace?:string){(eval as typeof eval)("__tsplusTrace");return traced(1)}`,
+			`declare function traced(n:number,__neoscriptTrace?:string):number;
+export function f(__neoscriptTrace?:string){(eval as typeof eval)("__neoscriptTrace");return traced(1)}`,
 			"Trace propagation cannot be hygienically renamed in a scope containing direct eval.", 50215,
 		},
 		{
 			"trace-spread",
-			`declare function traced(n?:number,__tsplusTrace?:string):number;
+			`declare function traced(n?:number,__neoscriptTrace?:string):number;
 const values:[number?]=[];
 export const result=traced(...values);`,
 			"Trace insertion after a spread requires a fixed-length tuple.", 50216,

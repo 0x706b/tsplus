@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -9,12 +9,12 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusTraceFileIsolationAndUTF16(t *testing.T) {
+func TestNeoscriptTraceFileIsolationAndUTF16(t *testing.T) {
 	t.Parallel()
 
-	a := `export const emoji="😀";export function leaf(__tsplusTrace?:string){return __tsplusTrace};export const result=leaf();`
+	a := `export const emoji="😀";export function leaf(__neoscriptTrace?:string){return __neoscriptTrace};export const result=leaf();`
 	b := `import {leaf} from "./a.js";
-function nested(__tsplusTrace?:string){return leaf()}
+function nested(__neoscriptTrace?:string){return leaf()}
 export const result=[leaf(),nested("propagated")];`
 	main := `import {result as a} from "./a.js";import {result as b} from "./b.js";export const result=[a,b];`
 	expected := func(path, source, marker string) string {

@@ -6,6 +6,6 @@ import "github.com/microsoft/TypeScript/tsc/internal/ast"
 // semantic extension lookup and is shared across checkers/options, so retain
 // this conservative flow edge unconditionally. The checker only interprets a
 // callee as a predicate argument after selecting a fluent __call operation.
-func hasTsPlusNarrowableCallee(call *ast.CallExpression) bool {
+func hasNeoscriptNarrowableCallee(call *ast.CallExpression) bool {
 	return containsNarrowableReference(call.Expression)
 }

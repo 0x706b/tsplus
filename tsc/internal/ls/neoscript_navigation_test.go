@@ -24,32 +24,32 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfstest"
 )
 
-type tsPlusNavigationMarker struct {
+type neoscriptNavigationMarker struct {
 	file *ast.SourceFile
 	pos  int
 }
 
-type tsPlusNavigationFixture struct {
+type neoscriptNavigationFixture struct {
 	l       *LanguageService
-	markers map[string]tsPlusNavigationMarker
+	markers map[string]neoscriptNavigationMarker
 }
 
-type tsPlusNavigationHost struct {
+type neoscriptNavigationHost struct {
 	Host
 	files map[string]string
 }
 
-func (h tsPlusNavigationHost) ReadFile(path tspath.RootedFilePath) (string, bool) {
+func (h neoscriptNavigationHost) ReadFile(path tspath.RootedFilePath) (string, bool) {
 	text, ok := h.files[path.AsString()]
 	return text, ok
 }
 
-func newTsPlusNavigationFixture(t *testing.T, inputs map[string]string, disabled bool) tsPlusNavigationFixture {
+func newNeoscriptNavigationFixture(t *testing.T, inputs map[string]string, disabled bool) neoscriptNavigationFixture {
 	t.Helper()
-	return newNavigationFixture(t, inputs, &core.CompilerOptions{TsPlusEnabled: core.IfElse(disabled, core.TSFalse, core.TSTrue)})
+	return newNavigationFixture(t, inputs, &core.CompilerOptions{NeoscriptEnabled: core.IfElse(disabled, core.TSFalse, core.TSTrue)})
 }
 
-func newNavigationFixture(t *testing.T, inputs map[string]string, options *core.CompilerOptions) tsPlusNavigationFixture {
+func newNavigationFixture(t *testing.T, inputs map[string]string, options *core.CompilerOptions) neoscriptNavigationFixture {
 	t.Helper()
 	markerPattern := regexp.MustCompile(`/\*([a-zA-Z][a-zA-Z0-9]*)\*/`)
 	type position struct {
@@ -89,19 +89,19 @@ func newNavigationFixture(t *testing.T, inputs map[string]string, options *core.
 	converters := lsconv.NewConverters(lsproto.PositionEncodingKindUTF8, func(name tspath.RootedFilePath) *lsconv.LSPLineMap {
 		return lsconv.ComputeLSPLineStarts(program.GetSourceFile(name).Text())
 	})
-	fixture := tsPlusNavigationFixture{l: &LanguageService{program: program, converters: converters, host: tsPlusNavigationHost{files: files}}, markers: map[string]tsPlusNavigationMarker{}}
+	fixture := neoscriptNavigationFixture{l: &LanguageService{program: program, converters: converters, host: neoscriptNavigationHost{files: files}}, markers: map[string]neoscriptNavigationMarker{}}
 	for name, pos := range positions {
-		fixture.markers[name] = tsPlusNavigationMarker{program.GetSourceFile(tspath.RootedFilePathFromNormalized(pos.file)), pos.offset}
+		fixture.markers[name] = neoscriptNavigationMarker{program.GetSourceFile(tspath.RootedFilePathFromNormalized(pos.file)), pos.offset}
 	}
 	return fixture
 }
 
-func (f tsPlusNavigationFixture) node(name string) *ast.Node {
+func (f neoscriptNavigationFixture) node(name string) *ast.Node {
 	marker := f.markers[name]
 	return astnav.GetTouchingPropertyName(marker.file, marker.pos)
 }
 
-func (f tsPlusNavigationFixture) verifyReferences(t *testing.T, query string, expected ...string) []*SymbolAndEntries {
+func (f neoscriptNavigationFixture) verifyReferences(t *testing.T, query string, expected ...string) []*SymbolAndEntries {
 	t.Helper()
 	marker := f.markers[query]
 	groups := f.l.getReferencedSymbolsForNode(t.Context(), marker.pos, f.node(query), f.l.program, f.l.program.SourceFiles(), refOptions{use: referenceUseReferences})
@@ -128,7 +128,7 @@ func (f tsPlusNavigationFixture) verifyReferences(t *testing.T, query string, ex
 	return groups
 }
 
-func (f tsPlusNavigationFixture) verifyDefinition(t *testing.T, query, target string) {
+func (f neoscriptNavigationFixture) verifyDefinition(t *testing.T, query, target string) {
 	t.Helper()
 	marker := f.markers[query]
 	response := f.l.provideDefinitionAtPosition(t.Context(), f.l.program, marker.file, core.TextPos(marker.pos), true)
@@ -143,7 +143,7 @@ func (f tsPlusNavigationFixture) verifyDefinition(t *testing.T, query, target st
 	}
 }
 
-const tsPlusNavigationModel = `/** @@ type NavBox
+const neoscriptNavigationModel = `/** @@ type NavBox
  * @@ companion NavBoxOps */
 export interface Box<A> { value: A }
 /** @@ type NavOther */
@@ -166,7 +166,7 @@ export declare function /*callDecl*/call<A>(self: Box<A>): A;
 export declare function /*indexDecl*/index<A>(self: Box<A>, key: string): A;
 `
 
-const tsPlusNavigationUses = `import { Box, Other, map, plus } from "./model";
+const neoscriptNavigationUses = `import { Box, Other, map, plus } from "./model";
 export declare const /*boxDecl*/box: Box<number>;
 declare const other: Other;
 export const mapped = box./*mapUse*/map(n => n + 1);
@@ -188,22 +188,22 @@ export const ordinary = /*boxUse*/box.value;
 export const explicit = /*mapDirect*/map(box, n => n);
 `
 
-func TestTsPlusNavigationIdentityAndDefinitions(t *testing.T) {
+func TestNeoscriptNavigationIdentityAndDefinitions(t *testing.T) {
 	t.Parallel()
 	for query, target := range map[string]string{"mapUse": "mapDecl", "getUse": "getDecl", "makeUse": "makeDecl", "plusUse": "plusDecl", "incUse": "incDecl", "callUse": "callDecl", "wrappedUse": "callDecl", "assertedUse": "callDecl", "indexUse": "indexDecl", "keyUse": "key", "boxUse": "boxDecl"} {
 		t.Run(query, func(t *testing.T) {
 			t.Parallel()
 
-			inputs := map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses}
+			inputs := map[string]string{"/model.ts": neoscriptNavigationModel, "/use.ts": neoscriptNavigationUses}
 			// The ordinary key declaration is queried independently of the index operation.
 			inputs["/use.ts"] = strings.Replace(inputs["/use.ts"], "export const key =", "export const /*key*/key =", 1)
-			f := newTsPlusNavigationFixture(t, inputs, false)
+			f := newNeoscriptNavigationFixture(t, inputs, false)
 			f.verifyDefinition(t, query, target)
 		})
 	}
 }
 
-func TestTsPlusNavigationReferenceSymmetry(t *testing.T) {
+func TestNeoscriptNavigationReferenceSymmetry(t *testing.T) {
 	t.Parallel()
 	families := []struct{ queries, expected []string }{
 		{[]string{"mapDecl", "mapUse"}, []string{"mapDecl", "mapUse", "mapUse2", "mapDirect"}},
@@ -219,10 +219,10 @@ func TestTsPlusNavigationReferenceSymmetry(t *testing.T) {
 				t.Parallel()
 
 				// Avoid ordinary import-specifier references in the exact expected token list.
-				uses := strings.Replace(tsPlusNavigationUses, "import { Box, Other, map, plus }", "import { Box, Other }", 1)
+				uses := strings.Replace(neoscriptNavigationUses, "import { Box, Other, map, plus }", "import { Box, Other }", 1)
 				uses = strings.ReplaceAll(uses, "/*plusDirect*/plus(box, box)", "0")
 				uses = strings.ReplaceAll(uses, "/*mapDirect*/map(box, n => n)", "0")
-				f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": uses}, false)
+				f := newNeoscriptNavigationFixture(t, map[string]string{"/model.ts": neoscriptNavigationModel, "/use.ts": uses}, false)
 				want := slices.DeleteFunc(slices.Clone(family.expected), func(s string) bool { return s == "mapDirect" || s == "plusDirect" })
 				f.verifyReferences(t, query, want...)
 			})
@@ -230,7 +230,7 @@ func TestTsPlusNavigationReferenceSymmetry(t *testing.T) {
 	}
 }
 
-func TestTsPlusNavigationUnnamedCallReferences(t *testing.T) {
+func TestNeoscriptNavigationUnnamedCallReferences(t *testing.T) {
 	t.Parallel()
 
 	inputs := map[string]string{"/use.ts": `/** @@ type NavBox */
@@ -269,7 +269,7 @@ holder./*property*/box(1);
 		t.Run(test.query, func(t *testing.T) {
 			t.Parallel()
 
-			f := newTsPlusNavigationFixture(t, inputs, false)
+			f := newNeoscriptNavigationFixture(t, inputs, false)
 			marker := f.markers[test.query]
 			uri := lsconv.FileNameToDocumentURI(marker.file.FileName())
 			position, _ := f.l.converters.ToLSPPosition(marker.file, core.TextPos(marker.pos))
@@ -296,10 +296,10 @@ holder./*property*/box(1);
 	}
 }
 
-func TestTsPlusNavigationReferenceOptionsAndHighlights(t *testing.T) {
+func TestNeoscriptNavigationReferenceOptionsAndHighlights(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": `import { Box } from "./model"; declare const box: Box<number>; box./*use*/map(n => n); box./*use2*/map(n => n);`}, false)
+	f := newNeoscriptNavigationFixture(t, map[string]string{"/model.ts": neoscriptNavigationModel, "/use.ts": `import { Box } from "./model"; declare const box: Box<number>; box./*use*/map(n => n); box./*use2*/map(n => n);`}, false)
 	groups := f.verifyReferences(t, "use", "mapDecl", "use", "use2")
 	response, err := f.l.symbolAndEntriesToReferences(t.Context(), &lsproto.ReferenceParams{Context: &lsproto.ReferenceContext{IncludeDeclaration: false}}, SymbolAndEntriesData{SymbolsAndEntries: groups}, symbolEntryTransformOptions{})
 	if err != nil || response.Locations == nil || len(*response.Locations) != 2 {
@@ -312,10 +312,10 @@ func TestTsPlusNavigationReferenceOptionsAndHighlights(t *testing.T) {
 	}
 }
 
-func TestTsPlusNavigationRenameSafety(t *testing.T) {
+func TestNeoscriptNavigationRenameSafety(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses + `export const /*local*/local = 1; export const x = local;`}, false)
+	f := newNeoscriptNavigationFixture(t, map[string]string{"/model.ts": neoscriptNavigationModel, "/use.ts": neoscriptNavigationUses + `export const /*local*/local = 1; export const x = local;`}, false)
 	for _, query := range []string{"mapDecl", "mapUse", "incUse", "makeUse", "plusDecl", "callUse"} {
 		node := f.node(query)
 		marker := f.markers[query]
@@ -343,10 +343,10 @@ func TestTsPlusNavigationRenameSafety(t *testing.T) {
 	}
 }
 
-func TestTsPlusNavigationExplicitReferencesAndRechecking(t *testing.T) {
+func TestNeoscriptNavigationExplicitReferencesAndRechecking(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": `import { Box, /*import*/plus } from "./model"; declare const box: Box<number>;
+	f := newNeoscriptNavigationFixture(t, map[string]string{"/model.ts": neoscriptNavigationModel, "/use.ts": `import { Box, /*import*/plus } from "./model"; declare const box: Box<number>;
 export const a = box /*operator*/+ box; export const b = /*direct*/plus(box, box);`}, false)
 	for _, query := range []string{"plusDecl", "operator"} {
 		f.verifyReferences(t, query, "plusDecl", "import", "operator", "direct")
@@ -355,42 +355,42 @@ export const a = box /*operator*/+ box; export const b = /*direct*/plus(box, box
 	f.verifyReferences(t, "operator", "plusDecl", "import", "operator", "direct")
 }
 
-func TestTsPlusNavigationProbeIsolation(t *testing.T) {
+func TestNeoscriptNavigationProbeIsolation(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses}, false)
+	f := newNeoscriptNavigationFixture(t, map[string]string{"/model.ts": neoscriptNavigationModel, "/use.ts": neoscriptNavigationUses}, false)
 	c, done := f.l.program.GetTypeChecker(t.Context())
 	defer done()
 	call := f.node("mapUse").Parent.Parent
-	c.TsPlusCompletionSymbols(f.node("boxUse"))
-	if _, ok := c.TsPlusResult(call); ok {
+	c.NeoscriptCompletionSymbols(f.node("boxUse"))
+	if _, ok := c.NeoscriptResult(call); ok {
 		t.Fatal("completion enumeration published a call selection")
 	}
 	_, candidates := checker.GetResolvedSignatureForSignatureHelp(call, 1, c)
 	if len(candidates) == 0 {
 		t.Fatal("missing signature help candidates")
 	}
-	if _, ok := c.TsPlusResult(call); ok {
+	if _, ok := c.NeoscriptResult(call); ok {
 		t.Fatal("signature-help probe published a call selection")
 	}
-	if err := c.PrepareTsPlusLocation(t.Context(), f.node("mapUse")); err != nil {
+	if err := c.PrepareNeoscriptLocation(t.Context(), f.node("mapUse")); err != nil {
 		t.Fatal(err)
 	}
-	selection, ok := c.TsPlusSelectionAtLocation(f.node("mapUse"))
+	selection, ok := c.NeoscriptSelectionAtLocation(f.node("mapUse"))
 	if !ok {
 		t.Fatal("probe prevented subsequent selection")
 	}
 	original := selection.Editor
-	display := c.TsPlusDisplaySignature(original, true, -1)
+	display := c.NeoscriptDisplaySignature(original, true, -1)
 	if original.ThisParameter() == nil || display.ThisParameter() != nil || c.GetReturnTypeOfSignature(original) != c.GetReturnTypeOfSignature(display) {
 		t.Fatal("display signature changed semantic state")
 	}
 }
 
-func TestTsPlusNavigationGlobals(t *testing.T) {
+func TestNeoscriptNavigationGlobals(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{
+	f := newNeoscriptNavigationFixture(t, map[string]string{
 		"/world.ts": `declare module "world" { export const /*firstDecl*/first: number; export const /*secondDecl*/second: string; export interface /*shapeDecl*/Shape { value: number } }`,
 		"/registration.ts": `/** @@ global */
 import { /*firstImport*/first as /*firstAlias*/WorldFirst, second as /*secondAlias*/WorldSecond, Shape as /*shapeAlias*/GlobalShape } from "world"; export {};`,
@@ -418,10 +418,10 @@ export type T = /*shapeUse*/GlobalShape; export type T2 = /*shapeUse2*/GlobalSha
 	}
 }
 
-func TestTsPlusNavigationDoDoesNotInventReferences(t *testing.T) {
+func TestNeoscriptNavigationDoDoesNotInventReferences(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{"/do.ts": `/** @@ type DoNav */
+	f := newNeoscriptNavigationFixture(t, map[string]string{"/do.ts": `/** @@ type DoNav */
 export interface Effect<A> { run: () => A }
 export declare function effect<A>(a: A): Effect<A>;
 /** @@ fluent DoNav map */
@@ -431,36 +431,36 @@ export declare function flatMap<A, B>(self: Effect<A>, f: (a: A) => Effect<B>): 
 export const result = /*do*/Do($ => { const n = $(effect(1)); return /*binding*/n + 1; });
 export const explicit = effect(2)./*mapUse*/map(n => n + 1);`}, false)
 	c, done := f.l.program.GetTypeChecker(t.Context())
-	if err := c.PrepareTsPlusLocation(t.Context(), f.node("binding")); err != nil {
+	if err := c.PrepareNeoscriptLocation(t.Context(), f.node("binding")); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := c.TsPlusSelectionAtLocation(f.node("do")); ok {
+	if _, ok := c.NeoscriptSelectionAtLocation(f.node("do")); ok {
 		t.Fatal("Do composition reported as explicit operation")
 	}
 	done()
 	f.verifyReferences(t, "mapDecl", "mapDecl", "mapUse")
 }
 
-func TestTsPlusNavigationOrdinaryAndDisabled(t *testing.T) {
+func TestNeoscriptNavigationOrdinaryAndDisabled(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses}, true)
+	f := newNeoscriptNavigationFixture(t, map[string]string{"/model.ts": neoscriptNavigationModel, "/use.ts": neoscriptNavigationUses}, true)
 	c, done := f.l.program.GetTypeChecker(t.Context())
 	defer done()
-	if err := c.PrepareTsPlusLocation(t.Context(), f.node("mapUse")); err != nil {
+	if err := c.PrepareNeoscriptLocation(t.Context(), f.node("mapUse")); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := c.TsPlusSelectionAtLocation(f.node("mapUse")); ok {
+	if _, ok := c.NeoscriptSelectionAtLocation(f.node("mapUse")); ok {
 		t.Fatal("disabled extension selected")
 	}
-	f2 := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses}, false)
+	f2 := newNeoscriptNavigationFixture(t, map[string]string{"/model.ts": neoscriptNavigationModel, "/use.ts": neoscriptNavigationUses}, false)
 	f2.verifyDefinition(t, "boxUse", "boxDecl")
 }
 
-func TestTsPlusNavigationCancellationAndCheckers(t *testing.T) {
+func TestNeoscriptNavigationCancellationAndCheckers(t *testing.T) {
 	t.Parallel()
 
-	f := newTsPlusNavigationFixture(t, map[string]string{"/model.ts": tsPlusNavigationModel, "/use.ts": tsPlusNavigationUses}, false)
+	f := newNeoscriptNavigationFixture(t, map[string]string{"/model.ts": neoscriptNavigationModel, "/use.ts": neoscriptNavigationUses}, false)
 	var checkers []*checker.Checker
 	var mu sync.Mutex
 	f.l.program.ForEachCheckerParallel(func(_ int, c *checker.Checker) {
@@ -474,14 +474,14 @@ func TestTsPlusNavigationCancellationAndCheckers(t *testing.T) {
 	first, second := checkers[0], checkers[1]
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := first.PrepareTsPlusLocation(ctx, f.node("mapUse")); !errors.Is(err, context.Canceled) {
+	if err := first.PrepareNeoscriptLocation(ctx, f.node("mapUse")); !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled request: %v", err)
 	}
 	for _, c := range []*checker.Checker{first, second} {
-		if err := c.PrepareTsPlusLocation(t.Context(), f.node("mapUse")); err != nil {
+		if err := c.PrepareNeoscriptLocation(t.Context(), f.node("mapUse")); err != nil {
 			t.Fatal(err)
 		}
-		if selection, ok := c.TsPlusSelectionAtLocation(f.node("mapUse")); !ok || selection.Operation.Declaration.Name().Text() != "map" {
+		if selection, ok := c.NeoscriptSelectionAtLocation(f.node("mapUse")); !ok || selection.Operation.Declaration.Name().Text() != "map" {
 			t.Fatal("missing independent selection")
 		}
 	}

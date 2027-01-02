@@ -13,9 +13,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/vfs"
 )
 
-// TsPlusWatchInput is a read-only, detached filesystem watch record derived from
-// a project's retained tsplus inputs, configuration, membership scopes, and symlinks.
-type TsPlusWatchInput struct {
+// NeoscriptWatchInput is a read-only, detached filesystem watch record derived from
+// a project's retained neoscript inputs, configuration, membership scopes, and symlinks.
+type NeoscriptWatchInput struct {
 	Kind      string            `json:"kind"`
 	Path      tspath.RootedPath `json:"path"`
 	Exists    *bool             `json:"exists,omitempty"`
@@ -23,7 +23,7 @@ type TsPlusWatchInput struct {
 	Recursive *bool             `json:"recursive,omitempty"`
 }
 
-type tsPlusWatchInputKey struct {
+type neoscriptWatchInputKey struct {
 	kind      string
 	path      tspath.RootedPath
 	hasExists bool
@@ -33,64 +33,64 @@ type tsPlusWatchInputKey struct {
 	recursive bool
 }
 
-type tsPlusWatchInputCollector struct {
-	seen  map[tsPlusWatchInputKey]struct{}
-	items []TsPlusWatchInput
+type neoscriptWatchInputCollector struct {
+	seen  map[neoscriptWatchInputKey]struct{}
+	items []NeoscriptWatchInput
 }
 
-func newTsPlusWatchInputCollector() *tsPlusWatchInputCollector {
-	return &tsPlusWatchInputCollector{seen: make(map[tsPlusWatchInputKey]struct{})}
+func newNeoscriptWatchInputCollector() *neoscriptWatchInputCollector {
+	return &neoscriptWatchInputCollector{seen: make(map[neoscriptWatchInputKey]struct{})}
 }
 
-func (c *tsPlusWatchInputCollector) addFile(path tspath.RootedPath, exists bool) {
+func (c *neoscriptWatchInputCollector) addFile(path tspath.RootedPath, exists bool) {
 	if path == "" {
 		return
 	}
-	key := tsPlusWatchInputKey{kind: "file", path: path, hasExists: true, exists: exists}
+	key := neoscriptWatchInputKey{kind: "file", path: path, hasExists: true, exists: exists}
 	if _, ok := c.seen[key]; ok {
 		return
 	}
 	c.seen[key] = struct{}{}
-	c.items = append(c.items, TsPlusWatchInput{Kind: "file", Path: path, Exists: new(exists)})
+	c.items = append(c.items, NeoscriptWatchInput{Kind: "file", Path: path, Exists: new(exists)})
 }
 
-func (c *tsPlusWatchInputCollector) addDirectory(path tspath.RootedPath, exists bool) {
+func (c *neoscriptWatchInputCollector) addDirectory(path tspath.RootedPath, exists bool) {
 	if path == "" {
 		return
 	}
-	key := tsPlusWatchInputKey{kind: "directory", path: path, hasExists: true, exists: exists}
+	key := neoscriptWatchInputKey{kind: "directory", path: path, hasExists: true, exists: exists}
 	if _, ok := c.seen[key]; ok {
 		return
 	}
 	c.seen[key] = struct{}{}
-	c.items = append(c.items, TsPlusWatchInput{Kind: "directory", Path: path, Exists: new(exists)})
+	c.items = append(c.items, NeoscriptWatchInput{Kind: "directory", Path: path, Exists: new(exists)})
 }
 
-func (c *tsPlusWatchInputCollector) addAlias(path, target tspath.RootedPath) {
+func (c *neoscriptWatchInputCollector) addAlias(path, target tspath.RootedPath) {
 	if path == "" || target == "" || path == target {
 		return
 	}
-	key := tsPlusWatchInputKey{kind: "alias", path: path, target: target}
+	key := neoscriptWatchInputKey{kind: "alias", path: path, target: target}
 	if _, ok := c.seen[key]; ok {
 		return
 	}
 	c.seen[key] = struct{}{}
-	c.items = append(c.items, TsPlusWatchInput{Kind: "alias", Path: path, Target: target})
+	c.items = append(c.items, NeoscriptWatchInput{Kind: "alias", Path: path, Target: target})
 }
 
-func (c *tsPlusWatchInputCollector) addMembership(path tspath.RootedPath, recursive bool) {
+func (c *neoscriptWatchInputCollector) addMembership(path tspath.RootedPath, recursive bool) {
 	if path == "" {
 		return
 	}
-	key := tsPlusWatchInputKey{kind: "membership", path: path, hasRec: true, recursive: recursive}
+	key := neoscriptWatchInputKey{kind: "membership", path: path, hasRec: true, recursive: recursive}
 	if _, ok := c.seen[key]; ok {
 		return
 	}
 	c.seen[key] = struct{}{}
-	c.items = append(c.items, TsPlusWatchInput{Kind: "membership", Path: path, Recursive: new(recursive)})
+	c.items = append(c.items, NeoscriptWatchInput{Kind: "membership", Path: path, Recursive: new(recursive)})
 }
 
-func (c *tsPlusWatchInputCollector) addInputs(inputs []compiler.TsPlusInput) {
+func (c *neoscriptWatchInputCollector) addInputs(inputs []compiler.NeoscriptInput) {
 	for _, input := range inputs {
 		if input.Path == "" {
 			continue
@@ -111,7 +111,7 @@ func (c *tsPlusWatchInputCollector) addInputs(inputs []compiler.TsPlusInput) {
 	}
 }
 
-func (c *tsPlusWatchInputCollector) addFileWithAlias(fs vfs.FS, path tspath.RootedFilePath, existsHint *bool) {
+func (c *neoscriptWatchInputCollector) addFileWithAlias(fs vfs.FS, path tspath.RootedFilePath, existsHint *bool) {
 	if path == "" {
 		return
 	}
@@ -130,8 +130,8 @@ func (c *tsPlusWatchInputCollector) addFileWithAlias(fs vfs.FS, path tspath.Root
 	}
 }
 
-func (c *tsPlusWatchInputCollector) finish() []TsPlusWatchInput {
-	slices.SortFunc(c.items, compareTsPlusWatchInputs)
+func (c *neoscriptWatchInputCollector) finish() []NeoscriptWatchInput {
+	slices.SortFunc(c.items, compareNeoscriptWatchInputs)
 	return c.items
 }
 
@@ -154,7 +154,7 @@ func compareBoolPtr(a, b *bool) int {
 	return 1
 }
 
-func compareTsPlusWatchInputs(a, b TsPlusWatchInput) int {
+func compareNeoscriptWatchInputs(a, b NeoscriptWatchInput) int {
 	if c := cmp.Compare(a.Kind, b.Kind); c != 0 {
 		return c
 	}
@@ -205,21 +205,21 @@ func resolveInputRealpath(fs vfs.FS, path tspath.RootedPath, exists bool) tspath
 	return resolveInputRealpathWith(path, exists, fs.DirectoryExists, fs.Realpath)
 }
 
-// TsPlusWatchInputs returns a detached, deduplicated, deterministically sorted
-// projection of the project's retained tsplus inputs, configuration files,
+// NeoscriptWatchInputs returns a detached, deduplicated, deterministically sorted
+// projection of the project's retained neoscript inputs, configuration files,
 // membership scopes, and symlink aliases.
-func (p *Project) TsPlusWatchInputs() []TsPlusWatchInput {
+func (p *Project) NeoscriptWatchInputs() []NeoscriptWatchInput {
 	if p == nil {
 		return nil
 	}
-	if p.tsPlusWatchInputs != nil {
-		return cloneTsPlusWatchInputs(p.tsPlusWatchInputs)
+	if p.neoscriptWatchInputs != nil {
+		return cloneNeoscriptWatchInputs(p.neoscriptWatchInputs)
 	}
-	return p.buildTsPlusWatchInputs(nil)
+	return p.buildNeoscriptWatchInputs(nil)
 }
 
-func cloneTsPlusWatchInputs(inputs []TsPlusWatchInput) []TsPlusWatchInput {
-	out := make([]TsPlusWatchInput, len(inputs))
+func cloneNeoscriptWatchInputs(inputs []NeoscriptWatchInput) []NeoscriptWatchInput {
+	out := make([]NeoscriptWatchInput, len(inputs))
 	for i, input := range inputs {
 		if input.Exists != nil {
 			v := *input.Exists
@@ -234,12 +234,12 @@ func cloneTsPlusWatchInputs(inputs []TsPlusWatchInput) []TsPlusWatchInput {
 	return out
 }
 
-func (p *Project) buildTsPlusWatchInputs(fs vfs.FS) []TsPlusWatchInput {
+func (p *Project) buildNeoscriptWatchInputs(fs vfs.FS) []NeoscriptWatchInput {
 	if p == nil || p.Kind != KindConfigured {
 		return nil
 	}
-	collector := newTsPlusWatchInputCollector()
-	collector.addInputs(p.tsPlusInputs)
+	collector := newNeoscriptWatchInputCollector()
+	collector.addInputs(p.neoscriptInputs)
 	collector.addInputs(p.resolutionInputs)
 	collector.addInputs(p.configResolutionInputs)
 
@@ -280,14 +280,14 @@ func (p *Project) buildTsPlusWatchInputs(fs vfs.FS) []TsPlusWatchInput {
 	return collector.finish()
 }
 
-func newTsPlusWatch(builder *ProjectCollectionBuilder, id ID) *WatchedFiles[[]compiler.TsPlusInput] {
+func newNeoscriptWatch(builder *ProjectCollectionBuilder, id ID) *WatchedFiles[[]compiler.NeoscriptInput] {
 	workspace := builder.sessionOptions.CurrentDirectory
 	sensitivity := builder.fs.fs.CaseSensitivity()
 	useRelativePattern := lsproto.GetClientCapabilities(builder.ctx).Workspace.DidChangeWatchedFiles.RelativePatternSupport
-	return NewWatchedFiles("ts-plus inputs for "+string(id),
+	return NewWatchedFiles("neoscript inputs for "+string(id),
 		lsproto.WatchKindCreate|lsproto.WatchKindChange|lsproto.WatchKindDelete,
 		useRelativePattern,
-		func(inputs []compiler.TsPlusInput) PatternsAndIgnored {
+		func(inputs []compiler.NeoscriptInput) PatternsAndIgnored {
 			var result PatternsAndIgnored
 			for _, input := range inputs {
 				path := input.Path
@@ -332,21 +332,21 @@ func (p *Project) automaticTypeRootAffectsPath(path tspath.PathKey, sensitivity 
 	return false
 }
 
-func (p *Project) tsPlusInputAffectsPath(path tspath.PathKey, sensitivity tspath.CaseSensitivity) bool {
-	return compiler.TsPlusInputAffectsPath(p.tsPlusInputs, path, sensitivity) ||
-		compiler.TsPlusInputAffectsPath(p.resolutionInputs, path, sensitivity) ||
-		compiler.TsPlusInputAffectsPath(p.configResolutionInputs, path, sensitivity) ||
+func (p *Project) neoscriptInputAffectsPath(path tspath.PathKey, sensitivity tspath.CaseSensitivity) bool {
+	return compiler.NeoscriptInputAffectsPath(p.neoscriptInputs, path, sensitivity) ||
+		compiler.NeoscriptInputAffectsPath(p.resolutionInputs, path, sensitivity) ||
+		compiler.NeoscriptInputAffectsPath(p.configResolutionInputs, path, sensitivity) ||
 		p.automaticTypeRootAffectsPath(path, sensitivity)
 }
 
 // Expand target events to the logical paths used as snapshot cache keys.
-func (s *Snapshot) expandTsPlusInputAliases(changes FileChangeSummary) FileChangeSummary {
+func (s *Snapshot) expandNeoscriptInputAliases(changes FileChangeSummary) FileChangeSummary {
 	for _, events := range []*collections.Set[lsproto.DocumentUri]{&changes.Changed, &changes.Deleted, &changes.Created} {
 		var aliases []lsproto.DocumentUri
 		for uri := range events.Keys() {
 			path := uri.PathKey(s.CaseSensitivity())
 			for _, project := range s.ProjectCollection.Projects() {
-				for _, list := range [][]compiler.TsPlusInput{project.tsPlusInputs, project.resolutionInputs, project.configResolutionInputs} {
+				for _, list := range [][]compiler.NeoscriptInput{project.neoscriptInputs, project.resolutionInputs, project.configResolutionInputs} {
 					for _, input := range list {
 						if input.Kind == "realpath" && input.Version != "" {
 							resolved := s.CaseSensitivity().PathKey(tspath.RootedPathFromNormalized(input.Version))
@@ -365,9 +365,9 @@ func (s *Snapshot) expandTsPlusInputAliases(changes FileChangeSummary) FileChang
 	return changes
 }
 
-func (s *Snapshot) tsPlusInputAffectsPath(path tspath.PathKey) bool {
+func (s *Snapshot) neoscriptInputAffectsPath(path tspath.PathKey) bool {
 	for _, project := range s.ProjectCollection.Projects() {
-		if project.tsPlusInputAffectsPath(path, s.CaseSensitivity()) {
+		if project.neoscriptInputAffectsPath(path, s.CaseSensitivity()) {
 			return true
 		}
 	}

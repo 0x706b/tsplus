@@ -1,6 +1,6 @@
 # Higher-kinded types: implementation guide
 
-This guide explains the native higher-kinded type (HKT) implementation in tsplus. It is for compiler contributors who know TypeScript generics and can read Go. It describes the current code, not every design in the historical specifications.
+This guide explains the native higher-kinded type (HKT) implementation in neoscript. It is for compiler contributors who know TypeScript generics and can read Go. It describes the current code, not every design in the historical specifications.
 
 Enable the feature with `experimentalHigherKindedTypes: true` in `compilerOptions`. The syntax uses ordinary TypeScript nodes, but the standard TypeScript compiler does not implement its HKT meaning. The examples below require this fork and that option.
 
@@ -24,7 +24,7 @@ The implementation distinguishes these forms:
 | `Either<Forall, _>` | A partial constructor with a quantified first argument and one open slot. |
 | `F<A>` | A deferred application of a constructor parameter. |
 
-Bare and partial constructors work as explicit type arguments, defaults, and inferred arguments. Fixed arguments can themselves be constructors, as in `EitherT<Either<number, _>, string, _>`. Classes, interfaces, type aliases, inheritance, and selected tsplus operations participate in these paths.
+Bare and partial constructors work as explicit type arguments, defaults, and inferred arguments. Fixed arguments can themselves be constructors, as in `EitherT<Either<number, _>, string, _>`. Classes, interfaces, type aliases, inheritance, and selected neoscript operations participate in these paths.
 
 `_` and `Forall` have different roles. `_` is an open slot that later application fills. `Forall` creates a quantified parameter that the checker can promote into a member's generic signature. It does not add to the constructor's open arity.
 
@@ -214,7 +214,7 @@ For constructor records, that relation requires the same target, open arity, and
 
 The surrounding object relation is not uniformly nominal. `shouldFallbackForConcreteConstructors` permits a structural fallback under specific conditions, including compatible concrete constructor slots and no explicit outer `in`/`out` modifiers. `relateHigherKindedBaseType` preserves constructor information through declared bases, while plain anonymous objects and object literals can implement the target's members directly. The quantified-data guards still constrain these paths.
 
-`unifyHigherKindedUnion` can combine `F<A> | F<B>` into `F<A | B>` when all constituents have the same target and arity and every slot is covariant. For multiple slots, it combines each position separately. Invariant, contravariant, and mixed-variance kinds do not take this path. Its caller, `unifyTsPlusUnion`, runs on newly constructed, reduced, unaliased unions, not as a general normalization pass over all types.
+`unifyHigherKindedUnion` can combine `F<A> | F<B>` into `F<A | B>` when all constituents have the same target and arity and every slot is covariant. For multiple slots, it combines each position separately. Invariant, contravariant, and mixed-variance kinds do not take this path. Its caller, `unifyNeoscriptUnion`, runs on newly constructed, reduced, unaliased unions, not as a general normalization pass over all types.
 
 See [hktKindVariance.ts](../../tsc/testdata/tests/cases/compiler/hktKindVariance.ts), [hktRelationSoundness.ts](../../tsc/testdata/tests/cases/compiler/hktRelationSoundness.ts), and [hktSubtypeAndAnonymousAssignability.ts](../../tsc/testdata/tests/cases/compiler/hktSubtypeAndAnonymousAssignability.ts). Their baselines distinguish abstract application rules from the structural compatibility of concrete results.
 
@@ -294,7 +294,7 @@ The guards operate at several boundaries:
 
 The source hooks are spread across [checker.go](../../tsc/internal/checker/checker.go), not confined to member lifting. The member-access case tests direct and optional access, hybrid callable members, spread/rest, generic constraints, and direct, aliased, and imported type lookups. These guards define a supported boundary, not a proof of soundness for every possible TypeScript construct.
 
-## Declaration output, editor display, and tsplus integration
+## Declaration output, editor display, and neoscript integration
 
 [NodeBuilderImpl](../../tsc/internal/checker/nodebuilderimpl.go) converts checker types back into syntax. Its HKT helpers live in [hkt_nodebuilder.go](../../tsc/internal/checker/hkt_nodebuilder.go). `kindConstraintToTypeNode` reconstructs `Kind<...>` constraints, and `higherKindedTypeToTypeNode` reconstructs bare constructors, partial constructors, `Forall` slots, and deferred applications.
 
@@ -302,18 +302,18 @@ Invariant slots can serialize without the explicit `InOut` wrapper. Synthetic si
 
 Declaration generation reaches the node builder through the ordinary [declaration transformer](../../tsc/internal/transformers/declarations/transform.go) and [EmitResolver](../../tsc/internal/checker/emitresolver.go). Existing-node reuse also needs HKT handling: `visitConstructorTypeArgument` and `visitHigherKindedTypeParameter` preserve markers, track actual type names, and use recovery when the existing syntax cannot represent the mapped type. The ordinary printer then prints TypeScript type-reference syntax.
 
-HKT forms remain in `.d.ts` output when the public type requires them. Such output still requires an HKT-aware consumer for its semantics. HKT types themselves do not add a runtime representation to JavaScript, although separate tsplus annotations can cause runtime rewrites.
+HKT forms remain in `.d.ts` output when the public type requires them. Such output still requires an HKT-aware consumer for its semantics. HKT types themselves do not add a runtime representation to JavaScript, although separate neoscript annotations can cause runtime rewrites.
 
-Hover has an explicit kind-constraint display path in [hover.go](../../tsc/internal/ls/hover.go) and `writeKindConstraint` in [tsplus_display.go](../../tsc/internal/ls/tsplus_display.go). [The language-service tests](../../tsc/internal/ls/hkt_test.go) assert kind and quantified-member hovers, signature help, and the absence of new diagnostics after declaration and hover requests. This is evidence for those operations, not a claim that every editor feature has dedicated HKT support.
+Hover has an explicit kind-constraint display path in [hover.go](../../tsc/internal/ls/hover.go) and `writeKindConstraint` in [neoscript_display.go](../../tsc/internal/ls/neoscript_display.go). [The language-service tests](../../tsc/internal/ls/hkt_test.go) assert kind and quantified-member hovers, signature help, and the absence of new diagnostics after declaration and hover requests. This is evidence for those operations, not a claim that every editor feature has dedicated HKT support.
 
-The tsplus integration reuses the same constructor representation and validation:
+The neoscript integration reuses the same constructor representation and validation:
 
-- [tsplus_tags.go](../../tsc/internal/checker/tsplus_tags.go) recovers constructor targets while collecting relevant declaration tags.
-- [tsplus_derivation.go](../../tsc/internal/checker/tsplus_derivation.go) validates inferred constructor arguments for evidence and derivation.
-- [tsplus_unification.go](../../tsc/internal/checker/tsplus_unification.go) combines eligible abstract applications and handles registered unifiers with deferred-application parameters.
-- [parser/tsplus.go](../../tsc/internal/parser/tsplus.go) uses the HKT option when recognizing top-level generic implicit factory declarations. This annotation path is separate from parsing HKT type syntax.
+- [neoscript_tags.go](../../tsc/internal/checker/neoscript_tags.go) recovers constructor targets while collecting relevant declaration tags.
+- [neoscript_derivation.go](../../tsc/internal/checker/neoscript_derivation.go) validates inferred constructor arguments for evidence and derivation.
+- [neoscript_unification.go](../../tsc/internal/checker/neoscript_unification.go) combines eligible abstract applications and handles registered unifiers with deferred-application parameters.
+- [parser/neoscript.go](../../tsc/internal/parser/neoscript.go) uses the HKT option when recognizing top-level generic implicit factory declarations. This annotation path is separate from parsing HKT type syntax.
 
-[hktTsPlusIntegration.ts](../../tsc/testdata/tests/cases/compiler/hktTsPlusIntegration.ts) covers fluent operations, operators, `Do`, union unification, and derivation. [tsplustest/hkt_test.go](../../tsc/internal/tsplustest/hkt_test.go) adds integration coverage for evidence, factories, constructor arguments, and emitted-declaration consumers. The [annotation reference](reference.md) describes the broader tsplus features.
+[hktNeoscriptIntegration.ts](../../tsc/testdata/tests/cases/compiler/hktNeoscriptIntegration.ts) covers fluent operations, operators, `Do`, union unification, and derivation. [neoscripttest/hkt_test.go](../../tsc/internal/neoscripttest/hkt_test.go) adds integration coverage for evidence, factories, constructor arguments, and emitted-declaration consumers. The [annotation reference](reference.md) describes the broader neoscript features.
 
 ## Limitations and deliberate boundaries
 
@@ -330,7 +330,7 @@ The table separates user-visible restrictions from algorithm and serialization b
 | Constructor inference | The value-only partial fallback leaves trailing slots open. The algorithm uses stronger layout evidence but does not search every possible partial layout or synthesize an arbitrary type function. | `inferFromTypeApplication`, `resolvePartialSites`. [hktPartialInference.ts](../../tsc/testdata/tests/cases/compiler/hktPartialInference.ts). |
 | Bare constructor parameters | A parameter `F extends Kind<_>` cannot be used as an ordinary value type `F`. Apply it or pass it to another constructor parameter. | Type-reference arity checking. [hktStage1Errors.ts](../../tsc/testdata/tests/cases/compiler/hktStage1Errors.ts). |
 | Quantified data | Generic signatures can bind quantified parameters. Data access, copying, lookup, or specialization that exposes an unbound parameter is rejected. | `quantifiedScope` and the access/copy/lookup and relation guards. [hktForallMemberAccess.ts](../../tsc/testdata/tests/cases/compiler/hktForallMemberAccess.ts), [hktForallLiftingAndSoundness.ts](../../tsc/testdata/tests/cases/compiler/hktForallLiftingAndSoundness.ts). |
-| Abstract union combination | Only matching deferred applications with entirely covariant slots combine through this path, and only at eligible union construction sites. | `unifyHigherKindedUnion`, `unifyTsPlusUnion`. [hktKindVariance.ts](../../tsc/testdata/tests/cases/compiler/hktKindVariance.ts). |
+| Abstract union combination | Only matching deferred applications with entirely covariant slots combine through this path, and only at eligible union construction sites. | `unifyHigherKindedUnion`, `unifyNeoscriptUnion`. [hktKindVariance.ts](../../tsc/testdata/tests/cases/compiler/hktKindVariance.ts). |
 | Internal serialization fallback | The node builder emits `any` for a `TypeApplicationType` whose target is not a type parameter. This is an internal fallback, not a promise to serialize arbitrary application targets precisely. | `higherKindedTypeToTypeNode` in [hkt_nodebuilder.go](../../tsc/internal/checker/hkt_nodebuilder.go). |
 
 This guide does not establish performance bounds, formal soundness, or exhaustive support for editor operations and external tools. The use of ordinary TypeScript syntax does not imply that another compiler implements the semantics. Consult current tests before extending a claim beyond the cases documented here.
@@ -348,7 +348,7 @@ The regression coverage is organized as follows:
 | Inference and candidate merging | `hktStage3`, `hktPartialInference`, `hktPartialInferenceRecursion`, `hktPartialInferenceVariance`, `hktDeferredConstructorMerge`. |
 | Variance, relations, and diagnostics | `hktKindVariance`, `hktRelationSoundness`, `hktSignatureCompatibility`, `hktSubtypeAndAnonymousAssignability`, `hktFailedCallTypeArgErrors`. |
 | Quantification | `hktQuantifiedConstraints`, `hktForallConstraints`, `hktForallLiftingAndSoundness`, `hktForallMemberAccess`, `hktForallOptional`, `hktForallEmitNames`, `TestForallConstraintIdentity`. |
-| Editor and integration behavior | `TestHigherKindedTypes`, `TestHigherKindedTypesDiagnosticsAfterDeclarationAndHover`, and the tests in `tsplustest/hkt_test.go`. |
+| Editor and integration behavior | `TestHigherKindedTypes`, `TestHigherKindedTypesDiagnosticsAfterDeclarationAndHover`, and the tests in `neoscripttest/hkt_test.go`. |
 
 Compiler inputs live in [tests/cases/compiler](../../tsc/testdata/tests/cases/compiler/). Reference baselines live in [baselines/reference/compiler](../../tsc/testdata/baselines/reference/compiler/). The `.types` files record inferred types, `.errors.txt` files record diagnostics, and `.js` baselines can contain both JavaScript and declaration output. Some cases vary the option values and deliberately include errors, so read the baseline rather than treating every statement in a case as an accepted example.
 
@@ -365,10 +365,10 @@ go -C ./tsc test -run='TestForallConstraintIdentity' ./internal/checker
 go -C ./tsc test -run='TestHigherKindedTypes' ./internal/ls
 ```
 
-Run the integration package when changing HKT interactions with tsplus or declaration consumers:
+Run the integration package when changing HKT interactions with neoscript or declaration consumers:
 
 ```sh
-go -C ./tsc test ./internal/tsplustest
+go -C ./tsc test ./internal/neoscripttest
 ```
 
 Compiler tests write local results below `tsc/testdata/baselines/local`. Compare them with the reference baselines before accepting any change. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the baseline workflow and broader validation commands.

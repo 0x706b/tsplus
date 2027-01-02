@@ -69,7 +69,7 @@ type BuildTask struct {
 	buildInfoEntry   *buildInfoEntry
 	buildInfoEntryMu sync.Mutex
 	packageJsons     []tspath.RootedFilePath
-	tsPlusInputs     []compiler.TsPlusInput
+	neoscriptInputs  []compiler.NeoscriptInput
 
 	errors             []*ast.Diagnostic
 	pending            atomic.Bool
@@ -279,7 +279,7 @@ func (t *BuildTask) compileAndEmit(ctx context.Context, orchestrator *Orchestrat
 		t.result.exitStatus = tsc.ExitStatusCancelled
 		return
 	}
-	t.tsPlusInputs = compiler.RetainTsPlusInputAliases(program.TsPlusInputs(), t.tsPlusInputs)
+	t.neoscriptInputs = compiler.RetainNeoscriptInputAliases(program.NeoscriptInputs(), t.neoscriptInputs)
 	compileTimes.ParseTime = orchestrator.opts.Sys.Now().Sub(parseStart)
 	changesComputeStart := orchestrator.opts.Sys.Now()
 	t.result.program = incremental.NewProgram(program, oldProgram, orchestrator.host, orchestrator.opts.Sys.Now, orchestrator.opts.Testing != nil)
@@ -415,7 +415,7 @@ func (t *BuildTask) getUpToDateStatus(ctx context.Context, orchestrator *Orchest
 		}
 	}
 
-	if t.resolved.CompilerOptions().TsPlusEnabled != core.TSFalse || orchestrator.opts.Command.BuildOptions.Force.IsTrue() {
+	if t.resolved.CompilerOptions().NeoscriptEnabled != core.TSFalse || orchestrator.opts.Command.BuildOptions.Force.IsTrue() {
 		return &upToDateStatus{kind: upToDateStatusTypeForceBuild}
 	}
 

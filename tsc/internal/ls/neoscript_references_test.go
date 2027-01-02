@@ -8,10 +8,10 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 )
 
-func TestTsPlusNavigationReferencesCheckOnlyCandidates(t *testing.T) {
+func TestNeoscriptNavigationReferencesCheckOnlyCandidates(t *testing.T) {
 	t.Parallel()
-	f := newTsPlusNavigationFixture(t, map[string]string{
-		"/model.ts": tsPlusNavigationModel,
+	f := newNeoscriptNavigationFixture(t, map[string]string{
+		"/model.ts": neoscriptNavigationModel,
 		"/use.ts": `import { Box } from "./model";
 			declare const box: Box<number>;
 			box./*use*/map(n => n);
@@ -22,30 +22,30 @@ func TestTsPlusNavigationReferencesCheckOnlyCandidates(t *testing.T) {
 	}, false)
 	c, done := f.l.program.GetTypeChecker(t.Context())
 	defer done()
-	if err := c.PrepareTsPlusLocation(t.Context(), f.node("use")); err != nil {
+	if err := c.PrepareNeoscriptLocation(t.Context(), f.node("use")); err != nil {
 		t.Fatal(err)
 	}
-	groups := f.l.tsPlusReferenceEntries(t.Context(), c, f.node("use"), f.l.program.SourceFiles())
+	groups := f.l.neoscriptReferenceEntries(t.Context(), c, f.node("use"), f.l.program.SourceFiles())
 	if len(groups) != 1 || len(groups[0].references) != 2 {
 		t.Fatalf("expected declaration and use, got %+v", groups)
 	}
 	for _, name := range []string{"sameFile", "otherFile"} {
-		if _, ok := c.TsPlusSelectionAtLocation(f.node(name)); ok {
+		if _, ok := c.NeoscriptSelectionAtLocation(f.node(name)); ok {
 			t.Fatalf("reference search checked unrelated expression %s", name)
 		}
 		// Verify that the untouched expression really would publish a selection.
-		if err := c.PrepareTsPlusLocation(t.Context(), f.node(name)); err != nil {
+		if err := c.PrepareNeoscriptLocation(t.Context(), f.node(name)); err != nil {
 			t.Fatal(err)
 		}
-		if _, ok := c.TsPlusSelectionAtLocation(f.node(name)); !ok {
+		if _, ok := c.NeoscriptSelectionAtLocation(f.node(name)); !ok {
 			t.Fatalf("missing selection after explicitly checking %s", name)
 		}
 	}
 }
 
-func TestTsPlusNavigationReferenceCandidateFiltering(t *testing.T) {
+func TestNeoscriptNavigationReferenceCandidateFiltering(t *testing.T) {
 	t.Parallel()
-	f := newTsPlusNavigationFixture(t, map[string]string{
+	f := newNeoscriptNavigationFixture(t, map[string]string{
 		"/use.ts": `declare const box: any;
 			box./*named*/map();
 			// map + [ (
@@ -63,29 +63,29 @@ func TestTsPlusNavigationReferenceCandidateFiltering(t *testing.T) {
 	file := f.markers["named"].file
 	for _, test := range []struct {
 		name   string
-		search checker.TsPlusReferenceSearch
+		search checker.NeoscriptReferenceSearch
 		marker string
 	}{
-		{"named", checker.TsPlusReferenceSearch{Names: []string{"map"}}, "named"},
-		{"operator", checker.TsPlusReferenceSearch{Operators: []string{"+"}}, "operator"},
-		{"index", checker.TsPlusReferenceSearch{Indexers: true}, "index"},
+		{"named", checker.NeoscriptReferenceSearch{Names: []string{"map"}}, "named"},
+		{"operator", checker.NeoscriptReferenceSearch{Operators: []string{"+"}}, "operator"},
+		{"index", checker.NeoscriptReferenceSearch{Indexers: true}, "index"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			candidates := tsPlusReferenceCandidates(t.Context(), file, &test.search)
+			candidates := neoscriptReferenceCandidates(t.Context(), file, &test.search)
 			if len(candidates) != 1 || candidates[0] != f.node(test.marker) {
 				t.Fatalf("expected only %s, got %v", test.marker, candidates)
 			}
 			unrelated := f.l.program.GetSourceFileByPath("/unrelated.ts")
-			if got := tsPlusReferenceCandidates(t.Context(), unrelated, &test.search); len(got) != 0 {
+			if got := neoscriptReferenceCandidates(t.Context(), unrelated, &test.search); len(got) != 0 {
 				t.Fatalf("unrelated file produced candidates: %v", got)
 			}
 		})
 	}
 	// Callable extensions have no fixed receiver name. Only call targets, not
 	// parentheses in comments, strings, or grouping expressions, are candidates.
-	calls := tsPlusReferenceCandidates(t.Context(), file, &checker.TsPlusReferenceSearch{Calls: true})
+	calls := neoscriptReferenceCandidates(t.Context(), file, &checker.NeoscriptReferenceSearch{Calls: true})
 	if len(calls) != 2 || !slices.Contains(calls, f.node("named")) || !slices.Contains(calls, f.node("call")) {
 		t.Fatalf("expected the two call targets, got %v", calls)
 	}
@@ -96,7 +96,7 @@ func TestTsPlusNavigationReferenceCandidateFiltering(t *testing.T) {
 	}
 }
 
-func TestTsPlusNavigationPunctuationReferencesBeforeAndAfterDiagnostics(t *testing.T) {
+func TestNeoscriptNavigationPunctuationReferencesBeforeAndAfterDiagnostics(t *testing.T) {
 	t.Parallel()
 	for _, family := range []struct {
 		queries []string
@@ -108,8 +108,8 @@ func TestTsPlusNavigationPunctuationReferencesBeforeAndAfterDiagnostics(t *testi
 		for _, query := range family.queries {
 			t.Run(query, func(t *testing.T) {
 				t.Parallel()
-				f := newTsPlusNavigationFixture(t, map[string]string{
-					"/model.ts": tsPlusNavigationModel,
+				f := newNeoscriptNavigationFixture(t, map[string]string{
+					"/model.ts": neoscriptNavigationModel,
 					"/use.ts": `import { Box } from "./model";
 						declare const box: Box<number>;
 						box /*plusUse*/+ box;

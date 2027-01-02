@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -8,21 +8,21 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func TestTsPlusPipeDataFirstOptimization(t *testing.T) {
+func TestNeoscriptPipeDataFirstOptimization(t *testing.T) {
 	t.Parallel()
 
 	source := `export const log:string[]=[];
 /** @@ fluent Number add */
-export function add(self:number,n:number,__tsplusTrace?:string){log.push("run:"+n+":"+__tsplusTrace);return self+n}
+export function add(self:number,n:number,__neoscriptTrace?:string){log.push("run:"+n+":"+__neoscriptTrace);return self+n}
 const addP=Pipeable(add);
 /** @@ macro pipe */
 declare function pipe(a:number,...stages:((n:number)=>number)[]):number;
 function value(name:string,n:number){log.push(name);return n}
 function stage(){log.push("stage");return (n:number)=>{log.push("last");return n*2}}
-function run(__tsplusTrace?:string){
+function run(__neoscriptTrace?:string){
  const first=pipe(value("self",1),addP(value("extra",2)),stage());
  const second=addP(value("extra2",3))(value("self2",4));
  return [first,second];
@@ -42,9 +42,9 @@ export const result=run("trace");`
 	}
 }
 
-func TestTsPlusLazyPipeImports(t *testing.T) {
+func TestNeoscriptLazyPipeImports(t *testing.T) {
 	t.Parallel()
-	library := `/** @@ type tsplus/LazyArgument */
+	library := `/** @@ type neoscript/LazyArgument */
 export interface Lazy<A>{():A}
 /**
  * @@ fluent Number add
@@ -70,7 +70,7 @@ export const result=pipe(3,addP(2));`
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			file := p.GetSourceFile("/src/main.ts")
 			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
-			prepared, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript)
+			prepared, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript)
 			release()
 			if err != nil {
 				t.Fatal(err)
@@ -89,7 +89,7 @@ export const result=pipe(3,addP(2));`
 				t.Fatal("missing prepared stage")
 			}
 			out := emit(t, p)
-			if js := out["/out/main.js"]; strings.Contains(js, "import * as tsplus_module_") == wrapped {
+			if js := out["/out/main.js"]; strings.Contains(js, "import * as neoscript_module_") == wrapped {
 				t.Errorf("unexpected backing import:\n%s", js)
 			}
 			if got := execute(t, out, core.ModuleKindESNext, "m.result"); got != "5" {
@@ -99,7 +99,7 @@ export const result=pipe(3,addP(2));`
 	}
 }
 
-func TestTsPlusUnappliedPipeableNeedsNoBackingImport(t *testing.T) {
+func TestNeoscriptUnappliedPipeableNeedsNoBackingImport(t *testing.T) {
 	t.Parallel()
 
 	library := `/** @@ fluent Number add */
@@ -114,16 +114,16 @@ export const addP=Pipeable(add);`
 	}
 }
 
-func TestTsPlusDoTraces(t *testing.T) {
+func TestNeoscriptDoTraces(t *testing.T) {
 	t.Parallel()
 
-	library := strings.ReplaceAll(doLibrary, "f:(a:A)=>B):Box<B>", "f:(a:A)=>B,__tsplusTrace?:string):Box<B>")
-	library = strings.ReplaceAll(library, "f:(a:A)=>Box<B>):Box<B>", "f:(a:A)=>Box<B>,__tsplusTrace?:string):Box<B>")
-	library = strings.ReplaceAll(library, "return {run:()=>f(self.run())}", "events.push(__tsplusTrace!);return {run:()=>f(self.run())}")
-	library = strings.ReplaceAll(library, "return {run:()=>f(self.run()).run()}", "events.push(__tsplusTrace!);return {run:()=>f(self.run()).run()}")
+	library := strings.ReplaceAll(doLibrary, "f:(a:A)=>B):Box<B>", "f:(a:A)=>B,__neoscriptTrace?:string):Box<B>")
+	library = strings.ReplaceAll(library, "f:(a:A)=>Box<B>):Box<B>", "f:(a:A)=>Box<B>,__neoscriptTrace?:string):Box<B>")
+	library = strings.ReplaceAll(library, "return {run:()=>f(self.run())}", "events.push(__neoscriptTrace!);return {run:()=>f(self.run())}")
+	library = strings.ReplaceAll(library, "return {run:()=>f(self.run()).run()}", "events.push(__neoscriptTrace!);return {run:()=>f(self.run()).run()}")
 	library += "\nexport const events:string[]=[];"
 	main := `import {box,events} from "./lib.js";
-function program(__tsplusTrace?:string){return Do($=>{const a=$(box(1));const b=$(box(a+2));return b})}
+function program(__neoscriptTrace?:string){return Do($=>{const a=$(box(1));const b=$(box(a+2));return b})}
 export const result=[program("outer").run(),events];`
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		p := newProgram(t, map[string]string{"/src/lib.ts": library, "/src/main.ts": main}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, OutDir: "/out", Types: []string{}})
@@ -135,7 +135,7 @@ export const result=[program("outer").run(),events];`
 	}
 }
 
-func TestTsPlusPipeableDefaultsReferenceSelf(t *testing.T) {
+func TestNeoscriptPipeableDefaultsReferenceSelf(t *testing.T) {
 	t.Parallel()
 
 	source := `export const events:string[]=[];
@@ -152,7 +152,7 @@ export const result=[before,stage({value:3}),p({n:5})({value:2}),events];`
 	}
 }
 
-func TestTsPlusMacroInvalidEmit(t *testing.T) {
+func TestNeoscriptMacroInvalidEmit(t *testing.T) {
 	t.Parallel()
 
 	for _, source := range []string{`const invalid=Pipeable((self:number,...args:number[])=>self);export const result=1;`, `export const result=Do($=>{const n=$(1);return n});`} {
@@ -171,7 +171,7 @@ func TestTsPlusMacroInvalidEmit(t *testing.T) {
 					}
 				} else {
 					out := emit(t, p)
-					if !strings.Contains(out["/out/main.js"], "Cannot derive ts-plus evidence") {
+					if !strings.Contains(out["/out/main.js"], "Cannot derive neoscript evidence") {
 						t.Fatal(out["/out/main.js"])
 					}
 				}

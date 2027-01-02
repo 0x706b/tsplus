@@ -330,7 +330,7 @@ func newCompilerTest(
 		}
 	}
 
-	harnessConfig = tsPlusCompilerBaselineConfig(harnessConfig, tsConfig)
+	harnessConfig = neoscriptCompilerBaselineConfig(harnessConfig, tsConfig)
 	result := harnessutil.CompileFiles(
 		t,
 		toBeCompiled,

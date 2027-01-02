@@ -809,31 +809,31 @@ describe("API", { concurrency }, () => {
         });
 
         const moduleOutput = api.transpileModule("export const x: number = 1;", {
-            compilerOptions: { module: ModuleKind.CommonJS, tsPlusEnabled: false },
+            compilerOptions: { module: ModuleKind.CommonJS, neoscriptEnabled: false },
         });
         assert.match(moduleOutput.outputText, /exports\.x = 1/);
 
         const isolatedDeclarationModuleOutput = api.transpileModule("export const x: number = 1;", {
-            compilerOptions: { declaration: true, isolatedDeclarations: true, tsPlusEnabled: false },
+            compilerOptions: { declaration: true, isolatedDeclarations: true, neoscriptEnabled: false },
             reportDiagnostics: true,
         });
         assert.equal(isolatedDeclarationModuleOutput.diagnostics?.length ?? 0, 0);
 
-        const moduleFileOutput = api.transpileModuleFromFile({ uri: "file:///input.ts" }, { compilerOptions: { module: ModuleKind.CommonJS, tsPlusEnabled: false } });
+        const moduleFileOutput = api.transpileModuleFromFile({ uri: "file:///input.ts" }, { compilerOptions: { module: ModuleKind.CommonJS, neoscriptEnabled: false } });
         assert.match(moduleFileOutput.outputText, /exports\.x = 1/);
 
         const declarationOutput = api.transpileDeclaration("export const x: number = 1;", {
-            compilerOptions: { tsPlusEnabled: false },
+            compilerOptions: { neoscriptEnabled: false },
         });
         assert.equal(declarationOutput.outputText, "export declare const x: number;\n");
 
         const windowsDeclarationOutput = api.transpileDeclaration("export const x: number = 1;", {
-            compilerOptions: { tsPlusEnabled: false },
+            compilerOptions: { neoscriptEnabled: false },
             fileName: "C:/Users/me/project/input.ts",
         });
         assert.equal(windowsDeclarationOutput.outputText, "export declare const x: number;\n");
 
-        const declarationFileOutput = api.transpileDeclarationFromFile({ uri: "file:///input.ts" }, { compilerOptions: { tsPlusEnabled: false } });
+        const declarationFileOutput = api.transpileDeclarationFromFile({ uri: "file:///input.ts" }, { compilerOptions: { neoscriptEnabled: false } });
         assert.equal(declarationFileOutput.outputText, "export declare const x: number;\n");
 
         const rejectedModule = api.transpileModule("export const x = 1;");
@@ -10287,7 +10287,7 @@ describe("Program - selected file emit", { concurrency }, () => {
     });
 });
 
-describe("Program - tsplus watch inputs and emit diagnostics", { concurrency }, () => {
+describe("Program - neoscript watch inputs and emit diagnostics", { concurrency }, () => {
     test("getJavaScriptEmitDiagnostics reports TS18027 under noEmit and isolates unrelated errors", () => {
         const files = {
             "/tsconfig.json": JSON.stringify({
@@ -10331,13 +10331,13 @@ describe("Program - tsplus watch inputs and emit diagnostics", { concurrency }, 
         assert.ok(error, "expected getJavaScriptEmitDiagnostics to reject unknown file");
     });
 
-    test("getTsPlusWatchInputs isolates snapshots and updates on file notifications", () => {
+    test("getNeoscriptWatchInputs isolates snapshots and updates on file notifications", () => {
         const { api: disposableAPI, fs } = spawnAPIWithFS({
             "/tsconfig.json": JSON.stringify({
                 compilerOptions: {
                     noLib: true,
-                    tsPlusEnabled: true,
-                    tsPlusConfig: "./maps.data",
+                    neoscriptEnabled: true,
+                    neoscriptConfig: "./maps.data",
                 },
                 files: ["src/main.ts", "src/missing.ts"],
             }),
@@ -10346,7 +10346,7 @@ describe("Program - tsplus watch inputs and emit diagnostics", { concurrency }, 
         using api = disposableAPI;
 
         const firstSnapshot = api.createSnapshot({ openProjects: ["/tsconfig.json"] });
-        const firstInputs = firstSnapshot.getConfiguredProject("/tsconfig.json")!.program.getTsPlusWatchInputs();
+        const firstInputs = firstSnapshot.getConfiguredProject("/tsconfig.json")!.program.getNeoscriptWatchInputs();
         assert.ok(firstInputs.some(i => i.kind === "file" && i.path === "/maps.data" && !i.exists));
         assert.ok(firstInputs.some(i => i.kind === "file" && i.path === "/src/missing.ts" && !i.exists));
 
@@ -10355,15 +10355,15 @@ describe("Program - tsplus watch inputs and emit diagnostics", { concurrency }, 
             fileNotifications: { created: ["/maps.data"] },
             ensurePrograms: true,
         });
-        const secondInputs = secondSnapshot.getConfiguredProject("/tsconfig.json")!.program.getTsPlusWatchInputs();
+        const secondInputs = secondSnapshot.getConfiguredProject("/tsconfig.json")!.program.getNeoscriptWatchInputs();
         assert.ok(secondInputs.some(i => i.kind === "file" && i.path === "/maps.data" && i.exists));
 
         // Old snapshot retains its original watch inputs.
-        const firstAgain = firstSnapshot.getConfiguredProject("/tsconfig.json")!.program.getTsPlusWatchInputs();
+        const firstAgain = firstSnapshot.getConfiguredProject("/tsconfig.json")!.program.getNeoscriptWatchInputs();
         assert.deepEqual(firstAgain, firstInputs);
     });
 
-    test("getTsPlusWatchInputs retains symlink aliases across target deletion and recreation", {
+    test("getNeoscriptWatchInputs retains symlink aliases across target deletion and recreation", {
         skip: process.env.TS_API_TEST_WASM ? "WASM virtual filesystem does not use host symlinks" : false,
     }, t => {
         const directory = realpathSync(mkdtempSync(join(tmpdir(), "ts-watch-inputs-symlink-")));
@@ -10380,7 +10380,7 @@ describe("Program - tsplus watch inputs and emit diagnostics", { concurrency }, 
         writeFileSync(
             configFileName,
             JSON.stringify({
-                compilerOptions: { noLib: true, tsPlusEnabled: true, tsPlusConfig: "./maps.data" },
+                compilerOptions: { noLib: true, neoscriptEnabled: true, neoscriptConfig: "./maps.data" },
                 files: ["main.ts"],
             }),
         );
@@ -10388,7 +10388,7 @@ describe("Program - tsplus watch inputs and emit diagnostics", { concurrency }, 
 
         using api = new API({ cwd: projectDir });
         const s1 = api.createSnapshot({ openProjects: [configFileName], ensurePrograms: true });
-        const before = s1.getConfiguredProject(configFileName)!.program.getTsPlusWatchInputs();
+        const before = s1.getConfiguredProject(configFileName)!.program.getNeoscriptWatchInputs();
         assert.ok(before.some(i => i.kind === "alias" && i.path === linkMap && i.target === targetMap), JSON.stringify(before));
         assert.ok(before.some(i => i.kind === "file" && i.path === targetMap && i.exists));
 
@@ -10397,7 +10397,7 @@ describe("Program - tsplus watch inputs and emit diagnostics", { concurrency }, 
             fileNotifications: { deleted: [targetMap] },
             ensurePrograms: true,
         });
-        const absent = s2.getConfiguredProject(configFileName)!.program.getTsPlusWatchInputs();
+        const absent = s2.getConfiguredProject(configFileName)!.program.getNeoscriptWatchInputs();
         assert.ok(absent.some(i => i.kind === "alias" && i.path === linkMap && i.target === targetMap), JSON.stringify(absent));
         assert.ok(absent.some(i => i.kind === "file" && i.path === linkMap && !i.exists), JSON.stringify(absent));
         assert.ok(absent.some(i => i.kind === "file" && i.path === targetMap && !i.exists), JSON.stringify(absent));
@@ -10407,7 +10407,7 @@ describe("Program - tsplus watch inputs and emit diagnostics", { concurrency }, 
             fileNotifications: { created: [targetMap] },
             ensurePrograms: true,
         });
-        const after = s3.getConfiguredProject(configFileName)!.program.getTsPlusWatchInputs();
+        const after = s3.getConfiguredProject(configFileName)!.program.getNeoscriptWatchInputs();
         assert.ok(after.some(i => i.kind === "alias" && i.path === linkMap && i.target === targetMap), JSON.stringify(after));
         assert.ok(after.some(i => i.kind === "file" && i.path === targetMap && i.exists), JSON.stringify(after));
     });

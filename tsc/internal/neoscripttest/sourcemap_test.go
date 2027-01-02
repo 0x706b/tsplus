@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"encoding/base64"
@@ -170,7 +170,7 @@ func sourceMapOptions(module core.ModuleKind) *core.CompilerOptions {
 	}
 }
 
-func TestTsPlusSourceMapExtensionsAndCurried(t *testing.T) {
+func TestNeoscriptSourceMapExtensionsAndCurried(t *testing.T) {
 	t.Parallel()
 	impl := `/** @@ type test/Box
  * @@ companion test/BoxOps
@@ -276,8 +276,8 @@ export const sameCurried = box.plus(2);
 			js := out["/out/main.js"]
 			sm := decodeSourceMapJSON(t, out["/out/main.js.map"])
 
-			// Cross-file fluent call: outer at tsplus_module_*, member at transform.
-			mapOuterLine, mapOuterCol := posOfAfter(t, js, "mapped = ", "tsplus_module_1.transform")
+			// Cross-file fluent call: outer at neoscript_module_*, member at transform.
+			mapOuterLine, mapOuterCol := posOfAfter(t, js, "mapped = ", "neoscript_module_1.transform")
 			mapSrcLine, mapSrcCol := posOf(t, main, "box.map(")
 			sm.assertMappingPos(t, "fluent outer", mapOuterLine, mapOuterCol, mapSrcLine, mapSrcCol, js, main)
 			mapMemLine, mapMemCol := posOfAfter(t, js, "mapped = ", ".transform")
@@ -328,15 +328,15 @@ export const sameCurried = box.plus(2);
 			cwInvLine, cwInvCol := posOfAfter(t, js, "curriedWeirdRes = ", "implementation_2(")
 			sm.assertMappingPos(t, "cross curried string-named invoke", cwInvLine, cwInvCol, cwSrcLine, cwSrcCol, js, main)
 
-			// Same-file static companion property read: (tsplus_localAnswer_1())
-			ssParenLine, ssParenCol := posOfAfter(t, js, "sameStatic = ", "(tsplus_localAnswer_")
+			// Same-file static companion property read: (neoscript_localAnswer_1())
+			ssParenLine, ssParenCol := posOfAfter(t, js, "sameStatic = ", "(neoscript_localAnswer_")
 			ssOuterLine, ssOuterCol := posOf(t, main, "LocalType.answer")
 			ssInnerLine, ssInnerCol := posOfAfter(t, main, "LocalType.", "answer")
 			sm.assertMappingPos(t, "same static outer paren", ssParenLine, ssParenCol, ssOuterLine, ssOuterCol, js, main)
 			sm.assertMappingPos(t, "same static inner accessor", ssParenLine, ssParenCol+1, ssInnerLine, ssInnerCol, js, main)
 
 			// Same-file local extension call: inner callee wins at shared generated column.
-			slLine, slCol := posOfAfter(t, js, "sameLocal = ", "tsplus_localMap_1()(")
+			slLine, slCol := posOfAfter(t, js, "sameLocal = ", "neoscript_localMap_1()(")
 			slSrcLine, slSrcCol := posOfAfter(t, main, "box.", "localMap(")
 			sm.assertMappingPos(t, "same-column local extension callee", slLine, slCol, slSrcLine, slSrcCol, js, main)
 
@@ -352,10 +352,10 @@ export const sameCurried = box.plus(2);
 			jsLines := strings.Split(js, "\n")
 			for i, line := range jsLines {
 				trimmed := strings.TrimSpace(line)
-				if strings.HasPrefix(trimmed, "function tsplus_") ||
-					(strings.HasPrefix(trimmed, "import * as tsplus_module_") && strings.Contains(trimmed, "./lib.js")) ||
-					(strings.HasPrefix(trimmed, "const tsplus_module_") && strings.Contains(trimmed, "require(")) ||
-					(strings.HasPrefix(trimmed, "var tsplus_module_") && strings.Contains(trimmed, "require(")) {
+				if strings.HasPrefix(trimmed, "function neoscript_") ||
+					(strings.HasPrefix(trimmed, "import * as neoscript_module_") && strings.Contains(trimmed, "./lib.js")) ||
+					(strings.HasPrefix(trimmed, "const neoscript_module_") && strings.Contains(trimmed, "require(")) ||
+					(strings.HasPrefix(trimmed, "var neoscript_module_") && strings.Contains(trimmed, "require(")) {
 					sm.assertNoMappingsOnLine(t, fmt.Sprintf("boilerplate line %d (%s)", i, trimmed), i, js)
 				}
 			}
@@ -363,11 +363,11 @@ export const sameCurried = box.plus(2);
 	}
 }
 
-func TestTsPlusSourceMapGlobalsAliasesDeriveAutoLazy(t *testing.T) {
+func TestNeoscriptSourceMapGlobalsAliasesDeriveAutoLazy(t *testing.T) {
 	t.Parallel()
 	lib := `/** @@ type test/Lazy */
 export interface Lazy<A> { (): A }
-/** @@ type tsplus/LazyArgument */
+/** @@ type neoscript/LazyArgument */
 export interface LazyArg<A> { (): A }
 export function takeAuto(x: number, l: LazyArg<number>, /** @@ auto */ e: { tag: "ok" }): number {
 	return x + (e.tag === "ok" ? 1 : 0) + l();
@@ -415,12 +415,12 @@ export { WithProp };
 			sm := decodeSourceMapJSON(t, out["/out/main.js.map"])
 
 			// Global identifier.
-			g1Line, g1Col := posOfAfter(t, js, "g1 = ", "tsplus_module_")
+			g1Line, g1Col := posOfAfter(t, js, "g1 = ", "neoscript_module_")
 			g1SrcLine, g1SrcCol := posOfAfter(t, main, "g1 = ", "Magic")
 			sm.assertMappingPos(t, "global identifier", g1Line, g1Col, g1SrcLine, g1SrcCol, js, main)
 
 			// Global shorthand property.
-			g2Line, g2Col := posOfAfter(t, js, "g2 = { Magic: ", "tsplus_module_")
+			g2Line, g2Col := posOfAfter(t, js, "g2 = { Magic: ", "neoscript_module_")
 			g2SrcLine, g2SrcCol := posOfAfter(t, main, "g2 = { ", "Magic")
 			sm.assertMappingPos(t, "global shorthand value", g2Line, g2Col, g2SrcLine, g2SrcCol, js, main)
 
@@ -455,7 +455,7 @@ export { WithProp };
 	}
 }
 
-func TestTsPlusSourceMapMacrosAndPipeable(t *testing.T) {
+func TestNeoscriptSourceMapMacrosAndPipeable(t *testing.T) {
 	t.Parallel()
 	lib := `/** @@ macro pipe */
 export function pipe<A, B, C>(a: A, f: (a: A) => B, g: (b: B) => C): C { throw new Error(); }
@@ -544,7 +544,7 @@ export const invalidExpr = () => pipe(...items);
 	}
 }
 
-func TestTsPlusSourceMapDoBind(t *testing.T) {
+func TestNeoscriptSourceMapDoBind(t *testing.T) {
 	t.Parallel()
 	lib := doLibrary + `
 /** @@ macro Do */
@@ -574,7 +574,7 @@ export const direct = Do($ => {
 			sm := decodeSourceMapJSON(t, out["/out/main.js.map"])
 
 			// Multiline Do starting with Bind: outer ( maps to Do(, inner flatMap maps to $(box(1)).
-			doParenLine, doParenCol := posOfAfter(t, js, "multi = ", "(tsplus_module_")
+			doParenLine, doParenCol := posOfAfter(t, js, "multi = ", "(neoscript_module_")
 			doSrcLine, doSrcCol := posOfAfter(t, main, "multi = ", "Do(")
 			sm.assertMappingPos(t, "multi Do outer paren", doParenLine, doParenCol, doSrcLine, doSrcCol, js, main)
 
@@ -591,10 +591,10 @@ export const direct = Do($ => {
 
 			// Block continuation ReturnStatement maps to step.Statement, second Bind call maps to step.Call,
 			// and second Bind parameter maps to step.Binding.
-			retLine, retCol := posOfAfter(t, js, "const side = n + 10;", "return tsplus_module_1.map(")
+			retLine, retCol := posOfAfter(t, js, "const side = n + 10;", "return neoscript_module_1.map(")
 			stmt2SrcLine, stmt2SrcCol := posOf(t, main, "const m = $(box(side));")
 			sm.assertMappingPos(t, "Do block continuation return", retLine, retCol, stmt2SrcLine, stmt2SrcCol, js, main)
-			bind2Line, bind2Col := posOfAfter(t, js, "const side = n + 10;", "tsplus_module_1.map(")
+			bind2Line, bind2Col := posOfAfter(t, js, "const side = n + 10;", "neoscript_module_1.map(")
 			bind2SrcLine, bind2SrcCol := posOf(t, main, "$(box(side))")
 			sm.assertMappingPos(t, "multi second Bind", bind2Line, bind2Col, bind2SrcLine, bind2SrcCol, js, main)
 			paramMLine, paramMCol := posOfAfter(t, js, "const side = n + 10;", "m =>")
@@ -612,7 +612,7 @@ export const direct = Do($ => {
 	}
 }
 
-func TestTsPlusSourceMapTailRec(t *testing.T) {
+func TestNeoscriptSourceMapTailRec(t *testing.T) {
 	t.Parallel()
 	main := `/** @@ tailRec */
 export function countdown(n: number, acc: number): number
@@ -673,7 +673,7 @@ export function countdown(n: number, acc: number): number
 	}
 }
 
-func TestTsPlusSourceMapCommentsAndNonSourceMapEmit(t *testing.T) {
+func TestNeoscriptSourceMapCommentsAndNonSourceMapEmit(t *testing.T) {
 	t.Parallel()
 	lib := `/** @@ type test/Box */
 export interface Box<A> { readonly value: A }
@@ -790,7 +790,7 @@ export const staticNoMap = Type.answer;
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			out := emit(t, p)
 			js := out["/out/main.js"]
-			if strings.Contains(js, "staticNoMap = (tsplus_") {
+			if strings.Contains(js, "staticNoMap = (neoscript_") {
 				t.Errorf("unexpected mapping-only parentheses on same-file static property without sourceMap:\n%s", js)
 			}
 			if strings.Contains(js, "directNoMap = (doBox(") {
@@ -817,7 +817,7 @@ export const staticNoMap = Type.answer;
 	}
 }
 
-func TestTsPlusInlineSourceMapAndDeclarationMaps(t *testing.T) {
+func TestNeoscriptInlineSourceMapAndDeclarationMaps(t *testing.T) {
 	t.Parallel()
 	t.Run("inlineSourceMapAndSources", func(t *testing.T) {
 		t.Parallel()

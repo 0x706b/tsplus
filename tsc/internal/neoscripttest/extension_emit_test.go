@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -39,7 +39,7 @@ export function add(left: Cell<number>, right: Cell<number>): Cell<number> { ret
 export function index<A>(self: Cell<A>, key: number): A { return self.value }
 `
 
-func TestTsPlusQualifiedCompanionEmit(t *testing.T) {
+func TestNeoscriptQualifiedCompanionEmit(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -111,7 +111,7 @@ export const result = [
 	}
 }
 
-func TestTsPlusQualifiedCompanionEmitRetainsRuntimeTypeOnlyErrors(t *testing.T) {
+func TestNeoscriptQualifiedCompanionEmitRetainsRuntimeTypeOnlyErrors(t *testing.T) {
 	t.Parallel()
 
 	const main = `import type * as P from "./lib.js";
@@ -133,7 +133,7 @@ export const runtime = P.runtime;
 	}
 }
 
-func TestTsPlusExtensionEmitAndDeclarationRoundTrip(t *testing.T) {
+func TestNeoscriptExtensionEmitAndDeclarationRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -191,7 +191,7 @@ export const calls=count;
 	}
 }
 
-func TestTsPlusPipeableEvaluationOrder(t *testing.T) {
+func TestNeoscriptPipeableEvaluationOrder(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -223,7 +223,7 @@ export const order=events;
 	}
 }
 
-func TestTsPlusPipeableCaptureExecutionScope(t *testing.T) {
+func TestNeoscriptPipeableCaptureExecutionScope(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -258,7 +258,7 @@ export const evaluated=directEval();
 	}
 }
 
-func TestTsPlusPipeableDoesNotAddIteration(t *testing.T) {
+func TestNeoscriptPipeableDoesNotAddIteration(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -283,7 +283,7 @@ Array.prototype[Symbol.iterator]=original;
 	}
 }
 
-func TestTsPlusPipeableExternalCallBinding(t *testing.T) {
+func TestNeoscriptPipeableExternalCallBinding(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -308,16 +308,16 @@ export const local=({value:1} as Box).plus(2);
 	}
 }
 
-func TestTsPlusGetterFinalTrace(t *testing.T) {
+func TestNeoscriptGetterFinalTrace(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
 export interface Box {value:number}
 /** @@ getter Box traced */
-export function traced(self:Box,__tsplusTrace:string):string { return __tsplusTrace }
+export function traced(self:Box,__neoscriptTrace:string):string { return __neoscriptTrace }
 export const result=({value:1} as Box).traced;
 `
-	p := newProgram(t, map[string]string{"/src/main.ts": source, "/src/maps.json": `{"traceMap":{"^/src/main\\.ts$":"mapped/main.ts"}}`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, ConfigFilePath: "/src/tsconfig.json", TsPlusConfig: "./maps.json"})
+	p := newProgram(t, map[string]string{"/src/main.ts": source, "/src/maps.json": `{"traceMap":{"^/src/main\\.ts$":"mapped/main.ts"}}`}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: core.ModuleKindCommonJS, Strict: core.TSTrue, OutDir: "/out", Types: []string{}, ConfigFilePath: "/src/tsconfig.json", NeoscriptConfig: "./maps.json"})
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 	out := emit(t, p)
 	if got := execute(t, out, core.ModuleKindCommonJS, "m.result"); got != `"mapped/main.ts:5:46"` {
@@ -325,7 +325,7 @@ export const result=({value:1} as Box).traced;
 	}
 }
 
-func TestTsPlusOverloadedLogicalOperandsAreEvaluated(t *testing.T) {
+func TestNeoscriptOverloadedLogicalOperandsAreEvaluated(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -347,7 +347,7 @@ export const order=events;
 	}
 }
 
-func TestTsPlusStaticCallableEvaluatesReceiver(t *testing.T) {
+func TestNeoscriptStaticCallableEvaluatesReceiver(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Callable */
@@ -368,7 +368,7 @@ export const order=events;
 	}
 }
 
-func TestTsPlusPipeableCallable(t *testing.T) {
+func TestNeoscriptPipeableCallable(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -385,7 +385,7 @@ export const result=({value:2} as Box)(3);
 	}
 }
 
-func TestTsPlusPipeableConditionalAndYieldBoundaries(t *testing.T) {
+func TestNeoscriptPipeableConditionalAndYieldBoundaries(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -410,7 +410,7 @@ export const order=events;
 	}
 }
 
-func TestTsPlusStaticValueLiveLocalAndReceiver(t *testing.T) {
+func TestNeoscriptStaticValueLiveLocalAndReceiver(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */

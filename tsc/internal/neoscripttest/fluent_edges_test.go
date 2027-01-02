@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -11,7 +11,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
-func TestTsPlusFluentRetainsNamespaceAlias(t *testing.T) {
+func TestNeoscriptFluentRetainsNamespaceAlias(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -34,7 +34,7 @@ export const result=b.map(n=>n+1);`}
 	}
 }
 
-func TestTsPlusFluentNamespaceEdges(t *testing.T) {
+func TestNeoscriptFluentNamespaceEdges(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -55,7 +55,7 @@ export const result = ({value:2} as Box<number>).map(n=>n+1);
 			requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			outputs := emit(t, p)
 			js := outputs["/out/main.js"]
-			if strings.Index(js, `"use client"`) > strings.Index(js, "tsplus_module") {
+			if strings.Index(js, `"use client"`) > strings.Index(js, "neoscript_module") {
 				t.Fatalf("directive was displaced:\n%s", js)
 			}
 			if got := execute(t, outputs, module, "[m.result.value,m.object.operations,m.property,m.shorthand.operations===m.operations,m.renamed===m.operations]"); got != "[3,1,1,true,true]" {
@@ -65,7 +65,7 @@ export const result = ({value:2} as Box<number>).map(n=>n+1);
 	}
 }
 
-func TestTsPlusFluentNestedNamespace(t *testing.T) {
+func TestNeoscriptFluentNestedNamespace(t *testing.T) {
 	t.Parallel()
 
 	const library = `export namespace Ops {
@@ -98,7 +98,7 @@ export const result=({value:2} as Ops.Box<number>).map(n=>n+1);`
 	}
 }
 
-func TestTsPlusFluentScriptConsumerRequiresModule(t *testing.T) {
+func TestNeoscriptFluentScriptConsumerRequiresModule(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {

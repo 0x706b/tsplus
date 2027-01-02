@@ -2,10 +2,10 @@ package checker
 
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func (c *Checker) resolveTsPlusNameNoFallback(location *ast.Node, name string, meaning ast.SymbolFlags) *ast.Symbol {
+func (c *Checker) resolveNeoscriptNameNoFallback(location *ast.Node, name string, meaning ast.SymbolFlags) *ast.Symbol {
 	resolver := c.createNameResolver()
 	resolver.ResolveFallback = nil
 	resolver.LookupFallback = nil
@@ -14,7 +14,7 @@ func (c *Checker) resolveTsPlusNameNoFallback(location *ast.Node, name string, m
 	return resolver.Resolve(location, name, meaning, nil, false, false)
 }
 
-func tsPlusIsImmediatelyInvokedFunction(fn *ast.Node) bool {
+func neoscriptIsImmediatelyInvokedFunction(fn *ast.Node) bool {
 	if fn == nil {
 		return false
 	}
@@ -25,23 +25,23 @@ func tsPlusIsImmediatelyInvokedFunction(fn *ast.Node) bool {
 	return node.Parent != nil && ast.IsCallOrNewExpression(node.Parent) && ast.SkipOuterExpressions(node.Parent.Expression(), ast.OEKAll) == fn
 }
 
-func tsPlusCrossesDeferredBoundary(node, parent *ast.Node) bool {
+func neoscriptCrossesDeferredBoundary(node, parent *ast.Node) bool {
 	if parent == nil {
 		return false
 	}
 	switch parent.Kind {
 	case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction,
 		ast.KindMethodDeclaration, ast.KindGetAccessor, ast.KindSetAccessor, ast.KindConstructor:
-		return node == parent.Body() && !tsPlusIsImmediatelyInvokedFunction(parent)
+		return node == parent.Body() && !neoscriptIsImmediatelyInvokedFunction(parent)
 	case ast.KindParameter:
-		return (node == parent.Initializer() || node == parent.Name()) && ast.IsFunctionLikeDeclaration(parent.Parent) && !tsPlusIsImmediatelyInvokedFunction(parent.Parent)
+		return (node == parent.Initializer() || node == parent.Name()) && ast.IsFunctionLikeDeclaration(parent.Parent) && !neoscriptIsImmediatelyInvokedFunction(parent.Parent)
 	case ast.KindPropertyDeclaration:
 		return node == parent.Initializer() && !ast.HasStaticModifier(parent)
 	}
 	return false
 }
 
-func tsPlusEagerlyInitializingDeclaration(declaration, location *ast.Node) bool {
+func neoscriptEagerlyInitializingDeclaration(declaration, location *ast.Node) bool {
 	if declaration == nil || location == nil {
 		return false
 	}
@@ -56,14 +56,14 @@ func tsPlusEagerlyInitializingDeclaration(declaration, location *ast.Node) bool 
 		if parent == declaration {
 			return true
 		}
-		if tsPlusCrossesDeferredBoundary(node, parent) {
+		if neoscriptCrossesDeferredBoundary(node, parent) {
 			return false
 		}
 	}
 	return false
 }
 
-func (c *Checker) tsPlusKeyDeclaredBeforeUse(decl, location *ast.Node) bool {
+func (c *Checker) neoscriptKeyDeclaredBeforeUse(decl, location *ast.Node) bool {
 	if !c.isBlockScopedNameDeclaredBeforeUse(decl, location) {
 		return false
 	}
@@ -75,14 +75,14 @@ func (c *Checker) tsPlusKeyDeclaredBeforeUse(decl, location *ast.Node) bool {
 	}
 	declContainer := ast.GetEnclosingBlockScopeContainer(decl)
 	for node := location; node != nil && node != declContainer; node = node.Parent {
-		if tsPlusCrossesDeferredBoundary(node, node.Parent) {
+		if neoscriptCrossesDeferredBoundary(node, node.Parent) {
 			return true
 		}
 	}
 	return false
 }
 
-func tsPlusEnclosingNamespace(decl *ast.Node) *ast.Node {
+func neoscriptEnclosingNamespace(decl *ast.Node) *ast.Node {
 	if decl == nil {
 		return nil
 	}
@@ -105,7 +105,7 @@ func tsPlusEnclosingNamespace(decl *ast.Node) *ast.Node {
 	return nil
 }
 
-func (c *Checker) tsPlusIsRuntimeExport(moduleSymbol *ast.Symbol, exportName string, exported, target *ast.Symbol) bool {
+func (c *Checker) neoscriptIsRuntimeExport(moduleSymbol *ast.Symbol, exportName string, exported, target *ast.Symbol) bool {
 	if exported == nil || target == nil {
 		return false
 	}
@@ -118,7 +118,7 @@ func (c *Checker) tsPlusIsRuntimeExport(moduleSymbol *ast.Symbol, exportName str
 	return c.getSymbolIfSameReference(exported, target) != nil
 }
 
-func (c *Checker) tsPlusFindRuntimeExport(moduleSymbol *ast.Symbol, exports ast.SymbolTable, target *ast.Symbol, preferredName string) (string, bool) {
+func (c *Checker) neoscriptFindRuntimeExport(moduleSymbol *ast.Symbol, exports ast.SymbolTable, target *ast.Symbol, preferredName string) (string, bool) {
 	if exports == nil || target == nil {
 		return "", false
 	}
@@ -127,19 +127,19 @@ func (c *Checker) tsPlusFindRuntimeExport(moduleSymbol *ast.Symbol, exports ast.
 		normalized = target
 	}
 	if preferredName != "" {
-		if exported := exports.Get(preferredName); exported != nil && c.tsPlusIsRuntimeExport(moduleSymbol, preferredName, exported, normalized) {
+		if exported := exports.Get(preferredName); exported != nil && c.neoscriptIsRuntimeExport(moduleSymbol, preferredName, exported, normalized) {
 			return preferredName, true
 		}
 	}
 	for name, exported := range exports.All() {
-		if c.tsPlusIsRuntimeExport(moduleSymbol, name, exported, normalized) {
+		if c.neoscriptIsRuntimeExport(moduleSymbol, name, exported, normalized) {
 			return name, true
 		}
 	}
 	return "", false
 }
 
-type tsPlusKeyStep struct {
+type neoscriptKeyStep struct {
 	symbol *ast.Symbol
 	decl   *ast.Node
 	member string
@@ -152,13 +152,13 @@ type tsPlusKeyStep struct {
 // When requireTopLevel is false, walking stops at the first unexported enclosing
 // namespace boundary instead of failing, allowing same-file lexical roots to be
 // resolved directly.
-func (d *tsPlusDeriver) resolveSymbolKeyChain(keySymbol *ast.Symbol, decl *ast.Node, allowAmbient, requireTopLevel bool) ([]tsPlusKeyStep, bool) {
+func (d *neoscriptDeriver) resolveSymbolKeyChain(keySymbol *ast.Symbol, decl *ast.Node, allowAmbient, requireTopLevel bool) ([]neoscriptKeyStep, bool) {
 	c := d.c
 	if !allowAmbient && c.isInAmbientOrTypeNode(decl) {
 		return nil, false
 	}
 
-	var steps []tsPlusKeyStep
+	var steps []neoscriptKeyStep
 	currentSymbol := keySymbol
 	currentDecl := decl
 
@@ -170,7 +170,7 @@ func (d *tsPlusDeriver) resolveSymbolKeyChain(keySymbol *ast.Symbol, decl *ast.N
 		if decl.Name() == nil || !ast.IsIdentifier(decl.Name()) {
 			return nil, false
 		}
-		steps = append(steps, tsPlusKeyStep{symbol: keySymbol, decl: decl})
+		steps = append(steps, neoscriptKeyStep{symbol: keySymbol, decl: decl})
 
 	case ast.IsPropertyDeclaration(decl):
 		if !ast.HasStaticModifier(decl) || !ast.HasSyntacticModifier(decl, ast.ModifierFlagsReadonly) {
@@ -198,8 +198,8 @@ func (d *tsPlusDeriver) resolveSymbolKeyChain(keySymbol *ast.Symbol, decl *ast.N
 		if !c.isPropertyAccessible(d.location, false, false, containingType, keySymbol) {
 			return nil, false
 		}
-		steps = append(steps, tsPlusKeyStep{symbol: keySymbol, decl: decl})
-		steps = append(steps, tsPlusKeyStep{symbol: classSymbol, decl: classDecl, member: name.Text()})
+		steps = append(steps, neoscriptKeyStep{symbol: keySymbol, decl: decl})
+		steps = append(steps, neoscriptKeyStep{symbol: classSymbol, decl: classDecl, member: name.Text()})
 		currentSymbol = classSymbol
 		currentDecl = classDecl
 
@@ -208,7 +208,7 @@ func (d *tsPlusDeriver) resolveSymbolKeyChain(keySymbol *ast.Symbol, decl *ast.N
 	}
 
 	for {
-		nsDecl := tsPlusEnclosingNamespace(currentDecl)
+		nsDecl := neoscriptEnclosingNamespace(currentDecl)
 		if nsDecl == nil {
 			break
 		}
@@ -240,14 +240,14 @@ func (d *tsPlusDeriver) resolveSymbolKeyChain(keySymbol *ast.Symbol, decl *ast.N
 		if currentDecl.Name() != nil && ast.IsIdentifier(currentDecl.Name()) {
 			preferred = currentDecl.Name().Text()
 		}
-		exportName, ok := c.tsPlusFindRuntimeExport(nil, c.getExportsOfSymbol(nsSymbol), currentSymbol, preferred)
+		exportName, ok := c.neoscriptFindRuntimeExport(nil, c.getExportsOfSymbol(nsSymbol), currentSymbol, preferred)
 		if !ok {
 			if !requireTopLevel {
 				break
 			}
 			return nil, false
 		}
-		steps = append(steps, tsPlusKeyStep{symbol: nsSymbol, decl: nsDecl, member: exportName})
+		steps = append(steps, neoscriptKeyStep{symbol: nsSymbol, decl: nsDecl, member: exportName})
 		currentSymbol = nsSymbol
 		currentDecl = nsDecl
 	}
@@ -255,7 +255,7 @@ func (d *tsPlusDeriver) resolveSymbolKeyChain(keySymbol *ast.Symbol, decl *ast.N
 	return steps, true
 }
 
-func (d *tsPlusDeriver) resolveSymbolPropertyKey(property *ast.Symbol, isRoot bool) *tsplus.DerivationPropertyKey {
+func (d *neoscriptDeriver) resolveSymbolPropertyKey(property *ast.Symbol, isRoot bool) *neoscript.DerivationPropertyKey {
 	c := d.c
 	nameType := c.getLiteralTypeFromProperty(property, TypeFlagsUniqueESSymbol, true)
 	if nameType.flags&TypeFlagsUniqueESSymbol == 0 {
@@ -280,12 +280,12 @@ func (d *tsPlusDeriver) resolveSymbolPropertyKey(property *ast.Symbol, isRoot bo
 		if globalSymbol == nil {
 			return nil
 		}
-		resolved := c.resolveTsPlusNameNoFallback(d.location, "Symbol", ast.SymbolFlagsValue)
+		resolved := c.resolveNeoscriptNameNoFallback(d.location, "Symbol", ast.SymbolFlagsValue)
 		if resolved == nil || c.getSymbolIfSameReference(resolved, globalSymbol) == nil {
 			return nil
 		}
-		return &tsplus.DerivationPropertyKey{
-			Kind: tsplus.PropertyKeyWellKnown,
+		return &neoscript.DerivationPropertyKey{
+			Kind: neoscript.PropertyKeyWellKnown,
 			Name: decl.Name().Text(),
 		}
 	}
@@ -301,7 +301,7 @@ func (d *tsPlusDeriver) resolveSymbolPropertyKey(property *ast.Symbol, isRoot bo
 	return d.resolveCrossFileSymbolPropertyKey(keySymbol, decl, callFile, declFile, isRoot)
 }
 
-func (c *Checker) tsPlusIsOrdinaryRuntimeImport(specifier *ast.Node) bool {
+func (c *Checker) neoscriptIsOrdinaryRuntimeImport(specifier *ast.Node) bool {
 	if specifier == nil || specifier.Parent == nil || !ast.IsImportDeclaration(specifier.Parent) {
 		return false
 	}
@@ -349,7 +349,7 @@ func (c *Checker) tsPlusIsOrdinaryRuntimeImport(specifier *ast.Node) bool {
 	return false
 }
 
-func (d *tsPlusDeriver) matchModuleKeyExport(moduleSymbol *ast.Symbol, location string, steps []tsPlusKeyStep) *tsplus.DerivationPropertyKey {
+func (d *neoscriptDeriver) matchModuleKeyExport(moduleSymbol *ast.Symbol, location string, steps []neoscriptKeyStep) *neoscript.DerivationPropertyKey {
 	if moduleSymbol == nil || location == "" || len(steps) == 0 {
 		return nil
 	}
@@ -364,15 +364,15 @@ func (d *tsPlusDeriver) matchModuleKeyExport(moduleSymbol *ast.Symbol, location 
 	if root.decl.Name() != nil && ast.IsIdentifier(root.decl.Name()) {
 		preferred = root.decl.Name().Text()
 	}
-	if exportName, ok := c.tsPlusFindRuntimeExport(moduleSymbol, exports, root.symbol, preferred); ok {
+	if exportName, ok := c.neoscriptFindRuntimeExport(moduleSymbol, exports, root.symbol, preferred); ok {
 		var members []string
 		for i := len(steps) - 1; i >= 1; i-- {
 			members = append(members, steps[i].member)
 		}
-		return &tsplus.DerivationPropertyKey{
-			Kind: tsplus.PropertyKeyExported,
-			Operation: tsplus.Operation{
-				Kind:        tsplus.AnnotationDerive,
+		return &neoscript.DerivationPropertyKey{
+			Kind: neoscript.PropertyKeyExported,
+			Operation: neoscript.Operation{
+				Kind:        neoscript.AnnotationDerive,
 				Declaration: root.decl,
 				Source:      ast.GetSourceFileOfNode(root.decl),
 				ExportName:  exportName,
@@ -388,11 +388,11 @@ func (d *tsPlusDeriver) matchModuleKeyExport(moduleSymbol *ast.Symbol, location 
 		if leaf.decl.Name() != nil && ast.IsIdentifier(leaf.decl.Name()) {
 			preferredLeaf = leaf.decl.Name().Text()
 		}
-		if exportName, ok := c.tsPlusFindRuntimeExport(moduleSymbol, exports, leaf.symbol, preferredLeaf); ok {
-			return &tsplus.DerivationPropertyKey{
-				Kind: tsplus.PropertyKeyExported,
-				Operation: tsplus.Operation{
-					Kind:        tsplus.AnnotationDerive,
+		if exportName, ok := c.neoscriptFindRuntimeExport(moduleSymbol, exports, leaf.symbol, preferredLeaf); ok {
+			return &neoscript.DerivationPropertyKey{
+				Kind: neoscript.PropertyKeyExported,
+				Operation: neoscript.Operation{
+					Kind:        neoscript.AnnotationDerive,
 					Declaration: leaf.decl,
 					Source:      ast.GetSourceFileOfNode(leaf.decl),
 					ExportName:  exportName,
@@ -405,17 +405,17 @@ func (d *tsPlusDeriver) matchModuleKeyExport(moduleSymbol *ast.Symbol, location 
 	return nil
 }
 
-type tsPlusConsumerRoute uint8
+type neoscriptConsumerRoute uint8
 
 const (
-	tsPlusRouteUnknown tsPlusConsumerRoute = iota
-	tsPlusRouteClear
-	tsPlusRouteTypeOnlyExport
+	neoscriptRouteUnknown neoscriptConsumerRoute = iota
+	neoscriptRouteClear
+	neoscriptRouteTypeOnlyExport
 )
 
-func (c *Checker) tsPlusAnnotatedLocation(decl *ast.Node) string {
-	for _, a := range c.tsPlus.annotations[decl] {
-		if a.Kind == tsplus.AnnotationLocation {
+func (c *Checker) neoscriptAnnotatedLocation(decl *ast.Node) string {
+	for _, a := range c.neoscript.annotations[decl] {
+		if a.Kind == neoscript.AnnotationLocation {
 			if a.Target != "" {
 				return a.Target
 			}
@@ -427,7 +427,7 @@ func (c *Checker) tsPlusAnnotatedLocation(decl *ast.Node) string {
 	return ""
 }
 
-func (c *Checker) resolveTsPlusFallbackModule(file *ast.SourceFile, location string) *ast.Symbol {
+func (c *Checker) resolveNeoscriptFallbackModule(file *ast.SourceFile, location string) *ast.Symbol {
 	if location == "" {
 		return nil
 	}
@@ -441,51 +441,51 @@ func (c *Checker) resolveTsPlusFallbackModule(file *ast.SourceFile, location str
 	if module := c.resolveExternalModule(file.AsNode(), location, nil, nil, false, nil); module != nil {
 		return module
 	}
-	if host, ok := c.program.(tsPlusImportLocationProgram); ok {
-		if source := host.TsPlusResolveEmitModule(file, location); source != nil {
+	if host, ok := c.program.(neoscriptImportLocationProgram); ok {
+		if source := host.NeoscriptResolveEmitModule(file, location); source != nil {
 			return c.getSymbolOfDeclaration(source.AsNode())
 		}
 	}
 	return nil
 }
 
-func (d *tsPlusDeriver) proveConsumerRoute(isRoot bool, keySymbol *ast.Symbol, declFile *ast.SourceFile) tsPlusConsumerRoute {
+func (d *neoscriptDeriver) proveConsumerRoute(isRoot bool, keySymbol *ast.Symbol, declFile *ast.SourceFile) neoscriptConsumerRoute {
 	if !isRoot || !d.isDeriveCall || !ast.IsCallExpression(d.location) {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	typeArgs := d.location.TypeArguments()
 	if len(typeArgs) != 1 {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
-	return d.c.tsPlusTraceTypeNodeRoute(typeArgs[0], keySymbol, declFile, map[*ast.Symbol]bool{})
+	return d.c.neoscriptTraceTypeNodeRoute(typeArgs[0], keySymbol, declFile, map[*ast.Symbol]bool{})
 }
 
-func (c *Checker) tsPlusTraceTypeNodeRoute(node *ast.Node, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) tsPlusConsumerRoute {
+func (c *Checker) neoscriptTraceTypeNodeRoute(node *ast.Node, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) neoscriptConsumerRoute {
 	for node != nil && ast.IsParenthesizedTypeNode(node) {
 		node = node.AsParenthesizedTypeNode().Type
 	}
 	if node == nil {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	switch node.Kind {
 	case ast.KindTypeReference:
 		ref := node.AsTypeReferenceNode()
 		if ref.TypeArguments != nil && len(ref.TypeArguments.Nodes) > 0 {
-			return tsPlusRouteUnknown
+			return neoscriptRouteUnknown
 		}
-		return c.tsPlusTraceEntityNameRoute(ref.TypeName, ast.SymbolFlagsType, keySymbol, declFile, visited)
+		return c.neoscriptTraceEntityNameRoute(ref.TypeName, ast.SymbolFlagsType, keySymbol, declFile, visited)
 	case ast.KindTypeLiteral:
 		if ast.GetSourceFileOfNode(node) == declFile {
-			return tsPlusRouteClear
+			return neoscriptRouteClear
 		}
-		return c.tsPlusTraceMembersRoute(node.AsTypeLiteralNode().Members, keySymbol, declFile, visited)
+		return c.neoscriptTraceMembersRoute(node.AsTypeLiteralNode().Members, keySymbol, declFile, visited)
 	}
-	return tsPlusRouteUnknown
+	return neoscriptRouteUnknown
 }
 
-func (c *Checker) tsPlusTraceMembersRoute(members *ast.NodeList, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) tsPlusConsumerRoute {
+func (c *Checker) neoscriptTraceMembersRoute(members *ast.NodeList, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) neoscriptConsumerRoute {
 	if members == nil {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	for _, member := range members.Nodes {
 		if !ast.IsPropertySignatureDeclaration(member) {
@@ -507,77 +507,77 @@ func (c *Checker) tsPlusTraceMembersRoute(members *ast.NodeList, keySymbol *ast.
 		if c.getSymbolIfSameReference(resolved, keySymbol) == nil {
 			continue
 		}
-		return c.tsPlusTraceValueExprRoute(expr, keySymbol, declFile, visited)
+		return c.neoscriptTraceValueExprRoute(expr, keySymbol, declFile, visited)
 	}
-	return tsPlusRouteUnknown
+	return neoscriptRouteUnknown
 }
 
-func (c *Checker) tsPlusTraceValueExprRoute(expr *ast.Node, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) tsPlusConsumerRoute {
+func (c *Checker) neoscriptTraceValueExprRoute(expr *ast.Node, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) neoscriptConsumerRoute {
 	for expr != nil && ast.IsParenthesizedExpression(expr) {
 		expr = expr.AsParenthesizedExpression().Expression
 	}
 	if expr == nil {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	switch expr.Kind {
 	case ast.KindIdentifier:
 		sym := c.resolveEntityName(expr, ast.SymbolFlagsValue, true, true, nil)
 		if sym == nil {
-			return tsPlusRouteUnknown
+			return neoscriptRouteUnknown
 		}
-		return c.tsPlusTraceSymbolRoute(sym, ast.SymbolFlagsValue, keySymbol, declFile, visited)
+		return c.neoscriptTraceSymbolRoute(sym, ast.SymbolFlagsValue, keySymbol, declFile, visited)
 	case ast.KindPropertyAccessExpression:
 		pa := expr.AsPropertyAccessExpression()
-		return c.tsPlusTraceQualifiedRoute(pa.Expression, pa.Name().Text(), ast.SymbolFlagsValue, keySymbol, declFile, visited)
+		return c.neoscriptTraceQualifiedRoute(pa.Expression, pa.Name().Text(), ast.SymbolFlagsValue, keySymbol, declFile, visited)
 	}
-	return tsPlusRouteUnknown
+	return neoscriptRouteUnknown
 }
 
-func (c *Checker) tsPlusTraceEntityNameRoute(name *ast.Node, meaning ast.SymbolFlags, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) tsPlusConsumerRoute {
+func (c *Checker) neoscriptTraceEntityNameRoute(name *ast.Node, meaning ast.SymbolFlags, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) neoscriptConsumerRoute {
 	if name == nil {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	switch name.Kind {
 	case ast.KindIdentifier:
 		sym := c.resolveEntityName(name, meaning, true, true, nil)
 		if sym == nil {
-			return tsPlusRouteUnknown
+			return neoscriptRouteUnknown
 		}
-		return c.tsPlusTraceSymbolRoute(sym, meaning, keySymbol, declFile, visited)
+		return c.neoscriptTraceSymbolRoute(sym, meaning, keySymbol, declFile, visited)
 	case ast.KindQualifiedName:
 		qn := name.AsQualifiedName()
-		return c.tsPlusTraceQualifiedRoute(qn.Left, qn.Right.Text(), meaning, keySymbol, declFile, visited)
+		return c.neoscriptTraceQualifiedRoute(qn.Left, qn.Right.Text(), meaning, keySymbol, declFile, visited)
 	}
-	return tsPlusRouteUnknown
+	return neoscriptRouteUnknown
 }
 
-func (c *Checker) tsPlusTraceQualifiedRoute(left *ast.Node, rightName string, meaning ast.SymbolFlags, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) tsPlusConsumerRoute {
-	container, route := c.tsPlusResolveContainerNoBarrier(left, visited)
-	if route != tsPlusRouteClear || container == nil {
+func (c *Checker) neoscriptTraceQualifiedRoute(left *ast.Node, rightName string, meaning ast.SymbolFlags, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) neoscriptConsumerRoute {
+	container, route := c.neoscriptResolveContainerNoBarrier(left, visited)
+	if route != neoscriptRouteClear || container == nil {
 		return route
 	}
 	var exports ast.SymbolTable
 	if container.Flags()&ast.SymbolFlagsValueModule != 0 {
 		exports = c.getExportsOfModule(container)
 		if c.moduleSymbolLinks.Get(container).typeOnlyExportStarMap[rightName] != nil {
-			return tsPlusRouteTypeOnlyExport
+			return neoscriptRouteTypeOnlyExport
 		}
 	} else {
 		exports = c.getExportsOfSymbol(container)
 	}
 	if exports == nil {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	member := exports.Get(rightName)
 	if member == nil {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
-	return c.tsPlusTraceSymbolRoute(member, meaning, keySymbol, declFile, visited)
+	return c.neoscriptTraceSymbolRoute(member, meaning, keySymbol, declFile, visited)
 }
 
-func (c *Checker) tsPlusResolveContainerNoBarrier(node *ast.Node, visited map[*ast.Symbol]bool) (*ast.Symbol, tsPlusConsumerRoute) {
+func (c *Checker) neoscriptResolveContainerNoBarrier(node *ast.Node, visited map[*ast.Symbol]bool) (*ast.Symbol, neoscriptConsumerRoute) {
 	if node == nil {
-		return nil, tsPlusRouteUnknown
+		return nil, neoscriptRouteUnknown
 	}
 	var sym *ast.Symbol
 	switch node.Kind {
@@ -585,73 +585,73 @@ func (c *Checker) tsPlusResolveContainerNoBarrier(node *ast.Node, visited map[*a
 		sym = c.resolveEntityName(node, ast.SymbolFlagsNamespace|ast.SymbolFlagsValue|ast.SymbolFlagsAlias, true, true, nil)
 	case ast.KindQualifiedName:
 		qn := node.AsQualifiedName()
-		parent, route := c.tsPlusResolveContainerNoBarrier(qn.Left, visited)
-		if route != tsPlusRouteClear || parent == nil {
+		parent, route := c.neoscriptResolveContainerNoBarrier(qn.Left, visited)
+		if route != neoscriptRouteClear || parent == nil {
 			return nil, route
 		}
 		var exports ast.SymbolTable
 		if parent.Flags()&ast.SymbolFlagsValueModule != 0 {
 			exports = c.getExportsOfModule(parent)
 			if c.moduleSymbolLinks.Get(parent).typeOnlyExportStarMap[qn.Right.Text()] != nil {
-				return nil, tsPlusRouteTypeOnlyExport
+				return nil, neoscriptRouteTypeOnlyExport
 			}
 		} else {
 			exports = c.getExportsOfSymbol(parent)
 		}
 		if exports == nil {
-			return nil, tsPlusRouteUnknown
+			return nil, neoscriptRouteUnknown
 		}
 		sym = exports.Get(qn.Right.Text())
 	case ast.KindPropertyAccessExpression:
 		pa := node.AsPropertyAccessExpression()
-		parent, route := c.tsPlusResolveContainerNoBarrier(pa.Expression, visited)
-		if route != tsPlusRouteClear || parent == nil {
+		parent, route := c.neoscriptResolveContainerNoBarrier(pa.Expression, visited)
+		if route != neoscriptRouteClear || parent == nil {
 			return nil, route
 		}
 		var exports ast.SymbolTable
 		if parent.Flags()&ast.SymbolFlagsValueModule != 0 {
 			exports = c.getExportsOfModule(parent)
 			if c.moduleSymbolLinks.Get(parent).typeOnlyExportStarMap[pa.Name().Text()] != nil {
-				return nil, tsPlusRouteTypeOnlyExport
+				return nil, neoscriptRouteTypeOnlyExport
 			}
 		} else {
 			exports = c.getExportsOfSymbol(parent)
 		}
 		if exports == nil {
-			return nil, tsPlusRouteUnknown
+			return nil, neoscriptRouteUnknown
 		}
 		sym = exports.Get(pa.Name().Text())
 	default:
-		return nil, tsPlusRouteUnknown
+		return nil, neoscriptRouteUnknown
 	}
 	for sym != nil && sym.Flags()&ast.SymbolFlagsAlias != 0 {
 		if visited[sym] {
-			return nil, tsPlusRouteUnknown
+			return nil, neoscriptRouteUnknown
 		}
 		visited[sym] = true
 		decl := c.getDeclarationOfAliasSymbol(sym)
 		if decl == nil {
-			return nil, tsPlusRouteUnknown
+			return nil, neoscriptRouteUnknown
 		}
 		switch decl.Kind {
 		case ast.KindNamespaceImport:
 			importDecl := ast.FindAncestorKind(decl, ast.KindImportDeclaration)
 			if importDecl == nil || importDecl.AsImportDeclaration().ModuleSpecifier == nil {
-				return nil, tsPlusRouteUnknown
+				return nil, neoscriptRouteUnknown
 			}
 			mod := c.resolveExternalModuleName(importDecl, importDecl.AsImportDeclaration().ModuleSpecifier, true, nil)
 			if mod == nil {
-				return nil, tsPlusRouteUnknown
+				return nil, neoscriptRouteUnknown
 			}
-			return mod, tsPlusRouteClear
+			return mod, neoscriptRouteClear
 		case ast.KindImportSpecifier:
 			importDecl := ast.FindAncestorKind(decl, ast.KindImportDeclaration)
 			if importDecl == nil || importDecl.AsImportDeclaration().ModuleSpecifier == nil {
-				return nil, tsPlusRouteUnknown
+				return nil, neoscriptRouteUnknown
 			}
 			mod := c.resolveExternalModuleName(importDecl, importDecl.AsImportDeclaration().ModuleSpecifier, true, nil)
 			if mod == nil {
-				return nil, tsPlusRouteUnknown
+				return nil, neoscriptRouteUnknown
 			}
 			exportName := decl.Name().Text()
 			if propName := decl.AsImportSpecifier().PropertyName; propName != nil {
@@ -659,24 +659,24 @@ func (c *Checker) tsPlusResolveContainerNoBarrier(node *ast.Node, visited map[*a
 			}
 			exports := c.getExportsOfModule(mod)
 			if c.moduleSymbolLinks.Get(mod).typeOnlyExportStarMap[exportName] != nil {
-				return nil, tsPlusRouteTypeOnlyExport
+				return nil, neoscriptRouteTypeOnlyExport
 			}
 			if exports == nil {
-				return nil, tsPlusRouteUnknown
+				return nil, neoscriptRouteUnknown
 			}
 			sym = exports.Get(exportName)
 		case ast.KindExportSpecifier:
 			exportDecl := ast.FindAncestorKind(decl, ast.KindExportDeclaration)
 			if exportDecl == nil {
-				return nil, tsPlusRouteUnknown
+				return nil, neoscriptRouteUnknown
 			}
 			if exportDecl.AsExportDeclaration().IsTypeOnly || decl.AsExportSpecifier().IsTypeOnly {
-				return nil, tsPlusRouteTypeOnlyExport
+				return nil, neoscriptRouteTypeOnlyExport
 			}
 			if modSpec := exportDecl.AsExportDeclaration().ModuleSpecifier; modSpec != nil {
 				mod := c.resolveExternalModuleName(exportDecl, modSpec, true, nil)
 				if mod == nil {
-					return nil, tsPlusRouteUnknown
+					return nil, neoscriptRouteUnknown
 				}
 				exportName := decl.Name().Text()
 				if propName := decl.AsExportSpecifier().PropertyName; propName != nil {
@@ -684,83 +684,83 @@ func (c *Checker) tsPlusResolveContainerNoBarrier(node *ast.Node, visited map[*a
 				}
 				exports := c.getExportsOfModule(mod)
 				if c.moduleSymbolLinks.Get(mod).typeOnlyExportStarMap[exportName] != nil {
-					return nil, tsPlusRouteTypeOnlyExport
+					return nil, neoscriptRouteTypeOnlyExport
 				}
 				if exports == nil {
-					return nil, tsPlusRouteUnknown
+					return nil, neoscriptRouteUnknown
 				}
 				sym = exports.Get(exportName)
 			} else {
 				sym = c.getImmediateAliasedSymbol(sym)
 			}
 		default:
-			return nil, tsPlusRouteUnknown
+			return nil, neoscriptRouteUnknown
 		}
 	}
 	if sym == nil || sym == c.unknownSymbol {
-		return nil, tsPlusRouteUnknown
+		return nil, neoscriptRouteUnknown
 	}
-	return sym, tsPlusRouteClear
+	return sym, neoscriptRouteClear
 }
 
-func (c *Checker) tsPlusTraceModuleExportRoute(moduleSym *ast.Symbol, exportName string, meaning ast.SymbolFlags, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) tsPlusConsumerRoute {
+func (c *Checker) neoscriptTraceModuleExportRoute(moduleSym *ast.Symbol, exportName string, meaning ast.SymbolFlags, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) neoscriptConsumerRoute {
 	if moduleSym == nil {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	exports := c.getExportsOfModule(moduleSym)
 	if exports == nil {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	if c.moduleSymbolLinks.Get(moduleSym).typeOnlyExportStarMap[exportName] != nil {
-		return tsPlusRouteTypeOnlyExport
+		return neoscriptRouteTypeOnlyExport
 	}
 	exported := exports.Get(exportName)
 	if exported == nil {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
-	return c.tsPlusTraceSymbolRoute(exported, meaning, keySymbol, declFile, visited)
+	return c.neoscriptTraceSymbolRoute(exported, meaning, keySymbol, declFile, visited)
 }
 
-func (c *Checker) tsPlusTraceSymbolRoute(sym *ast.Symbol, meaning ast.SymbolFlags, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) tsPlusConsumerRoute {
+func (c *Checker) neoscriptTraceSymbolRoute(sym *ast.Symbol, meaning ast.SymbolFlags, keySymbol *ast.Symbol, declFile *ast.SourceFile, visited map[*ast.Symbol]bool) neoscriptConsumerRoute {
 	if sym == nil || sym == c.unknownSymbol {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	if visited[sym] {
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 	visited[sym] = true
 
 	if sym.Flags()&ast.SymbolFlagsAlias != 0 {
 		decl := c.getDeclarationOfAliasSymbol(sym)
 		if decl == nil {
-			return tsPlusRouteUnknown
+			return neoscriptRouteUnknown
 		}
 		switch decl.Kind {
 		case ast.KindImportSpecifier:
 			importDecl := ast.FindAncestorKind(decl, ast.KindImportDeclaration)
 			if importDecl == nil || importDecl.AsImportDeclaration().ModuleSpecifier == nil {
-				return tsPlusRouteUnknown
+				return neoscriptRouteUnknown
 			}
 			moduleSym := c.resolveExternalModuleName(importDecl, importDecl.AsImportDeclaration().ModuleSpecifier, true, nil)
 			exportName := decl.Name().Text()
 			if propName := decl.AsImportSpecifier().PropertyName; propName != nil {
 				exportName = propName.Text()
 			}
-			return c.tsPlusTraceModuleExportRoute(moduleSym, exportName, meaning, keySymbol, declFile, visited)
+			return c.neoscriptTraceModuleExportRoute(moduleSym, exportName, meaning, keySymbol, declFile, visited)
 		case ast.KindImportClause:
 			importDecl := decl.Parent
 			if importDecl == nil || !ast.IsImportDeclaration(importDecl) || importDecl.AsImportDeclaration().ModuleSpecifier == nil {
-				return tsPlusRouteUnknown
+				return neoscriptRouteUnknown
 			}
 			moduleSym := c.resolveExternalModuleName(importDecl, importDecl.AsImportDeclaration().ModuleSpecifier, true, nil)
-			return c.tsPlusTraceModuleExportRoute(moduleSym, ast.InternalSymbolNameDefault, meaning, keySymbol, declFile, visited)
+			return c.neoscriptTraceModuleExportRoute(moduleSym, ast.InternalSymbolNameDefault, meaning, keySymbol, declFile, visited)
 		case ast.KindExportSpecifier:
 			exportDecl := ast.FindAncestorKind(decl, ast.KindExportDeclaration)
 			if exportDecl == nil {
-				return tsPlusRouteUnknown
+				return neoscriptRouteUnknown
 			}
 			if exportDecl.AsExportDeclaration().IsTypeOnly || decl.AsExportSpecifier().IsTypeOnly {
-				return tsPlusRouteTypeOnlyExport
+				return neoscriptRouteTypeOnlyExport
 			}
 			if modSpec := exportDecl.AsExportDeclaration().ModuleSpecifier; modSpec != nil {
 				moduleSym := c.resolveExternalModuleName(exportDecl, modSpec, true, nil)
@@ -768,20 +768,20 @@ func (c *Checker) tsPlusTraceSymbolRoute(sym *ast.Symbol, meaning ast.SymbolFlag
 				if propName := decl.AsExportSpecifier().PropertyName; propName != nil {
 					exportName = propName.Text()
 				}
-				return c.tsPlusTraceModuleExportRoute(moduleSym, exportName, meaning, keySymbol, declFile, visited)
+				return c.neoscriptTraceModuleExportRoute(moduleSym, exportName, meaning, keySymbol, declFile, visited)
 			}
 			target := c.getImmediateAliasedSymbol(sym)
-			return c.tsPlusTraceSymbolRoute(target, meaning, keySymbol, declFile, visited)
+			return c.neoscriptTraceSymbolRoute(target, meaning, keySymbol, declFile, visited)
 		default:
-			return tsPlusRouteUnknown
+			return neoscriptRouteUnknown
 		}
 	}
 
 	if meaning == ast.SymbolFlagsValue {
 		if valDecl := sym.ValueDeclaration(); valDecl != nil && ast.GetSourceFileOfNode(valDecl) == declFile {
-			return tsPlusRouteClear
+			return neoscriptRouteClear
 		}
-		return tsPlusRouteUnknown
+		return neoscriptRouteUnknown
 	}
 
 	for _, decl := range sym.Declarations() {
@@ -789,28 +789,28 @@ func (c *Checker) tsPlusTraceSymbolRoute(sym *ast.Symbol, meaning ast.SymbolFlag
 		case ast.KindTypeAliasDeclaration:
 			ta := decl.AsTypeAliasDeclaration()
 			if ta.TypeParameters != nil && len(ta.TypeParameters.Nodes) > 0 {
-				return tsPlusRouteUnknown
+				return neoscriptRouteUnknown
 			}
-			return c.tsPlusTraceTypeNodeRoute(ta.Type, keySymbol, declFile, visited)
+			return c.neoscriptTraceTypeNodeRoute(ta.Type, keySymbol, declFile, visited)
 		case ast.KindInterfaceDeclaration:
 			iface := decl.AsInterfaceDeclaration()
 			if iface.TypeParameters != nil && len(iface.TypeParameters.Nodes) > 0 {
-				return tsPlusRouteUnknown
+				return neoscriptRouteUnknown
 			}
 			if iface.HeritageClauses != nil && len(iface.HeritageClauses.Nodes) > 0 {
-				return tsPlusRouteUnknown
+				return neoscriptRouteUnknown
 			}
 			if ast.GetSourceFileOfNode(decl) == declFile {
-				return tsPlusRouteClear
+				return neoscriptRouteClear
 			}
-			return c.tsPlusTraceMembersRoute(iface.Members, keySymbol, declFile, visited)
+			return c.neoscriptTraceMembersRoute(iface.Members, keySymbol, declFile, visited)
 		}
 	}
 
-	return tsPlusRouteUnknown
+	return neoscriptRouteUnknown
 }
 
-func (d *tsPlusDeriver) resolveCrossFileSymbolPropertyKey(keySymbol *ast.Symbol, decl *ast.Node, callFile, declFile *ast.SourceFile, isRoot bool) *tsplus.DerivationPropertyKey {
+func (d *neoscriptDeriver) resolveCrossFileSymbolPropertyKey(keySymbol *ast.Symbol, decl *ast.Node, callFile, declFile *ast.SourceFile, isRoot bool) *neoscript.DerivationPropertyKey {
 	c := d.c
 	steps, ok := d.resolveSymbolKeyChain(keySymbol, decl, declFile.IsDeclarationFile, true)
 	if !ok || len(steps) == 0 {
@@ -818,7 +818,7 @@ func (d *tsPlusDeriver) resolveCrossFileSymbolPropertyKey(keySymbol *ast.Symbol,
 	}
 
 	for _, specifier := range callFile.Imports() {
-		if !c.tsPlusIsOrdinaryRuntimeImport(specifier) {
+		if !c.neoscriptIsOrdinaryRuntimeImport(specifier) {
 			continue
 		}
 		moduleSymbol := c.resolveExternalModuleName(specifier, specifier, true, nil)
@@ -829,20 +829,20 @@ func (d *tsPlusDeriver) resolveCrossFileSymbolPropertyKey(keySymbol *ast.Symbol,
 
 	// Fallback routes require a proven non-barrel consumer route.
 	route := d.proveConsumerRoute(isRoot, keySymbol, declFile)
-	if route != tsPlusRouteClear {
+	if route != neoscriptRouteClear {
 		return nil
 	}
 
 	root := steps[len(steps)-1]
-	if annotatedLocation := c.tsPlusAnnotatedLocation(root.decl); annotatedLocation != "" {
-		moduleSymbol := c.resolveTsPlusFallbackModule(callFile, annotatedLocation)
+	if annotatedLocation := c.neoscriptAnnotatedLocation(root.decl); annotatedLocation != "" {
+		moduleSymbol := c.resolveNeoscriptFallbackModule(callFile, annotatedLocation)
 		return d.matchModuleKeyExport(moduleSymbol, annotatedLocation, steps)
 	}
 
-	if !c.compilerOptions.TsPlusEnabled.IsFalse() && c.compilerOptions.TsPlusConfig != "" {
-		if host, ok := c.program.(tsPlusImportLocationProgram); ok {
-			if mappedLocation, diag := host.TsPlusImportLocation(declFile.FileName().AsString()); diag == nil && mappedLocation != "" {
-				moduleSymbol := c.resolveTsPlusFallbackModule(callFile, mappedLocation)
+	if !c.compilerOptions.NeoscriptEnabled.IsFalse() && c.compilerOptions.NeoscriptConfig != "" {
+		if host, ok := c.program.(neoscriptImportLocationProgram); ok {
+			if mappedLocation, diag := host.NeoscriptImportLocation(declFile.FileName().AsString()); diag == nil && mappedLocation != "" {
+				moduleSymbol := c.resolveNeoscriptFallbackModule(callFile, mappedLocation)
 				return d.matchModuleKeyExport(moduleSymbol, mappedLocation, steps)
 			}
 		}
@@ -851,19 +851,19 @@ func (d *tsPlusDeriver) resolveCrossFileSymbolPropertyKey(keySymbol *ast.Symbol,
 	return nil
 }
 
-func (d *tsPlusDeriver) canReferenceLocalDecl(decl *ast.Node, symbol *ast.Symbol) bool {
+func (d *neoscriptDeriver) canReferenceLocalDecl(decl *ast.Node, symbol *ast.Symbol) bool {
 	c := d.c
 	if decl == nil || decl.Name() == nil || !ast.IsIdentifier(decl.Name()) {
 		return false
 	}
-	resolved := c.resolveTsPlusNameNoFallback(d.location, decl.Name().Text(), ast.SymbolFlagsValue)
+	resolved := c.resolveNeoscriptNameNoFallback(d.location, decl.Name().Text(), ast.SymbolFlagsValue)
 	if resolved == nil || c.getSymbolIfSameReference(resolved, symbol) == nil {
 		return false
 	}
-	return c.tsPlusKeyDeclaredBeforeUse(decl, d.location) && !tsPlusEagerlyInitializingDeclaration(decl, d.location)
+	return c.neoscriptKeyDeclaredBeforeUse(decl, d.location) && !neoscriptEagerlyInitializingDeclaration(decl, d.location)
 }
 
-func (d *tsPlusDeriver) resolveSameFileSymbolPropertyKey(keySymbol *ast.Symbol, decl *ast.Node) *tsplus.DerivationPropertyKey {
+func (d *neoscriptDeriver) resolveSameFileSymbolPropertyKey(keySymbol *ast.Symbol, decl *ast.Node) *neoscript.DerivationPropertyKey {
 	c := d.c
 	if c.isInAmbientOrTypeNode(decl) {
 		return nil
@@ -871,8 +871,8 @@ func (d *tsPlusDeriver) resolveSameFileSymbolPropertyKey(keySymbol *ast.Symbol, 
 
 	// First try a direct value reference to a lexical or namespace-local variable.
 	if ast.IsVariableDeclaration(decl) && decl.Initializer() != nil && d.canReferenceLocalDecl(decl, keySymbol) {
-		return &tsplus.DerivationPropertyKey{
-			Kind:       tsplus.PropertyKeyLocal,
+		return &neoscript.DerivationPropertyKey{
+			Kind:       neoscript.PropertyKeyLocal,
 			Expression: decl.Name(),
 		}
 	}
@@ -896,7 +896,7 @@ func (d *tsPlusDeriver) resolveSameFileSymbolPropertyKey(keySymbol *ast.Symbol, 
 		valid := true
 		for i := 0; i <= rootIdx; i++ {
 			reqDecl := steps[i].decl
-			if !c.tsPlusKeyDeclaredBeforeUse(reqDecl, d.location) || tsPlusEagerlyInitializingDeclaration(reqDecl, d.location) {
+			if !c.neoscriptKeyDeclaredBeforeUse(reqDecl, d.location) || neoscriptEagerlyInitializingDeclaration(reqDecl, d.location) {
 				valid = false
 				break
 			}
@@ -908,8 +908,8 @@ func (d *tsPlusDeriver) resolveSameFileSymbolPropertyKey(keySymbol *ast.Symbol, 
 		for i := rootIdx; i >= 1; i-- {
 			members = append(members, steps[i].member)
 		}
-		return &tsplus.DerivationPropertyKey{
-			Kind:       tsplus.PropertyKeyLocal,
+		return &neoscript.DerivationPropertyKey{
+			Kind:       neoscript.PropertyKeyLocal,
 			Expression: root.decl.Name(),
 			Members:    members,
 		}

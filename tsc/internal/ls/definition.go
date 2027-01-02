@@ -63,10 +63,10 @@ func (l *LanguageService) provideDefinitionAtPosition(ctx context.Context, progr
 	c, done := program.GetTypeCheckerForFile(ctx, file)
 	defer done()
 
-	if c.PrepareTsPlusLocation(ctx, node) != nil {
+	if c.PrepareNeoscriptLocation(ctx, node) != nil {
 		return lsproto.DefinitionResponse{}
 	}
-	if selection, ok := c.TsPlusSelectionAtLocation(node); ok {
+	if selection, ok := c.NeoscriptSelectionAtLocation(node); ok {
 		declaration := selection.Operation.Declaration
 		if selection.Original != nil {
 			if original := selection.Original.Declaration(); original != nil && ast.IsFunctionDeclaration(original) && ast.GetSourceFileOfNode(original) == selection.Operation.Source {

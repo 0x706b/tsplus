@@ -10,8 +10,8 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/testutil"
 )
 
-const tsplusPresentationLibrary = `// @strict: true
-// @tsPlusEnabled: true
+const neoscriptPresentationLibrary = `// @strict: true
+// @neoscriptEnabled: true
 // @Filename: lib.ts
 /** @@ type Box
  * @@ companion BoxOps
@@ -50,7 +50,7 @@ export declare function mapOperator<A, B>(left: Box<A>, f: (value: A) => B): Box
 /** Traced mapping.
  * @@ fluent Box traced
  */
-export declare function traced<A, B>(self: Box<A>, f: (value: A) => B, __tsplusTrace?: string): Box<B>;
+export declare function traced<A, B>(self: Box<A>, f: (value: A) => B, __neoscriptTrace?: string): Box<B>;
 /** @@ type Other */
 export interface Other { other: true }
 /** @@ fluent Other unavailable */
@@ -60,10 +60,10 @@ import { Box } from "./lib";
 declare const box: Box<number>;
 `
 
-func TestTsPlusPresentationHover(t *testing.T) {
+func TestNeoscriptPresentationHover(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
-	f, done := fourslash.NewFourslash(t, nil, tsplusPresentationLibrary+`
+	f, done := fourslash.NewFourslash(t, nil, neoscriptPresentationLibrary+`
 const mapped = box./*map*/map(n => n.toFixed());
 const transformed = box./*transform*/transform(n => n.toFixed());
 const read = box./*getter*/content;
@@ -88,10 +88,10 @@ const operatorMapped = box - (/*operatorParameter*/n => n.toFixed());
 	f.VerifyNoErrors(t)
 }
 
-func TestTsPlusPresentationSignatureHelp(t *testing.T) {
+func TestNeoscriptPresentationSignatureHelp(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
-	f, done := fourslash.NewFourslash(t, nil, tsplusPresentationLibrary+`
+	f, done := fourslash.NewFourslash(t, nil, neoscriptPresentationLibrary+`
 box.map(/*map*/n => n.toFixed());
 box.transform(/*transform*/n => n.toFixed());
 box.traced(/*trace*/n => n.toFixed());
@@ -106,7 +106,7 @@ Box.make(/*static*/"text");
 		{"map", "map(f: (value: number) => string): Box<string>", "Maps the contents.", 1},
 		{"transform", "transform(f: (value: number) => string): Box<string>", "Curried mapping.", 1},
 		{"trace", "traced(f: (value: number) => string): Box<string>", "Traced mapping.", 1},
-		{"supplied", "traced(f: (value: number) => string, __tsplusTrace?: string): Box<string>", "Traced mapping.", 2},
+		{"supplied", "traced(f: (value: number) => string, __neoscriptTrace?: string): Box<string>", "Traced mapping.", 2},
 		{"static", "make(value: string): Box<string>", "Creates a box.", 1},
 	} {
 		f.GoToMarker(t, test.marker)
@@ -115,10 +115,10 @@ Box.make(/*static*/"text");
 	f.VerifyNoErrors(t)
 }
 
-func TestTsPlusPresentationCompletions(t *testing.T) {
+func TestNeoscriptPresentationCompletions(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
-	f, done := fourslash.NewFourslash(t, nil, tsplusPresentationLibrary+`
+	f, done := fourslash.NewFourslash(t, nil, neoscriptPresentationLibrary+`
 box./*members*/map(n => n);
 Box./*companion*/make(1);
 /*scope*/Box;
@@ -145,11 +145,11 @@ Box./*companion*/make(1);
 	}})
 }
 
-func TestTsPlusPresentationDo(t *testing.T) {
+func TestNeoscriptPresentationDo(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 /** @@ type DoBox */
 export interface Box<A> { run: () => A }
 export declare function box<A>(value: A): Box<A>;
@@ -169,11 +169,11 @@ const value = /*result*/result;
 	f.VerifyNoErrors(t)
 }
 
-func TestTsPlusPresentationGlobals(t *testing.T) {
+func TestNeoscriptPresentationGlobals(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 // @Filename: node_modules/pkg/index.d.ts
 /** Global documentation. */
 export declare const original: number;
@@ -207,15 +207,15 @@ function typeShadow() {
 	f.VerifyCompletions(t, "typeCompletion", &fourslash.CompletionsExpectedList{ItemDefaults: &fourslash.CompletionsExpectedItemDefaults{CommitCharacters: &[]string{".", ",", ";"}, EditRange: fourslash.Ignored{}}, Items: &fourslash.CompletionsExpectedItems{Excludes: []string{"registered"}}})
 }
 
-func TestTsPlusPresentationOverloads(t *testing.T) {
+func TestNeoscriptPresentationOverloads(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
-	f, done := fourslash.NewFourslash(t, nil, tsplusPresentationLibrary+`
+	f, done := fourslash.NewFourslash(t, nil, neoscriptPresentationLibrary+`
 /** Chooses a value.
  * @@ fluent Box choose
  */
-export declare function choose(self: Box<number>, value: number, __tsplusTrace?: string): number;
-export declare function choose(self: Box<number>, value: string, __tsplusTrace?: string): string;
+export declare function choose(self: Box<number>, value: number, __neoscriptTrace?: string): number;
+export declare function choose(self: Box<number>, value: string, __neoscriptTrace?: string): string;
 box.choose(/*overload*/"text");
 `)
 	defer done()
@@ -226,11 +226,11 @@ box.choose(/*overload*/"text");
 	f.VerifyNoErrors(t)
 }
 
-func TestTsPlusPresentationDisabled(t *testing.T) {
+func TestNeoscriptPresentationDisabled(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
-// @tsPlusEnabled: false
+// @neoscriptEnabled: false
 /** @@ type Box
  * @@ companion BoxOps
  */
@@ -242,7 +242,7 @@ export declare function make<A>(value: A): Box<A>;
 declare const box: Box<number>;
 box./*members*/value;
 /*scope*/box;
-export declare function native(value: number, __tsplusTrace?: string): number;
+export declare function native(value: number, __neoscriptTrace?: string): number;
 /*hover*/native(/*signature*/1);
 `)
 	defer done()
@@ -252,18 +252,18 @@ export declare function native(value: number, __tsplusTrace?: string): number;
 	f.VerifyCompletions(t, "scope", &fourslash.CompletionsExpectedList{ItemDefaults: &fourslash.CompletionsExpectedItemDefaults{CommitCharacters: &[]string{".", ",", ";"}, EditRange: fourslash.Ignored{}}, Items: &fourslash.CompletionsExpectedItems{
 		Excludes: []string{"Box"},
 	}})
-	f.VerifyQuickInfoAt(t, "hover", "function native(value: number, __tsplusTrace?: string): number", "")
+	f.VerifyQuickInfoAt(t, "hover", "function native(value: number, __neoscriptTrace?: string): number", "")
 	f.GoToMarker(t, "signature")
 	f.VerifySignatureHelp(t, fourslash.VerifySignatureHelpOptions{
-		Text: "native(value: number, __tsplusTrace?: string): number", ParameterCount: 2,
+		Text: "native(value: number, __neoscriptTrace?: string): number", ParameterCount: 2,
 	})
 	f.VerifyNoErrors(t)
 }
 
-func TestTsPlusPresentationCallableAndIndex(t *testing.T) {
+func TestNeoscriptPresentationCallableAndIndex(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
-	f, done := fourslash.NewFourslash(t, nil, tsplusPresentationLibrary+`
+	f, done := fourslash.NewFourslash(t, nil, neoscriptPresentationLibrary+`
 /** Calls an instance.
  * @@ fluent Box __call */
 export declare function invoke<A>(self: Box<A>): A;
@@ -283,30 +283,30 @@ const indexed = box /*index*/["value"];
 	f.VerifyNoErrors(t)
 }
 
-func TestTsPlusPresentationRestTraceIsOrdinary(t *testing.T) {
+func TestNeoscriptPresentationRestTraceIsOrdinary(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
-// @tsPlusEnabled: true
-export declare function /*hover*/f(...__tsplusTrace: string[]): void;
-export declare function g(value: number, ...__tsplusTrace: string[]): void;
+// @neoscriptEnabled: true
+export declare function /*hover*/f(...__neoscriptTrace: string[]): void;
+export declare function g(value: number, ...__neoscriptTrace: string[]): void;
 f(/*rest*/);
 g(1, /*trailing*/);
 `)
 	defer done()
-	f.VerifyQuickInfoAt(t, "hover", "function f(...__tsplusTrace: string[]): void", "")
+	f.VerifyQuickInfoAt(t, "hover", "function f(...__neoscriptTrace: string[]): void", "")
 	f.GoToMarker(t, "rest")
-	f.VerifySignatureHelp(t, fourslash.VerifySignatureHelpOptions{Text: "f(...__tsplusTrace: string[]): void", ParameterCount: 1})
+	f.VerifySignatureHelp(t, fourslash.VerifySignatureHelpOptions{Text: "f(...__neoscriptTrace: string[]): void", ParameterCount: 1})
 	f.GoToMarker(t, "trailing")
-	f.VerifySignatureHelp(t, fourslash.VerifySignatureHelpOptions{Text: "g(value: number, ...__tsplusTrace: string[]): void", ParameterCount: 2})
+	f.VerifySignatureHelp(t, fourslash.VerifySignatureHelpOptions{Text: "g(value: number, ...__neoscriptTrace: string[]): void", ParameterCount: 2})
 	f.VerifyNoErrors(t)
 }
 
-func TestTsPlusPresentationCompanionAutoImport(t *testing.T) {
+func TestNeoscriptPresentationCompanionAutoImport(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 // @Filename: lib.ts
 /** @@ companion BoxOps */
 export interface Box<A> { value: A }

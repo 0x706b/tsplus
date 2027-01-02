@@ -2730,7 +2730,7 @@ func isNarrowableReference(node *ast.Node) bool {
 
 func hasNarrowableArgument(expr *ast.Node) bool {
 	call := expr.AsCallExpression()
-	if hasTsPlusNarrowableCallee(call) {
+	if hasNeoscriptNarrowableCallee(call) {
 		return true
 	}
 	for _, argument := range call.Arguments.Nodes { //nolint:modernize

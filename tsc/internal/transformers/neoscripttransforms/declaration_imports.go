@@ -1,12 +1,12 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 // Inline import types retain a script declaration file's global scope.
@@ -70,11 +70,11 @@ func (tx *DeclarationMetadataTransformer) TransformSourceFile(file *ast.SourceFi
 		globalImports[original] = true
 	}
 	bindings := map[string]bool{}
-	var usedGlobals []tsplus.Operation
+	var usedGlobals []neoscript.Operation
 	var visit func(*ast.Node) bool
 	visit = func(n *ast.Node) bool {
 		if ast.IsIdentifier(n) {
-			if op, found := tx.EmitContext().TsPlusDeclarationGlobal(n); found {
+			if op, found := tx.EmitContext().NeoscriptDeclarationGlobal(n); found {
 				usedGlobals = append(usedGlobals, op)
 			} else if op, found := tx.globalUses[tx.EmitContext().MostOriginal(n)]; found {
 				usedGlobals = append(usedGlobals, op)

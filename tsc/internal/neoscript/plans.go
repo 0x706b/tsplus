@@ -1,4 +1,4 @@
-package tsplus
+package neoscript
 
 import (
 	"iter"

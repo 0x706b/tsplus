@@ -20,20 +20,20 @@
                     },
                     "description": "Specify Node.js transformers (unsupported by this compiler)."
                 },
-                "tsPlusConfig": {
+                "neoscriptConfig": {
                     "type": "string",
-                    "description": "Specify the ts-plus import and trace mapping file."
+                    "description": "Specify the neoscript import and trace mapping file."
                 },
-                "tsPlusTypes": {
+                "neoscriptTypes": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     },
-                    "description": "Specify ts-plus external annotation files or modules."
+                    "description": "Specify neoscript external annotation files or modules."
                 },
-                "tsPlusEnabled": {
+                "neoscriptEnabled": {
                     "type": "boolean",
-                    "description": "Enable ts-plus annotations and language features."
+                    "description": "Enable neoscript annotations and language features."
                 },
                 "allowJs": {
                     "type": "boolean",

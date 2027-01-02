@@ -17,15 +17,15 @@ import {
     test,
 } from "node:test";
 import { fileURLToPath } from "node:url";
-import tsplus from "../dist/index.js";
+import neoscript from "../dist/index.js";
 
 const packageRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const repoRoot = resolve(packageRoot, "..", "..");
 
-describe("vite-plugin-tsplus workspace", () => {
+describe("vite-plugin-neoscript workspace", () => {
     test("default export creates a pre-transform Vite plugin", () => {
-        const plugin = tsplus();
-        assert.equal(plugin.name, "vite-plugin-tsplus");
+        const plugin = neoscript();
+        assert.equal(plugin.name, "vite-plugin-neoscript");
         assert.equal(plugin.enforce, "pre");
     });
 
@@ -36,7 +36,7 @@ describe("vite-plugin-tsplus workspace", () => {
             `expected local workspace resolution, got ${resolved}`,
         );
 
-        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-tsplus-smoke-")));
+        const dir = realpathSync(mkdtempSync(join(tmpdir(), "vite-plugin-neoscript-smoke-")));
         t.after(() => rmSync(dir, { recursive: true, force: true }));
         const tsconfig = join(dir, "tsconfig.json");
         writeFileSync(
@@ -47,7 +47,7 @@ describe("vite-plugin-tsplus workspace", () => {
                     module: "ESNext",
                     moduleResolution: "bundler",
                     sourceMap: true,
-                    tsPlusEnabled: true,
+                    neoscriptEnabled: true,
                 },
                 files: ["index.ts"],
             }),
@@ -63,7 +63,7 @@ describe("vite-plugin-tsplus workspace", () => {
             try {
                 const project = snapshot.getConfiguredProject(tsconfig);
                 assert.ok(project, "expected configured project");
-                const watchInputs = await project.program.getTsPlusWatchInputs();
+                const watchInputs = await project.program.getNeoscriptWatchInputs();
                 assert.ok(watchInputs.some(i => i.kind === "file" && i.path === tsconfig && i.exists));
             }
             finally {
@@ -94,7 +94,7 @@ describe("vite-plugin-tsplus workspace", () => {
                 throw new Error("Expected default export function");
             }
             const plugin = mod.default();
-            if (plugin.name !== "vite-plugin-tsplus") {
+            if (plugin.name !== "vite-plugin-neoscript") {
                 throw new Error("Unexpected plugin name: " + plugin.name);
             }
         `;

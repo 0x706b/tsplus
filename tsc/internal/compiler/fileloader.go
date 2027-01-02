@@ -238,7 +238,7 @@ func processAllProgramFiles(
 				// !!! error on unknown name
 			}
 		}
-		loader.addTsPlusLibraryTask()
+		loader.addNeoscriptLibraryTask()
 	}
 
 	if len(rootFiles) > 0 && !opts.SkipModuleResolution {

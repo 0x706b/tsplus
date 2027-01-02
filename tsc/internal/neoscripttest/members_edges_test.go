@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -7,12 +7,12 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
-func TestTsPlusMembersRejectReferencePositions(t *testing.T) {
+func TestNeoscriptMembersRejectReferencePositions(t *testing.T) {
 	t.Parallel()
 
 	for _, member := range []string{"box.content", "box.version", "Box.empty"} {
@@ -42,7 +42,7 @@ func TestTsPlusMembersRejectReferencePositions(t *testing.T) {
 				file := p.GetSourceFile("/src/main.ts")
 				c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 				defer release()
-				prepared, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript)
+				prepared, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -56,7 +56,7 @@ func TestTsPlusMembersRejectReferencePositions(t *testing.T) {
 	}
 }
 
-func TestTsPlusMembersNativeReferencePositions(t *testing.T) {
+func TestNeoscriptMembersNativeReferencePositions(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
@@ -73,7 +73,7 @@ delete box.version;
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusMembersRejectOptionalChains(t *testing.T) {
+func TestNeoscriptMembersRejectOptionalChains(t *testing.T) {
 	t.Parallel()
 
 	for _, expression := range []string{
@@ -97,7 +97,7 @@ declare const outer: { box: Box<number> } | undefined;
 			file := p.GetSourceFile("/src/main.ts")
 			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 			defer release()
-			prepared, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript)
+			prepared, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -110,12 +110,12 @@ declare const outer: { box: Box<number> } | undefined;
 	}
 }
 
-func TestTsPlusMembersGetterArityAndTrace(t *testing.T) {
+func TestNeoscriptMembersGetterArityAndTrace(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
 /** @@ getter Box traced */
-export declare const traced: <A>(self: Box<A>, __tsplusTrace: string) => A;
+export declare const traced: <A>(self: Box<A>, __neoscriptTrace: string) => A;
 /** @@ getter Box optional */
 export declare function optional<A>(self: Box<A>, n?: number): A;
 /** @@ getter Box tuple */
@@ -132,7 +132,7 @@ export const rest: string = box.tuple;
 	defer release()
 	traces := 0
 	for _, node := range memberNodes(file, ast.KindPropertyAccessExpression) {
-		result, ok := c.TsPlusResult(node)
+		result, ok := c.NeoscriptResult(node)
 		if !ok || len(result.Plan.Traces) == 0 {
 			continue
 		}
@@ -148,13 +148,13 @@ export const rest: string = box.tuple;
 	}
 }
 
-func TestTsPlusMembersGetterInvalidDeclarations(t *testing.T) {
+func TestNeoscriptMembersGetterInvalidDeclarations(t *testing.T) {
 	t.Parallel()
 
 	for _, signature := range []string{
 		"(self: Box<number>, required: number): number",
-		"(self: Box<number>, __tsplusTrace: string, extra: number): number",
-		"(self: Box<number>, ___tsplusTrace: string): number",
+		"(self: Box<number>, __neoscriptTrace: string, extra: number): number",
+		"(self: Box<number>, ___neoscriptTrace: string): number",
 		"(self: Box<number>, ...required: [number]): number",
 		"(...self: Box<number>[]): number",
 		"(): number",
@@ -178,7 +178,7 @@ func TestTsPlusMembersGetterInvalidDeclarations(t *testing.T) {
 	}
 }
 
-func TestTsPlusMembersGetterChecksUnusedReplacedDeclarations(t *testing.T) {
+func TestNeoscriptMembersGetterChecksUnusedReplacedDeclarations(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
@@ -200,7 +200,7 @@ export declare const notCallable: number;`,
 	}
 }
 
-func TestTsPlusMembersSyntheticAndRuntimeCompanions(t *testing.T) {
+func TestNeoscriptMembersSyntheticAndRuntimeCompanions(t *testing.T) {
 	t.Parallel()
 
 	source := membersBox + `
@@ -236,7 +236,7 @@ export const collision: "static" = Collision.value;
 	counts := map[string]int{}
 	for _, kind := range []ast.Kind{ast.KindCallExpression, ast.KindPropertyAccessExpression} {
 		for _, node := range memberNodes(file, kind) {
-			result, ok := c.TsPlusResult(node)
+			result, ok := c.NeoscriptResult(node)
 			if !ok {
 				continue
 			}
@@ -256,13 +256,13 @@ export const collision: "static" = Collision.value;
 	}
 }
 
-func TestTsPlusMembersNativeCallsKeepOrdinaryNarrowing(t *testing.T) {
+func TestNeoscriptMembersNativeCallsKeepOrdinaryNarrowing(t *testing.T) {
 	t.Parallel()
 
 	for _, disabled := range []bool{false, true} {
 		options := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}}
 		if disabled {
-			options.TsPlusEnabled = core.TSFalse
+			options.NeoscriptEnabled = core.TSFalse
 		}
 		p := newProgram(t, map[string]string{"/src/main.ts": `
 export declare const guard: { (): boolean; value: unknown };

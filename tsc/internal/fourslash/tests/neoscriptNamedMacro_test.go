@@ -7,11 +7,11 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/testutil"
 )
 
-func TestTsPlusNamedDoBeforeDiagnostics(t *testing.T) {
+func TestNeoscriptNamedDoBeforeDiagnostics(t *testing.T) {
 	t.Parallel()
 	defer testutil.RecoverAndFail(t, "Panic on fourslash test")
 	f, done := fourslash.NewFourslash(t, nil, `// @strict: true
-// @tsPlusEnabled: true
+// @neoscriptEnabled: true
 // @Filename: lib.ts
 /** @@ type Box */
 export interface Box<A> { value:A }

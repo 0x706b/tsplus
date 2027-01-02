@@ -175,23 +175,23 @@ var commonOptionsWithBuild = []*CommandLineOption{
 		DefaultValueDescription:  false,
 	},
 	{
-		Name:                    "tsPlusEnabled",
+		Name:                    "neoscriptEnabled",
 		Kind:                    CommandLineOptionTypeBoolean,
 		Category:                diagnostics.Language_and_Environment,
-		Description:             diagnostics.Enable_ts_plus_annotations_and_language_features,
+		Description:             diagnostics.Enable_neoscript_annotations_and_language_features,
 		DefaultValueDescription: true,
 	},
 	{
-		Name:        "tsPlusConfig",
+		Name:        "neoscriptConfig",
 		Kind:        CommandLineOptionTypeString,
 		Category:    diagnostics.Language_and_Environment,
-		Description: diagnostics.Specify_the_ts_plus_import_and_trace_mapping_file,
+		Description: diagnostics.Specify_the_neoscript_import_and_trace_mapping_file,
 	},
 	{
-		Name:        "tsPlusTypes",
+		Name:        "neoscriptTypes",
 		Kind:        CommandLineOptionTypeList,
 		Category:    diagnostics.Language_and_Environment,
-		Description: diagnostics.Specify_ts_plus_external_annotation_files_or_modules,
+		Description: diagnostics.Specify_neoscript_external_annotation_files_or_modules,
 	},
 	{
 		Name:                    "transformers",
@@ -1044,8 +1044,8 @@ var commandLineOptionElements = map[string]*CommandLineOption{
 		Name: "types",
 		Kind: CommandLineOptionTypeString,
 	},
-	"tsPlusTypes": {
-		Name: "tsPlusTypes",
+	"neoscriptTypes": {
+		Name: "neoscriptTypes",
 		Kind: CommandLineOptionTypeString,
 	},
 	"moduleSuffixes": {
@@ -1336,7 +1336,7 @@ var LibMap = collections.NewOrderedMapFromList([]collections.MapEntry[string, an
 	{Key: "esnext.temporal", Value: "lib.esnext.temporal.d.ts"},
 	{Key: "decorators", Value: "lib.decorators.d.ts"},
 	{Key: "decorators.legacy", Value: "lib.decorators.legacy.d.ts"},
-	{Key: "tsplus", Value: "lib.tsplus.d.ts"},
+	{Key: "neoscript", Value: "lib.neoscript.d.ts"},
 })
 
 var moduleResolutionOptionMap = collections.NewOrderedMapFromList([]collections.MapEntry[string, any]{

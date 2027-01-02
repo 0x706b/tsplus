@@ -100,17 +100,17 @@ func TestWatchedFilesOmitsNetworkPaths(t *testing.T) {
 	}
 }
 
-type tsPlusWatchClient struct {
+type neoscriptWatchClient struct {
 	noopClient
 	watchers []*lsproto.FileSystemWatcher
 }
 
-func (c *tsPlusWatchClient) WatchFiles(_ context.Context, _ WatcherID, watchers []*lsproto.FileSystemWatcher) error {
+func (c *neoscriptWatchClient) WatchFiles(_ context.Context, _ WatcherID, watchers []*lsproto.FileSystemWatcher) error {
 	c.watchers = append(c.watchers, watchers...)
 	return nil
 }
 
-func TestTsPlusExternalInputWatch(t *testing.T) {
+func TestNeoscriptExternalInputWatch(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -126,14 +126,14 @@ func TestTsPlusExternalInputWatch(t *testing.T) {
 
 			path := tspath.RootedFilePathFromNormalized("/" + test.file)
 			files := map[string]any{
-				"/p/tsconfig.json": strings.Replace(tsPlusProjectConfig, `"strict":true`, `"strict":true,"tsPlusConfig":"../`+test.file+`"`, 1),
-				"/p/main.ts":       tsPlusProjectMain,
-				"/p/model.ts":      tsPlusProjectModel,
-				"/p/extensions.ts": tsPlusProjectExtension,
+				"/p/tsconfig.json": strings.Replace(neoscriptProjectConfig, `"strict":true`, `"strict":true,"neoscriptConfig":"../`+test.file+`"`, 1),
+				"/p/main.ts":       neoscriptProjectMain,
+				"/p/model.ts":      neoscriptProjectModel,
+				"/p/extensions.ts": neoscriptProjectExtension,
 				path.AsString():    `{"importMap":{"^/p/extensions.ts$":"before-module"}}`,
 			}
 			fs := bundled.WrapFS(vfstest.FromMap(files, tspath.CaseSensitive))
-			client := &tsPlusWatchClient{}
+			client := &neoscriptWatchClient{}
 			caps := &lsproto.ResolvedClientCapabilities{}
 			caps.Workspace.DidChangeWatchedFiles.RelativePatternSupport = test.relative
 			ctx := lsproto.WithClientCapabilities(t.Context(), caps)
@@ -142,8 +142,8 @@ func TestTsPlusExternalInputWatch(t *testing.T) {
 				CheckerPoolOptions: CheckerPoolOptions{MaxCheckers: 4}, DebounceDelay: time.Hour, WatchEnabled: true,
 			}})
 			t.Cleanup(s.Close)
-			s.DidOpenFile(ctx, "file:///p/main.ts", 1, tsPlusProjectMain, lsproto.LanguageKindTypeScript)
-			service := tsPlusProjectService(t, s)
+			s.DidOpenFile(ctx, "file:///p/main.ts", 1, neoscriptProjectMain, lsproto.LanguageKindTypeScript)
+			service := neoscriptProjectService(t, s)
 			s.WaitForBackgroundTasks()
 			base := lsproto.URI("file:///")
 			want := lsproto.PatternOrRelativePattern{Pattern: &test.pattern}
@@ -169,16 +169,16 @@ func TestTsPlusExternalInputWatch(t *testing.T) {
 			}
 			assert.Equal(t, matches, 1, "expected one exact watch for "+test.file)
 
-			before := observeTsPlusProject(t, service)
+			before := observeNeoscriptProject(t, service)
 			assert.Assert(t, strings.Contains(before.Output["/p/main.js"], `"before-module"`))
 			const afterMap = `{"importMap":{"^/p/extensions.ts$":"after-module"}}`
 			files[path.AsString()] = afterMap
 			assert.NilError(t, fs.WriteFile(path, afterMap))
 			s.DidChangeWatchedFiles(ctx, []*lsproto.FileEvent{{Uri: lsconv.FileNameToDocumentURI(path), Type: lsproto.FileChangeTypeChanged}})
-			after := observeTsPlusProject(t, tsPlusProjectService(t, s))
+			after := observeNeoscriptProject(t, neoscriptProjectService(t, s))
 			assert.Assert(t, strings.Contains(after.Output["/p/main.js"], `"after-module"`))
-			fresh, _ := newTsPlusProjectSession(t, files)
-			assert.DeepEqual(t, after, observeTsPlusProject(t, tsPlusProjectService(t, fresh)))
+			fresh, _ := newNeoscriptProjectSession(t, files)
+			assert.DeepEqual(t, after, observeNeoscriptProject(t, neoscriptProjectService(t, fresh)))
 		})
 	}
 }

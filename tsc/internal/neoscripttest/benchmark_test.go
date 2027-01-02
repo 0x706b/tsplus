@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -69,7 +69,7 @@ export function array<A extends readonly unknown[]>(...args:[element:Show<A[numb
 	return source.String()
 }
 
-func BenchmarkTsPlusCheck(b *testing.B) {
+func BenchmarkNeoscriptCheck(b *testing.B) {
 	for _, kind := range []string{"ordinary", "operator-fallback", "operator-chain", "fluent", "fluent-chain", "derivation", "recursive", "union"} {
 		for _, size := range []int{10, 100} {
 			for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
@@ -78,7 +78,7 @@ func BenchmarkTsPlusCheck(b *testing.B) {
 				}
 				b.Run(fmt.Sprintf("%s/%d/%v", kind, size, enabled), func(b *testing.B) {
 					files := map[string]string{"/src/main.ts": benchmarkSource(kind, size)}
-					options := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: enabled}
+					options := &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, NeoscriptEnabled: enabled}
 					b.ReportAllocs()
 					b.ResetTimer()
 					for range b.N {
@@ -93,9 +93,9 @@ func BenchmarkTsPlusCheck(b *testing.B) {
 	}
 }
 
-// BenchmarkTsPlusCheckerMemory measures retained semantic heaps after binding a
+// BenchmarkNeoscriptCheckerMemory measures retained semantic heaps after binding a
 // shared program. It excludes program construction but includes pool bookkeeping.
-func BenchmarkTsPlusCheckerMemory(b *testing.B) {
+func BenchmarkNeoscriptCheckerMemory(b *testing.B) {
 	for _, count := range []int{1, 2, 4} {
 		b.Run(strconv.Itoa(count), func(b *testing.B) {
 			var retained int64

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
-func TestTsPlusSkippedJavaScriptStillEmitsDeclarations(t *testing.T) {
+func TestNeoscriptSkippedJavaScriptStillEmitsDeclarations(t *testing.T) {
 	t.Parallel()
 	for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
 		t.Run(fmt.Sprint(enabled), func(t *testing.T) {
@@ -18,7 +18,7 @@ func TestTsPlusSkippedJavaScriptStillEmitsDeclarations(t *testing.T) {
 			p := newProgram(t, map[string]string{
 				"/src/main.js":  `export const value = 1;`,
 				"/src/other.js": `export const value = 2;`,
-			}, []string{"/src/main.js", "/src/other.js"}, &core.CompilerOptions{TsPlusEnabled: enabled, AllowJs: core.TSTrue, Declaration: core.TSTrue, Types: []string{}})
+			}, []string{"/src/main.js", "/src/other.js"}, &core.CompilerOptions{NeoscriptEnabled: enabled, AllowJs: core.TSTrue, Declaration: core.TSTrue, Types: []string{}})
 			var mu sync.Mutex
 			outputs := map[string]string{}
 			result := p.Emit(t.Context(), compiler.EmitOptions{WriteFile: func(path tspath.RootedFilePath, text string, _ *compiler.WriteFileData) error {

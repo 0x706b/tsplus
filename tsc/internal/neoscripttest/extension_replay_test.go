@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -6,10 +6,10 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func TestTsPlusOperationBlockedInferencePreparation(t *testing.T) {
+func TestNeoscriptOperationBlockedInferencePreparation(t *testing.T) {
 	t.Parallel()
 
 	for _, expression := range []string{"(box + 1)", "(box[0])"} {
@@ -42,20 +42,20 @@ export const result=use(` + expression + `,"label");`
 			}
 			visit(file.AsNode())
 			c.GetContextualType(outer.Arguments()[1], checker.ContextFlagsIgnoreNodeInferences)
-			if _, ok := c.TsPlusResult(inner); ok {
+			if _, ok := c.NeoscriptResult(inner); ok {
 				t.Fatal("blocked inference published a lowering plan")
 			}
-			if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript); err != nil {
+			if _, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript); err != nil {
 				t.Fatal(err)
 			}
-			if result, ok := c.TsPlusResult(inner); !ok || len(result.Plan.Operations) != 1 {
+			if result, ok := c.NeoscriptResult(inner); !ok || len(result.Plan.Operations) != 1 {
 				t.Fatal("normal preparation lost selected operation")
 			}
 		})
 	}
 }
 
-func TestTsPlusOperationCachedWrapperReplay(t *testing.T) {
+func TestNeoscriptOperationCachedWrapperReplay(t *testing.T) {
 	t.Parallel()
 
 	for _, operation := range []string{"box+box", "box[\"key\"]", "box.content", "box.current", "box.f(1)", "box(1)"} {
@@ -92,20 +92,20 @@ export const result=pick(wrap(` + operation + `),"b");`
 					file := p.GetSourceFile("/src/main.ts")
 					c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 					var call *ast.Node
-					for _, node := range tsPlusNodes(file, ast.KindCallExpression) {
+					for _, node := range neoscriptNodes(file, ast.KindCallExpression) {
 						if ast.IsIdentifier(node.Expression()) && node.Expression().Text() == "pick" {
 							call = node
 						}
 					}
 					checker.GetResolvedSignatureForSignatureHelp(call, 2, c)
 					for _, kind := range []ast.Kind{ast.KindBinaryExpression, ast.KindElementAccessExpression, ast.KindPropertyAccessExpression} {
-						for _, node := range tsPlusNodes(file, kind) {
-							if _, ok := c.TsPlusResult(node); ok {
+						for _, node := range neoscriptNodes(file, kind) {
+							if _, ok := c.NeoscriptResult(node); ok {
 								t.Fatal("signature help published a selection")
 							}
 						}
 					}
-					if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript); err != nil {
+					if _, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript); err != nil {
 						t.Fatal(err)
 					}
 					release()
@@ -126,7 +126,7 @@ export const result=pick(wrap(` + operation + `),"b");`
 	}
 }
 
-func TestTsPlusUnionUnifierResolvedBeforeUnion(t *testing.T) {
+func TestNeoscriptUnionUnifierResolvedBeforeUnion(t *testing.T) {
 	t.Parallel()
 
 	source := unificationTypes + `export type Named=A|B; export const first=unify(a); export const inferred=Math.random()?a:b; const check:Unified<Named>=inferred;`
@@ -135,7 +135,7 @@ func TestTsPlusUnionUnifierResolvedBeforeUnion(t *testing.T) {
 	file := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
-	if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, "inferred"))); got != "Unified<A | B>" {
+	if got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, file, "inferred"))); got != "Unified<A | B>" {
 		t.Fatalf("unified = %s", got)
 	}
 }

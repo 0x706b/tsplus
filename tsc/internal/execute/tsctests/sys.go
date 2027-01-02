@@ -22,8 +22,8 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/contentmappertest"
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/fsbaselineutil"
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/harnessutil"
+	"github.com/microsoft/TypeScript/tsc/internal/testutil/neoscriptbaseline"
 	"github.com/microsoft/TypeScript/tsc/internal/testutil/stringtestutil"
-	"github.com/microsoft/TypeScript/tsc/internal/testutil/tsplusbaseline"
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs"
@@ -97,30 +97,30 @@ func NewTscSystem(files FileMap, caseSensitivity tspath.CaseSensitivity, cwd tsp
 		fs: &testFs{
 			FS: vfstest.FromMapWithClock(files, caseSensitivity, clock),
 		},
-		cwd:                  cwd,
-		outputIsTTY:          true,
-		clock:                clock,
-		defaultTsPlusEnabled: core.TSFalse,
-		tsPlusBaseline:       tsplusbaseline.New(),
+		cwd:                     cwd,
+		outputIsTTY:             true,
+		clock:                   clock,
+		defaultNeoscriptEnabled: core.TSFalse,
+		neoscriptBaseline:       neoscriptbaseline.New(),
 	}
 }
 
 func GetFileMapWithBuild(files FileMap, commandLineArgs []string) FileMap {
-	return GetFileMapWithBuildAndTsPlusDefault(files, commandLineArgs, core.TSFalse)
+	return GetFileMapWithBuildAndNeoscriptDefault(files, commandLineArgs, core.TSFalse)
 }
 
-// GetFileMapWithBuildAndTsPlusDefault applies a fallback only to this build's unset ts-plus options.
-func GetFileMapWithBuildAndTsPlusDefault(files FileMap, commandLineArgs []string, defaultTsPlusEnabled core.Tristate) FileMap {
-	return getFileMapWithBuildAndTsPlusDefault(files, commandLineArgs, defaultTsPlusEnabled, nil)
+// GetFileMapWithBuildAndNeoscriptDefault applies a fallback only to this build's unset neoscript options.
+func GetFileMapWithBuildAndNeoscriptDefault(files FileMap, commandLineArgs []string, defaultNeoscriptEnabled core.Tristate) FileMap {
+	return getFileMapWithBuildAndNeoscriptDefault(files, commandLineArgs, defaultNeoscriptEnabled, nil)
 }
 
-func getFileMapWithBuildAndTsPlusDefault(files FileMap, commandLineArgs []string, defaultTsPlusEnabled core.Tristate, projection *tsplusbaseline.Projection) FileMap {
+func getFileMapWithBuildAndNeoscriptDefault(files FileMap, commandLineArgs []string, defaultNeoscriptEnabled core.Tristate, projection *neoscriptbaseline.Projection) FileMap {
 	sys := newTestSys(&tscInput{
 		files: maps.Clone(files),
 	}, false)
-	sys.defaultTsPlusEnabled = defaultTsPlusEnabled
+	sys.defaultNeoscriptEnabled = defaultNeoscriptEnabled
 	if projection != nil {
-		sys.tsPlusBaseline = projection
+		sys.neoscriptBaseline = projection
 	}
 	execute.CommandLine(context.Background(), sys, commandLineArgs, sys)
 	sys.fs.writtenFiles.Range(func(fileName tspath.RootedFilePath) bool {
@@ -169,7 +169,7 @@ func newTestSys(tscInput *tscInput, forIncrementalCorrectness bool) *TestSys {
 		DefaultLibs:  func() *collections.SyncSet[tspath.RootedPath] { return sys.fs.defaultLibs },
 		WrittenFiles: &sys.fs.writtenFiles,
 	}
-	sys.fsDiffer.FormatContent = sys.projectTsPlusBaselineFile
+	sys.fsDiffer.FormatContent = sys.projectNeoscriptBaselineFile
 
 	// Ensure the default library file is present
 	sys.ensureLibPathExists("lib.d.ts")
@@ -191,14 +191,14 @@ type TestSys struct {
 	forIncrementalCorrectness bool
 	mockWatchBackend          *MockWatchBackend
 
-	fs                   *testFs
-	defaultLibraryPath   tspath.RootedDirectoryPath
-	cwd                  tspath.RootedDirectoryPath
-	env                  map[string]string
-	outputIsTTY          bool
-	clock                *TestClock
-	defaultTsPlusEnabled core.Tristate
-	tsPlusBaseline       *tsplusbaseline.Projection
+	fs                      *testFs
+	defaultLibraryPath      tspath.RootedDirectoryPath
+	cwd                     tspath.RootedDirectoryPath
+	env                     map[string]string
+	outputIsTTY             bool
+	clock                   *TestClock
+	defaultNeoscriptEnabled core.Tristate
+	neoscriptBaseline       *neoscriptbaseline.Projection
 }
 
 var (
@@ -240,8 +240,8 @@ func (s *TestSys) ensureLibPathExists(path string) {
 	}
 }
 
-func (s *TestSys) DefaultTsPlusEnabled() core.Tristate {
-	return s.defaultTsPlusEnabled
+func (s *TestSys) DefaultNeoscriptEnabled() core.Tristate {
+	return s.defaultNeoscriptEnabled
 }
 
 func (s *TestSys) DefaultLibraryPath() tspath.RootedDirectoryPath {
@@ -488,8 +488,8 @@ var (
 func (s *TestSys) baselineOutput(baseline io.Writer) {
 	fmt.Fprint(baseline, "\nOutput::\n")
 	output := s.getOutput(false)
-	if s.tsPlusBaseline != nil {
-		output = s.tsPlusBaseline.Output(output)
+	if s.neoscriptBaseline != nil {
+		output = s.neoscriptBaseline.Output(output)
 	}
 	fmt.Fprint(baseline, output)
 }

@@ -4006,13 +4006,13 @@ var Annotation_of_a_derive_extension_on_a_type_must_have_the_form_derive_nominal
 
 var Annotation_of_a_no_inherit_extension_must_have_the_form_no_inherit_typename = &Message{code: 50024, category: CategoryError, key: "Annotation_of_a_no_inherit_extension_must_have_the_form_no_inherit_typename_50024", text: "Annotation of a no-inherit extension must have the form '@@ no-inherit [typename]"}
 
-var Enable_ts_plus_annotations_and_language_features = &Message{code: 50025, category: CategoryMessage, key: "Enable_ts_plus_annotations_and_language_features_50025", text: "Enable ts-plus annotations and language features."}
+var Enable_neoscript_annotations_and_language_features = &Message{code: 50025, category: CategoryMessage, key: "Enable_neoscript_annotations_and_language_features_50025", text: "Enable neoscript annotations and language features."}
 
-var Invalid_ts_plus_input_Colon_0 = &Message{code: 50100, category: CategoryError, key: "Invalid_ts_plus_input_Colon_0_50100", text: "Invalid ts-plus input: {0}"}
+var Invalid_neoscript_input_Colon_0 = &Message{code: 50100, category: CategoryError, key: "Invalid_neoscript_input_Colon_0_50100", text: "Invalid neoscript input: {0}"}
 
-var Specify_the_ts_plus_import_and_trace_mapping_file = &Message{code: 50101, category: CategoryMessage, key: "Specify_the_ts_plus_import_and_trace_mapping_file_50101", text: "Specify the ts-plus import and trace mapping file."}
+var Specify_the_neoscript_import_and_trace_mapping_file = &Message{code: 50101, category: CategoryMessage, key: "Specify_the_neoscript_import_and_trace_mapping_file_50101", text: "Specify the neoscript import and trace mapping file."}
 
-var Specify_ts_plus_external_annotation_files_or_modules = &Message{code: 50102, category: CategoryMessage, key: "Specify_ts_plus_external_annotation_files_or_modules_50102", text: "Specify ts-plus external annotation files or modules."}
+var Specify_neoscript_external_annotation_files_or_modules = &Message{code: 50102, category: CategoryMessage, key: "Specify_neoscript_external_annotation_files_or_modules_50102", text: "Specify neoscript external annotation files or modules."}
 
 var Specify_Node_js_transformers_unsupported_by_this_compiler = &Message{code: 50103, category: CategoryMessage, key: "Specify_Node_js_transformers_unsupported_by_this_compiler_50103", text: "Specify Node.js transformers (unsupported by this compiler)."}
 
@@ -4124,7 +4124,7 @@ var TailRec_Colon_the_recursive_function_binding_must_not_be_reassigned = &Messa
 
 var TailRec_Colon_direct_eval_in_the_containing_file_can_mutate_the_recursive_binding = &Message{code: 50252, category: CategoryError, key: "TailRec_Colon_direct_eval_in_the_containing_file_can_mutate_the_recursive_binding_50252", text: "TailRec: direct eval in the containing file can mutate the recursive binding."}
 
-var Single_file_transpilation_requires_tsPlusEnabled_Colon_false_use_full_program_emit_for_ts_plus_semantics = &Message{code: 50253, category: CategoryError, key: "Single_file_transpilation_requires_tsPlusEnabled_Colon_false_use_full_program_emit_for_ts_plus_seman_50253", text: "Single-file transpilation requires tsPlusEnabled: false; use full-program emit for ts-plus semantics."}
+var Single_file_transpilation_requires_neoscriptEnabled_Colon_false_use_full_program_emit_for_neoscript_semantics = &Message{code: 50253, category: CategoryError, key: "Single_file_transpilation_requires_neoscriptEnabled_Colon_false_use_full_program_emit_for_neoscript__50253", text: "Single-file transpilation requires neoscriptEnabled: false; use full-program emit for neoscript semantics."}
 
 var An_extension_requiring_an_import_cannot_be_lowered_in_a_script_without_changing_its_global_scope_add_export_to_make_the_consumer_a_module = &Message{code: 50254, category: CategoryError, key: "An_extension_requiring_an_import_cannot_be_lowered_in_a_script_without_changing_its_global_scope_add_50254", text: "An extension requiring an import cannot be lowered in a script without changing its global scope; add export {} to make the consumer a module."}
 
@@ -6721,10 +6721,10 @@ var allMessages = [...]**Message{
 	&Global_import_path_cannot_be_relative,
 	&Annotation_of_a_derive_extension_on_a_type_must_have_the_form_derive_nominal,
 	&Annotation_of_a_no_inherit_extension_must_have_the_form_no_inherit_typename,
-	&Enable_ts_plus_annotations_and_language_features,
-	&Invalid_ts_plus_input_Colon_0,
-	&Specify_the_ts_plus_import_and_trace_mapping_file,
-	&Specify_ts_plus_external_annotation_files_or_modules,
+	&Enable_neoscript_annotations_and_language_features,
+	&Invalid_neoscript_input_Colon_0,
+	&Specify_the_neoscript_import_and_trace_mapping_file,
+	&Specify_neoscript_external_annotation_files_or_modules,
 	&Specify_Node_js_transformers_unsupported_by_this_compiler,
 	&Configured_Node_js_transformers_are_not_supported_by_this_compiler_Remove_transformers_from_compilerOptions_TypeScript_Program_and_AST_plugins_cannot_run_in_the_Go_compiler,
 	&Optional_chain_Do_and_Bind_macros_are_not_supported,
@@ -6780,7 +6780,7 @@ var allMessages = [...]**Message{
 	&TailRec_Colon_the_function_must_end_with_an_unconditional_return_or_throw,
 	&TailRec_Colon_the_recursive_function_binding_must_not_be_reassigned,
 	&TailRec_Colon_direct_eval_in_the_containing_file_can_mutate_the_recursive_binding,
-	&Single_file_transpilation_requires_tsPlusEnabled_Colon_false_use_full_program_emit_for_ts_plus_semantics,
+	&Single_file_transpilation_requires_neoscriptEnabled_Colon_false_use_full_program_emit_for_neoscript_semantics,
 	&An_extension_requiring_an_import_cannot_be_lowered_in_a_script_without_changing_its_global_scope_add_export_to_make_the_consumer_a_module,
 	&A_global_import_in_this_declaration_position_requires_module_scope_add_export_to_the_source_file,
 	&A_using_declaration_cannot_span_a_Bind_continuation,

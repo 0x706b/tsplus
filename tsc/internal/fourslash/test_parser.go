@@ -173,7 +173,7 @@ func hasUnsupportedGlobalOptionsWithConfig(globalOptions map[string]string) bool
 		switch strings.ToLower(option) {
 		case "symlink", "link", "usecasesensitivefilenames":
 			continue
-		case "tsplusenabled":
+		case "neoscriptenabled":
 			// This directive supplies a harness default, not an override of configured options.
 			continue
 		default:

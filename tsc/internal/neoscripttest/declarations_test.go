@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusDeclarationGlobals(t *testing.T) {
+func TestNeoscriptDeclarationGlobals(t *testing.T) {
 	t.Parallel()
 
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
@@ -59,7 +59,7 @@ const p:Public={model,factory:n=>({value:n}),nested:{text:"x"}};
 // @ts-expect-error preserved model type
 const bad:string=model.value;
 `,
-					}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: core.TSFalse})
+					}, []string{"/src/main.ts"}, &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Types: []string{}, NeoscriptEnabled: core.TSFalse})
 					requireNoDiagnostics(t, diagnostics(t.Context(), consumer))
 					if again := emit(t, p)["/out/lib.d.ts"]; declaration != again {
 						t.Fatalf("repeated declaration emit changed:\n%s\nAGAIN:\n%s", declaration, again)
@@ -73,7 +73,7 @@ const bad:string=model.value;
 	}
 }
 
-func TestTsPlusDeclarationNestedMetadata(t *testing.T) {
+func TestNeoscriptDeclarationNestedMetadata(t *testing.T) {
 	t.Parallel()
 
 	for _, remove := range []bool{false, true} {

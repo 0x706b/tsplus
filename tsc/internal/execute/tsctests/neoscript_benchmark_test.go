@@ -12,26 +12,26 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
-// BenchmarkTsPlusWatch measures a complete mock watch cycle, including checking
+// BenchmarkNeoscriptWatch measures a complete mock watch cycle, including checking
 // and emit, but excluding OS notification delivery and debounce delays.
-func BenchmarkTsPlusWatch(b *testing.B) {
+func BenchmarkNeoscriptWatch(b *testing.B) {
 	for _, mode := range []string{"ordinary-disabled", "ordinary-enabled", "annotation", "map"} {
 		b.Run(mode, func(b *testing.B) {
 			const root = "/home/src/workspaces/project/"
 			files := FileMap{
-				root + "tsconfig.json": fmt.Sprintf(`{"compilerOptions":{"tsPlusEnabled":%v,"incremental":true,"module":"esnext","outDir":"out"},"files":["main.ts"]}`, mode != "ordinary-disabled"),
+				root + "tsconfig.json": fmt.Sprintf(`{"compilerOptions":{"neoscriptEnabled":%v,"incremental":true,"module":"esnext","outDir":"out"},"files":["main.ts"]}`, mode != "ordinary-disabled"),
 				root + "main.ts":       "export const value = 0;",
-				tsPlusDefaultLibPath: `/** @@ macro pipeable */ declare function Pipeable<F>(f:F):F;
+				neoscriptDefaultLibPath: `/** @@ macro pipeable */ declare function Pipeable<F>(f:F):F;
 /** @@ macro Derive */ declare function Derive<A>(explain?:"explain"):A;
 /** @@ macro Do */ declare function Do<A>(f:(_: {
 /** @@ macro Bind */ <X>(a:X):X
 })=>A):A;`,
 			}
 			if mode == "annotation" || mode == "map" {
-				files[root+"tsconfig.json"] = `{"compilerOptions":{"tsPlusEnabled":true,"incremental":true,"declaration":true,"module":"esnext","tsPlusConfig":"./maps.data","outDir":"out"},"files":["main.ts","model.ts","extensions.ts"]}`
+				files[root+"tsconfig.json"] = `{"compilerOptions":{"neoscriptEnabled":true,"incremental":true,"declaration":true,"module":"esnext","neoscriptConfig":"./maps.data","outDir":"out"},"files":["main.ts","model.ts","extensions.ts"]}`
 				files[root+"model.ts"] = `/** @@ type Box */ export interface Box {value:number}`
 				files[root+"main.ts"] = `import {Box} from "./model"; export const value = ({value:0} as Box).read();`
-				files[root+"extensions.ts"] = `/** @@ fluent Box read */ export function read(self:import("./model").Box,__tsplusTrace?:string):0{return 0}`
+				files[root+"extensions.ts"] = `/** @@ fluent Box read */ export function read(self:import("./model").Box,__neoscriptTrace?:string):0{return 0}`
 				files[root+"maps.data"] = `{"importMap":{".*extensions.ts$":"./extensions"},"traceMap":{".*main.ts$":"mapped0"}}`
 			}
 			sys := newTestSys(&tscInput{files: files}, false)

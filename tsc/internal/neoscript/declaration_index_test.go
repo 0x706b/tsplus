@@ -1,4 +1,4 @@
-package tsplus_test
+package neoscript_test
 
 import (
 	"fmt"
@@ -8,9 +8,9 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 func TestDeclarationIndex(t *testing.T) {
@@ -28,23 +28,23 @@ export const second = 2;`, core.ScriptKindTS)
 	for _, statement := range source.Statements.Nodes {
 		statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Parent = nil
 	}
-	sourceRecords, sourceErrors := parser.ExtractTsPlusAnnotations(source, true, false)
-	externalRecords, externalErrors := parser.ExtractTsPlusExternalAnnotations(source, metadata, "./library.js", span, []tsplus.ExternalDefinition{
-		{Name: "second", Kind: "const", Tags: []tsplus.ExternalTag{{Payload: "macro remove", Span: span}}},
+	sourceRecords, sourceErrors := parser.ExtractNeoscriptAnnotations(source, true, false)
+	externalRecords, externalErrors := parser.ExtractNeoscriptExternalAnnotations(source, metadata, "./library.js", span, []neoscript.ExternalDefinition{
+		{Name: "second", Kind: "const", Tags: []neoscript.ExternalTag{{Payload: "macro remove", Span: span}}},
 	})
 	if len(sourceErrors)+len(externalErrors) != 0 {
 		t.Fatalf("unexpected diagnostics: %v %v", sourceErrors, externalErrors)
 	}
-	plainRecords, _ := parser.ExtractTsPlusAnnotations(plain, true, false)
-	index := tsplus.NewIndex([]tsplus.FileAnnotations{
-		tsplus.NewFileAnnotations(tsplus.FileKey{Source: source}, sourceRecords, externalRecords),
-		tsplus.NewFileAnnotations(tsplus.FileKey{Source: other}, []tsplus.Annotation{{Kind: tsplus.AnnotationAuto, Declaration: other.Statements.Nodes[0]}}, nil),
-		tsplus.NewFileAnnotations(tsplus.FileKey{Source: plain}, plainRecords, nil),
+	plainRecords, _ := parser.ExtractNeoscriptAnnotations(plain, true, false)
+	index := neoscript.NewIndex([]neoscript.FileAnnotations{
+		neoscript.NewFileAnnotations(neoscript.FileKey{Source: source}, sourceRecords, externalRecords),
+		neoscript.NewFileAnnotations(neoscript.FileKey{Source: other}, []neoscript.Annotation{{Kind: neoscript.AnnotationAuto, Declaration: other.Statements.Nodes[0]}}, nil),
+		neoscript.NewFileAnnotations(neoscript.FileKey{Source: plain}, plainRecords, nil),
 	})
-	if !index.HasSignatureMetadata() || tsplus.NewIndex(nil).HasSignatureMetadata() {
+	if !index.HasSignatureMetadata() || neoscript.NewIndex(nil).HasSignatureMetadata() {
 		t.Fatal("incorrect inferred-signature metadata presence")
 	}
-	if got := slices.Collect(index.SourceAnnotations(source)); len(got) != 5 || got[0].Payload != "macro identity" || got[1].Payload != "macro remove" || got[2].Kind != tsplus.AnnotationLocation {
+	if got := slices.Collect(index.SourceAnnotations(source)); len(got) != 5 || got[0].Payload != "macro identity" || got[1].Payload != "macro remove" || got[2].Kind != neoscript.AnnotationLocation {
 		t.Fatalf("lost source ordering or overlays: %+v", got)
 	}
 	for i, want := range []struct {
@@ -75,7 +75,7 @@ export const second = 2;`, core.ScriptKindTS)
 	if len(plainRecords) != 0 || len(slices.Collect(index.SourceAnnotations(plain))) != 0 || len(slices.Collect(index.DeclarationAnnotations(plain.Statements.Nodes[0]))) != 0 {
 		t.Fatal("unannotated variables must not produce metadata")
 	}
-	if got := slices.Collect(index.DeclarationAnnotations(other.Statements.Nodes[0])); len(got) != 1 || got[0].Kind != tsplus.AnnotationAuto || got[0].DeclarationOwner() != other.Statements.Nodes[0] {
+	if got := slices.Collect(index.DeclarationAnnotations(other.Statements.Nodes[0])); len(got) != 1 || got[0].Kind != neoscript.AnnotationAuto || got[0].DeclarationOwner() != other.Statements.Nodes[0] {
 		t.Fatalf("foreign signature metadata is unavailable by identity: %+v", got)
 	}
 	// Iterators return values, not mutable index-owned storage.
@@ -91,18 +91,18 @@ export const second = 2;`, core.ScriptKindTS)
 func BenchmarkDeclarationIndexLookup(b *testing.B) {
 	for _, count := range []int{1, 100, 10000} {
 		b.Run(strconv.Itoa(count), func(b *testing.B) {
-			files := make([]tsplus.FileAnnotations, count)
+			files := make([]neoscript.FileAnnotations, count)
 			var source *ast.SourceFile
 			var declaration *ast.Node
 			for i := range files {
 				file := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: tspath.RootedFilePathFromNormalized(fmt.Sprintf("/file%d.ts", i))}, "export function value() {}", core.ScriptKindTS)
 				node := file.Statements.Nodes[0]
-				files[i] = tsplus.NewFileAnnotations(tsplus.FileKey{Source: file}, []tsplus.Annotation{{Kind: tsplus.AnnotationMacro, Declaration: node}}, nil)
+				files[i] = neoscript.NewFileAnnotations(neoscript.FileKey{Source: file}, []neoscript.Annotation{{Kind: neoscript.AnnotationMacro, Declaration: node}}, nil)
 				if i == 0 {
 					source, declaration = file, node
 				}
 			}
-			index := tsplus.NewIndex(files)
+			index := neoscript.NewIndex(files)
 			b.ReportAllocs()
 			b.ResetTimer()
 			for range b.N {

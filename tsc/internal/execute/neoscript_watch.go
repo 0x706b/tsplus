@@ -5,15 +5,15 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
-func (w *Watcher) tsPlusInputAffectsPath(path tspath.RootedPath) bool {
-	return w.program != nil && compiler.TsPlusInputAffectsPath(w.tsPlusInputs, w.caseSensitivity().PathKey(path), w.caseSensitivity())
+func (w *Watcher) neoscriptInputAffectsPath(path tspath.RootedPath) bool {
+	return w.program != nil && compiler.NeoscriptInputAffectsPath(w.neoscriptInputs, w.caseSensitivity().PathKey(path), w.caseSensitivity())
 }
 
-func (w *Watcher) addTsPlusWatches(dirs map[tspath.RootedDirectoryPath]bool) {
+func (w *Watcher) addNeoscriptWatches(dirs map[tspath.RootedDirectoryPath]bool) {
 	if w.program == nil {
 		return
 	}
-	for _, input := range w.tsPlusInputs {
+	for _, input := range w.neoscriptInputs {
 		if input.Path == "" {
 			continue
 		}

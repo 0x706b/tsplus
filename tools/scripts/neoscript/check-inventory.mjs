@@ -9,14 +9,14 @@ import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 if (args.length !== 2 || args[0] !== "--source") {
-    console.error("Usage: node tools/scripts/tsplus/check-inventory.mjs --source /path/to/tsplus");
+    console.error("Usage: node tools/scripts/neoscript/check-inventory.mjs --source /path/to/tsplus");
     process.exit(1);
 }
 const source = resolve(args[1]);
 const base = "87aa917bef";
 const patch = "bfd90645cf";
 const git = (...args) => execFileSync("git", ["-C", source, ...args], { encoding: "utf8" });
-const ledgerPath = resolve(dirname(fileURLToPath(import.meta.url)), "../../../docs/tsplus/source-inventory.md");
+const ledgerPath = resolve(dirname(fileURLToPath(import.meta.url)), "../../../docs/neoscript/source-inventory.md");
 const ledger = readFileSync(ledgerPath, "utf8");
 const changed = git("diff", "--name-only", base, patch).trim().split("\n");
 const production = changed.filter(path => path.startsWith("src/"));

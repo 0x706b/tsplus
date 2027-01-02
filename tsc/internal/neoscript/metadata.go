@@ -1,6 +1,6 @@
-// Package tsplus defines syntax metadata and checker-free emit contracts.
+// Package neoscript defines syntax metadata and checker-free emit contracts.
 // Semantic types, signatures, and lookup caches belong to individual checkers.
-package tsplus
+package neoscript
 
 import (
 	"cmp"

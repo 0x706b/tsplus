@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusDistinctGeneratedImports(t *testing.T) {
+func TestNeoscriptDistinctGeneratedImports(t *testing.T) {
 	t.Parallel()
 	for _, module := range []core.ModuleKind{core.ModuleKindCommonJS, core.ModuleKindESNext} {
 		for _, mode := range []string{"checked", "direct", "noCheck"} {
@@ -31,7 +31,7 @@ export const result = local.first() + local.second();`,
 					"/src/main.ts": `import type { Box } from "./types.js";
 import { result as localResult } from "./local.js";
 const value: Box = { value: 1 };
-function nested(tsplus_module_1: number) { return value.one() + value.two() + value.three() + tsplus_module_1; }
+function nested(neoscript_module_1: number) { return value.one() + value.two() + value.three() + neoscript_module_1; }
 export const result = nested(10) + localResult;`,
 				}
 				roots := []string{"/src/types.ts", "/src/local.ts", "/src/main.ts"}

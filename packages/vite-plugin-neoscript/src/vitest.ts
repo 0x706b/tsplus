@@ -42,13 +42,13 @@ export function validateVitestConfig(context: VitestContextLike): void {
 
     if (projectConfig?.browser?.enabled === true) {
         throw new Error(
-            "vite-plugin-tsplus v1 does not support Vitest Browser Mode. Run tests in Node mode or disable browser.enabled.",
+            "vite-plugin-neoscript v1 does not support Vitest Browser Mode. Run tests in Node mode or disable browser.enabled.",
         );
     }
 
     if (projectConfig?.experimental?.fsModuleCache === true || rootConfig?.experimental?.fsModuleCache === true) {
         throw new Error(
-            "vite-plugin-tsplus is incompatible with Vitest experimental.fsModuleCache because cached modules can bypass semantic tsplus transforms. Disable experimental.fsModuleCache.",
+            "vite-plugin-neoscript is incompatible with Vitest experimental.fsModuleCache because cached modules can bypass semantic neoscript transforms. Disable experimental.fsModuleCache.",
         );
     }
 }

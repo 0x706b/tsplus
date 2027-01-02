@@ -13,7 +13,7 @@ import (
 	"gotest.tools/v3/assert"
 )
 
-func hasAPIWatchInput(inputs []*TsPlusWatchInputResponse, kind string, path tspath.RootedPath, exists *bool, recursive *bool) bool {
+func hasAPIWatchInput(inputs []*NeoscriptWatchInputResponse, kind string, path tspath.RootedPath, exists *bool, recursive *bool) bool {
 	for _, input := range inputs {
 		if input.Kind != kind || input.Path != path {
 			continue
@@ -29,7 +29,7 @@ func hasAPIWatchInput(inputs []*TsPlusWatchInputResponse, kind string, path tspa
 	return false
 }
 
-func TestGetTsPlusWatchInputs(t *testing.T) {
+func TestGetNeoscriptWatchInputs(t *testing.T) {
 	t.Parallel()
 
 	t.Run("automatic type root membership and manifest probes", func(t *testing.T) {
@@ -53,7 +53,7 @@ func TestGetTsPlusWatchInputs(t *testing.T) {
 		assert.NilError(t, err)
 		assert.Assert(t, len(created.Projects) == 1)
 
-		inputs, err := session.handleGetTsPlusWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
+		inputs, err := session.handleGetNeoscriptWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
 			Snapshot: created.Snapshot,
 			Project:  created.Projects[0].Handle,
 		})
@@ -76,7 +76,7 @@ func TestGetTsPlusWatchInputs(t *testing.T) {
 			},
 		})
 		assert.NilError(t, err)
-		after, err := session.handleGetTsPlusWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
+		after, err := session.handleGetNeoscriptWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
 			Snapshot: updated.Snapshot,
 			Project:  updated.Projects[0].Handle,
 		})
@@ -89,7 +89,7 @@ func TestGetTsPlusWatchInputs(t *testing.T) {
 	t.Run("stable detached records without content hashes or context", func(t *testing.T) {
 		t.Parallel()
 		files := map[string]any{
-			"/p/tsconfig.json": `{"compilerOptions":{"noLib":true,"tsPlusEnabled":true,"tsPlusConfig":"./missing-maps.data"},"files":["main.ts","missing.ts"]}`,
+			"/p/tsconfig.json": `{"compilerOptions":{"noLib":true,"neoscriptEnabled":true,"neoscriptConfig":"./missing-maps.data"},"files":["main.ts","missing.ts"]}`,
 			"/p/main.ts":       `export const secretContent = "do-not-leak";`,
 		}
 		projectSession, _ := projecttestutil.SetupWithOptions(files, &project.SessionOptions{
@@ -105,12 +105,12 @@ func TestGetTsPlusWatchInputs(t *testing.T) {
 		})
 		assert.NilError(t, err)
 
-		first, err := session.handleGetTsPlusWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
+		first, err := session.handleGetNeoscriptWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
 			Snapshot: created.Snapshot,
 			Project:  created.Projects[0].Handle,
 		})
 		assert.NilError(t, err)
-		second, err := session.handleGetTsPlusWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
+		second, err := session.handleGetNeoscriptWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
 			Snapshot: created.Snapshot,
 			Project:  created.Projects[0].Handle,
 		})
@@ -123,7 +123,7 @@ func TestGetTsPlusWatchInputs(t *testing.T) {
 		if first[0].Exists != nil {
 			*first[0].Exists = !*first[0].Exists
 		}
-		third, err := session.handleGetTsPlusWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
+		third, err := session.handleGetNeoscriptWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
 			Snapshot: created.Snapshot,
 			Project:  created.Projects[0].Handle,
 		})
@@ -164,14 +164,14 @@ func TestGetTsPlusWatchInputs(t *testing.T) {
 		assert.NilError(t, err)
 
 		// Invalid snapshot handle.
-		_, err = session.handleGetTsPlusWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
+		_, err = session.handleGetNeoscriptWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
 			Snapshot: SnapshotID(999999),
 			Project:  created.Projects[0].Handle,
 		})
 		assert.Assert(t, err != nil)
 
 		// Invalid project handle.
-		_, err = session.handleGetTsPlusWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
+		_, err = session.handleGetNeoscriptWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
 			Snapshot: created.Snapshot,
 			Project:  project.Handle(999999),
 		})
@@ -182,7 +182,7 @@ func TestGetTsPlusWatchInputs(t *testing.T) {
 			Snapshot: created.Snapshot,
 		})
 		assert.NilError(t, err)
-		_, err = session.handleGetTsPlusWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
+		_, err = session.handleGetNeoscriptWatchInputs(context.Background(), &GetProjectDiagnosticsParams{
 			Snapshot: created.Snapshot,
 			Project:  created.Projects[0].Handle,
 		})

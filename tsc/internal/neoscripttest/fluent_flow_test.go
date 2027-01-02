@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -6,10 +6,10 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
-func TestTsPlusFluentBlockedInferencePreparation(t *testing.T) {
+func TestNeoscriptFluentBlockedInferencePreparation(t *testing.T) {
 	t.Parallel()
 
 	p := newProgram(t, map[string]string{"/src/main.ts": fluentBox + `
@@ -36,20 +36,20 @@ export const result = use(box.map(n => n.toFixed()), "label");
 		t.Fatal("missing calls")
 	}
 	c.GetContextualType(outer.Arguments()[1], checker.ContextFlagsIgnoreNodeInferences)
-	if _, ok := c.TsPlusResult(inner); ok {
+	if _, ok := c.NeoscriptResult(inner); ok {
 		t.Fatal("blocked inference published a lowering decision")
 	}
-	if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript); err != nil {
+	if _, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript); err != nil {
 		t.Fatal(err)
 	}
-	if result, ok := c.TsPlusResult(inner); !ok || len(result.Plan.Operations) != 1 {
+	if result, ok := c.NeoscriptResult(inner); !ok || len(result.Plan.Operations) != 1 {
 		t.Fatal("normal preparation lost the cached successful fluent")
 	}
 	release()
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusFluentAssertionNativePrecedence(t *testing.T) {
+func TestNeoscriptFluentAssertionNativePrecedence(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Box */
@@ -77,7 +77,7 @@ export function test(box:PlainBox|NativeBox) {
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	for _, call := range fluentCalls(file) {
-		if _, ok := c.TsPlusResult(call); ok {
+		if _, ok := c.NeoscriptResult(call); ok {
 			t.Fatal("native method selected a fluent")
 		}
 	}

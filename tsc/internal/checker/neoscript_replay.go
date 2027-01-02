@@ -5,13 +5,13 @@ import "github.com/microsoft/TypeScript/tsc/internal/ast"
 // A cached enclosing signature may bypass its arguments after an outer overload
 // rejects them. Keep successful descendant provenance with that exact signature,
 // independently of publication, so replay still participates in the new attempt.
-type tsPlusSignaturePlans struct {
+type neoscriptSignaturePlans struct {
 	signature *Signature
-	results   *tsPlusProvenance
+	results   *neoscriptProvenance
 }
 
-func (c *Checker) beginTsPlusSignatureRequest(node *ast.Node, mode CheckMode) func() {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() {
+func (c *Checker) beginNeoscriptSignatureRequest(node *ast.Node, mode CheckMode) func() {
+	if c.neoscript.index == nil || c.neoscript.index.Empty() {
 		return func() {}
 	}
 	previous := c.signatureLinks.Get(node).resolvedSignature
@@ -19,16 +19,16 @@ func (c *Checker) beginTsPlusSignatureRequest(node *ast.Node, mode CheckMode) fu
 	// A signature computed during loop analysis can depend on temporary flow
 	// types, even when the signature link is restored to an earlier value.
 	transientFlow := len(c.flowLoopStack) != 0
-	request := c.beginTsPlusCandidate(c.ctx, mode)
+	request := c.beginNeoscriptCandidate(c.ctx, mode)
 	return func() {
 		valid := !c.wasCanceled && request.ctx.Err() == nil && !blocked && !c.isInferencePartiallyBlocked && !transientFlow && len(c.flowLoopStack) == 0
 		signature := c.signatureLinks.Get(node).resolvedSignature
 		if valid && !c.isInferencePartiallyBlocked && request.mode == CheckModeNormal && signature != nil && signature != c.resolvingSignature && request.pending != nil {
 			results := request.pending
-			if c.tsPlus.signaturePlans == nil {
-				c.tsPlus.signaturePlans = make(map[*ast.Node]tsPlusSignaturePlans)
+			if c.neoscript.signaturePlans == nil {
+				c.neoscript.signaturePlans = make(map[*ast.Node]neoscriptSignaturePlans)
 			}
-			c.tsPlus.signaturePlans[node] = tsPlusSignaturePlans{signature: signature, results: results}
+			c.neoscript.signaturePlans[node] = neoscriptSignaturePlans{signature: signature, results: results}
 		}
 		request.finish(valid)
 		// Probe rollback must include descendant call caches, not just the
@@ -43,30 +43,30 @@ func (c *Checker) beginTsPlusSignatureRequest(node *ast.Node, mode CheckMode) fu
 // Cached expression types can outlive the overload attempt that first checked
 // them. Retain their descendant plans so a later initializer check can replay
 // those selections without publishing the rejected attempt's other decisions.
-type tsPlusExpressionPlans struct {
+type neoscriptExpressionPlans struct {
 	resolvedType *Type
-	results      *tsPlusProvenance
+	results      *neoscriptProvenance
 }
 
-func (c *Checker) beginTsPlusExpressionRequest(node *ast.Node, mode CheckMode) func() {
-	if c.tsPlus.index == nil || c.tsPlus.index.Empty() || mode != CheckModeNormal {
+func (c *Checker) beginNeoscriptExpressionRequest(node *ast.Node, mode CheckMode) func() {
+	if c.neoscript.index == nil || c.neoscript.index.Empty() || mode != CheckModeNormal {
 		return func() {}
 	}
 	previous := c.typeNodeLinks.Get(node).resolvedType
 	blocked := c.isInferencePartiallyBlocked
-	request := c.beginTsPlusCandidate(c.ctx, c.tsPlusResolutionMode(mode))
-	if cached := c.tsPlus.expressionPlans[node]; previous != nil && cached.resolvedType == previous && !c.isInferencePartiallyBlocked {
-		request.pending = joinTsPlusProvenance(request.pending, cached.results)
+	request := c.beginNeoscriptCandidate(c.ctx, c.neoscriptResolutionMode(mode))
+	if cached := c.neoscript.expressionPlans[node]; previous != nil && cached.resolvedType == previous && !c.isInferencePartiallyBlocked {
+		request.pending = joinNeoscriptProvenance(request.pending, cached.results)
 	}
 	return func() {
 		valid := !c.wasCanceled && request.ctx.Err() == nil && !blocked && !c.isInferencePartiallyBlocked
 		t := c.typeNodeLinks.Get(node).resolvedType
 		if valid && !c.isInferencePartiallyBlocked && request.mode == CheckModeNormal && t != nil && request.pending != nil {
 			results := request.pending
-			if c.tsPlus.expressionPlans == nil {
-				c.tsPlus.expressionPlans = make(map[*ast.Node]tsPlusExpressionPlans)
+			if c.neoscript.expressionPlans == nil {
+				c.neoscript.expressionPlans = make(map[*ast.Node]neoscriptExpressionPlans)
 			}
-			c.tsPlus.expressionPlans[node] = tsPlusExpressionPlans{resolvedType: t, results: results}
+			c.neoscript.expressionPlans[node] = neoscriptExpressionPlans{resolvedType: t, results: results}
 		}
 		request.finish(valid)
 		if request.mode != CheckModeNormal || blocked || c.isInferencePartiallyBlocked {
@@ -77,40 +77,40 @@ func (c *Checker) beginTsPlusExpressionRequest(node *ast.Node, mode CheckMode) f
 
 // A completed operator selection retains its own argument provenance, independently
 // of an enclosing overload's success. It never shares native binary signature links.
-type tsPlusOperatorPlans struct {
+type neoscriptOperatorPlans struct {
 	signature *Signature
-	results   *tsPlusProvenance
+	results   *neoscriptProvenance
 }
 
-func (c *Checker) beginTsPlusOperatorRequest(node *ast.Node, mode CheckMode) (*Signature, func(*Signature)) {
-	if c.tsPlusResolutionMode(mode) != CheckModeNormal || c.tsPlus.candidate != nil && c.tsPlus.candidate.mode != CheckModeNormal || c.isInferencePartiallyBlocked || len(c.flowLoopStack) != 0 {
+func (c *Checker) beginNeoscriptOperatorRequest(node *ast.Node, mode CheckMode) (*Signature, func(*Signature)) {
+	if c.neoscriptResolutionMode(mode) != CheckModeNormal || c.neoscript.candidate != nil && c.neoscript.candidate.mode != CheckModeNormal || c.isInferencePartiallyBlocked || len(c.flowLoopStack) != 0 {
 		return nil, nil
 	}
-	request := c.beginTsPlusCandidate(c.ctx, CheckModeNormal)
-	cached := c.tsPlus.operatorPlans[node]
+	request := c.beginNeoscriptCandidate(c.ctx, CheckModeNormal)
+	cached := c.neoscript.operatorPlans[node]
 	if mode&CheckModeSkipGenericFunctions != 0 && cached.signature != nil && c.isFunctionType(c.getReturnTypeOfSignature(cached.signature)) {
-		cached = tsPlusOperatorPlans{}
+		cached = neoscriptOperatorPlans{}
 	}
 	request.pending = cached.results
 	return cached.signature, func(signature *Signature) {
 		valid := !c.wasCanceled && request.ctx.Err() == nil && !c.isInferencePartiallyBlocked && len(c.flowLoopStack) == 0
 		if valid && signature != nil && request.pending != nil {
-			if c.tsPlus.operatorPlans == nil {
-				c.tsPlus.operatorPlans = make(map[*ast.Node]tsPlusOperatorPlans)
+			if c.neoscript.operatorPlans == nil {
+				c.neoscript.operatorPlans = make(map[*ast.Node]neoscriptOperatorPlans)
 			}
-			c.tsPlus.operatorPlans[node] = tsPlusOperatorPlans{signature: signature, results: request.pending}
+			c.neoscript.operatorPlans[node] = neoscriptOperatorPlans{signature: signature, results: request.pending}
 		}
 		request.finish(valid)
 	}
 }
 
-func (c *Checker) replayTsPlusSignature(node *ast.Node, signature *Signature) {
-	if c.isInferencePartiallyBlocked || c.tsPlus.candidate == nil {
+func (c *Checker) replayNeoscriptSignature(node *ast.Node, signature *Signature) {
+	if c.isInferencePartiallyBlocked || c.neoscript.candidate == nil {
 		return
 	}
-	cached := c.tsPlus.signaturePlans[node]
+	cached := c.neoscript.signaturePlans[node]
 	if cached.signature != signature {
 		return
 	}
-	c.tsPlus.candidate.pending = joinTsPlusProvenance(c.tsPlus.candidate.pending, cached.results)
+	c.neoscript.candidate.pending = joinNeoscriptProvenance(c.neoscript.candidate.pending, cached.results)
 }

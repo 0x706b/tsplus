@@ -82,8 +82,8 @@ type SessionOptions struct {
 	InitialWorkspaceFolders []ls.WorkspaceFolder
 	DebounceDelay           time.Duration
 	CheckerPoolOptions      CheckerPoolOptions
-	// DefaultTsPlusEnabled applies only when the configured project's effective option is unset.
-	DefaultTsPlusEnabled core.Tristate
+	// DefaultNeoscriptEnabled applies only when the configured project's effective option is unset.
+	DefaultNeoscriptEnabled core.Tristate
 }
 
 type SessionInit struct {
@@ -452,7 +452,7 @@ func (s *Session) DidChangeWatchedFiles(ctx context.Context, changes []*lsproto.
 		if !hasRelevantChange {
 			filePath := change.Uri.Path()
 			path := s.caseSensitivity.PathKey(filePath).RemoveTrailingDirectorySeparator()
-			if contentMapperWatchedFiles.Has(path) || snapshot.tsPlusInputAffectsPath(path) ||
+			if contentMapperWatchedFiles.Has(path) || snapshot.neoscriptInputAffectsPath(path) ||
 				tspath.RootedFilePathFromPath(filePath).LongestExtension(contentMapperExtensions, s.caseSensitivity) != "" {
 				hasRelevantChange = true
 				continue
@@ -1669,13 +1669,13 @@ func (s *Session) updateWatches(oldSnapshot *Snapshot, newSnapshot *Snapshot) er
 			errors = append(errors, s.updateWatch(ctx, nil, addedProject.programFilesWatch)...)
 			errors = append(errors, s.updateWatch(ctx, nil, addedProject.typingsWatch)...)
 			errors = append(errors, s.updateWatch(ctx, nil, addedProject.contentMapperWatch)...)
-			errors = append(errors, s.updateWatch(ctx, nil, addedProject.tsPlusWatch)...)
+			errors = append(errors, s.updateWatch(ctx, nil, addedProject.neoscriptWatch)...)
 		},
 		func(_ ID, removedProject *Project) {
 			errors = append(errors, s.updateWatch(ctx, removedProject.programFilesWatch, nil)...)
 			errors = append(errors, s.updateWatch(ctx, removedProject.typingsWatch, nil)...)
 			errors = append(errors, s.updateWatch(ctx, removedProject.contentMapperWatch, nil)...)
-			errors = append(errors, s.updateWatch(ctx, removedProject.tsPlusWatch, nil)...)
+			errors = append(errors, s.updateWatch(ctx, removedProject.neoscriptWatch, nil)...)
 		},
 		func(_ ID, oldProject, newProject *Project) {
 			if oldProject.programFilesWatch.ID() != newProject.programFilesWatch.ID() {
@@ -1692,10 +1692,10 @@ func (s *Session) updateWatches(oldSnapshot *Snapshot, newSnapshot *Snapshot) er
 					errors = append(errors, s.updateWatch(ctx, nil, newProject.typingsWatch)...)
 				}
 			}
-			if oldProject.tsPlusWatch.ID() != newProject.tsPlusWatch.ID() {
-				errors = append(errors, s.updateWatch(ctx, oldProject.tsPlusWatch, newProject.tsPlusWatch)...)
-			} else if s.watches.IsPending(newProject.tsPlusWatch.ID()) {
-				errors = append(errors, s.updateWatch(ctx, nil, newProject.tsPlusWatch)...)
+			if oldProject.neoscriptWatch.ID() != newProject.neoscriptWatch.ID() {
+				errors = append(errors, s.updateWatch(ctx, oldProject.neoscriptWatch, newProject.neoscriptWatch)...)
+			} else if s.watches.IsPending(newProject.neoscriptWatch.ID()) {
+				errors = append(errors, s.updateWatch(ctx, nil, newProject.neoscriptWatch)...)
 			}
 			if oldProject.contentMapperWatch.ID() != newProject.contentMapperWatch.ID() {
 				errors = append(errors, s.updateWatch(ctx, oldProject.contentMapperWatch, newProject.contentMapperWatch)...)

@@ -5,17 +5,17 @@
 export type Ordering = -1 | 0 | 1;
 
 /**
- * A thunk parameter type recognized by tsplus as a lazy argument.
+ * A thunk parameter type recognized by neoscript as a lazy argument.
  * Callers can pass a plain expression and the compiler wraps it in `() => expr`.
  *
- * @@ type tsplus/LazyArgument
+ * @@ type neoscript/LazyArgument
  */
 export interface Lazy<A> {
     (): A;
 }
 
 /**
- * Returns its argument unchanged. Rewritten away at compile time by tsplus.
+ * Returns its argument unchanged. Rewritten away at compile time by neoscript.
  *
  * @@ macro identity
  */
@@ -25,7 +25,7 @@ export function identity<A>(value: A): A {
 
 /**
  * Pipes a value left-to-right through a sequence of unary functions.
- * Rewritten to direct nested calls at compile time by tsplus.
+ * Rewritten to direct nested calls at compile time by neoscript.
  *
  * @@ macro pipe
  */

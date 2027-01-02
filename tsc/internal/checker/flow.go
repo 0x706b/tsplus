@@ -1902,7 +1902,7 @@ func (c *Checker) getReferenceRoot(node *ast.Node) *ast.Node {
 }
 
 func (c *Checker) hasMatchingArgument(expression *ast.Node, reference *ast.Node) bool {
-	if receiver := c.tsPlusCallableReceiver(expression); receiver != nil && c.isOrContainsMatchingReference(reference, receiver) {
+	if receiver := c.neoscriptCallableReceiver(expression); receiver != nil && c.isOrContainsMatchingReference(reference, receiver) {
 		return true
 	}
 	for _, argument := range expression.Arguments() {
@@ -2092,10 +2092,10 @@ func (c *Checker) getEffectsSignature(node *ast.Node) *Signature {
 		}
 		signatures := c.getSignaturesOfType(core.OrElse(apparentType, c.unknownType), SignatureKindCall)
 		if len(signatures) == 0 && apparentType != nil {
-			signatures = c.getTsPlusCallSignatures(node, apparentType)
+			signatures = c.getNeoscriptCallSignatures(node, apparentType)
 		}
 		switch {
-		case c.hasTsPlusFluentEffectsSignature(signatures):
+		case c.hasNeoscriptFluentEffectsSignature(signatures):
 			signature = c.getResolvedSignature(node, nil, CheckModeNormal)
 		case len(signatures) == 1 && len(signatures[0].TypeParameters()) == 0:
 			signature = signatures[0]
@@ -2171,7 +2171,7 @@ func (c *Checker) getTypeOfDottedName(node *ast.Node, diagnostic *ast.Diagnostic
 					return c.getExplicitTypeOfSymbol(prop, diagnostic)
 				}
 				if !ast.IsPrivateIdentifier(name) {
-					return c.getTsPlusFluentType(node, t, name.Text())
+					return c.getNeoscriptFluentType(node, t, name.Text())
 				}
 			}
 		case ast.KindParenthesizedExpression:
@@ -2484,7 +2484,7 @@ func (c *Checker) getTypePredicateArgument(predicate *TypePredicate, callExpress
 			return arguments[predicate.parameterIndex]
 		}
 	} else {
-		if receiver := c.tsPlusCallableReceiver(callExpression); receiver != nil {
+		if receiver := c.neoscriptCallableReceiver(callExpression); receiver != nil {
 			return receiver
 		}
 		invokedExpression := ast.SkipParentheses(callExpression.Expression())

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 const fluentBox = `/** @@ type Box */
@@ -29,7 +29,7 @@ func fluentCalls(file *ast.SourceFile) []*ast.Node {
 	return calls
 }
 
-func TestTsPlusFluentGenericSelection(t *testing.T) {
+func TestNeoscriptFluentGenericSelection(t *testing.T) {
 	t.Parallel()
 
 	for _, mode := range []string{"checked", "direct", "noCheck", "typeQuery"} {
@@ -56,9 +56,9 @@ export const explicit = box.map<number, boolean>(n => n > 0);
 			c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 			defer release()
 			if mode == "typeQuery" {
-				c.GetTypeAtLocation(tsPlusNamedNode(t, file, "mapped"))
+				c.GetTypeAtLocation(neoscriptNamedNode(t, file, "mapped"))
 			}
-			prepared, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript)
+			prepared, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -69,9 +69,9 @@ export const explicit = box.map<number, boolean>(n => n > 0);
 			if operations != 2 {
 				t.Fatalf("prepared %d fluent operations, want 2", operations)
 			}
-			var selected []checker.TsPlusSelection
+			var selected []checker.NeoscriptSelection
 			for _, call := range fluentCalls(file) {
-				result, ok := c.TsPlusResult(call)
+				result, ok := c.NeoscriptResult(call)
 				if !ok {
 					continue
 				}
@@ -80,7 +80,7 @@ export const explicit = box.map<number, boolean>(n => n > 0);
 				}
 				op := result.Plan.Operations[0]
 				selection := result.Selections[0]
-				if op.Kind != tsplus.AnnotationFluent || op.ExportName != "map" || op.Name != "map" || op.Source != p.GetSourceFile("/src/lib.ts") || op.Declaration != selection.Original.Declaration() || op.Receiver != call.Expression().Expression() || op.Annotation == (tsplus.AnnotationID{}) {
+				if op.Kind != neoscript.AnnotationFluent || op.ExportName != "map" || op.Name != "map" || op.Source != p.GetSourceFile("/src/lib.ts") || op.Declaration != selection.Original.Declaration() || op.Receiver != call.Expression().Expression() || op.Annotation == (neoscript.AnnotationID{}) {
 					t.Fatalf("lost operation provenance: %+v", op)
 				}
 				if len(selection.Original.Parameters()) != 2 || len(selection.Editor.Parameters()) != 1 || selection.Editor.ThisParameter() == nil || selection.Original.ThisParameter() != nil || selection.Instantiated == selection.Original {
@@ -91,17 +91,17 @@ export const explicit = box.map<number, boolean>(n => n > 0);
 			if len(selected) != 2 {
 				t.Fatalf("got %d selections", len(selected))
 			}
-			if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, "mapped"))); got != "Box<string>" {
+			if got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, file, "mapped"))); got != "Box<string>" {
 				t.Fatalf("mapped type = %s", got)
 			}
-			if got := c.TypeToString(c.GetTypeAtLocation(tsPlusNamedNode(t, file, "explicit"))); got != "Box<boolean>" {
+			if got := c.TypeToString(c.GetTypeAtLocation(neoscriptNamedNode(t, file, "explicit"))); got != "Box<boolean>" {
 				t.Fatalf("explicit type = %s", got)
 			}
 		})
 	}
 }
 
-func TestTsPlusFluentPredicatesAndArity(t *testing.T) {
+func TestNeoscriptFluentPredicatesAndArity(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
@@ -127,7 +127,7 @@ export function test(box: Box<unknown>, other: unknown) {
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusFluentPrecedenceAndRejectedCalls(t *testing.T) {
+func TestNeoscriptFluentPrecedenceAndRejectedCalls(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
@@ -154,13 +154,13 @@ box.map<string, string>(n => n);
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	for _, call := range fluentCalls(file) {
-		if result, ok := c.TsPlusResult(call); ok {
+		if result, ok := c.NeoscriptResult(call); ok {
 			t.Fatalf("native/rejected call has plan: %+v", result)
 		}
 	}
 }
 
-func TestTsPlusFluentOverloadsAndPreparation(t *testing.T) {
+func TestNeoscriptFluentOverloadsAndPreparation(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
@@ -187,11 +187,11 @@ box.tuple(1); box.tuple(1, 2);
 		t.Fatal("missing normal overload candidates")
 	}
 	for _, call := range calls {
-		if _, ok := c.TsPlusResult(call); ok {
+		if _, ok := c.NeoscriptResult(call); ok {
 			t.Fatal("signature help published an operation")
 		}
 	}
-	prepared, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitDeclaration)
+	prepared, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitDeclaration)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,13 +202,13 @@ box.tuple(1); box.tuple(1, 2);
 	if operations != 4 {
 		t.Fatalf("declaration preparation selected %d operations, want 4", operations)
 	}
-	result, ok := c.TsPlusResult(calls[0])
+	result, ok := c.NeoscriptResult(calls[0])
 	if !ok || result.Plan.Operations[0].ExportName != "right" {
 		t.Fatalf("wrong overload provenance: %+v", result)
 	}
 	// A later signature-help probe must not overwrite the winning emit selection.
 	checker.GetResolvedSignatureForSignatureHelp(calls[0], 2, c)
-	again, _ := c.TsPlusResult(calls[0])
+	again, _ := c.NeoscriptResult(calls[0])
 	if again.Selections[0].Instantiated != result.Selections[0].Instantiated {
 		t.Fatal("probe replaced winning signature")
 	}
@@ -216,7 +216,7 @@ box.tuple(1); box.tuple(1, 2);
 	requireNoDiagnostics(t, diagnostics(t.Context(), p))
 }
 
-func TestTsPlusFluentNestedSelection(t *testing.T) {
+func TestNeoscriptFluentNestedSelection(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
@@ -236,13 +236,13 @@ overload(n => box.map(x => x.toFixed()), "right");
 		if call.Expression().Name().Text() != "map" {
 			continue
 		}
-		if _, ok := c.TsPlusResult(call); !ok {
+		if _, ok := c.NeoscriptResult(call); !ok {
 			t.Fatalf("nested fluent call at %d lost its winning plan", call.Pos())
 		}
 	}
 }
 
-func TestTsPlusFluentOptionalChainsAreNotSelected(t *testing.T) {
+func TestNeoscriptFluentOptionalChainsAreNotSelected(t *testing.T) {
 	t.Parallel()
 
 	source := fluentBox + `
@@ -265,13 +265,13 @@ outer?.box.map((n: number) => n);
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	for _, call := range fluentCalls(file) {
-		if _, ok := c.TsPlusResult(call); ok {
+		if _, ok := c.NeoscriptResult(call); ok {
 			t.Fatal("optional-chain fluent has an unconditional lowering plan")
 		}
 	}
 }
 
-func TestTsPlusFluentCheckerIsolation(t *testing.T) {
+func TestNeoscriptFluentCheckerIsolation(t *testing.T) {
 	t.Parallel()
 
 	count := 2
@@ -285,18 +285,18 @@ export const result = box.map(n => n.toFixed());`,
 	call := fluentCalls(file)[0]
 	originals := make(chan *checker.Signature, count)
 	p.ForEachCheckerParallel(func(_ int, c *checker.Checker) {
-		if _, err := c.PrepareTsPlusEmit(t.Context(), file, tsplus.EmitJavaScript); err != nil {
+		if _, err := c.PrepareNeoscriptEmit(t.Context(), file, neoscript.EmitJavaScript); err != nil {
 			t.Error(err)
 			return
 		}
-		result, ok := c.TsPlusResult(call)
+		result, ok := c.NeoscriptResult(call)
 		if !ok || len(result.Selections) != 1 {
 			t.Error("missing checker-local selection")
 			return
 		}
 		originals <- result.Selections[0].Original
 		result.Plan.Operations[0].ExportName = "mutated"
-		again, _ := c.TsPlusResult(call)
+		again, _ := c.NeoscriptResult(call)
 		if again.Plan.Operations[0].ExportName != "map" {
 			t.Error("mutable service result aliases checker state")
 		}

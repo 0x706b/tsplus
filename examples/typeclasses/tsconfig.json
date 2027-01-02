@@ -7,9 +7,9 @@
         "declaration": true,
         "rootDir": "./src",
         "outDir": "./dist",
-        "tsPlusEnabled": true,
+        "neoscriptEnabled": true,
         "experimentalHigherKindedTypes": true,
-        "tsPlusConfig": "./tsplus.config.json",
+        "neoscriptConfig": "./neoscript.config.json",
         "skipLibCheck": true,
         "types": ["node"]
     },

@@ -1,11 +1,11 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 )
 
 const indexBox = `/** @@ type Box */
@@ -15,7 +15,7 @@ export declare function lookup<A>(self: Box<A>, key: string): A;
 declare const box: Box<boolean>;
 `
 
-func TestTsPlusIndexerBeforeNativeAndFallback(t *testing.T) {
+func TestNeoscriptIndexerBeforeNativeAndFallback(t *testing.T) {
 	t.Parallel()
 
 	source := indexBox + `
@@ -30,14 +30,14 @@ delete box[0];
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	plans := 0
-	for _, node := range tsPlusNodes(file, ast.KindElementAccessExpression) {
-		result, ok := c.TsPlusResult(node)
+	for _, node := range neoscriptNodes(file, ast.KindElementAccessExpression) {
+		result, ok := c.NeoscriptResult(node)
 		if !ok {
 			continue
 		}
 		plans++
 		op := result.Plan.Operations[0]
-		if op.Kind != tsplus.AnnotationIndexer || op.ExportName != "lookup" || op.Receiver != node.Expression() || len(result.Selections) != 1 {
+		if op.Kind != neoscript.AnnotationIndexer || op.ExportName != "lookup" || op.Receiver != node.Expression() || len(result.Selections) != 1 {
 			t.Fatalf("wrong index plan: %+v", result)
 		}
 	}
@@ -46,7 +46,7 @@ delete box[0];
 	}
 }
 
-func TestTsPlusIndexerNativeWritesDespiteReadOverride(t *testing.T) {
+func TestNeoscriptIndexerNativeWritesDespiteReadOverride(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type Indexed */
@@ -69,8 +69,8 @@ for (value[0] of [1]) {}
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
 	plans := 0
-	for _, node := range tsPlusNodes(file, ast.KindElementAccessExpression) {
-		if _, ok := c.TsPlusResult(node); ok {
+	for _, node := range neoscriptNodes(file, ast.KindElementAccessExpression) {
+		if _, ok := c.NeoscriptResult(node); ok {
 			plans++
 		}
 	}
@@ -79,7 +79,7 @@ for (value[0] of [1]) {}
 	}
 }
 
-func TestTsPlusIndexerFirstSlotFailureDoesNotSearchOthers(t *testing.T) {
+func TestNeoscriptIndexerFirstSlotFailureDoesNotSearchOthers(t *testing.T) {
 	t.Parallel()
 
 	source := `/** @@ type First */
@@ -98,14 +98,14 @@ export const native: number = value["key"];
 	file := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
-	for _, node := range tsPlusNodes(file, ast.KindElementAccessExpression) {
-		if _, ok := c.TsPlusResult(node); ok {
+	for _, node := range neoscriptNodes(file, ast.KindElementAccessExpression) {
+		if _, ok := c.NeoscriptResult(node); ok {
 			t.Fatal("later indexer selected after first slot failure")
 		}
 	}
 }
 
-func TestTsPlusIndexerRejectsReferenceTargetsAndOptionalChains(t *testing.T) {
+func TestNeoscriptIndexerRejectsReferenceTargetsAndOptionalChains(t *testing.T) {
 	t.Parallel()
 
 	source := indexBox + `
@@ -144,8 +144,8 @@ box?.["a"];
 	file := p.GetSourceFile("/src/main.ts")
 	c, release := p.GetTypeCheckerForFileExclusive(t.Context(), file)
 	defer release()
-	for _, node := range tsPlusNodes(file, ast.KindElementAccessExpression) {
-		if _, ok := c.TsPlusResult(node); ok {
+	for _, node := range neoscriptNodes(file, ast.KindElementAccessExpression) {
+		if _, ok := c.NeoscriptResult(node); ok {
 			t.Fatal("unsupported index target/chain has plan")
 		}
 	}

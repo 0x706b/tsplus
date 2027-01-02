@@ -34,7 +34,7 @@ export function makeEitherMonad<E>(): Monad<Either<E, _>> {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.result = void 0;
 exports.makeEitherMonad = makeEitherMonad;
-function tsplus_makeEitherMonad_1() {
+function neoscript_makeEitherMonad_1() {
     return makeEitherMonad;
 }
 function monad(/** @@ auto */ ev) { return ev.id; }
@@ -42,10 +42,10 @@ function applicative(/** @@ auto */ ev) { return ev.id; }
 function functor(/** @@ auto */ ev) { return ev.id; }
 let calls = 0;
 exports.result = [
-    tsplus_makeEitherMonad_1()().id,
-    tsplus_makeEitherMonad_1()().id,
-    tsplus_makeEitherMonad_1()().id,
-    monad(tsplus_makeEitherMonad_1()()), applicative(tsplus_makeEitherMonad_1()()), functor(tsplus_makeEitherMonad_1()())
+    neoscript_makeEitherMonad_1()().id,
+    neoscript_makeEitherMonad_1()().id,
+    neoscript_makeEitherMonad_1()().id,
+    monad(neoscript_makeEitherMonad_1()()), applicative(neoscript_makeEitherMonad_1()()), functor(neoscript_makeEitherMonad_1()())
 ];
 /** @@ implicit
  * @@ location "./hktImplicitFactories.js"

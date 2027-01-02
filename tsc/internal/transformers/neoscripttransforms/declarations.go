@@ -1,4 +1,4 @@
-package tsplustransforms
+package neoscripttransforms
 
 import (
 	"iter"
@@ -7,35 +7,35 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/neoscript"
 	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/transformers"
-	"github.com/microsoft/TypeScript/tsc/internal/tsplus"
 )
 
 // DeclarationMetadataTransformer attaches metadata to emit-local nodes after
 // declaration serialization, independently of JavaScript lowering.
 type DeclarationMetadataTransformer struct {
 	transformers.Transformer
-	index          *tsplus.Index
-	records        map[*ast.Node][]tsplus.Annotation
+	index          *neoscript.Index
+	records        map[*ast.Node][]neoscript.Annotation
 	locations      map[*ast.Node]string
 	source         *ast.SourceFile
 	removeComments bool
 	globalImports  []*ast.Node
 	externalModule bool
-	globalUses     map[*ast.Node]tsplus.Operation
+	globalUses     map[*ast.Node]neoscript.Operation
 	diagnostics    []*ast.Diagnostic
 	inHeritage     bool
 }
 
-func NewDeclarationMetadataTransformer(context *printer.EmitContext, source *ast.SourceFile, index *tsplus.Index, additional []tsplus.Annotation, locations map[*ast.Node]string, globals []tsplus.Global, externalModule, removeComments bool) *DeclarationMetadataTransformer {
-	tx := &DeclarationMetadataTransformer{index: index, records: map[*ast.Node][]tsplus.Annotation{}, source: source, locations: locations, externalModule: externalModule, globalUses: map[*ast.Node]tsplus.Operation{}, removeComments: removeComments}
+func NewDeclarationMetadataTransformer(context *printer.EmitContext, source *ast.SourceFile, index *neoscript.Index, additional []neoscript.Annotation, locations map[*ast.Node]string, globals []neoscript.Global, externalModule, removeComments bool) *DeclarationMetadataTransformer {
+	tx := &DeclarationMetadataTransformer{index: index, records: map[*ast.Node][]neoscript.Annotation{}, source: source, locations: locations, externalModule: externalModule, globalUses: map[*ast.Node]neoscript.Operation{}, removeComments: removeComments}
 	for _, global := range globals {
 		tx.globalUses[global.Identifier] = global.Operation
 	}
 	globalImports := map[*ast.Node]bool{}
-	addGlobalImport := func(record tsplus.Annotation) {
-		if record.Kind == tsplus.AnnotationGlobalImport && !globalImports[record.Declaration] {
+	addGlobalImport := func(record neoscript.Annotation) {
+		if record.Kind == neoscript.AnnotationGlobalImport && !globalImports[record.Declaration] {
 			globalImports[record.Declaration] = true
 			tx.globalImports = append(tx.globalImports, record.Declaration)
 		}
@@ -55,12 +55,12 @@ func NewDeclarationMetadataTransformer(context *printer.EmitContext, source *ast
 
 func (tx *DeclarationMetadataTransformer) GetDiagnostics() []*ast.Diagnostic { return tx.diagnostics }
 
-func (tx *DeclarationMetadataTransformer) declarationRecords(original *ast.Node) iter.Seq[tsplus.Annotation] {
-	return func(yield func(tsplus.Annotation) bool) {
+func (tx *DeclarationMetadataTransformer) declarationRecords(original *ast.Node) iter.Seq[neoscript.Annotation] {
+	return func(yield func(neoscript.Annotation) bool) {
 		// Inferred signatures can retain original declarations from another source.
 		// Only auto/macro metadata follows those identities across file boundaries.
 		for record := range tx.index.DeclarationAnnotations(original) {
-			if record.Kind.IsDeclarationMetadata() && (record.ID.File.Source == tx.source || record.Kind == tsplus.AnnotationAuto || record.Kind == tsplus.AnnotationMacro) {
+			if record.Kind.IsDeclarationMetadata() && (record.ID.File.Source == tx.source || record.Kind == neoscript.AnnotationAuto || record.Kind == neoscript.AnnotationMacro) {
 				if !yield(record) {
 					return
 				}
@@ -86,10 +86,10 @@ func (tx *DeclarationMetadataTransformer) visit(node *ast.Node) *ast.Node {
 	var text strings.Builder
 	hasSourceLocation := false
 	for record := range tx.declarationRecords(original) {
-		if record.Kind == tsplus.AnnotationLocation && record.ID.Origin == tsplus.OriginSource {
+		if record.Kind == neoscript.AnnotationLocation && record.ID.Origin == neoscript.OriginSource {
 			hasSourceLocation = true
 		}
-		if (record.Kind != tsplus.AnnotationLocation || tx.locations[original] == "") && (tx.removeComments || record.ID.Origin == tsplus.OriginExternal || record.ID.File.Source != tx.source) {
+		if (record.Kind != neoscript.AnnotationLocation || tx.locations[original] == "") && (tx.removeComments || record.ID.Origin == neoscript.OriginExternal || record.ID.File.Source != tx.source) {
 			text.WriteString("\n * @@ ")
 			text.WriteString(record.Payload)
 		}

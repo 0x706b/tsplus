@@ -1,0 +1,1080 @@
+===================================================================
+JsFile: neoscriptSourceMaps.js
+mapUrl: neoscriptSourceMaps.js.map
+sourceRoot: 
+sources: neoscriptSourceMaps.ts
+===================================================================
+-------------------------------------------------------------------
+emittedFile:neoscriptSourceMaps.js
+sourceFile:neoscriptSourceMaps.ts
+-------------------------------------------------------------------
+>>>function neoscript_map_1() {
+>>>    return map;
+>>>}
+>>>function neoscript_item_1() {
+>>>    return item;
+>>>}
+>>>function neoscript_answer_1() {
+>>>    return answer;
+>>>}
+>>>function neoscript_add_1() {
+>>>    return add;
+>>>}
+>>>/** @@ fluent test/Box map */
+1 >
+2 >^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3 >                             ^^->
+1 >/** @@ type test/Box
+  > * @@ companion test/BoxOps
+  > */
+  >export interface Box<A> {
+  >    readonly value: A;
+  >}
+  >
+  >
+2 >/** @@ fluent test/Box map */
+1 >Emitted(13, 1) Source(8, 1) + SourceIndex(0)
+2 >Emitted(13, 30) Source(8, 30) + SourceIndex(0)
+---
+>>>export function map(self, f) {
+1->
+2 >^^^^^^
+3 >      ^^^^^^^^^^
+4 >                ^^^
+5 >                   ^
+6 >                    ^^^^
+7 >                        ^^
+8 >                          ^
+9 >                           ^^^^^^^^^^->
+1->
+  >
+2 >export
+3 >       function 
+4 >                map
+5 >                   <A, B>(
+6 >                    self: Box<A>
+7 >                        , 
+8 >                          f: (a: A) => B
+1->Emitted(14, 1) Source(9, 1) + SourceIndex(0)
+2 >Emitted(14, 7) Source(9, 7) + SourceIndex(0)
+3 >Emitted(14, 17) Source(9, 17) + SourceIndex(0)
+4 >Emitted(14, 20) Source(9, 20) + SourceIndex(0)
+5 >Emitted(14, 21) Source(9, 27) + SourceIndex(0)
+6 >Emitted(14, 25) Source(9, 39) + SourceIndex(0)
+7 >Emitted(14, 27) Source(9, 41) + SourceIndex(0)
+8 >Emitted(14, 28) Source(9, 55) + SourceIndex(0)
+---
+>>>    return { value: f(self.value) };
+1->^^^^
+2 >    ^^^^^^^
+3 >           ^^
+4 >             ^^^^^
+5 >                  ^^
+6 >                    ^
+7 >                     ^
+8 >                      ^^^^
+9 >                          ^
+10>                           ^^^^^
+11>                                ^
+12>                                 ^^
+13>                                   ^
+1->): Box<B> {
+  >    
+2 >    return 
+3 >           { 
+4 >             value
+5 >                  : 
+6 >                    f
+7 >                     (
+8 >                      self
+9 >                          .
+10>                           value
+11>                                )
+12>                                  }
+13>                                   ;
+1->Emitted(15, 5) Source(10, 5) + SourceIndex(0)
+2 >Emitted(15, 12) Source(10, 12) + SourceIndex(0)
+3 >Emitted(15, 14) Source(10, 14) + SourceIndex(0)
+4 >Emitted(15, 19) Source(10, 19) + SourceIndex(0)
+5 >Emitted(15, 21) Source(10, 21) + SourceIndex(0)
+6 >Emitted(15, 22) Source(10, 22) + SourceIndex(0)
+7 >Emitted(15, 23) Source(10, 23) + SourceIndex(0)
+8 >Emitted(15, 27) Source(10, 27) + SourceIndex(0)
+9 >Emitted(15, 28) Source(10, 28) + SourceIndex(0)
+10>Emitted(15, 33) Source(10, 33) + SourceIndex(0)
+11>Emitted(15, 34) Source(10, 34) + SourceIndex(0)
+12>Emitted(15, 36) Source(10, 36) + SourceIndex(0)
+13>Emitted(15, 37) Source(10, 37) + SourceIndex(0)
+---
+>>>}
+1 >
+2 >^
+3 > ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^->
+1 >
+  >
+2 >}
+1 >Emitted(16, 1) Source(11, 1) + SourceIndex(0)
+2 >Emitted(16, 2) Source(11, 2) + SourceIndex(0)
+---
+>>>/** @@ fluent test/Box flatMap */
+1->
+2 >^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3 >                                 ^^->
+1->
+  >
+  >
+2 >/** @@ fluent test/Box flatMap */
+1->Emitted(17, 1) Source(13, 1) + SourceIndex(0)
+2 >Emitted(17, 34) Source(13, 34) + SourceIndex(0)
+---
+>>>export function flatMap(self, f) {
+1->
+2 >^^^^^^
+3 >      ^^^^^^^^^^
+4 >                ^^^^^^^
+5 >                       ^
+6 >                        ^^^^
+7 >                            ^^
+8 >                              ^
+1->
+  >
+2 >export
+3 >       function 
+4 >                flatMap
+5 >                       <A, B>(
+6 >                        self: Box<A>
+7 >                            , 
+8 >                              f: (a: A) => Box<B>
+1->Emitted(18, 1) Source(14, 1) + SourceIndex(0)
+2 >Emitted(18, 7) Source(14, 7) + SourceIndex(0)
+3 >Emitted(18, 17) Source(14, 17) + SourceIndex(0)
+4 >Emitted(18, 24) Source(14, 24) + SourceIndex(0)
+5 >Emitted(18, 25) Source(14, 31) + SourceIndex(0)
+6 >Emitted(18, 29) Source(14, 43) + SourceIndex(0)
+7 >Emitted(18, 31) Source(14, 45) + SourceIndex(0)
+8 >Emitted(18, 32) Source(14, 64) + SourceIndex(0)
+---
+>>>    return f(self.value);
+1 >^^^^
+2 >    ^^^^^^^
+3 >           ^
+4 >            ^
+5 >             ^^^^
+6 >                 ^
+7 >                  ^^^^^
+8 >                       ^
+9 >                        ^
+1 >): Box<B> {
+  >    
+2 >    return 
+3 >           f
+4 >            (
+5 >             self
+6 >                 .
+7 >                  value
+8 >                       )
+9 >                        ;
+1 >Emitted(19, 5) Source(15, 5) + SourceIndex(0)
+2 >Emitted(19, 12) Source(15, 12) + SourceIndex(0)
+3 >Emitted(19, 13) Source(15, 13) + SourceIndex(0)
+4 >Emitted(19, 14) Source(15, 14) + SourceIndex(0)
+5 >Emitted(19, 18) Source(15, 18) + SourceIndex(0)
+6 >Emitted(19, 19) Source(15, 19) + SourceIndex(0)
+7 >Emitted(19, 24) Source(15, 24) + SourceIndex(0)
+8 >Emitted(19, 25) Source(15, 25) + SourceIndex(0)
+9 >Emitted(19, 26) Source(15, 26) + SourceIndex(0)
+---
+>>>}
+1 >
+2 >^
+3 > ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^->
+1 >
+  >
+2 >}
+1 >Emitted(20, 1) Source(16, 1) + SourceIndex(0)
+2 >Emitted(20, 2) Source(16, 2) + SourceIndex(0)
+---
+>>>/** @@ getter test/Box item */
+1->
+2 >^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1->
+  >
+  >
+2 >/** @@ getter test/Box item */
+1->Emitted(21, 1) Source(18, 1) + SourceIndex(0)
+2 >Emitted(21, 31) Source(18, 31) + SourceIndex(0)
+---
+>>>export function item(self) {
+1 >
+2 >^^^^^^
+3 >      ^^^^^^^^^^
+4 >                ^^^^
+5 >                    ^
+6 >                     ^^^^
+1 >
+  >
+2 >export
+3 >       function 
+4 >                item
+5 >                    <A>(
+6 >                     self: Box<A>
+1 >Emitted(22, 1) Source(19, 1) + SourceIndex(0)
+2 >Emitted(22, 7) Source(19, 7) + SourceIndex(0)
+3 >Emitted(22, 17) Source(19, 17) + SourceIndex(0)
+4 >Emitted(22, 21) Source(19, 21) + SourceIndex(0)
+5 >Emitted(22, 22) Source(19, 25) + SourceIndex(0)
+6 >Emitted(22, 26) Source(19, 37) + SourceIndex(0)
+---
+>>>    return self.value;
+1 >^^^^
+2 >    ^^^^^^^
+3 >           ^^^^
+4 >               ^
+5 >                ^^^^^
+6 >                     ^
+1 >): A {
+  >    
+2 >    return 
+3 >           self
+4 >               .
+5 >                value
+6 >                     ;
+1 >Emitted(23, 5) Source(20, 5) + SourceIndex(0)
+2 >Emitted(23, 12) Source(20, 12) + SourceIndex(0)
+3 >Emitted(23, 16) Source(20, 16) + SourceIndex(0)
+4 >Emitted(23, 17) Source(20, 17) + SourceIndex(0)
+5 >Emitted(23, 22) Source(20, 22) + SourceIndex(0)
+6 >Emitted(23, 23) Source(20, 23) + SourceIndex(0)
+---
+>>>}
+1 >
+2 >^
+3 > ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^->
+1 >
+  >
+2 >}
+1 >Emitted(24, 1) Source(21, 1) + SourceIndex(0)
+2 >Emitted(24, 2) Source(21, 2) + SourceIndex(0)
+---
+>>>/** @@ static test/BoxOps answer */
+1->
+2 >^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1->
+  >
+  >
+2 >/** @@ static test/BoxOps answer */
+1->Emitted(25, 1) Source(23, 1) + SourceIndex(0)
+2 >Emitted(25, 36) Source(23, 36) + SourceIndex(0)
+---
+>>>export const answer = 42;
+1 >
+2 >^^^^^^
+3 >      ^
+4 >       ^^^^^^
+5 >             ^^^^^^
+6 >                   ^^^
+7 >                      ^^
+8 >                        ^
+9 >                         ^^^^^->
+1 >
+  >
+2 >export
+3 >       
+4 >       const 
+5 >             answer
+6 >                    = 
+7 >                      42
+8 >                        ;
+1 >Emitted(26, 1) Source(24, 1) + SourceIndex(0)
+2 >Emitted(26, 7) Source(24, 7) + SourceIndex(0)
+3 >Emitted(26, 8) Source(24, 8) + SourceIndex(0)
+4 >Emitted(26, 14) Source(24, 14) + SourceIndex(0)
+5 >Emitted(26, 20) Source(24, 20) + SourceIndex(0)
+6 >Emitted(26, 23) Source(24, 23) + SourceIndex(0)
+7 >Emitted(26, 25) Source(24, 25) + SourceIndex(0)
+8 >Emitted(26, 26) Source(24, 26) + SourceIndex(0)
+---
+>>>/** @@ operator test/Box + */
+1->
+2 >^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3 >                             ^^^^^^->
+1->
+  >
+  >
+2 >/** @@ operator test/Box + */
+1->Emitted(27, 1) Source(26, 1) + SourceIndex(0)
+2 >Emitted(27, 30) Source(26, 30) + SourceIndex(0)
+---
+>>>export function add(left, right) {
+1->
+2 >^^^^^^
+3 >      ^^^^^^^^^^
+4 >                ^^^
+5 >                   ^
+6 >                    ^^^^
+7 >                        ^^
+8 >                          ^^^^^
+9 >                               ^^^^^^^^^^^^^^^^^->
+1->
+  >
+2 >export
+3 >       function 
+4 >                add
+5 >                   (
+6 >                    left: Box<number>
+7 >                        , 
+8 >                          right: Box<number>
+1->Emitted(28, 1) Source(27, 1) + SourceIndex(0)
+2 >Emitted(28, 7) Source(27, 7) + SourceIndex(0)
+3 >Emitted(28, 17) Source(27, 17) + SourceIndex(0)
+4 >Emitted(28, 20) Source(27, 20) + SourceIndex(0)
+5 >Emitted(28, 21) Source(27, 21) + SourceIndex(0)
+6 >Emitted(28, 25) Source(27, 38) + SourceIndex(0)
+7 >Emitted(28, 27) Source(27, 40) + SourceIndex(0)
+8 >Emitted(28, 32) Source(27, 58) + SourceIndex(0)
+---
+>>>    return { value: left.value + right.value };
+1->^^^^
+2 >    ^^^^^^^
+3 >           ^^
+4 >             ^^^^^
+5 >                  ^^
+6 >                    ^^^^
+7 >                        ^
+8 >                         ^^^^^
+9 >                              ^^^
+10>                                 ^^^^^
+11>                                      ^
+12>                                       ^^^^^
+13>                                            ^^
+14>                                              ^
+1->): Box<number> {
+  >    
+2 >    return 
+3 >           { 
+4 >             value
+5 >                  : 
+6 >                    left
+7 >                        .
+8 >                         value
+9 >                               + 
+10>                                 right
+11>                                      .
+12>                                       value
+13>                                             }
+14>                                              ;
+1->Emitted(29, 5) Source(28, 5) + SourceIndex(0)
+2 >Emitted(29, 12) Source(28, 12) + SourceIndex(0)
+3 >Emitted(29, 14) Source(28, 14) + SourceIndex(0)
+4 >Emitted(29, 19) Source(28, 19) + SourceIndex(0)
+5 >Emitted(29, 21) Source(28, 21) + SourceIndex(0)
+6 >Emitted(29, 25) Source(28, 25) + SourceIndex(0)
+7 >Emitted(29, 26) Source(28, 26) + SourceIndex(0)
+8 >Emitted(29, 31) Source(28, 31) + SourceIndex(0)
+9 >Emitted(29, 34) Source(28, 34) + SourceIndex(0)
+10>Emitted(29, 39) Source(28, 39) + SourceIndex(0)
+11>Emitted(29, 40) Source(28, 40) + SourceIndex(0)
+12>Emitted(29, 45) Source(28, 45) + SourceIndex(0)
+13>Emitted(29, 47) Source(28, 47) + SourceIndex(0)
+14>Emitted(29, 48) Source(28, 48) + SourceIndex(0)
+---
+>>>}
+1 >
+2 >^
+3 > ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^->
+1 >
+  >
+2 >}
+1 >Emitted(30, 1) Source(29, 1) + SourceIndex(0)
+2 >Emitted(30, 2) Source(29, 2) + SourceIndex(0)
+---
+>>>export function withLazy(fn) {
+1->
+2 >^^^^^^
+3 >      ^^^^^^^^^^
+4 >                ^^^^^^^^
+5 >                        ^
+6 >                         ^^
+1->
+  >
+  >/** @@ type neoscript/LazyArgument */
+  >export interface LazyArgument<A> {
+  >    (): A;
+  >}
+  >
+  >
+2 >export
+3 >       function 
+4 >                withLazy
+5 >                        (
+6 >                         fn: LazyArgument<number>
+1->Emitted(31, 1) Source(36, 1) + SourceIndex(0)
+2 >Emitted(31, 7) Source(36, 7) + SourceIndex(0)
+3 >Emitted(31, 17) Source(36, 17) + SourceIndex(0)
+4 >Emitted(31, 25) Source(36, 25) + SourceIndex(0)
+5 >Emitted(31, 26) Source(36, 26) + SourceIndex(0)
+6 >Emitted(31, 28) Source(36, 50) + SourceIndex(0)
+---
+>>>    return fn();
+1 >^^^^
+2 >    ^^^^^^^
+3 >           ^^
+4 >             ^^
+5 >               ^
+1 >): number {
+  >    
+2 >    return 
+3 >           fn
+4 >             ()
+5 >               ;
+1 >Emitted(32, 5) Source(37, 5) + SourceIndex(0)
+2 >Emitted(32, 12) Source(37, 12) + SourceIndex(0)
+3 >Emitted(32, 14) Source(37, 14) + SourceIndex(0)
+4 >Emitted(32, 16) Source(37, 16) + SourceIndex(0)
+5 >Emitted(32, 17) Source(37, 17) + SourceIndex(0)
+---
+>>>}
+1 >
+2 >^
+3 > ^^^^^^^^^^^^^^^^^^^^^^^^^->
+1 >
+  >
+2 >}
+1 >Emitted(33, 1) Source(38, 1) + SourceIndex(0)
+2 >Emitted(33, 2) Source(38, 2) + SourceIndex(0)
+---
+>>>const box = { value: 1 };
+1->
+2 >^^^^^^
+3 >      ^^^
+4 >         ^^^
+5 >            ^^
+6 >              ^^^^^
+7 >                   ^^
+8 >                     ^
+9 >                      ^^
+10>                        ^
+11>                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^->
+1->
+  >
+  >/** @@ macro pipe */
+  >export declare function pipe<A, B, C>(a: A, f: (a: A) => B, g: (b: B) => C): C;
+  >
+  >/** @@ macro Do */
+  >export declare function Do<A>(f: ($: {
+  >    /** @@ macro Bind */
+  >    <X>(a: X): X;
+  >}) => A): A;
+  >
+  >
+2 >const 
+3 >      box
+4 >         : Box<number> = 
+5 >            { 
+6 >              value
+7 >                   : 
+8 >                     1
+9 >                       }
+10>                        ;
+1->Emitted(34, 1) Source(49, 1) + SourceIndex(0)
+2 >Emitted(34, 7) Source(49, 7) + SourceIndex(0)
+3 >Emitted(34, 10) Source(49, 10) + SourceIndex(0)
+4 >Emitted(34, 13) Source(49, 26) + SourceIndex(0)
+5 >Emitted(34, 15) Source(49, 28) + SourceIndex(0)
+6 >Emitted(34, 20) Source(49, 33) + SourceIndex(0)
+7 >Emitted(34, 22) Source(49, 35) + SourceIndex(0)
+8 >Emitted(34, 23) Source(49, 36) + SourceIndex(0)
+9 >Emitted(34, 25) Source(49, 38) + SourceIndex(0)
+10>Emitted(34, 26) Source(49, 39) + SourceIndex(0)
+---
+>>>export const mapped = neoscript_map_1()(box, n => n + 1);
+1->
+2 >^^^^^^
+3 >      ^
+4 >       ^^^^^^
+5 >             ^^^^^^
+6 >                   ^^^
+7 >                      ^^^^^^^^^^^^^^^^^
+8 >                                       ^
+9 >                                        ^^^
+10>                                           ^^
+11>                                             ^
+12>                                              ^
+13>                                               ^^
+14>                                                 ^
+15>                                                  ^
+16>                                                   ^^^
+17>                                                      ^
+18>                                                       ^
+19>                                                        ^
+1->
+  >
+2 >export
+3 >       
+4 >       const 
+5 >             mapped
+6 >                    = box.
+7 >                      map
+8 >                                       
+9 >                                        box
+10>                                           .map(
+11>                                             n
+12>                                               
+13>                                               =>
+14>                                                  
+15>                                                  n
+16>                                                    + 
+17>                                                      1
+18>                                                       )
+19>                                                        ;
+1->Emitted(35, 1) Source(50, 1) + SourceIndex(0)
+2 >Emitted(35, 7) Source(50, 7) + SourceIndex(0)
+3 >Emitted(35, 8) Source(50, 8) + SourceIndex(0)
+4 >Emitted(35, 14) Source(50, 14) + SourceIndex(0)
+5 >Emitted(35, 20) Source(50, 20) + SourceIndex(0)
+6 >Emitted(35, 23) Source(50, 27) + SourceIndex(0)
+7 >Emitted(35, 40) Source(50, 30) + SourceIndex(0)
+8 >Emitted(35, 41) Source(50, 23) + SourceIndex(0)
+9 >Emitted(35, 44) Source(50, 26) + SourceIndex(0)
+10>Emitted(35, 46) Source(50, 31) + SourceIndex(0)
+11>Emitted(35, 47) Source(50, 32) + SourceIndex(0)
+12>Emitted(35, 48) Source(50, 33) + SourceIndex(0)
+13>Emitted(35, 50) Source(50, 35) + SourceIndex(0)
+14>Emitted(35, 51) Source(50, 36) + SourceIndex(0)
+15>Emitted(35, 52) Source(50, 37) + SourceIndex(0)
+16>Emitted(35, 55) Source(50, 40) + SourceIndex(0)
+17>Emitted(35, 56) Source(50, 41) + SourceIndex(0)
+18>Emitted(35, 57) Source(50, 42) + SourceIndex(0)
+19>Emitted(35, 58) Source(50, 43) + SourceIndex(0)
+---
+>>>export const got = neoscript_item_1()(box);
+1 >
+2 >^^^^^^
+3 >      ^
+4 >       ^^^^^^
+5 >             ^^^
+6 >                ^^^
+7 >                   ^^^^^^^^^^^^^^^^^^
+8 >                                     ^
+9 >                                      ^^^
+10>                                         ^
+11>                                          ^
+12>                                           ^^^^^^->
+1 >
+  >
+2 >export
+3 >       
+4 >       const 
+5 >             got
+6 >                 = box.
+7 >                   item
+8 >                                     
+9 >                                      box
+10>                                         .item
+11>                                          ;
+1 >Emitted(36, 1) Source(51, 1) + SourceIndex(0)
+2 >Emitted(36, 7) Source(51, 7) + SourceIndex(0)
+3 >Emitted(36, 8) Source(51, 8) + SourceIndex(0)
+4 >Emitted(36, 14) Source(51, 14) + SourceIndex(0)
+5 >Emitted(36, 17) Source(51, 17) + SourceIndex(0)
+6 >Emitted(36, 20) Source(51, 24) + SourceIndex(0)
+7 >Emitted(36, 38) Source(51, 28) + SourceIndex(0)
+8 >Emitted(36, 39) Source(51, 20) + SourceIndex(0)
+9 >Emitted(36, 42) Source(51, 23) + SourceIndex(0)
+10>Emitted(36, 43) Source(51, 28) + SourceIndex(0)
+11>Emitted(36, 44) Source(51, 29) + SourceIndex(0)
+---
+>>>export const staticVal = (neoscript_answer_1());
+1->
+2 >^^^^^^
+3 >      ^
+4 >       ^^^^^^
+5 >             ^^^^^^^^^
+6 >                      ^^^
+7 >                         ^
+8 >                          ^^^^^^^^^^^^^^^^^^^^
+9 >                                              ^
+10>                                               ^
+1->
+  >
+2 >export
+3 >       
+4 >       const 
+5 >             staticVal
+6 >                       = 
+7 >                         Box.
+8 >                          answer
+9 >                                              
+10>                                               ;
+1->Emitted(37, 1) Source(52, 1) + SourceIndex(0)
+2 >Emitted(37, 7) Source(52, 7) + SourceIndex(0)
+3 >Emitted(37, 8) Source(52, 8) + SourceIndex(0)
+4 >Emitted(37, 14) Source(52, 14) + SourceIndex(0)
+5 >Emitted(37, 23) Source(52, 23) + SourceIndex(0)
+6 >Emitted(37, 26) Source(52, 26) + SourceIndex(0)
+7 >Emitted(37, 27) Source(52, 30) + SourceIndex(0)
+8 >Emitted(37, 47) Source(52, 36) + SourceIndex(0)
+9 >Emitted(37, 48) Source(52, 36) + SourceIndex(0)
+10>Emitted(37, 49) Source(52, 37) + SourceIndex(0)
+---
+>>>export const sum = neoscript_add_1()(box, box);
+1 >
+2 >^^^^^^
+3 >      ^
+4 >       ^^^^^^
+5 >             ^^^
+6 >                ^^^
+7 >                   ^^^^^^^^^^^^^^^^^
+8 >                                    ^
+9 >                                     ^^^
+10>                                        ^^
+11>                                          ^^^
+12>                                             ^
+13>                                              ^
+14>                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^->
+1 >
+  >
+2 >export
+3 >       
+4 >       const 
+5 >             sum
+6 >                 = box 
+7 >                   +
+8 >                                    
+9 >                                     box
+10>                                         + 
+11>                                          box
+12>                                             
+13>                                              ;
+1 >Emitted(38, 1) Source(53, 1) + SourceIndex(0)
+2 >Emitted(38, 7) Source(53, 7) + SourceIndex(0)
+3 >Emitted(38, 8) Source(53, 8) + SourceIndex(0)
+4 >Emitted(38, 14) Source(53, 14) + SourceIndex(0)
+5 >Emitted(38, 17) Source(53, 17) + SourceIndex(0)
+6 >Emitted(38, 20) Source(53, 24) + SourceIndex(0)
+7 >Emitted(38, 37) Source(53, 25) + SourceIndex(0)
+8 >Emitted(38, 38) Source(53, 20) + SourceIndex(0)
+9 >Emitted(38, 41) Source(53, 23) + SourceIndex(0)
+10>Emitted(38, 43) Source(53, 26) + SourceIndex(0)
+11>Emitted(38, 46) Source(53, 29) + SourceIndex(0)
+12>Emitted(38, 47) Source(53, 29) + SourceIndex(0)
+13>Emitted(38, 48) Source(53, 30) + SourceIndex(0)
+---
+>>>export const piped = ((pipe_1, pipe_2, pipe_3) => pipe_3(pipe_2(pipe_1)))(1, n => n + 1, n => n * 2);
+1->
+2 >^^^^^^
+3 >      ^
+4 >       ^^^^^^
+5 >             ^^^^^
+6 >                  ^^^
+7 >                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+8 >                                                  ^^^^^^^
+9 >                                                         ^^^^^^^^^^^^^^
+10>                                                                       ^
+11>                                                                        ^^
+12>                                                                          ^
+13>                                                                           ^^
+14>                                                                             ^
+15>                                                                              ^
+16>                                                                               ^^
+17>                                                                                 ^
+18>                                                                                  ^
+19>                                                                                   ^^^
+20>                                                                                      ^
+21>                                                                                       ^^
+22>                                                                                         ^
+23>                                                                                          ^
+24>                                                                                           ^^
+25>                                                                                             ^
+26>                                                                                              ^
+27>                                                                                               ^^^
+28>                                                                                                  ^
+29>                                                                                                   ^
+30>                                                                                                    ^
+1->
+  >
+2 >export
+3 >       
+4 >       const 
+5 >             piped
+6 >                   = 
+7 >                     pipe(1, n => n + 1, 
+8 >                                                  
+9 >                                                         n => n + 1
+10>                                                                       , n => n * 2
+11>                                                                        
+12>                                                                          1
+13>                                                                           , 
+14>                                                                             n
+15>                                                                               
+16>                                                                               =>
+17>                                                                                  
+18>                                                                                  n
+19>                                                                                    + 
+20>                                                                                      1
+21>                                                                                       , 
+22>                                                                                         n
+23>                                                                                           
+24>                                                                                           =>
+25>                                                                                              
+26>                                                                                              n
+27>                                                                                                * 
+28>                                                                                                  2
+29>                                                                                                   )
+30>                                                                                                    ;
+1->Emitted(39, 1) Source(54, 1) + SourceIndex(0)
+2 >Emitted(39, 7) Source(54, 7) + SourceIndex(0)
+3 >Emitted(39, 8) Source(54, 8) + SourceIndex(0)
+4 >Emitted(39, 14) Source(54, 14) + SourceIndex(0)
+5 >Emitted(39, 19) Source(54, 19) + SourceIndex(0)
+6 >Emitted(39, 22) Source(54, 22) + SourceIndex(0)
+7 >Emitted(39, 51) Source(54, 42) + SourceIndex(0)
+8 >Emitted(39, 58) Source(54, 30) + SourceIndex(0)
+9 >Emitted(39, 72) Source(54, 40) + SourceIndex(0)
+10>Emitted(39, 73) Source(54, 52) + SourceIndex(0)
+11>Emitted(39, 75) Source(54, 27) + SourceIndex(0)
+12>Emitted(39, 76) Source(54, 28) + SourceIndex(0)
+13>Emitted(39, 78) Source(54, 30) + SourceIndex(0)
+14>Emitted(39, 79) Source(54, 31) + SourceIndex(0)
+15>Emitted(39, 80) Source(54, 32) + SourceIndex(0)
+16>Emitted(39, 82) Source(54, 34) + SourceIndex(0)
+17>Emitted(39, 83) Source(54, 35) + SourceIndex(0)
+18>Emitted(39, 84) Source(54, 36) + SourceIndex(0)
+19>Emitted(39, 87) Source(54, 39) + SourceIndex(0)
+20>Emitted(39, 88) Source(54, 40) + SourceIndex(0)
+21>Emitted(39, 90) Source(54, 42) + SourceIndex(0)
+22>Emitted(39, 91) Source(54, 43) + SourceIndex(0)
+23>Emitted(39, 92) Source(54, 44) + SourceIndex(0)
+24>Emitted(39, 94) Source(54, 46) + SourceIndex(0)
+25>Emitted(39, 95) Source(54, 47) + SourceIndex(0)
+26>Emitted(39, 96) Source(54, 48) + SourceIndex(0)
+27>Emitted(39, 99) Source(54, 51) + SourceIndex(0)
+28>Emitted(39, 100) Source(54, 52) + SourceIndex(0)
+29>Emitted(39, 101) Source(54, 53) + SourceIndex(0)
+30>Emitted(39, 102) Source(54, 54) + SourceIndex(0)
+---
+>>>export const done = (neoscript_map_1()(box, n => n + 1));
+1 >
+2 >^^^^^^
+3 >      ^
+4 >       ^^^^^^
+5 >             ^^^^
+6 >                 ^^^
+7 >                    ^
+8 >                     ^^^^^^^^^^^^^^^^^
+9 >                                      ^
+10>                                       ^^^
+11>                                          ^^
+12>                                            ^
+13>                                             ^^^^
+14>                                                 ^
+15>                                                  ^^^
+16>                                                     ^
+17>                                                      ^
+18>                                                       ^
+19>                                                        ^
+1 >
+  >
+2 >export
+3 >       
+4 >       const 
+5 >             done
+6 >                  = 
+7 >                    Do($ => {
+  >                        const n = 
+8 >                     $
+9 >                                      (
+10>                                       box
+11>                                          
+12>                                            n
+13>                                              = $(box);
+  >                                                 return 
+14>                                                 n
+15>                                                   + 
+16>                                                     1
+17>                                                      
+18>                                                       ;
+  >                                                           return n + 1;
+  >                                                       })
+19>                                                        ;
+1 >Emitted(40, 1) Source(55, 1) + SourceIndex(0)
+2 >Emitted(40, 7) Source(55, 7) + SourceIndex(0)
+3 >Emitted(40, 8) Source(55, 8) + SourceIndex(0)
+4 >Emitted(40, 14) Source(55, 14) + SourceIndex(0)
+5 >Emitted(40, 18) Source(55, 18) + SourceIndex(0)
+6 >Emitted(40, 21) Source(55, 21) + SourceIndex(0)
+7 >Emitted(40, 22) Source(56, 15) + SourceIndex(0)
+8 >Emitted(40, 39) Source(56, 16) + SourceIndex(0)
+9 >Emitted(40, 40) Source(56, 17) + SourceIndex(0)
+10>Emitted(40, 43) Source(56, 20) + SourceIndex(0)
+11>Emitted(40, 45) Source(56, 11) + SourceIndex(0)
+12>Emitted(40, 46) Source(56, 12) + SourceIndex(0)
+13>Emitted(40, 50) Source(57, 12) + SourceIndex(0)
+14>Emitted(40, 51) Source(57, 13) + SourceIndex(0)
+15>Emitted(40, 54) Source(57, 16) + SourceIndex(0)
+16>Emitted(40, 55) Source(57, 17) + SourceIndex(0)
+17>Emitted(40, 56) Source(56, 21) + SourceIndex(0)
+18>Emitted(40, 57) Source(58, 3) + SourceIndex(0)
+19>Emitted(40, 58) Source(58, 4) + SourceIndex(0)
+---
+>>>export const derived = { "ok": "yes" };
+1 >
+2 >^^^^^^
+3 >      ^
+4 >       ^^^^^^
+5 >             ^^^^^^^
+6 >                    ^^^
+7 >                       ^^^^^^^^^^^^^^^
+8 >                                      ^
+9 >                                       ^^^^^^^->
+1 >
+  >
+2 >export
+3 >       
+4 >       const 
+5 >             derived
+6 >                     = 
+7 >                       Derive<{ ok: "yes" }>()
+8 >                                      ;
+1 >Emitted(41, 1) Source(59, 1) + SourceIndex(0)
+2 >Emitted(41, 7) Source(59, 7) + SourceIndex(0)
+3 >Emitted(41, 8) Source(59, 8) + SourceIndex(0)
+4 >Emitted(41, 14) Source(59, 14) + SourceIndex(0)
+5 >Emitted(41, 21) Source(59, 21) + SourceIndex(0)
+6 >Emitted(41, 24) Source(59, 24) + SourceIndex(0)
+7 >Emitted(41, 39) Source(59, 47) + SourceIndex(0)
+8 >Emitted(41, 40) Source(59, 48) + SourceIndex(0)
+---
+>>>export const lazyVal = withLazy(() => 1 + 2);
+1->
+2 >^^^^^^
+3 >      ^
+4 >       ^^^^^^
+5 >             ^^^^^^^
+6 >                    ^^^
+7 >                       ^^^^^^^^
+8 >                               ^
+9 >                                ^^^^^^
+10>                                      ^
+11>                                       ^^^
+12>                                          ^
+13>                                           ^
+14>                                            ^
+1->
+  >
+2 >export
+3 >       
+4 >       const 
+5 >             lazyVal
+6 >                     = 
+7 >                       withLazy
+8 >                               (
+9 >                                
+10>                                      1
+11>                                        + 
+12>                                          2
+13>                                           )
+14>                                            ;
+1->Emitted(42, 1) Source(60, 1) + SourceIndex(0)
+2 >Emitted(42, 7) Source(60, 7) + SourceIndex(0)
+3 >Emitted(42, 8) Source(60, 8) + SourceIndex(0)
+4 >Emitted(42, 14) Source(60, 14) + SourceIndex(0)
+5 >Emitted(42, 21) Source(60, 21) + SourceIndex(0)
+6 >Emitted(42, 24) Source(60, 24) + SourceIndex(0)
+7 >Emitted(42, 32) Source(60, 32) + SourceIndex(0)
+8 >Emitted(42, 33) Source(60, 33) + SourceIndex(0)
+9 >Emitted(42, 39) Source(60, 33) + SourceIndex(0)
+10>Emitted(42, 40) Source(60, 34) + SourceIndex(0)
+11>Emitted(42, 43) Source(60, 37) + SourceIndex(0)
+12>Emitted(42, 44) Source(60, 38) + SourceIndex(0)
+13>Emitted(42, 45) Source(60, 39) + SourceIndex(0)
+14>Emitted(42, 46) Source(60, 40) + SourceIndex(0)
+---
+>>>/** @@ tailRec */
+1 >
+2 >^^^^^^^^^^^^^^^^^
+3 >                 ^^^^^^^^^^^^^^^^^^^->
+1 >
+  >
+  >
+2 >/** @@ tailRec */
+1 >Emitted(43, 1) Source(62, 1) + SourceIndex(0)
+2 >Emitted(43, 18) Source(62, 18) + SourceIndex(0)
+---
+>>>export function countDown(n, acc) {
+1->
+2 >^^^^^^
+3 >      ^^^^^^^^^^
+4 >                ^^^^^^^^^
+5 >                         ^
+6 >                          ^
+7 >                           ^^
+8 >                             ^^^
+1->
+  >
+2 >export
+3 >       function 
+4 >                countDown
+5 >                         (
+6 >                          n: number
+7 >                           , 
+8 >                             acc: number
+1->Emitted(44, 1) Source(63, 1) + SourceIndex(0)
+2 >Emitted(44, 7) Source(63, 7) + SourceIndex(0)
+3 >Emitted(44, 17) Source(63, 17) + SourceIndex(0)
+4 >Emitted(44, 26) Source(63, 26) + SourceIndex(0)
+5 >Emitted(44, 27) Source(63, 27) + SourceIndex(0)
+6 >Emitted(44, 28) Source(63, 36) + SourceIndex(0)
+7 >Emitted(44, 30) Source(63, 38) + SourceIndex(0)
+8 >Emitted(44, 33) Source(63, 49) + SourceIndex(0)
+---
+>>>    let n_1 = n, acc_1 = acc;
+1 >^^^^^^^^^^^^^^
+2 >              ^
+3 >               ^^^^^^^^^^
+4 >                         ^^^
+5 >                            ^^->
+1 >
+2 >              n
+3 >               : number, 
+4 >                         acc
+1 >Emitted(45, 15) Source(63, 27) + SourceIndex(0)
+2 >Emitted(45, 16) Source(63, 28) + SourceIndex(0)
+3 >Emitted(45, 26) Source(63, 38) + SourceIndex(0)
+4 >Emitted(45, 29) Source(63, 41) + SourceIndex(0)
+---
+>>>    tailRec_1: while (true) {
+>>>        let n_2 = n_1, acc_2 = acc_1;
+>>>        if (n_2 <= 0) {
+1->^^^^^^^^
+2 >        ^^^^
+3 >            ^^^
+4 >               ^^^^
+5 >                   ^
+6 >                    ^^
+7 >                      ^
+8 >                       ^^^->
+1->: number): number {
+  >    
+2 >        if (
+3 >            n
+4 >                <= 
+5 >                   0
+6 >                    ) 
+7 >                      {
+1->Emitted(48, 9) Source(64, 5) + SourceIndex(0)
+2 >Emitted(48, 13) Source(64, 9) + SourceIndex(0)
+3 >Emitted(48, 16) Source(64, 10) + SourceIndex(0)
+4 >Emitted(48, 20) Source(64, 14) + SourceIndex(0)
+5 >Emitted(48, 21) Source(64, 15) + SourceIndex(0)
+6 >Emitted(48, 23) Source(64, 17) + SourceIndex(0)
+7 >Emitted(48, 24) Source(64, 18) + SourceIndex(0)
+---
+>>>            return acc_2;
+1->^^^^^^^^^^^^
+2 >            ^^^^^^^
+3 >                   ^^^^^
+4 >                        ^
+1->
+  >        
+2 >            return 
+3 >                   acc
+4 >                        ;
+1->Emitted(49, 13) Source(65, 9) + SourceIndex(0)
+2 >Emitted(49, 20) Source(65, 16) + SourceIndex(0)
+3 >Emitted(49, 25) Source(65, 19) + SourceIndex(0)
+4 >Emitted(49, 26) Source(65, 20) + SourceIndex(0)
+---
+>>>        }
+1 >^^^^^^^^
+2 >        ^
+3 >         ^->
+1 >
+  >    
+2 >        }
+1 >Emitted(50, 9) Source(66, 5) + SourceIndex(0)
+2 >Emitted(50, 10) Source(66, 6) + SourceIndex(0)
+---
+>>>        {
+1->^^^^^^^^
+2 >        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^->
+1->
+  >    
+1->Emitted(51, 9) Source(67, 5) + SourceIndex(0)
+---
+>>>            const next_1 = n_2 - 1;
+1->^^^^^^^^^^^^
+2 >            ^^^^^^
+3 >                  ^^^^^^^^^
+4 >                           ^^^
+5 >                              ^^^
+6 >                                 ^
+7 >                                  ^
+8 >                                   ^^^^^->
+1->return countDown(
+2 >            
+3 >                  
+4 >                           n
+5 >                               - 
+6 >                                 1
+7 >                                  
+1->Emitted(52, 13) Source(67, 22) + SourceIndex(0)
+2 >Emitted(52, 19) Source(67, 22) + SourceIndex(0)
+3 >Emitted(52, 28) Source(67, 22) + SourceIndex(0)
+4 >Emitted(52, 31) Source(67, 23) + SourceIndex(0)
+5 >Emitted(52, 34) Source(67, 26) + SourceIndex(0)
+6 >Emitted(52, 35) Source(67, 27) + SourceIndex(0)
+7 >Emitted(52, 36) Source(67, 27) + SourceIndex(0)
+---
+>>>            const next_2 = acc_2 + n_2;
+1->^^^^^^^^^^^^
+2 >            ^^^^^^
+3 >                  ^^^^^^^^^
+4 >                           ^^^^^
+5 >                                ^^^
+6 >                                   ^^^
+7 >                                      ^
+1->, 
+2 >            
+3 >                  
+4 >                           acc
+5 >                                 + 
+6 >                                   n
+7 >                                      
+1->Emitted(53, 13) Source(67, 29) + SourceIndex(0)
+2 >Emitted(53, 19) Source(67, 29) + SourceIndex(0)
+3 >Emitted(53, 28) Source(67, 29) + SourceIndex(0)
+4 >Emitted(53, 33) Source(67, 32) + SourceIndex(0)
+5 >Emitted(53, 36) Source(67, 35) + SourceIndex(0)
+6 >Emitted(53, 39) Source(67, 36) + SourceIndex(0)
+7 >Emitted(53, 40) Source(67, 36) + SourceIndex(0)
+---
+>>>            n_1 = next_1;
+>>>            acc_1 = next_2;
+>>>            continue tailRec_1;
+1 >^^^^^^^^^^^^
+2 >            ^^^^^^^^^^^^^^^^^^^
+1 >
+2 >            return countDown(n - 1, acc + n);
+1 >Emitted(56, 13) Source(67, 5) + SourceIndex(0)
+2 >Emitted(56, 32) Source(67, 38) + SourceIndex(0)
+---
+>>>        }
+1 >^^^^^^^^^
+2 >         ^^^^^^^->
+1 >
+1 >Emitted(57, 10) Source(67, 38) + SourceIndex(0)
+---
+>>>        return;
+>>>    }
+>>>}
+1->
+2 >^
+3 > ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^->
+1->
+  >
+2 >}
+1->Emitted(60, 1) Source(68, 1) + SourceIndex(0)
+2 >Emitted(60, 2) Source(68, 2) + SourceIndex(0)
+---
+>>>//# sourceMappingURL=neoscriptSourceMaps.js.map

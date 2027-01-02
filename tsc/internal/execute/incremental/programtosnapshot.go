@@ -19,7 +19,7 @@ func programToSnapshot(program *compiler.Program, oldProgram *Program, hashWithT
 	}
 	// Unimported registrations and external inputs can change every file's
 	// semantics and lowering, independently of source hashes or import edges.
-	if program.HasTsPlusSemantics() || oldProgram != nil && oldProgram.program != nil && oldProgram.program.HasTsPlusSemantics() {
+	if program.HasNeoscriptSemantics() || oldProgram != nil && oldProgram.program != nil && oldProgram.program.HasNeoscriptSemantics() {
 		oldProgram = nil
 	}
 	snapshot := &snapshot{

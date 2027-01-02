@@ -114,16 +114,16 @@ export async function prepareAndCheckModule<P extends TransformProject = Project
                 options.host.error({
                     message: formatNonMemberError(options.filePath, options.tsconfigPath),
                     id: options.filePath,
-                    pluginCode: "TSPLUS_NON_MEMBER",
+                    pluginCode: "NEOSCRIPT_NON_MEMBER",
                 });
             }
 
             const sourceFile = await program.getSourceFile(memberFileName);
             if (!sourceFile) {
                 options.host.error({
-                    message: `Source file "${options.filePath}" could not be read from tsplus project "${options.tsconfigPath}".`,
+                    message: `Source file "${options.filePath}" could not be read from neoscript project "${options.tsconfigPath}".`,
                     id: options.filePath,
-                    pluginCode: "TSPLUS_MISSING_SOURCE",
+                    pluginCode: "NEOSCRIPT_MISSING_SOURCE",
                 });
             }
 
@@ -141,7 +141,7 @@ export async function prepareAndCheckModule<P extends TransformProject = Project
                     options.host.error({
                         message: `Plugin ordering error for "${options.filePath}": incoming code differs from the project snapshot and the physical file could not be read from disk.`,
                         id: options.filePath,
-                        pluginCode: "TSPLUS_ORDERING",
+                        pluginCode: "NEOSCRIPT_ORDERING",
                     });
                 }
                 if (diskText === options.code && attempt < maxRetries) {
@@ -179,14 +179,14 @@ export async function prepareAndCheckModule<P extends TransformProject = Project
                     options.host.error({
                         message: `Compiler snapshot for "${options.filePath}" remained stale after ${maxRetries} refresh attempts.`,
                         id: options.filePath,
-                        pluginCode: "TSPLUS_STALE_SNAPSHOT",
+                        pluginCode: "NEOSCRIPT_STALE_SNAPSHOT",
                     });
                 }
                 else if (diskText !== options.code) {
                     options.host.error({
-                        message: `Plugin ordering error for "${options.filePath}": an earlier transform modified the TypeScript source before vite-plugin-tsplus. Move vite-plugin-tsplus before transforms that modify TypeScript.`,
+                        message: `Plugin ordering error for "${options.filePath}": an earlier transform modified the TypeScript source before vite-plugin-neoscript. Move vite-plugin-neoscript before transforms that modify TypeScript.`,
                         id: options.filePath,
-                        pluginCode: "TSPLUS_ORDERING",
+                        pluginCode: "NEOSCRIPT_ORDERING",
                     });
                 }
             }
@@ -314,6 +314,6 @@ export async function transformModuleWithRetry<P extends TransformProject = Proj
     options.host.error({
         message: `Transform for "${options.filePath}" was repeatedly superseded by concurrent edits.`,
         id: options.filePath,
-        pluginCode: "TSPLUS_SUPERSEDED",
+        pluginCode: "NEOSCRIPT_SUPERSEDED",
     });
 }

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -9,9 +9,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 )
 
-func TestTsPlusIntegratedCompilerFixture(t *testing.T) {
+func TestNeoscriptIntegratedCompilerFixture(t *testing.T) {
 	t.Parallel()
-	text, err := os.ReadFile("../../testdata/tests/cases/compiler/tsplusIntegrated.ts")
+	text, err := os.ReadFile("../../testdata/tests/cases/compiler/neoscriptIntegrated.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestTsPlusIntegratedCompilerFixture(t *testing.T) {
 		for _, mode := range []string{"checked", "direct", "noCheck", "declarationOnly"} {
 			t.Run(fmt.Sprintf("%v/%s", module, mode), func(t *testing.T) {
 				t.Parallel()
-				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Declaration: core.TSTrue, OutDir: "/out", Types: []string{}, TsPlusEnabled: core.TSTrue}
+				options := &core.CompilerOptions{Target: core.ScriptTargetES2020, Module: module, Strict: core.TSTrue, Declaration: core.TSTrue, OutDir: "/out", Types: []string{}, NeoscriptEnabled: core.TSTrue}
 				options.NoCheck = core.IfElse(mode == "noCheck", core.TSTrue, core.TSFalse)
 				options.EmitDeclarationOnly = core.IfElse(mode == "declarationOnly", core.TSTrue, core.TSFalse)
 				p := newProgram(t, files, []string{"/src/main.ts", "/src/lib.ts"}, options)

@@ -1,4 +1,4 @@
-package tsplustest
+package neoscripttest
 
 import (
 	"fmt"
@@ -16,21 +16,21 @@ export interface Box {value:number}
 export function add(self:Box, other:Box):Box {return {value:self.value+other.value}}
 `
 
-func TestTsPlusOrdinaryBinaryChain(t *testing.T) {
+func TestNeoscriptOrdinaryBinaryChain(t *testing.T) {
 	t.Parallel()
 	for _, prefix := range []string{"", unrelatedOperator} {
 		for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
 			t.Run(fmt.Sprintf("operator=%t/%v", prefix != "", enabled), func(t *testing.T) {
 				t.Parallel()
 				source := prefix + "export const result = " + strings.Repeat("1 + ", 64) + "1;"
-				p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: enabled})
+				p := newProgram(t, map[string]string{"/src/main.ts": source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, NeoscriptEnabled: enabled})
 				requireNoDiagnostics(t, diagnostics(t.Context(), p))
 			})
 		}
 	}
 }
 
-func TestTsPlusNativeOperatorFallback(t *testing.T) {
+func TestNeoscriptNativeOperatorFallback(t *testing.T) {
 	t.Parallel()
 	for _, source := range []string{
 		`export const result=(1+(x=>x))+2;`,
@@ -40,7 +40,7 @@ func TestTsPlusNativeOperatorFallback(t *testing.T) {
 			t.Parallel()
 			var want []int32
 			for _, enabled := range []core.Tristate{core.TSFalse, core.TSTrue} {
-				p := newProgram(t, map[string]string{"/src/main.ts": unrelatedOperator + source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, TsPlusEnabled: enabled})
+				p := newProgram(t, map[string]string{"/src/main.ts": unrelatedOperator + source}, []string{"/src/main.ts"}, &core.CompilerOptions{Strict: core.TSTrue, Types: []string{}, NeoscriptEnabled: enabled})
 				var codes []int32
 				for _, d := range diagnostics(t.Context(), p) {
 					codes = append(codes, d.Code())

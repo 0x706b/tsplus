@@ -12,12 +12,12 @@ import (
 	"gotest.tools/v3/assert"
 )
 
-func TestTsPlusUnsupportedTransformerBuildRetry(t *testing.T) {
+func TestNeoscriptUnsupportedTransformerBuildRetry(t *testing.T) {
 	t.Parallel()
 
-	const options = `"composite":true,"tsPlusEnabled":false`
+	const options = `"composite":true,"neoscriptEnabled":false`
 	args := []string{"--build", "--pretty", "false"}
-	sys, result := runTsPlusDefaults(t, tsPlusDefaultsFiles(options, ""), args, core.TSUnknown)
+	sys, result := runNeoscriptDefaults(t, neoscriptDefaultsFiles(options, ""), args, core.TSUnknown)
 	assert.Equal(t, result.Status, tsc.ExitStatusSuccess, sys.currentWrite.String())
 
 	type output struct {
@@ -51,7 +51,7 @@ func TestTsPlusUnsupportedTransformerBuildRetry(t *testing.T) {
 	}
 }
 
-func TestTsPlusDeferredTransformerIncrementalRecovery(t *testing.T) {
+func TestNeoscriptDeferredTransformerIncrementalRecovery(t *testing.T) {
 	t.Parallel()
 
 	for _, noCheck := range []string{"false", "true"} {
@@ -59,16 +59,16 @@ func TestTsPlusDeferredTransformerIncrementalRecovery(t *testing.T) {
 			t.Parallel()
 
 			const configPath = "/home/src/workspaces/project/tsconfig.json"
-			files := tsPlusDefaultsFiles(`"tsPlusEnabled":false,"noCheck":`+noCheck+`,"transformers":[{"name":"missing-plugin"}]`, "")
+			files := neoscriptDefaultsFiles(`"neoscriptEnabled":false,"noCheck":`+noCheck+`,"transformers":[{"name":"missing-plugin"}]`, "")
 			sys := newTestSys(&tscInput{files: files}, false)
-			sys.defaultTsPlusEnabled = core.TSUnknown
+			sys.defaultNeoscriptEnabled = core.TSUnknown
 			args := []string{"-p", ".", "--pretty", "false"}
 			result := execute.CommandLine(t.Context(), sys, args, sys)
 			assert.Assert(t, result.Status != tsc.ExitStatusSuccess)
 			assert.Assert(t, strings.Contains(sys.currentWrite.String(), "TS50104:"), sys.currentWrite.String())
 			assert.Assert(t, !sys.fsFromFileMap().FileExists(tspath.RootedFilePathFromNormalized("/home/src/workspaces/project/index.js")))
 
-			sys.writeFileNoError(configPath, `{"compilerOptions":{"incremental":true,"tsPlusEnabled":false,"noCheck":`+noCheck+`},"files":["index.ts"]}`)
+			sys.writeFileNoError(configPath, `{"compilerOptions":{"incremental":true,"neoscriptEnabled":false,"noCheck":`+noCheck+`},"files":["index.ts"]}`)
 			for range 2 {
 				sys.currentWrite.Reset()
 				result = execute.CommandLine(t.Context(), sys, args, sys)

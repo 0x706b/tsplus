@@ -162,7 +162,7 @@ export function reportDiagnostics(
         host.error({
             message: [...optionErrors, ...extra].join("\n"),
             id: requestedFile,
-            pluginCode: "TSPLUS_CONFIG",
+            pluginCode: "NEOSCRIPT_CONFIG",
         });
     }
 

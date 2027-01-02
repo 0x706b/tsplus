@@ -9172,19 +9172,19 @@
         "category": "Error",
         "code": 60005
     },
-    "Invalid ts-plus input: {0}": {
+    "Invalid neoscript input: {0}": {
         "category": "Error",
         "code": 50100
     },
-    "Specify the ts-plus import and trace mapping file.": {
+    "Specify the neoscript import and trace mapping file.": {
         "category": "Message",
         "code": 50101
     },
-    "Specify ts-plus external annotation files or modules.": {
+    "Specify neoscript external annotation files or modules.": {
         "category": "Message",
         "code": 50102
     },
-    "Enable ts-plus annotations and language features.": {
+    "Enable neoscript annotations and language features.": {
         "category": "Message",
         "code": 50025
     },
@@ -9408,7 +9408,7 @@
         "category": "Error",
         "code": 50252
     },
-    "Single-file transpilation requires tsPlusEnabled: false; use full-program emit for ts-plus semantics.": {
+    "Single-file transpilation requires neoscriptEnabled: false; use full-program emit for neoscript semantics.": {
         "category": "Error",
         "code": 50253
     },

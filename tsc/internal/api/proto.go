@@ -126,7 +126,7 @@ const (
 	MethodGetResolvedTypeReferenceDirectiveFromReference Method = "getResolvedTypeReferenceDirectiveFromTypeReferenceDirective"
 	MethodGetConfigFileNames                             Method = "getConfigFileNames"
 	MethodGetConfigSourceFile                            Method = "getConfigSourceFile"
-	MethodGetTsPlusWatchInputs                           Method = "getTsPlusWatchInputs"
+	MethodGetNeoscriptWatchInputs                        Method = "getNeoscriptWatchInputs"
 	MethodResolveName                                    Method = "resolveName"
 	MethodGetSymbolsInScope                              Method = "getSymbolsInScope"
 	MethodGetSignaturesOfType                            Method = "getSignaturesOfType"
@@ -702,7 +702,7 @@ var unmarshalers = map[Method]func([]byte) (any, error){
 	MethodGetResolvedTypeReferenceDirectiveFromReference: unmarshallerFor[GetResolvedTypeReferenceDirectiveFromReferenceParams],
 	MethodGetConfigFileNames:                             unmarshallerFor[GetProjectDiagnosticsParams],
 	MethodGetConfigSourceFile:                            unmarshallerFor[GetSourceFileParams],
-	MethodGetTsPlusWatchInputs:                           unmarshallerFor[GetProjectDiagnosticsParams],
+	MethodGetNeoscriptWatchInputs:                        unmarshallerFor[GetProjectDiagnosticsParams],
 	MethodGetSymbolAtPosition:                            unmarshallerFor[GetSymbolAtPositionParams],
 	MethodGetSymbolsAtPositions:                          unmarshallerFor[GetSymbolsAtPositionsParams],
 	MethodGetSymbolAtLocation:                            unmarshallerFor[GetSymbolAtLocationParams],
@@ -2221,9 +2221,9 @@ type GetProjectDiagnosticsParams struct {
 	Project  project.Handle `json:"project"`
 }
 
-// TsPlusWatchInputResponse is a read-only, detached filesystem watch record
-// returned by getTsPlusWatchInputs.
-type TsPlusWatchInputResponse struct {
+// NeoscriptWatchInputResponse is a read-only, detached filesystem watch record
+// returned by getNeoscriptWatchInputs.
+type NeoscriptWatchInputResponse struct {
 	Kind      string            `json:"kind"`
 	Path      tspath.RootedPath `json:"path"`
 	Exists    *bool             `json:"exists,omitempty"`
